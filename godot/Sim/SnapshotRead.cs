@@ -179,6 +179,10 @@ public static partial class Snapshot
                 mode.Progress = m.ReadSingle();
                 mode.Run = m.ReadEnum<ConvoyRun>();
                 break;
+            case BattleMode.Attrition:
+                mode.Wave = m.ReadVarint();
+                mode.NextWave = m.ReadDouble();
+                break;
             default: throw new InvalidDataException($"Mode de bataille inconnu : {mode.Kind}");
         }
         if (m.BaseStream.Position != length) throw new InvalidDataException("État du mode mal formé");

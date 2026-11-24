@@ -26,6 +26,7 @@ public partial class Menu
         (LobbyMode.Regicide, "Régicide", "Chacun son vaisseau amiral : le perdre, c'est perdre la partie."),
         (LobbyMode.ColossusHunt, "Chasse au Colosse", "Un Colosse neutre attend loin des stations : le premier camp à l'abattre gagne."),
         (LobbyMode.Convoy, "Convoi", "L'équipe 2 escorte un transporteur jusqu'à la station de l'équipe 1, qui doit l'arrêter à temps."),
+        (LobbyMode.Attrition, "Attrition", "Ni revenu ni construction : des renforts gratuits arrivent chaque minute. Chaque perte compte."),
         (LobbyMode.Sandbox, "Bac à sable", "IA coupée, 50 000 crédits : place ce que tu veux, où tu veux."),
     ];
 
@@ -207,6 +208,7 @@ public partial class Menu
         LobbyMode.Regicide => Assets.ShipSprite(Faction.Nairan, ShipClass.Dreadnought),
         LobbyMode.ColossusHunt => Assets.ShipSprite(Faction.Errant, ShipClass.Colossus),
         LobbyMode.Convoy => Assets.ShipSprite(Faction.Nautolan, ShipClass.Carrier),
+        LobbyMode.Attrition => Assets.ShipSprite(Faction.Klaed, ShipClass.Dreadnought),
         LobbyMode.Sandbox => Assets.Asteroids.FirstOrDefault(),
         _ => null,
     };
@@ -581,6 +583,11 @@ public partial class Menu
                 v => Set(s => s with { WaveStrength = v }))));
             if (l.WaveStrength != 100) items.Add(Note("Les records ne comptent que les parties aux vagues normales."));
         }
+        if (l.Mode == LobbyMode.Attrition)
+        {
+            items.Add(Labelled("Renforts", Group("waves", Lobby.WaveStrengths.Select(v => (v, ReinforcementsName(v))), l.WaveStrength,
+                v => Set(s => s with { WaveStrength = v }))));
+        }
         if (l.Mode == LobbyMode.Campaign && !l.Resumed)
         {
             items.Add(Labelled("Paix de départ", Group("peace", CampaignSetup.PeaceMinutes.Order().Select(v => (v, v == 0 ? "Aucune" : $"{v} min")), l.Peace,
@@ -683,6 +690,14 @@ public partial class Menu
         _ => $"Féroces ({strength} %)",
     };
 
+    /// <summary>The strength of attrition's reinforcements, as the lobby names it.</summary>
+    static string ReinforcementsName(int strength) => strength switch
+    {
+        < 100 => $"Légers ({strength} %)",
+        100 => "Normaux",
+        _ => $"Lourds ({strength} %)",
+    };
+
     /// <summary>A fleet cap as the lobby names it, with its points.</summary>
     static string FleetCapName(FleetCap cap) => cap switch
     {
@@ -712,6 +727,7 @@ public partial class Menu
         if (l.Mode == LobbyMode.Zones) more.Add($"objectif {l.ZoneTarget}");
         if (l.HasCredits && l.Credits != (int)Scenario.StartCredits) more.Add($"{HudKit.N(l.Credits)} crédits");
         if (l.Mode == LobbyMode.Survival && l.WaveStrength != 100) more.Add($"vagues à {l.WaveStrength} %");
+        if (l.Mode == LobbyMode.Attrition && l.WaveStrength != 100) more.Add($"renforts à {l.WaveStrength} %");
         if (l.Mode == LobbyMode.Campaign && !l.Resumed) more.Add(l.Peace == 0 ? "sans paix de départ" : $"{l.Peace} min de paix");
         if (l.Mode == LobbyMode.Campaign && !l.Resumed && l.FleetCap != FleetCap.Normal) more.Add(l.FleetCap == FleetCap.Low ? "flottes réduites" : "flottes élargies");
         if (l.HasRaid && l.Raid) more.Add("raid");

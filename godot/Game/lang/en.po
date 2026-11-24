@@ -9068,3 +9068,43 @@ msgstr "The convoy needs at least one defender (team 1)"
 #: Sim/Scenario.cs
 msgid "Le convoi demande au moins une escorte (équipe 2)"
 msgstr "The convoy needs at least one escort (team 2)"
+
+#: Game/scripts/Core/ReplayStore.cs
+msgid "Attrition"
+msgstr "Attrition"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "Ni revenu ni construction : des renforts gratuits arrivent chaque minute, de plus en plus lourds. Détruis les stations ennemies : le dernier camp à en garder une gagne."
+msgstr "No income, no building: free reinforcements arrive every minute, heavier and heavier. Destroy the enemy stations: the last camp to keep one wins."
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "sans revenu"
+msgstr "no income"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "avant les renforts {0}"
+msgstr "until reinforcements {0}"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Ni revenu ni construction : des renforts gratuits arrivent chaque minute. Chaque perte compte."
+msgstr "No income, no building: free reinforcements arrive every minute. Every loss counts."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Renforts"
+msgstr "Reinforcements"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Légers ({0} %)"
+msgstr "Light ({0} %)"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Normaux"
+msgstr "Normal"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Lourds ({0} %)"
+msgstr "Heavy ({0} %)"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "renforts à {0} %"
+msgstr "reinforcements at {0} %"

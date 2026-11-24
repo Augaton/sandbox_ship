@@ -135,6 +135,19 @@ public class ModeBalanceTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Measures_attrition()
+    {
+        if (Environment.GetEnvironmentVariable("BALANCE") is null) return;
+        var games = Pairs().AsParallel().AsOrdered().Select(p =>
+        {
+            var w = Play(new SkirmishOptions { Mode = BattleMode.Attrition, Slots = [Seat(p.A, p.A), Seat(p.B, p.B)], Seed = p.Seed * 101 });
+            return ($"{p.A} contre {p.B}, graine {p.Seed}", w, $"{(w.Winner is Side s ? Worlds.RaceOf(w, s).ToString() : "nul")} (renforts {w.Mode.Wave})");
+        }).ToList();
+        Report("attrition", games);
+        output.WriteLine($"nuls {games.Count(g => g.w.Winner is null)} sur {games.Count}");
+    }
+
+    [Fact]
     public void Measures_regicide()
     {
         if (Environment.GetEnvironmentVariable("BALANCE") is null) return;

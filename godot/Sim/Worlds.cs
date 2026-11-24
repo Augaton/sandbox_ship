@@ -378,8 +378,9 @@ public static class Worlds
                 if (e.Kind == EntityKind.Ship) world.History?.Lost(e);
                 Modes.Downed(world, e);
             }
-            // A ship shot down pays its killer, hangar craft included.
-            if (e.Kind == EntityKind.Ship && e.LastHitBy is Side hunter && hunter != e.Side && world.Factions.TryGetValue(hunter, out var paid))
+            // A ship shot down pays its killer, hangar craft included; not where the mode has no economy.
+            if (e.Kind == EntityKind.Ship && e.LastHitBy is Side hunter && hunter != e.Side && Modes.HasEconomy(world.Mode.Kind)
+                && world.Factions.TryGetValue(hunter, out var paid))
             {
                 var bounty = BountyOf(e);
                 paid.Credits += bounty;

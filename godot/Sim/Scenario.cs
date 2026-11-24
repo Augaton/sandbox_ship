@@ -18,9 +18,10 @@ public enum MapKind { Random, Classic }
 /// for whoever holds them; Assault, a fortress to hold against a fleet on a clock; Regicide,
 /// losing one's flagship loses the game; ColossusHunt, the first camp to bring down a neutral
 /// colossus wins; Convoy, team 2 escorts a transport to team 1's station, which must stop it in
-/// time. New values go at the end: the mode is serialized by number (replays, saves).
+/// time; Attrition, no income, free reinforcements every minute, the last station standing wins.
+/// New values go at the end: the mode is serialized by number (replays, saves).
 /// </summary>
-public enum BattleMode { Standard, Survival, Zones, Assault, Regicide, ColossusHunt, Convoy }
+public enum BattleMode { Standard, Survival, Zones, Assault, Regicide, ColossusHunt, Convoy, Attrition }
 
 public sealed class SkirmishOptions
 {
@@ -29,7 +30,7 @@ public sealed class SkirmishOptions
     public int ZoneTarget = 100;
     /// <summary>Assault and convoy: minutes the defenders must hold out; the defenders are team 1.</summary>
     public int AssaultMinutes = 15;
-    /// <summary>Survival: the waves' strength, in percent of their usual value (Survival.Compose).</summary>
+    /// <summary>Survival: the waves' strength, in percent of their usual value (Survival.Compose); attrition: its reinforcements' (Attrition.Compose).</summary>
     public int WaveStrength = 100;
     /// <summary>
     /// Who plays, 2 to 6 seats, the local player's first; each AI plays at its own difficulty.

@@ -124,7 +124,7 @@ public static class Protocol
     /// 15: the campaign's opening peace (Settings), its independents (side 7), galaxy snapshots 6.
     /// 16: galaxy snapshots 7 (an AI's counter-offers).
     /// 17: the campaign's fleet cap (Settings), battle snapshots 12 (the cap, the viewer's arrival point, the reserve in runs).
-    /// 18: the colossus hunt and convoy battle modes (BattleMode, LobbyMode), battle snapshots 13 (the convoy).
+    /// 18: the colossus hunt, convoy and attrition battle modes (BattleMode, LobbyMode), battle snapshots 13.
     /// </summary>
     public const int Version = 18;
     /// <summary>Where a host listens for players, unless told otherwise.</summary>

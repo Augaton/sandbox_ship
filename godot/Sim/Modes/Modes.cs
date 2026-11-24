@@ -93,6 +93,9 @@ public static class Modes
     /// <summary>Whether the set-up calls for the Errants' side (3): survival's waves, the hunt's colossus, or a raid turned on.</summary>
     public static bool UsesErrant(SkirmishOptions o) => o.Mode == BattleMode.Survival || Quarry(o.Mode) || (o.Raid && AllowsRaid(o.Mode));
 
+    /// <summary>Whether sides earn credits: from their station, their mines and the ships they bring down. Not in attrition.</summary>
+    public static bool HasEconomy(BattleMode mode) => mode != BattleMode.Attrition;
+
     /// <summary>The modes played as a defense (team 1) against an attack (team 2), each down its side of the map.</summary>
     public static bool TwoSided(BattleMode mode) => mode is BattleMode.Assault or BattleMode.Convoy;
 
@@ -119,6 +122,7 @@ public static class Modes
             case BattleMode.Regicide: Regicide.Setup(world); break;
             case BattleMode.ColossusHunt: ColossusHunt.Setup(world); break;
             case BattleMode.Convoy: Convoys.Setup(world, o.AssaultMinutes); break;
+            case BattleMode.Attrition: Attrition.Setup(world); break;
         }
     }
 
@@ -134,6 +138,7 @@ public static class Modes
             case BattleMode.Regicide: Regicide.Update(world, dt); break;
             case BattleMode.ColossusHunt: ColossusHunt.Update(world); break;
             case BattleMode.Convoy: Convoys.Update(world, dt); break;
+            case BattleMode.Attrition: Attrition.Update(world); break;
         }
     }
 

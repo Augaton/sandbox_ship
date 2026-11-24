@@ -9,7 +9,7 @@ using SandboxShip.Sim.Data;
 namespace SandboxShip.Sim;
 
 /// <summary>What a lobby sets up: the galaxy campaign, a battle under one of the BattleModes, or the sandbox. New values go at the end: it is serialized by number (profile, network).</summary>
-public enum LobbyMode { Campaign, Skirmish, Survival, Zones, Assault, Regicide, Sandbox, ColossusHunt, Convoy }
+public enum LobbyMode { Campaign, Skirmish, Survival, Zones, Assault, Regicide, Sandbox, ColossusHunt, Convoy, Attrition }
 
 /// <summary>Who takes a seat: a human player, the AI, nobody yet (open to a player who joins), or nobody (closed).</summary>
 public enum SeatKind { Human, Bot, Open, Closed }
@@ -84,7 +84,7 @@ public sealed class Lobby
     public int AssaultMinutes { get; set; } = 15;
     /// <summary>The credits each side starts with, one of StartCredits, in the modes that let them be chosen (HasCredits).</summary>
     public int Credits { get; set; } = (int)Scenario.StartCredits;
-    /// <summary>Survival: the waves' strength, one of WaveStrengths.</summary>
+    /// <summary>Survival: the waves' strength; attrition: its reinforcements'; one of WaveStrengths.</summary>
     public int WaveStrength { get; set; } = 100;
     /// <summary>Campaign: the minutes of peace the great factions start with, one of CampaignSetup.PeaceMinutes.</summary>
     public int Peace { get; set; } = CampaignSetup.PeaceMinutes[0];
@@ -160,6 +160,7 @@ public sealed class Lobby
         LobbyMode.Regicide => BattleMode.Regicide,
         LobbyMode.ColossusHunt => BattleMode.ColossusHunt,
         LobbyMode.Convoy => BattleMode.Convoy,
+        LobbyMode.Attrition => BattleMode.Attrition,
         _ => BattleMode.Standard,
     };
 
@@ -172,6 +173,7 @@ public sealed class Lobby
         BattleMode.Regicide => LobbyMode.Regicide,
         BattleMode.ColossusHunt => LobbyMode.ColossusHunt,
         BattleMode.Convoy => LobbyMode.Convoy,
+        BattleMode.Attrition => LobbyMode.Attrition,
         _ => LobbyMode.Skirmish,
     };
 
@@ -289,7 +291,7 @@ public sealed class Lobby
     {
         Mode = Rules, ZoneTarget = ZoneTarget, AssaultMinutes = AssaultMinutes, Slots = Slots(), Seed = Seed, Map = Map, Size = Size,
         Fog = HasFog && Fog, Raid = HasRaid && Raid, Terrain = HasTerrain ? Terrain : TerrainDensity.None,
-        Credits = HasCredits ? Credits : Scenario.StartCredits, WaveStrength = Mode == LobbyMode.Survival ? WaveStrength : 100,
+        Credits = HasCredits ? Credits : Scenario.StartCredits, WaveStrength = Mode is LobbyMode.Survival or LobbyMode.Attrition ? WaveStrength : 100,
     };
 
     /// <summary>A new campaign's setup: independents, fortified capitals, the peace and the fleet cap chosen.</summary>

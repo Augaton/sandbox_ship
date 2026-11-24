@@ -56,6 +56,7 @@ public class SnapshotModesTests
     [InlineData(BattleMode.Regicide)]
     [InlineData(BattleMode.ColossusHunt)]
     [InlineData(BattleMode.Convoy)]
+    [InlineData(BattleMode.Attrition)]
     public void Each_modes_state_reads_back_to_the_very_bytes_and_into_the_replica(BattleMode mode)
     {
         var w = Battle(mode);
@@ -74,6 +75,7 @@ public class SnapshotModesTests
             case BattleMode.Assault: Assert.True(double.IsFinite(replica.Mode.Deadline)); break;
             case BattleMode.Regicide: Assert.Equal(2, replica.Mode.Flagships.Count); break;
             case BattleMode.Convoy: Assert.True(replica.Mode.Convoy >= 0 && replica.Mode.Progress > 0 && double.IsFinite(replica.Mode.Deadline)); break;
+            case BattleMode.Attrition: Assert.True(replica.Mode.Wave >= 1 && double.IsFinite(replica.Mode.NextWave)); break;
         }
     }
 

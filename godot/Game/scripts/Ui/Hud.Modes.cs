@@ -129,7 +129,8 @@ public partial class Hud
             BattleMode.Convoy => Worlds.TeamOf(World, Player) == Convoys.Defenders
                 ? ("Convoi : tu défends", $"Abats le transporteur ennemi avant qu'il n'arrive devant ta station, ou tiens jusqu'à la fin du temps, dans {Names.Duration(m.Deadline - World.Time)}.")
                 : ("Convoi : tu escortes", $"Mène le transporteur devant la station ennemie avant la fin du temps, dans {Names.Duration(m.Deadline - World.Time)}. Il n'avance qu'avec tes vaisseaux autour de lui, et s'arrête dès qu'un ennemi l'approche."),
-            BattleMode.ColossusHunt => ("Chasse au Colosse","Abats le Colosse neutre, loin des stations, avant les autres camps : il ne se répare jamais, et le coup fatal fait la victoire. Détruire toutes les stations ennemies gagne aussi."),
+            BattleMode.Attrition => ("Attrition", "Ni revenu ni construction : des renforts gratuits arrivent chaque minute, de plus en plus lourds. Détruis les stations ennemies : le dernier camp à en garder une gagne."),
+            BattleMode.ColossusHunt => ("Chasse au Colosse", "Abats le Colosse neutre, loin des stations, avant les autres camps : il ne se répare jamais, et le coup fatal fait la victoire. Détruire toutes les stations ennemies gagne aussi."),
             _ => ("Escarmouche", "Détruis les stations ennemies : le dernier camp à en garder une gagne."),
         };
     }
@@ -199,6 +200,10 @@ public partial class Hud
                     (defending ? "à tenir" : "pour arriver", Palette.Muted, false)));
                 break;
             }
+            case BattleMode.Attrition:
+                parts.Add(Heading("Attrition", "sans revenu"));
+                parts.Add(SpansPart(22, (Clock(m.NextWave - now), Palette.Text, true), ($"avant les renforts {m.Wave + 1}", Palette.Muted, false)));
+                break;
         }
         return parts;
     }

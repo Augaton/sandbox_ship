@@ -93,7 +93,7 @@ public static class Structures
     /// <summary>Credits per second a side earns now: its station and its working mines.</summary>
     public static double IncomeRate(World world, Side side)
     {
-        if (!world.Factions.TryGetValue(side, out var f)) return 0;
+        if (!Modes.HasEconomy(world.Mode.Kind) || !world.Factions.TryGetValue(side, out var f)) return 0;
         var rate = StationOf(world, side) is { } station ? Station.Levels[station.Level - 1].Income : 0;
         foreach (var e in world.Entities)
         {
@@ -104,6 +104,7 @@ public static class Structures
 
     public static void UpdateEconomy(World world, double dt)
     {
+        if (!Modes.HasEconomy(world.Mode.Kind)) return;
         foreach (var f in world.Factions.Values)
         {
             var station = StationOf(world, f.Id);

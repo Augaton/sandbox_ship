@@ -132,6 +132,7 @@ public static class ReplayStore
         BattleMode.Regicide => "Régicide",
         BattleMode.ColossusHunt => "Chasse au Colosse",
         BattleMode.Convoy => "Convoi",
+        BattleMode.Attrition => "Attrition",
         _ => "Escarmouche",
     };
 
