@@ -55,8 +55,9 @@ public class BattleSaveTests(ITestOutputHelper output)
     {
         var w = Battle(mode, seed);
         Run(w, before);
-        // What the save must carry, there to be carried: a veteran, a ship in hyperspace.
-        var ship = w.Entities.First(e => e.Side == Player && e.Kind == EntityKind.Ship && !e.Launched);
+        // What the save must carry, there to be carried: a veteran, a ship in hyperspace. Any side's ship: what each AI
+        // has afloat at a given time shifts with every change to how it builds.
+        var ship = w.Entities.First(e => e.Kind == EntityKind.Ship && !e.Launched);
         Veterans.Promote(w, ship, 2, news: false);
         var bytes = StateWire.Write(w);
         var copy = StateWire.Read<World>(bytes);
