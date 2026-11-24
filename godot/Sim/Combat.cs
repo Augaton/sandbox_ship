@@ -171,9 +171,10 @@ public static class Combat
     /// <summary>
     /// The foe most worth shooting within `range` of `e`; ties go to the lowest id. Once one is
     /// found, a candidate whose Promise cannot beat it, whatever Score adds, is dropped before
-    /// asking who it is allied with, whether it is seen and the rest.
+    /// asking who it is allied with, whether it is seen and the rest. `near` is the grid as
+    /// targeting found it: the cells holding only e's side, or nothing in range, are not walked.
     /// </summary>
-    static Entity? BestHostile(World world, Entity e, double range)
+    static Entity? BestHostile(World world, Entity e, double range, SpatialGrid.Bounded near)
     {
         // What e's weapons are made for, worked out once rather than for every candidate.
         Span<double> effect = stackalloc double[4];
@@ -204,7 +205,7 @@ public static class Combat
         // which sides are foes (by side id, 1 foe, -1 not, 0 not asked yet).
         var seen = world.Fog ? world.Visible.GetValueOrDefault(e.Side) : null;
         Span<sbyte> foes = stackalloc sbyte[8];
-        foreach (var t in world.Grid.Near(e.X, e.Y, range))
+        foreach (var t in near.Near(e.X, e.Y, range, SpatialGrid.Others(e.Side)))
         {
             if (t.Side == e.Side) continue;
             var d = Reach(e, t);
@@ -240,6 +241,8 @@ public static class Combat
     /// <summary>Armed entities pick targets; so do ships whose weapons sit on their turrets, to close in.</summary>
     public static void UpdateTargeting(World world, double dt)
     {
+        // Nothing moves while targets are picked: the grid's cells are bounded once for the pass, when a first one looks.
+        SpatialGrid.Bounded? near = null;
         foreach (var e in world.Entities)
         {
             var seeks = e.Weapons.Count > 0 || (e.Kind == EntityKind.Ship && e.Range > 0);
@@ -248,7 +251,7 @@ public static class Combat
             if (e.Retarget > 0) continue;
             e.Retarget = RetargetInterval;
             // A passive ship and its turrets pick nothing: they only fire at what they are ordered to attack.
-            e.TargetId = OwnerOf(world, e).Stance == Stance.Passive ? null : BestHostile(world, e, AggroRange(e))?.Id;
+            e.TargetId = OwnerOf(world, e).Stance == Stance.Passive ? null : BestHostile(world, e, AggroRange(e), near ??= world.Grid.Bound())?.Id;
             // Craft fly for their carrier: they go for what it fights (not in the web version).
             if (Movement.CarrierOf(world, e) is { } carrier && Movement.FocusOf(world, carrier) is { } focus) e.TargetId = focus.Id;
             // Taunted: only the bulwark that did it, while it can be seen (not in the web version).
@@ -624,13 +627,15 @@ public static class Combat
     /// <summary>Support ships repair the most damaged ship or structure of their side or an ally's in range; repair research speeds them up.</summary>
     public static void UpdateRepair(World world, double dt)
     {
+        // Repairs move nothing: the grid's cells are bounded once for the pass, when a first one looks.
+        SpatialGrid.Bounded? near = null;
         foreach (var e in world.Entities)
         {
             // Repair docks mend every ship of their side and its allies around them.
             var dock = e.Kind == EntityKind.Structure && Operational(e) && Ids.IsBuildable(e.Type, out var b) ? Buildables.Defs[b].Repair : null;
             if (dock is not null)
             {
-                foreach (var t in world.Grid.Near(e.X, e.Y, dock.Range))
+                foreach (var t in (near ??= world.Grid.Bound()).Near(e.X, e.Y, dock.Range, AlliesOf(world, e.Side)))
                 {
                     if (t.Kind == EntityKind.Ship && t.Hull > 0 && Allies(world, t.Side, e.Side) && Dist(e, t) <= dock.Range)
                         t.Hull = Math.Min(t.MaxHull, t.Hull + dock.Rate * RepairBoost(world, e) * dt);
@@ -642,7 +647,7 @@ public static class Combat
             if (repair is null) continue;
             Entity? best = null;
             var bestRatio = 1.0;
-            foreach (var t in world.Grid.Near(e.X, e.Y, repair.Range))
+            foreach (var t in (near ??= world.Grid.Bound()).Near(e.X, e.Y, repair.Range, AlliesOf(world, e.Side)))
             {
                 // What is already lost this step is not brought back.
                 if (t == e || !Operational(t) || t.Hull <= 0 || !Allies(world, t.Side, e.Side)) continue;
@@ -655,6 +660,17 @@ public static class Combat
             }
             if (best is not null) best.Hull = Math.Min(best.MaxHull, best.Hull + repair.Rate * RepairBoost(world, e) * dt);
         }
+    }
+
+    /// <summary>The bits (SpatialGrid.SideBit) of `side` and of its allies, and the one the sides past the 31st share.</summary>
+    static int AlliesOf(World world, Side side)
+    {
+        var mask = SpatialGrid.SideBit(side) | 1 << 31;
+        foreach (var other in world.Factions.Keys)
+        {
+            if (Allies(world, other, side)) mask |= SpatialGrid.SideBit(other);
+        }
+        return mask;
     }
 
     static double RepairBoost(World world, Entity e) => 1 + Techs.RepairBonus * ResearchLevel(world, e.Side, TechId.Repair);

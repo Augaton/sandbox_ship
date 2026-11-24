@@ -51,4 +51,51 @@ public class GridTests
         foreach (var e in new SpatialGrid().Near(100, 100, 1000)) none.Add(e);
         Assert.Empty(none);
     }
+
+    /// <summary>
+    /// A bounded query (targeting, repairs) leaves out only cells where nothing of the sides asked
+    /// reaches within its range: of what Near brings, every entity of those sides whose edge or
+    /// keel is within range comes, in the same order. Long hulls, sides past the 31st and a place
+    /// that is not a number included.
+    /// </summary>
+    [Fact]
+    public void A_bounded_query_keeps_everything_in_reach_in_the_same_order()
+    {
+        var rng = new Random(9);
+        var longHulls = Data.Ships.All.Where(c => Data.Ships.Defs[c].Beam > 0).ToArray();
+        Assert.NotEmpty(longHulls);
+        var all = new List<Entity>();
+        for (var i = 0; i < 900; i++)
+        {
+            var hull = rng.Next(6) == 0;
+            all.Add(new Entity
+            {
+                Id = i + 1, X = rng.NextDouble() * 8600 - 300, Y = rng.NextDouble() * 6000 - 300, Angle = rng.NextDouble() * Math.Tau,
+                Kind = hull ? EntityKind.Ship : EntityKind.Structure, Type = hull ? Ids.Of(longHulls[rng.Next(longHulls.Length)]) : "platform",
+                Radius = hull ? 20 + rng.NextDouble() * 300 : 5 + rng.NextDouble() * 80,
+                Side = new Side(rng.Next(9) == 0 ? 31 + rng.Next(3) : rng.Next(8)),
+            });
+        }
+        all[17].X = double.NaN;
+        var grid = new SpatialGrid();
+        foreach (var e in all) grid.Add(e);
+        var (met, kept) = (0, 0);
+        for (var q = 0; q < 400; q++)
+        {
+            var (x, y, r) = (rng.NextDouble() * 9000 - 500, rng.NextDouble() * 6400 - 500, rng.NextDouble() * 900);
+            var side = new Side(rng.Next(9) == 0 ? 32 : rng.Next(8));
+            var mask = rng.Next(2) == 0 ? SpatialGrid.Others(side) : SpatialGrid.SideBit(side) | SpatialGrid.SideBit(new Side(rng.Next(8)));
+            bool Wanted(Entity t) => (SpatialGrid.SideBit(t.Side) & mask) != 0 && !(Worlds.Gap(t, x, y) >= r);
+            var near = new List<Entity>();
+            foreach (var t in grid.Near(x, y, r)) near.Add(t);
+            var bounded = new List<Entity>();
+            foreach (var t in grid.Bound().Near(x, y, r, mask)) bounded.Add(t);
+            Assert.Equal(near.Where(Wanted), bounded.Where(Wanted));
+            // Only cells are left out: what it brings, it brings in Near's order.
+            Assert.Equal(near.Where(bounded.Contains), bounded);
+            (met, kept) = (met + near.Count, kept + bounded.Count);
+        }
+        // And it does leave cells out.
+        Assert.InRange(kept, 1, met * 3 / 4);
+    }
 }

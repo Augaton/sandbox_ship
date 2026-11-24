@@ -57,17 +57,96 @@ public sealed class SpatialGrid
     /// cell (column after column) and in insertion order within a cell. A struct walked by
     /// foreach: no closure and no garbage, however many queries a step makes.
     /// </summary>
-    public Query Near(double x, double y, double r) => new(this, x, y, r);
+    public Query Near(double x, double y, double r) => new(this, x, y, r, 0, 0);
+
+    /// <summary>
+    /// Each cell's box, edges included ([min x, min y, max x, max y] of its entities as they stand,
+    /// widened by their reach), and the sides found there (SideBit), worked out for the pass whose
+    /// number its stamp holds, the first time a query of that pass comes to it. Kept per thread,
+    /// like Movement's scratch, so that the battle state does not carry them.
+    /// </summary>
+    [ThreadStatic] static double[]? boxes;
+    [ThreadStatic] static int[]? sides, stamps;
+    [ThreadStatic] static int pass;
+
+    /// <summary>A side's bit in the cells' masks; the sides past the 31st share the last bit.</summary>
+    public static int SideBit(Side s) => s.Id is >= 0 and < 31 ? 1 << s.Id : 1 << 31;
+
+    /// <summary>Every side's bit but `s`'s own (all of them for a side sharing the last bit).</summary>
+    public static int Others(Side s) => s.Id is >= 0 and < 31 ? ~(1 << s.Id) : -1;
+
+    /// <summary>
+    /// The grid as its entities stand now, for a pass that moves none of them and changes no side
+    /// (targeting, repairs): its queries skip a cell when none of the entities in it could reach
+    /// within `r` of the point asked, or when none is of the sides asked. Every other entity comes
+    /// as Near brings it, in the same order: the pass finds exactly what it found with Near. Valid
+    /// until the next Bound on the same thread; made again for each pass, after whatever moved.
+    /// </summary>
+    public Bounded Bound()
+    {
+        var n = cells.Length;
+        if (stamps is null || stamps.Length < n) (boxes, sides, stamps, pass) = (new double[n * 4], new int[n], new int[n], 0);
+        // A new pass: every cell's box is stale until a query of it looks.
+        if (++pass == int.MaxValue)
+        {
+            Array.Clear(stamps);
+            pass = 1;
+        }
+        return new Bounded(this, pass);
+    }
+
+    /// <summary>Cell `i`'s box and sides, for the pass under way.</summary>
+    static void Box(int i, List<Entity> list)
+    {
+        stamps![i] = pass;
+        var mask = 0;
+        double x0 = double.PositiveInfinity, y0 = double.PositiveInfinity, x1 = double.NegativeInfinity, y1 = double.NegativeInfinity;
+        for (var k = 0; k < list.Count; k++)
+        {
+            var e = list[k];
+            // Far enough to reach: a long hull's keel ends short of its radius, by its beam (Worlds.Gap).
+            var reach = Math.Max(e.Radius, e.Beam);
+            x0 = Math.Min(x0, e.X - reach);
+            y0 = Math.Min(y0, e.Y - reach);
+            x1 = Math.Max(x1, e.X + reach);
+            y1 = Math.Max(y1, e.Y + reach);
+            mask |= SideBit(e.Side);
+        }
+        // A place or a radius that is not a number would compare as nowhere: such a cell is never left out.
+        if (double.IsNaN(x0 + y0 + x1 + y1)) (x0, y0, x1, y1) = (double.NegativeInfinity, double.NegativeInfinity, double.PositiveInfinity, double.PositiveInfinity);
+        sides![i] = mask;
+        (boxes![i * 4], boxes[i * 4 + 1], boxes[i * 4 + 2], boxes[i * 4 + 3]) = (x0, y0, x1, y1);
+    }
+
+    public readonly struct Bounded
+    {
+        readonly SpatialGrid grid;
+        readonly int pass;
+
+        internal Bounded(SpatialGrid grid, int pass) => (this.grid, this.pass) = (grid, pass);
+
+        /// <summary>As Near, less the cells with no entity of `sideMask`'s sides, or none within `r` of (x, y) by its center, radius or keel.</summary>
+        public Query Near(double x, double y, double r, int sideMask) => new(grid, x, y, r, pass, sideMask);
+    }
+
+    /// <summary>
+    /// A cell's entities whose edge lies further than this beyond the reach asked are left out:
+    /// a world unit, far more than the rounding of any distance on a map.
+    /// </summary>
+    const double Margin = 1;
 
     public struct Query
     {
         readonly List<Entity>?[] cells;
         readonly int columns, rows;
         readonly int x0, x1, y0, y1;
+        /// <summary>Bound's pass, the area its cells must meet and the sides they must hold; pass 0 for every cell in reach.</summary>
+        readonly int pass, mask;
+        readonly double left, top, right, bottom;
         int cx, cy, index;
         List<Entity>? list;
 
-        internal Query(SpatialGrid grid, double x, double y, double r)
+        internal Query(SpatialGrid grid, double x, double y, double r, int pass, int sideMask)
         {
             (cells, columns, rows) = (grid.cells, grid.columns, grid.rows);
             var reach = r + grid.MaxRadius;
@@ -80,6 +159,8 @@ public sealed class SpatialGrid
             index = 0;
             list = null;
             Current = null!;
+            (this.pass, mask) = (pass, sideMask);
+            (left, top, right, bottom) = (x - r - Margin, y - r - Margin, x + r + Margin, y + r + Margin);
         }
 
         public Entity Current { get; private set; }
@@ -110,13 +191,22 @@ public sealed class SpatialGrid
                 }
                 // Past the last column, or no row of the map in reach.
                 if (cx > x1 || cy > y1) return false;
-                list = cells[cx * rows + cy];
-                if (list is not null)
+                var i = cx * rows + cy;
+                list = cells[i];
+                if (list is not null && (pass == 0 || Meets(i, list)))
                 {
                     index = 0;
                     return true;
                 }
             }
+        }
+
+        /// <summary>Whether a cell of Bound's pass holds an entity of the sides asked whose box meets the area asked.</summary>
+        readonly bool Meets(int i, List<Entity> cell)
+        {
+            if (stamps![i] != pass) Box(i, cell);
+            return (sides![i] & mask) != 0
+                && boxes![i * 4] <= right && boxes[i * 4 + 2] >= left && boxes[i * 4 + 1] <= bottom && boxes[i * 4 + 3] >= top;
         }
     }
 }

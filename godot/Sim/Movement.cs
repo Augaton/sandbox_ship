@@ -34,6 +34,10 @@ public static class Movement
     static Motion Scratch => scratch ??= new();
     static Motion Paced => paced ??= new();
 
+    /// <summary>Separation's grid of the structures alone, for the small craft: per thread, as above, and out of the battle state.</summary>
+    [ThreadStatic] static SpatialGrid? structureGrid;
+    static SpatialGrid StructureGrid => structureGrid ??= new();
+
     /// <summary>A fleet member this much further from its place than the leader is a straggler: it catches up at full speed.</summary>
     const double Straggler = 150;
     /// <summary>Craft this close to their place fly alongside their carrier instead of steering to it.</summary>
@@ -578,16 +582,24 @@ public static class Movement
         world.Grid.Rebuild(world.Entities);
         // Parts push nothing and small craft push no one: their own grid leaves them out of the
         // queries. It reaches as far as the main grid, so the same cells are visited in the same
-        // order, and what pushes comes in the same order.
+        // order, and what pushes comes in the same order. Small craft are pushed only out of
+        // structures, which do not move here: theirs holds the structures alone, over the same
+        // cells and in the same order, without the ships they would only pass over.
         var heavies = world.Heavies;
+        var structures = StructureGrid;
         heavies.Clear();
+        structures.Clear();
         foreach (var e in world.Entities)
+        {
             if (e.Kind == EntityKind.Structure || (e.Kind == EntityKind.Ship && e.Size != SizeClass.Small)) heavies.Add(e);
-        heavies.MaxRadius = world.Grid.MaxRadius;
+            if (e.Kind == EntityKind.Structure) structures.Add(e);
+        }
+        heavies.MaxRadius = structures.MaxRadius = world.Grid.MaxRadius;
         foreach (var a in world.Entities)
         {
             if (a.Kind != EntityKind.Ship) continue;
-            foreach (var b in heavies.Near(a.X, a.Y, a.Radius))
+            var small = a.Size == SizeClass.Small;
+            foreach (var b in small ? structures.Near(a.X, a.Y, a.Radius) : heavies.Near(a.X, a.Y, a.Radius))
             {
                 if (b.Kind == EntityKind.Structure)
                 {
@@ -595,7 +607,7 @@ public static class Movement
                     continue;
                 }
                 // Each pair once.
-                if (a.Size == SizeClass.Small || b.Id <= a.Id) continue;
+                if (small || b.Id <= a.Id) continue;
                 var min = (a.Radius + b.Radius) * 0.9;
                 var dx = b.X - a.X;
                 var dy = b.Y - a.Y;
@@ -632,6 +644,8 @@ public static class Movement
             a.X = Math.Max(0, Math.Min(world.Width, a.X));
             a.Y = Math.Max(0, Math.Min(world.Height, a.Y));
         }
+        // Nothing of this world kept alive by the thread's grid once done.
+        structures.Clear();
     }
 
     static void PushOut(Entity a, Entity s)
