@@ -66,7 +66,7 @@ public sealed record BattleOptions
     /// <summary>The options to watch a replay: its battle as it was set up, through the eyes of whoever recorded it.</summary>
     public static BattleOptions Watch(Replay r) => new()
     {
-        Player = r.Player, Slots = r.Options.Slots, Mode = r.SandboxTools ? GameMode.Sandbox : GameMode.Skirmish, Seed = r.Options.Seed,
+        Player = r.Player, Slots = r.Options.Slots, Mode = r.Sandbox ? GameMode.Sandbox : GameMode.Skirmish, Seed = r.Options.Seed,
         Map = r.Options.Map, Size = r.Options.Size, Raid = r.Options.Raid, Terrain = r.Options.Terrain, Fog = r.Options.Fog, Rules = r.Options.Mode,
         ZoneTarget = r.Options.ZoneTarget, AssaultMinutes = r.Options.AssaultMinutes, Credits = r.Options.Credits,
         WaveStrength = r.Options.WaveStrength, Replay = r,

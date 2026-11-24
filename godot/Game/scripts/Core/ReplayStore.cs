@@ -118,7 +118,7 @@ public static class ReplayStore
         : [];
 
     /// <summary>What a replay was: its mode, then who fought whom, teams together ("Escarmouche : Kla'ed et Nairan contre Nautolan").</summary>
-    public static string Title(Replay r) => Title(r.Options, r.SandboxTools);
+    public static string Title(Replay r) => Title(r.Options, r.Sandbox);
 
     /// <summary>A battle's mode: "Escarmouche", "Survie", "Bac à sable"... The sandbox's tools are open in
     /// any solo battle, so "sandbox" alone does not mean the Sandbox mode; that one has no AI at all

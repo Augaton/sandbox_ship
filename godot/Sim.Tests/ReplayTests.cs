@@ -106,6 +106,42 @@ public class ReplayTests
         Assert.Equal(Replays.Digest(recorded), Replays.Digest(player.World));
     }
 
+    /// <summary>A replay's bytes as format 4 wrote them: without whether it was played as the sandbox, right after its tools.</summary>
+    static byte[] Format4(byte[] bytes)
+    {
+        // Magic, format, commands' version, the version "test", when, length, digest, player, winner, tools.
+        var mode = 4 + 4 + 4 + 1 + "test".Length + 8 + 8 + 4 + 4 + 4 + 1;
+        var old = bytes[..mode].Concat(bytes[(mode + 1)..]).ToArray();
+        BitConverter.GetBytes(4).CopyTo(old, 4);
+        return old;
+    }
+
+    [Fact]
+    public void A_replay_says_whether_it_was_played_as_the_sandbox_even_one_written_before_it_said_so()
+    {
+        // Every battle played alone has the sandbox's tools: what the replay was played as is said apart.
+        var skirmish = Options(BattleMode.Standard, 3);
+        var sandbox = new SkirmishOptions { Seed = 3, Size = MapSize.Small, Credits = 50000, Fog = false, Slots = [new(Faction.Klaed, Faction.Klaed), new(Faction.Nairan, Faction.Nairan)] };
+        var survival = new SkirmishOptions { Mode = BattleMode.Survival, Seed = 3, Size = MapSize.Small, Slots = [new(Faction.Klaed, Faction.Klaed, 1)] };
+        foreach (var (o, played) in new[] { (skirmish, false), (sandbox, true), (survival, false) })
+        {
+            var w = Scenario.CreateSkirmish(o);
+            w.SandboxTools = true;
+            Assert.True(Replays.Record(w));
+            Steps.StepWorld(w);
+            using var file = new MemoryStream();
+            Replays.Write(file, Replays.Of(w, Player, "test", 1, played)!);
+            var bytes = file.ToArray();
+            var back = Replays.Read(new MemoryStream(bytes));
+            Assert.True(back.SandboxTools);
+            Assert.Equal(played, back.Sandbox);
+            // Format 4 wrote the tools alone: the sandbox is the battle whose seats were all off the AI.
+            var read = Replays.Read(new MemoryStream(Format4(bytes)));
+            Assert.Equal(played, read.Sandbox);
+            Assert.Equal(back.CommandCount, read.CommandCount);
+        }
+    }
+
     [Fact]
     public void A_replay_that_no_longer_plays_the_same_says_so()
     {
@@ -154,7 +190,7 @@ public class ReplayTests
         // it and under format 3, the file is one of the last version, whose waves were the usual.
         var usual = Bytes(100);
         var at = Enumerable.Range(0, usual.Length).First(i => usual[i] != fierce[i]);
-        var format3 = usual[..at].Concat(usual[(at + 4)..]).ToArray();
+        var format3 = Format4(usual[..at].Concat(usual[(at + 4)..]).ToArray());
         BitConverter.GetBytes(3).CopyTo(format3, 4);
         var old = Replays.Read(new MemoryStream(format3));
         Assert.Equal((100, BattleMode.Survival, 5), (old.Options.WaveStrength, old.Options.Mode, old.Options.Seed));

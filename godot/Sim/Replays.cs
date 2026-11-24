@@ -23,8 +23,10 @@ public sealed class ReplayLog
 public sealed class Replay
 {
     public required SkirmishOptions Options { get; init; }
-    /// <summary>The sandbox's tools were open: its commands are played again too.</summary>
+    /// <summary>The sandbox's tools were open (in every battle played alone): its commands are played again too.</summary>
     public bool SandboxTools { get; init; }
+    /// <summary>Played as the sandbox, as the menu starts it: what its title says, not its tools (SandboxTools).</summary>
+    public bool Sandbox { get; init; }
     /// <summary>Whose battle it was: the side whose eyes the replay starts with.</summary>
     public Side Player { get; init; }
     /// <summary>The version of the game that recorded it.</summary>
@@ -48,9 +50,10 @@ public static class Replays
 {
     /// <summary>
     /// Layout of the file below: a replay of another layout is not read. Bumped with any change, as
-    /// Commands.WireVersion with the commands'. 2: the terrain. 3: each seat's personality.
+    /// Commands.WireVersion with the commands'. 2: the terrain. 3: each seat's personality. 4: the
+    /// waves' strength. 5: whether it was played as the sandbox, beside its tools.
     /// </summary>
-    public const int FormatVersion = 4;
+    public const int FormatVersion = 5;
     /// <summary>"SSRP", the file's first four bytes.</summary>
     const uint Magic = 0x50525353;
 
@@ -62,10 +65,10 @@ public static class Replays
         return true;
     }
 
-    /// <summary>The replay of a recorded world as it stands; null if it was not recorded.</summary>
-    public static Replay? Of(World w, Side player, string version, long savedAt) => w.Origin is null || w.Log is null ? null : new Replay
+    /// <summary>The replay of a recorded world as it stands, `sandbox` if played as the sandbox; null if it was not recorded.</summary>
+    public static Replay? Of(World w, Side player, string version, long savedAt, bool sandbox = false) => w.Origin is null || w.Log is null ? null : new Replay
     {
-        Options = w.Origin, SandboxTools = w.SandboxTools, Player = player, Version = version, SavedAt = savedAt,
+        Options = w.Origin, SandboxTools = w.SandboxTools, Sandbox = sandbox, Player = player, Version = version, SavedAt = savedAt,
         Length = w.StepCount, Winner = w.Winner, Digest = Digest(w), CommandCount = w.Log.Commands.Count, Commands = [.. w.Log.Commands],
     };
 
@@ -127,6 +130,7 @@ public static class Replays
         w.Write(r.Player.Id);
         w.Write(r.Winner?.Id ?? -1);
         w.Write(r.SandboxTools);
+        w.Write(r.Sandbox);
         WriteOptions(w, r.Options);
         w.Write(r.Commands.Count);
         long last = 0;
@@ -149,16 +153,18 @@ public static class Replays
         if (r.ReadUInt32() != Magic) throw new InvalidDataException("Ce fichier n'est pas une rediffusion.");
         var format = r.ReadInt32();
         var wire = r.ReadInt32();
-        // Formats 1 to 3 still read: their battles had no terrain (1), their AIs all played Balanced
-        // (1, 2), their waves the usual strength (1 to 3). So do commands 1: those of 2 but the new tags.
-        if (format is not (1 or 2 or 3 or FormatVersion) || wire is not (1 or 2 or Commands.WireVersion)) throw new InvalidDataException("Rediffusion d'une autre version du jeu, illisible par celle-ci.");
+        // Formats 1 to 4 still read: their battles had no terrain (1), their AIs all played Balanced
+        // (1, 2), their waves the usual strength (1 to 3), their mode only their tools (1 to 4: see
+        // PlayedAsSandbox). So do commands 1: those of 2 but the new tags.
+        if (format is not (1 or 2 or 3 or 4 or FormatVersion) || wire is not (1 or 2 or Commands.WireVersion)) throw new InvalidDataException("Rediffusion d'une autre version du jeu, illisible par celle-ci.");
         var version = r.ReadText();
         var savedAt = r.ReadInt64();
         var length = r.ReadInt64();
         var digest = r.ReadUInt32();
         var player = new Side(r.ReadInt32());
         var winner = r.ReadInt32();
-        var sandbox = r.ReadBoolean();
+        var tools = r.ReadBoolean();
+        var sandbox = format >= 5 ? r.ReadBoolean() : (bool?)null;
         var options = ReadOptions(r, format);
         var count = r.ReadInt32();
         if (length < 0 || count < 0 || !Seat(player.Id) || winner != -1 && !Seat(winner)) throw new InvalidDataException("Rediffusion abîmée.");
@@ -171,10 +177,18 @@ public static class Replays
         }
         return new Replay
         {
-            Options = options, SandboxTools = sandbox, Player = player, Version = version, SavedAt = savedAt, Length = length,
+            Options = options, SandboxTools = tools, Sandbox = sandbox ?? PlayedAsSandbox(options, tools), Player = player, Version = version, SavedAt = savedAt, Length = length,
             Winner = winner >= 0 ? new Side(winner) : null, Digest = digest, CommandCount = count, Commands = commands,
         };
     }
+
+    /// <summary>
+    /// Whether a replay of before format 5, which wrote only its tools, was played as the sandbox:
+    /// its tools open, standard rules, and no seat on the AI, which the battle screen turns off there
+    /// alone. Any other battle played alone has a bot to face, the lobby's only human seat being the
+    /// player's; a battle over the network has no tools.
+    /// </summary>
+    internal static bool PlayedAsSandbox(SkirmishOptions o, bool tools) => tools && o.Mode == BattleMode.Standard && Scenario.SlotsOf(o).TrueForAll(s => s.AI is null);
 
     /// <summary>A battle's skirmish options, as a replay and a battle save (BattleSaves) write them.</summary>
     internal static void WriteOptions(BinaryWriter w, SkirmishOptions o)

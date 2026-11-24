@@ -295,7 +295,7 @@ public partial class BattleScreen : Node
         // The beams' hum goes with the battle.
         if (!Opts.Demo) Sfx.StopHum();
         // The battle's replay, as it stands when the player leaves it; a saved battle's, from its start.
-        if (World?.Log is not null && Replays.Of(World, Opts.Player, Ui.Menu.Version, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()) is { } replay)
+        if (World?.Log is not null && Replays.Of(World, Opts.Player, Ui.Menu.Version, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Opts.Mode == GameMode.Sandbox) is { } replay)
             ReplayStore.Save(replay, Opts.BattleId);
         // Left to the menu, the tutorial's galaxy goes with its battle: the card may be gone already.
         if (Opts.Coach is { } coach && IsInstanceValid(coach)) coach.Detach(this);
