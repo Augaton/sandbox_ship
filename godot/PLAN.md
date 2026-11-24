@@ -1247,7 +1247,9 @@ tests de `FixtureTests` et `CrossTests` les listent.
     sable est la seule bataille aux outils ouverts, aux règles standard et sans aucune place à l'IA, que l'écran coupe là
     seulement ; une autre bataille jouée seul a toujours un bot en face, la seule place humaine d'un salon solo étant celle
     du joueur, et une survie seule a ses règles. Les sauvegardes de bataille avaient déjà le bon titre : leur en-tête garde
-    le mode de l'écran (`BattleSaveHead.Sandbox`), pas les outils. Tests : `ReplayTests` (escarmouche, bac à sable et
+    le mode de l'écran (`BattleSaveHead.Sandbox`), pas les outils. Une correction faite en même temps, le titre déduit des
+    places dans `ReplayStore.Mode`, titrait encore « Bac à sable » une survie jouée seul (une place, humaine, sans IA) :
+    elle laisse la place à celle-ci, une seule règle, en Sim. Tests : `ReplayTests` (escarmouche, bac à sable et
     survie, au format 5 puis relus comme écrits au format 4 ; les fichiers forgés aux formats 1 et 3 suivent).
   - Fil diplomatique : il vit dans la galaxie (`Galaxy.Talks`, `TalkLine`, `Galaxies.Talk`) au lieu de l'écran, et se
     sauvegarde avec la campagne, 40 répliques par camp au plus (`TalkMax`), sans changer de version de sauvegarde (un
@@ -1288,7 +1290,7 @@ tests de `FixtureTests` et `CrossTests` les listent.
     forgée en accordait de négatifs ou de presque infinis. Test : `CommandsTests`.
   - Vérification : suite complète, build du jeu, `lang.py --check` à 0. Captures en 1280×800 : la liste des rediffusions
     (`--menu=replays`), deux escarmouches et deux bacs à sable aux outils ouverts, aux formats 5 et 4, chacun sous son
-    titre ; l'écran de diplomatie (`--deals`), son fil lu dans la galaxie.
+    titre, et leur barre une fois rejoués (`--start=replay`) ; l'écran de diplomatie (`--deals`), son fil lu dans la galaxie.
   - Ouvert : un type ou une valeur d'énumération disparus refusent toujours une sauvegarde de bataille ; une énumération
     renumérotée ou dont le type sous-jacent change, une struct devenue classe (ou l'inverse) ne se voient pas dans la
     table (comme avant). Une bataille reprise après un vrai plantage ne compte plus pour le profil. Le fil d'un joueur

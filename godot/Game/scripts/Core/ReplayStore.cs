@@ -120,10 +120,11 @@ public static class ReplayStore
     /// <summary>What a replay was: its mode, then who fought whom, teams together ("Escarmouche : Kla'ed et Nairan contre Nautolan").</summary>
     public static string Title(Replay r) => Title(r.Options, r.Sandbox);
 
-    /// <summary>A battle's mode: "Escarmouche", "Survie", "Bac à sable"... The sandbox's tools are open in
-    /// any solo battle, so "sandbox" alone does not mean the Sandbox mode; that one has no AI at all
-    /// (BattleScreen drops every seat's AI), which tells it from a solo skirmish, survival, etc.</summary>
-    public static string Mode(SkirmishOptions o, bool sandbox) => sandbox && !Scenario.SlotsOf(o).Exists(s => s.AI is not null) ? "Bac à sable" : o.Mode switch
+    /// <summary>
+    /// A battle's mode: "Escarmouche", "Survie", "Bac à sable"... `sandbox`: played as the sandbox
+    /// (Replay.Sandbox, BattleSaveHead.Sandbox), not its tools, open in any battle played alone.
+    /// </summary>
+    public static string Mode(SkirmishOptions o, bool sandbox) => sandbox ? "Bac à sable" : o.Mode switch
     {
         BattleMode.Survival => "Survie",
         BattleMode.Zones => "Contrôle de zone",
