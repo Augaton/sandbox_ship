@@ -25,7 +25,9 @@ dotnet test godot/SandboxShip.slnx          # tests de la simulation, sans Godot
 # galaxie), OUTLOOK=1 (calibration de l'issue probable des invites ; -c Release --filter Measures_the_outlook),
 # BATTLESAVE=1 (une bataille de MINUTES=60 min sauvegardée et relue, contre la même rejouée depuis le début ;
 # -c Release --filter Measures_a_long_battle_s_save),
-# FLEETCAP=1 (coût des batailles de campagne à chaque plafond de flotte ; -c Release --filter Measures_the_fleet_cap)
+# FLEETCAP=1 (coût des batailles de campagne à chaque plafond de flotte ; -c Release --filter Measures_the_fleet_cap),
+# PERF=1 (temps et allocations par pas, partie par partie, dans les pires batailles ; -c Release --filter Measures_the_simulation ;
+# PERF_SAVES=DOSSIER y écrit ces batailles en sauvegardes, pour --load=FICHIER --measure)
 # dotnet test godot/Sim.Tests --filter Balance --logger "console;verbosity=detailed"
 npm run fixtures                            # références et apparences tirées de la version web
 ```
@@ -55,7 +57,8 @@ sélectionnée, en position tenue, sur une patrouille suivie d'un déplacement e
 plus de mille vaisseaux au-dessus d'une planète fortifiée, sous ce plafond, les deux camps à l'IA de bataille de la campagne :
 la mesure du plafond, `none` pour la même bataille sans lui), `--armada` (une campagne neuve donne au joueur, à sa capitale,
 une flotte de la bataille de mesure : 192 vaisseaux, 376 points ; avec `--raid=1 --choose=command --answer=no`, une bataille où
-sa réserve attend sous le plafond), `--codex=QUOI` (le codex ouvert sur une classe, `frigate`, un héros, `hero-admiral`, ou
+sa réserve attend sous le plafond), `--measure` (toute bataille mesurée comme `--start=stress` : un pas par image, puis le
+détail de l'image dans la console avant de quitter ; une sauvegarde chargée ne reste pas en pause), `--codex=QUOI` (le codex ouvert sur une classe, `frigate`, un héros, `hero-admiral`, ou
 une race, `race-nairan`, précédés au besoin de la race à montrer, `nairan:titan` ; avec `--menu=codex`, ou au-dessus d'une
 bataille de `--start`, ouvert depuis le menu Échap, ou de la galaxie de `--start=campaign`, depuis l'aide),
 `--battle-saves=DOSSIER` (les sauvegardes de bataille listées et gardées là au lieu de `user://battles` ; une capture les

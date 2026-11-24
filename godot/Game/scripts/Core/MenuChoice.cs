@@ -66,7 +66,7 @@ public sealed record MenuChoice
 /// --fleet-cap=low|normal|high|none (the fleet cap of --start=campaign's battles; with --start=stress, the scene is instead a
 /// campaign battle of more than a thousand ships over a fortified planet under that cap, both sides on the campaign's battle AI),
 /// --armada (a new campaign gives the player a fleet of the stress scene at its capital: with --raid and --choose=command, a battle
-/// whose reserve waits under the cap).
+/// whose reserve waits under the cap), --measure (any battle, a loaded save's or a campaign's too, measured as the stress scene is).
 /// Network (Network.Session): --host (hosts a lobby of --mode, a skirmish by default, with a seat open to a player, and launches
 /// once everyone is ready), --join=ADDRESS:PORT (joins it, and is ready once seated), --server (a dedicated server of --mode, with
 /// Godot's --headless), --port=N, --name=X (the player's, or the server's game), --order=SECONDS (the player's ships attack-move to
@@ -160,6 +160,8 @@ public static class Dev
     public static string? FleetCap;
     /// <summary>--armada: a new campaign of a dev run gives the player a fleet of the stress scene (192 ships, 376 fleet points) at its capital.</summary>
     public static bool Armada;
+    /// <summary>--measure: any battle of a dev run is measured as the stress scene is (StressProbe): one step a frame, its report printed as the capture quits.</summary>
+    public static bool Measure;
     /// <summary>--codex=WHAT: the codex opened on WHAT (Codex.Open: "frigate", "hero-admiral", "race-nairan", "nairan:frigate"), with --menu=codex or over a battle of --start.</summary>
     public static string? Codex;
     /// <summary>--panel=WHAT: the galaxy of --start=campaign opens a tab of its planet panel (buildings, ships, research) or a drawer (fleets, empire, log).</summary>
@@ -249,6 +251,7 @@ public static class Dev
                 case "--snap": Snap = value; break;
                 case "--fleet-cap" when value == "none" || Enum.TryParse<Sim.FleetCap>(value, true, out _): FleetCap = value.ToLowerInvariant(); break;
                 case "--armada": Armada = true; break;
+                case "--measure": Measure = true; break;
                 case "--codex": Codex = value; break;
                 case "--panel": Panel = value; break;
                 case "--coach": Coach = int.Parse(value); break;

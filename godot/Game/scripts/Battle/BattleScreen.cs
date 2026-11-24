@@ -177,9 +177,11 @@ public partial class BattleScreen : Node
             World.Fog = false;
             CenterOn(boss.X, boss.Y);
         }
-        if (Dev.Start == "stress")
+        if (Dev.Start == "stress") CenterOn(World.Width / 2, World.Height / 2);
+        if (Dev.Start == "stress" || Dev.Measure)
         {
-            CenterOn(World.Width / 2, World.Height / 2);
+            // A measured save plays at once, rather than paused as one taken up again is.
+            Paused = false;
             StressProbe.Attach(this, GetViewport(), fogMask);
         }
         if (Dev.At is Vector2 at) CenterOn(at.X, at.Y);

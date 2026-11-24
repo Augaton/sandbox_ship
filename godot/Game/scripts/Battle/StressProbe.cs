@@ -1,4 +1,4 @@
-// Measuring for --start=stress: frame times, engine monitors and the time spent in each part of
+// Measuring for --start=stress and --measure: frame times, engine monitors and the time spent in each part of
 // the battle view, logged once over the run so that two runs (before and after a change) compare.
 using System.Diagnostics;
 using Godot;
@@ -19,7 +19,9 @@ public sealed class StressProbe
     readonly List<double> frames = [];
     readonly Dictionary<string, double> sections = [], worst = [], bytes = [];
     double process, physics, gpu, fogGpu, renderCpu, drawCalls, objects, primitives, entities;
-    ulong last;
+    /// <summary>The main thread's frame in three: from this battle's _Process to the rendering server's draw (the scene's processing and its draws), the draw, then until the next frame.</summary>
+    double scenePart, drawPart, restPart;
+    ulong last, preDraw, postDraw;
     int frame;
     long alloc0, main0;
     TimeSpan pause0;
@@ -35,11 +37,25 @@ public sealed class StressProbe
         this.fog = fog;
         RenderingServer.ViewportSetMeasureRenderTime(main, true);
         RenderingServer.ViewportSetMeasureRenderTime(fog, true);
+        RenderingServer.FramePreDraw += PreDraw;
+        RenderingServer.FramePostDraw += PostDraw;
     }
+
+    void PreDraw() => preDraw = Godot.Time.GetTicksUsec();
+
+    void PostDraw() => postDraw = Godot.Time.GetTicksUsec();
 
     public static void Attach(BattleScreen scene, Viewport main, Viewport fog) => Current = new StressProbe(scene, main.GetViewportRid(), fog.GetViewportRid());
 
-    public static void Detach() => Current = null;
+    /// <summary>The battle leaves: its report first if not yet printed (a capture that counted frames before the battle, a campaign's, quits first).</summary>
+    public static void Detach()
+    {
+        if (Current is not { } p) return;
+        if (!p.done && p.frames.Count > 0) p.Report();
+        RenderingServer.FramePreDraw -= p.PreDraw;
+        RenderingServer.FramePostDraw -= p.PostDraw;
+        Current = null;
+    }
 
     /// <summary>When a part of the frame started, and how much the main thread had allocated by then.</summary>
     public readonly record struct Mark(long Ticks, long Bytes);
@@ -72,6 +88,12 @@ public sealed class StressProbe
         if (measuring)
         {
             frames.Add((now - last) / 1000.0);
+            if (preDraw > last && postDraw >= preDraw)
+            {
+                scenePart += (preDraw - last) / 1000.0;
+                drawPart += (postDraw - preDraw) / 1000.0;
+                restPart += (now - postDraw) / 1000.0;
+            }
             process += Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000;
             physics += Performance.GetMonitor(Performance.Monitor.TimePhysicsProcess) * 1000;
             drawCalls += Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame);
@@ -124,6 +146,7 @@ public sealed class StressProbe
         GD.Print($"stress zoom {scene.Zoom}: {n} frames, {entities / n:F0} entities, {nodes} nodes; battle at {scene.World.Time:F2} s, state {Checksum(scene.World):X8}");
         GD.Print($"  frame ms: avg {frames.Average():F2}, p50 {sorted[n / 2]:F2}, p95 {sorted[(int)(n * 0.95)]:F2}, p99 {sorted[(int)(n * 0.99)]:F2}, worst {sorted[^1]:F2}; over 33 ms: {frames.Count(f => f > 33.4)}");
         GD.Print($"  process (worst of each second) {process / n:F2} ms, physics {physics / n:F2} ms, render cpu {renderCpu / n:F2} ms, gpu {gpu / n:F2} ms (fog mask {fogGpu / n:F2})");
+        GD.Print($"  main thread ms: scene {scenePart / n:F2} (from this battle's _Process to the draw), draw {drawPart / n:F2}, until the next frame {restPart / n:F2}");
         GD.Print($"  draw calls {drawCalls / n:F0}, objects {objects / n:F0}, primitives {primitives / n:F0}");
         // The whole process, the warm-up on its thread included while it runs; then the main thread alone.
         GD.Print($"  allocated {(GC.GetTotalAllocatedBytes() - alloc0) / (double)n / 1024:F1} KiB/frame (main thread {(GC.GetAllocatedBytesForCurrentThread() - main0) / (double)n / 1024:F1}), GCs gen0 {GC.CollectionCount(0) - gc0}, gen1 {GC.CollectionCount(1) - gc1}, gen2 {GC.CollectionCount(2) - gc2}, paused {(GC.GetTotalPauseDuration() - pause0).TotalMilliseconds:F1} ms in all");
@@ -143,5 +166,10 @@ public sealed class StressProbe
         }
         Walk(scene);
         GD.Print($"  animated sprites {anims}, playing {playing}, visible {shown}");
+        // What the process holds: the managed heap keeps what it once reserved, so its committed bytes and the resident set, peak included.
+        var status = System.IO.File.Exists("/proc/self/status") ? System.IO.File.ReadAllLines("/proc/self/status") : [];
+        string Vm(string key) => status.FirstOrDefault(l => l.StartsWith(key))?[key.Length..].Trim() ?? "?";
+        GD.Print($"  memory: managed committed {GC.GetGCMemoryInfo().TotalCommittedBytes / 1048576.0:F0} MiB, Godot static {Performance.GetMonitor(Performance.Monitor.MemoryStatic) / 1048576:F0} MiB, "
+            + $"video {Performance.GetMonitor(Performance.Monitor.RenderVideoMemUsed) / 1048576:F0} MiB, VmRSS {Vm("VmRSS:")}, VmHWM {Vm("VmHWM:")}");
     }
 }
