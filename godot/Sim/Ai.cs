@@ -293,12 +293,12 @@ public static class Ai
         // A first squadron early: it escorts the miners and scouts the map.
         var fleet = FleetSize(world, f);
         if (fleet == 0 && HasHardpoint(world, station.Id, HardpointRole.Shipyard)) return new AIGoal(GoalKind.Ship, Cls: ShipClass.Scout);
-        // The technological AI puts its lab before anything else, by its research odds: always
-        // was too much (13 games won of 16 against the others).
+        // The technological AI used to research before anything else, as a priority goal on top of
+        // the shared one below: that double-dip made research jump the queue and snowball (94 % in
+        // battle duels against the others). It now researches only through the shared path, still
+        // more than the rest by its higher ResearchOdds, without preempting its other builds.
         var researches = f.Researching is null && ai.Big?.Kind != GoalKind.Research && Open(GoalKind.Research) && Structures.HasLab(world, f.Id);
         var researchOdds = def.ResearchOdds * Difficulties[ai.Difficulty].Research;
-        if (ai.Personality == Personality.Technological && researches && Rand(world) < researchOdds
-            && PickTech(f, station) is TechId first) return new AIGoal(GoalKind.Research, Tech: first);
         // Outmatched: dig in before anything else, around the station, what the enemy comes for.
         var platforms = Count(world, f, "platform");
         var placing = Open(GoalKind.Platform);

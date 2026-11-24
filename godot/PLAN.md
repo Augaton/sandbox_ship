@@ -1186,6 +1186,22 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - Ouvert : les campagnes immenses entre IA de même force durent plus qu'avant ; une IA agressive restait sans laboratoire
     toute une campagne immense, même avec l'épargne (stations et vaisseaux passent avant lui) ; personnalités, races et coût
     mesurés avec l'épargne seule, avant le découpage.
+- Personnalités, double-tirage de recherche retiré (2026-11-24, à la demande de l'utilisateur) : la technologique avait,
+  en plus du tirage de recherche partagé (`Ai.cs`, chemin normal), un tirage prioritaire réservé à elle, en tête des
+  objectifs, qui faisait sauter la recherche devant plateformes, améliorations et avant-postes et composait sur toute la
+  bataille — le commentaire l'avouait déjà (« toujours trop »). Retiré : elle recherche par le seul chemin partagé, encore
+  plus que les autres par son `ResearchOdds` 0,35 (le plus haut), sans préempter ses autres achats.
+  - Référence, duels de bataille (40 parties, même race, revenu égal, Normale) : équilibrée 19, agressive 19, défensive 19,
+    économe 63, technologique 94 %, 6 nuls, médiane 37 min. Après : 19, 19, 31, 75, 56 %, 8 nuls, médiane 36 — la
+    technologique tombe de 94 à 56, l'écart de 75 à 56 points. L'économe devient la tête (75 %) : les deux jeux d'économie
+    battent toujours les trois qui ne montent pas en puissance.
+  - Campagne (40 parties) : identique à la référence (56, 50, 31, 50, 63 %, 0 nul) — le double-tirage ne touche que l'IA
+    de bataille, pas les campagnes entre IA. `PersonalityTests` vert (la technologique reste la plus chercheuse).
+  - Essai écarté avant celui-ci (mesuré, sans effet) : technologique `LabOdds` 0,6 → 0,35 — le labo sort au même tick (le
+    premier tir de dé passe sous les deux seuils), partie octet pour octet identique. `LabOdds` ne retarde le labo que de
+    quelques ticks ; ce n'est pas le levier.
+  - Ouvert : l'économe (75 %) est le prochain levier si l'on veut resserrer encore ; son avantage (mines, avant-postes,
+    épargne → revenu) est légitime, pas un double-tirage, donc plus délicat à corriger sans lui retirer son identité.
 - Sécurité (2026-11-03) : ce qu'un inconnu peut envoyer au serveur en ligne, à un hôte ou au jeu, et les fichiers du joueur.
   Chaque lecteur exposé passe un test de robustesse à graine fixe (`FuzzTests` : trames du relais, messages du jeu, ordres,
   instantanés de bataille entiers et en parties, galaxie, rediffusions, sauvegardes), et chaque correction a son test
