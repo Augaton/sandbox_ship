@@ -13,8 +13,8 @@ public partial class Menu
     static readonly (LobbyMode Mode, string Name)[] ProfileModes =
     [
         (LobbyMode.Skirmish, "Escarmouche"), (LobbyMode.Survival, "Survie"), (LobbyMode.Zones, "Contrôle de zone"),
-        (LobbyMode.Assault, "Assaut"), (LobbyMode.Regicide, "Régicide"), (LobbyMode.Campaign, "Batailles de campagne"),
-        (LobbyMode.Sandbox, "Bac à sable"),
+        (LobbyMode.Assault, "Assaut"), (LobbyMode.Regicide, "Régicide"), (LobbyMode.ColossusHunt, "Chasse au Colosse"),
+        (LobbyMode.Convoy, "Convoi"), (LobbyMode.Campaign, "Batailles de campagne"), (LobbyMode.Sandbox, "Bac à sable"),
     ];
 
     void ProfileScreen()

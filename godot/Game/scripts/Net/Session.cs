@@ -147,14 +147,7 @@ public sealed partial class Session : Node
     }
 
     /// <summary>The lobby of --mode, for --host and --server: a skirmish by default.</summary>
-    public static LobbyMode DevMode => Dev.Campaign ? LobbyMode.Campaign : Dev.Mode switch
-    {
-        BattleMode.Survival => LobbyMode.Survival,
-        BattleMode.Zones => LobbyMode.Zones,
-        BattleMode.Assault => LobbyMode.Assault,
-        BattleMode.Regicide => LobbyMode.Regicide,
-        _ => LobbyMode.Skirmish,
-    };
+    public static LobbyMode DevMode => Dev.Campaign ? LobbyMode.Campaign : Lobby.Of(Dev.Mode);
 
     string? Listen()
     {

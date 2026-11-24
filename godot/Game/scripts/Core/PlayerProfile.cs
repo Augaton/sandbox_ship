@@ -85,14 +85,7 @@ public static class PlayerProfile
     /// <summary>What mode a battle is played in, as the lobby names them; a campaign battle's is Campaign.</summary>
     static LobbyMode ModeOf(BattleScreen s) => s.Opts.Campaign is not null ? LobbyMode.Campaign
         : s.Opts.Mode == GameMode.Sandbox ? LobbyMode.Sandbox
-        : s.World.Mode.Kind switch
-        {
-            BattleMode.Survival => LobbyMode.Survival,
-            BattleMode.Zones => LobbyMode.Zones,
-            BattleMode.Assault => LobbyMode.Assault,
-            BattleMode.Regicide => LobbyMode.Regicide,
-            _ => LobbyMode.Skirmish,
-        };
+        : Lobby.Of(s.World.Mode.Kind);
 
     /// <summary>Players at the human seats of the network game this machine is in; 1 off the network.</summary>
     static int Humans() => Network.Session.Current?.Room?.Lobby.Seats.Count(s => s.Kind == SeatKind.Human) ?? 1;

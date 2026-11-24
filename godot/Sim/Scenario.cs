@@ -17,16 +17,17 @@ public enum MapKind { Random, Classic }
 /// standing wins; Survival, every seat together against waves of Errants; Zones, beacons score
 /// for whoever holds them; Assault, a fortress to hold against a fleet on a clock; Regicide,
 /// losing one's flagship loses the game; ColossusHunt, the first camp to bring down a neutral
-/// colossus wins. New values go at the end: the mode is serialized by number (replays, saves).
+/// colossus wins; Convoy, team 2 escorts a transport to team 1's station, which must stop it in
+/// time. New values go at the end: the mode is serialized by number (replays, saves).
 /// </summary>
-public enum BattleMode { Standard, Survival, Zones, Assault, Regicide, ColossusHunt }
+public enum BattleMode { Standard, Survival, Zones, Assault, Regicide, ColossusHunt, Convoy }
 
 public sealed class SkirmishOptions
 {
     public BattleMode Mode = BattleMode.Standard;
     /// <summary>Zones: the score that wins.</summary>
     public int ZoneTarget = 100;
-    /// <summary>Assault: minutes the defenders must hold out; the defenders are team 1.</summary>
+    /// <summary>Assault and convoy: minutes the defenders must hold out; the defenders are team 1.</summary>
     public int AssaultMinutes = 15;
     /// <summary>Survival: the waves' strength, in percent of their usual value (Survival.Compose).</summary>
     public int WaveStrength = 100;
@@ -153,8 +154,8 @@ public static class Scenario
     /// Whether a skirmish can be played as set up, and if not, why, for the lobby to say: 2 to
     /// 6 seats (survival from 1), each on a side of its own and of a playable race, side 3 left
     /// to the Errants when they come (raid, survival), two camps at war (survival aside: all
-    /// play together), and for an assault, every seat defending (team 1) or attacking (team 2),
-    /// at least one of each.
+    /// play together), and for an assault or a convoy, every seat defending (team 1) or attacking
+    /// (team 2), at least one of each.
     /// </summary>
     public static Result Check(SkirmishOptions o)
     {
@@ -172,6 +173,13 @@ public static class Scenario
             if (slots.Exists(s => s.Team is not (Assault.Defenders or Assault.Attackers))) return Result.Fail("En assaut, chaque joueur défend (équipe 1) ou attaque (équipe 2)");
             if (!slots.Exists(s => s.Team == Assault.Defenders)) return Result.Fail("L'assaut demande au moins un défenseur (équipe 1)");
             if (!slots.Exists(s => s.Team == Assault.Attackers)) return Result.Fail("L'assaut demande au moins un attaquant (équipe 2)");
+        }
+        if (o.Mode == BattleMode.Convoy)
+        {
+            if (o.AssaultMinutes < 1) return Result.Fail("Le convoi doit durer au moins 1 min");
+            if (slots.Exists(s => s.Team is not (Convoys.Defenders or Convoys.Escorts))) return Result.Fail("En convoi, chaque joueur défend (équipe 1) ou escorte (équipe 2)");
+            if (!slots.Exists(s => s.Team == Convoys.Defenders)) return Result.Fail("Le convoi demande au moins un défenseur (équipe 1)");
+            if (!slots.Exists(s => s.Team == Convoys.Escorts)) return Result.Fail("Le convoi demande au moins une escorte (équipe 2)");
         }
         if (!survival && !slots.Exists(a => slots.Exists(b => b != a && (a.Team == 0 || a.Team != b.Team)))) return Result.Fail("Il faut au moins deux camps adverses");
         return Result.OK;
@@ -207,7 +215,7 @@ public static class Scenario
             world.Origin = o;
             return world;
         }
-        var spots = o.Mode == BattleMode.Assault ? Assault.Spots(world, slots) : StartPositions(world, slots.Count);
+        var spots = Modes.TwoSided(o.Mode) ? Assault.Spots(world, slots) : StartPositions(world, slots.Count);
         for (var i = 0; i < slots.Count; i++) SpawnStation(world, slots[i].Side, spots[i].X, spots[i].Y, Modes.StartLevel(o, slots[i]));
         foreach (var s in spots) BackFields(world, s);
         var area = size.W * size.H / (6000 * 4000);
@@ -230,14 +238,14 @@ public static class Scenario
     /// (not in the web version). Not in an assault, whose fortress has its own and whose bridgehead
     /// starts bare, nor in survival, whose waves are measured without them, nor in a regicide, where
     /// stations decide nothing and they would only shelter the flagships (games between AIs no
-    /// longer ended).
+    /// longer ended). In a convoy, the defense alone has them: the transport's goal lies under their guns.
     /// </summary>
     static void GiveGuards(World world, SkirmishOptions o)
     {
         if (o.Mode is BattleMode.Assault or BattleMode.Survival or BattleMode.Regicide) return;
         foreach (var f in world.Factions.Values)
         {
-            if (f.Race == Faction.Errant || StationOf(world, f.Id) is not { } s) continue;
+            if (f.Race == Faction.Errant || (o.Mode == BattleMode.Convoy && f.Team == Convoys.Escorts) || StationOf(world, f.Id) is not { } s) continue;
             var a = Math.Atan2(world.Height / 2 - s.Y, world.Width / 2 - s.X);
             foreach (var turn in new[] { -0.6, 0.6 })
             {

@@ -21,11 +21,11 @@ public class SnapshotModesTests
 
     static void Read(byte[] bytes, World replica) => Snapshot.Read(new BinaryReader(new MemoryStream(bytes)), replica);
 
-    /// <summary>Kla'ed against Nairan on a small map; in an assault, Kla'ed defends.</summary>
+    /// <summary>Kla'ed against Nairan on a small map; in an assault or a convoy, Kla'ed defends.</summary>
     static World Battle(BattleMode mode, Difficulty? ai = Difficulty.Normal) => Scenario.CreateSkirmish(new SkirmishOptions
     {
         Mode = mode, Seed = 9, Size = MapSize.Small, ZoneTarget = 100, AssaultMinutes = 10,
-        Slots = mode == BattleMode.Assault
+        Slots = Modes.TwoSided(mode)
             ? [new(Klaed, Faction.Klaed, Assault.Defenders, ai), new(Nairan, Faction.Nairan, Assault.Attackers, ai)]
             : [new(Klaed, Faction.Klaed, 0, ai), new(Nairan, Faction.Nairan, 0, ai)],
     });
@@ -39,6 +39,7 @@ public class SnapshotModesTests
         Assert.Equal(h.Scores.OrderBy(s => s.Key.Id), r.Scores.OrderBy(s => s.Key.Id));
         Assert.Equal(h.Flagships.OrderBy(s => s.Key.Id), r.Flagships.OrderBy(s => s.Key.Id));
         Assert.Equal(h.Held, r.Held);
+        Assert.Equal((h.Convoy, (float)h.GoalX, (float)h.GoalY, (float)h.Progress, h.Run), (r.Convoy, (float)r.GoalX, (float)r.GoalY, (float)r.Progress, r.Run));
         Assert.Equal(h.Tallies.OrderBy(t => t.Key.Id).Select(t => (t.Key, t.Value.Score, t.Value.Downed, t.Value.Bosses)),
             r.Tallies.OrderBy(t => t.Key.Id).Select(t => (t.Key, t.Value.Score, t.Value.Downed, t.Value.Bosses)));
         // The escorts, the worn hulls and the bosses are the host's business.
@@ -54,6 +55,7 @@ public class SnapshotModesTests
     [InlineData(BattleMode.Assault)]
     [InlineData(BattleMode.Regicide)]
     [InlineData(BattleMode.ColossusHunt)]
+    [InlineData(BattleMode.Convoy)]
     public void Each_modes_state_reads_back_to_the_very_bytes_and_into_the_replica(BattleMode mode)
     {
         var w = Battle(mode);
@@ -71,6 +73,7 @@ public class SnapshotModesTests
             case BattleMode.Zones: Assert.Equal(3, replica.Mode.Beacons.Count); break;
             case BattleMode.Assault: Assert.True(double.IsFinite(replica.Mode.Deadline)); break;
             case BattleMode.Regicide: Assert.Equal(2, replica.Mode.Flagships.Count); break;
+            case BattleMode.Convoy: Assert.True(replica.Mode.Convoy >= 0 && replica.Mode.Progress > 0 && double.IsFinite(replica.Mode.Deadline)); break;
         }
     }
 
@@ -173,5 +176,20 @@ public class SnapshotModesTests
         Assert.DoesNotContain(replica.Entities, e => e.ParentId == colossus.Id);
         // Its escort is not: only the prey is known to all.
         Assert.DoesNotContain(replica.Entities, e => e.Side == Faction.Errant && e.Id != colossus.Id);
+    }
+
+    [Fact]
+    public void In_a_convoy_the_transport_out_of_the_defenses_sight_comes_by_its_place_and_hull_only()
+    {
+        var w = Battle(BattleMode.Convoy, null);
+        Steps.Run(w, 1);
+        var t = Convoys.Transport(w)!;
+        Assert.False(Vision.IsVisible(w, Klaed, t));
+        var replica = new World();
+        Read(Write(w, Klaed), replica);
+        var shown = replica.Entities.Get(t.Id)!;
+        Assert.Equal(((float)t.X, (float)t.Y, (float)t.Hull), ((float)shown.X, (float)shown.Y, (float)shown.Hull));
+        Assert.DoesNotContain(replica.Entities, e => e.ParentId == t.Id);
+        Assert.Same(shown, Convoys.Transport(replica));
     }
 }

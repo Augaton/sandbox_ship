@@ -25,6 +25,7 @@ public partial class Menu
         (LobbyMode.Assault, "Assaut", "L'équipe 1 défend sa forteresse, l'équipe 2 doit la prendre à temps."),
         (LobbyMode.Regicide, "Régicide", "Chacun son vaisseau amiral : le perdre, c'est perdre la partie."),
         (LobbyMode.ColossusHunt, "Chasse au Colosse", "Un Colosse neutre attend loin des stations : le premier camp à l'abattre gagne."),
+        (LobbyMode.Convoy, "Convoi", "L'équipe 2 escorte un transporteur jusqu'à la station de l'équipe 1, qui doit l'arrêter à temps."),
         (LobbyMode.Sandbox, "Bac à sable", "IA coupée, 50 000 crédits : place ce que tu veux, où tu veux."),
     ];
 
@@ -205,6 +206,7 @@ public partial class Menu
         LobbyMode.Assault => Assets.ShipSprite(Faction.Klaed, ShipClass.Battlecruiser),
         LobbyMode.Regicide => Assets.ShipSprite(Faction.Nairan, ShipClass.Dreadnought),
         LobbyMode.ColossusHunt => Assets.ShipSprite(Faction.Errant, ShipClass.Colossus),
+        LobbyMode.Convoy => Assets.ShipSprite(Faction.Nautolan, ShipClass.Carrier),
         LobbyMode.Sandbox => Assets.Asteroids.FirstOrDefault(),
         _ => null,
     };
@@ -301,11 +303,12 @@ public partial class Menu
         race.Disabled = !plays || !Mine(seat) || l.Resumed;
         grid.AddChild(race);
 
-        // Survival plays as one team; an assault, as the defense (team 1) against the attack (team 2).
+        // Survival plays as one team; an assault, as the defense (team 1) against the attack (team 2); a convoy, against the escort.
         var (teams, labels) = l.Mode switch
         {
             LobbyMode.Survival => (new[] { 1 }, new[] { "Ensemble" }),
             LobbyMode.Assault => (new[] { 1, 2 }, new[] { "Défense", "Attaque" }),
+            LobbyMode.Convoy => (new[] { 1, 2 }, new[] { "Défense", "Escorte" }),
             _ => (new[] { 0, 1, 2, 3 }, new[] { "Aucune", "Équipe 1", "Équipe 2", "Équipe 3" }),
         };
         var team = Drop($"{key}:team", $"Équipe de la place {n}", labels, Math.Max(0, Array.IndexOf(teams, seat.Team)),
@@ -455,6 +458,7 @@ public partial class Menu
             LobbyMode.Campaign => "L'ordre des places donne les capitales : les deux premières sont les plus éloignées.",
             LobbyMode.Survival => "Tout le monde fait équipe contre les vagues d'Errants.",
             LobbyMode.Assault => "Défense : tenir la forteresse jusqu'au bout. Attaque : la prendre avant.",
+            LobbyMode.Convoy => "Escorte : mener le transporteur devant la station adverse. Défense : l'abattre, ou tenir jusqu'au bout.",
             LobbyMode.Sandbox => "IA coupée au départ : le panneau du bac à sable la rallume à la difficulté choisie.",
             _ => "Une équipe : des alliés qui gagnent ensemble. L'ordre des places donne les positions de départ.",
         };
@@ -561,9 +565,9 @@ public partial class Menu
         {
             items.Add(Labelled("Objectif", Group("zone", Lobby.ZoneTargets.Select(v => (v, $"{v} points")), l.ZoneTarget, v => Set(s => s with { ZoneTarget = v }))));
         }
-        if (l.Mode == LobbyMode.Assault)
+        if (l.TwoSided)
         {
-            items.Add(Labelled("Durée de l'assaut", Group("assault", Lobby.AssaultLengths.Select(v => (v, $"{v} min")), l.AssaultMinutes,
+            items.Add(Labelled(l.Mode == LobbyMode.Convoy ? "Durée du convoi" : "Durée de l'assaut", Group("assault", Lobby.AssaultLengths.Select(v => (v, $"{v} min")), l.AssaultMinutes,
                 v => Set(s => s with { AssaultMinutes = v }))));
         }
         if (l.HasCredits)
@@ -697,6 +701,7 @@ public partial class Menu
         {
             LobbyMode.Survival => $"{Count(playing.Count, "joueur")} contre les vagues",
             LobbyMode.Assault => $"{Count(playing.Count(s => s.Team == 1), "défenseur")} contre {Count(playing.Count(s => s.Team == 2), "attaquant")}, {l.AssaultMinutes} min",
+            LobbyMode.Convoy => $"{Count(playing.Count(s => s.Team == 1), "défenseur")} contre {Count(playing.Count(s => s.Team == 2), "escorte")}, {l.AssaultMinutes} min",
             _ => Camps(playing),
         };
         var size = Scenario.MapSizes[l.Mode == LobbyMode.Campaign ? GalaxyGen.Fit(l.Size) : l.Size].Name.ToLowerInvariant();

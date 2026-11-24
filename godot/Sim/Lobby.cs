@@ -9,7 +9,7 @@ using SandboxShip.Sim.Data;
 namespace SandboxShip.Sim;
 
 /// <summary>What a lobby sets up: the galaxy campaign, a battle under one of the BattleModes, or the sandbox. New values go at the end: it is serialized by number (profile, network).</summary>
-public enum LobbyMode { Campaign, Skirmish, Survival, Zones, Assault, Regicide, Sandbox, ColossusHunt }
+public enum LobbyMode { Campaign, Skirmish, Survival, Zones, Assault, Regicide, Sandbox, ColossusHunt, Convoy }
 
 /// <summary>Who takes a seat: a human player, the AI, nobody yet (open to a player who joins), or nobody (closed).</summary>
 public enum SeatKind { Human, Bot, Open, Closed }
@@ -80,7 +80,7 @@ public sealed class Lobby
     public bool Fog { get; set; } = true;
     /// <summary>Zones: the score that wins, one of ZoneTargets.</summary>
     public int ZoneTarget { get; set; } = 100;
-    /// <summary>Assault: the minutes the defenders must hold out, one of AssaultLengths.</summary>
+    /// <summary>Assault and convoy: the minutes the defenders must hold out, one of AssaultLengths.</summary>
     public int AssaultMinutes { get; set; } = 15;
     /// <summary>The credits each side starts with, one of StartCredits, in the modes that let them be chosen (HasCredits).</summary>
     public int Credits { get; set; } = (int)Scenario.StartCredits;
@@ -140,10 +140,13 @@ public sealed class Lobby
     [JsonIgnore]
     public bool HasFog => Mode is not (LobbyMode.Campaign or LobbyMode.Sandbox);
     /// <summary>
-    /// Every battle has terrain to choose but an assault, which has none (Terrains.Generate); the
-    /// campaign's take their planet's (a nebula's cloud, Terrains.PlanetNebula).
+    /// Every battle has terrain to choose but an assault and a convoy, which have none
+    /// (Terrains.Generate); the campaign's take their planet's (a nebula's cloud, Terrains.PlanetNebula).
     /// </summary>
-    public bool HasTerrain => Mode is not (LobbyMode.Campaign or LobbyMode.Assault);
+    public bool HasTerrain => Mode is not (LobbyMode.Campaign or LobbyMode.Assault or LobbyMode.Convoy);
+    /// <summary>The modes played as a defense (team 1) against an attack (team 2): an assault, a convoy.</summary>
+    [JsonIgnore]
+    public bool TwoSided => Mode is LobbyMode.Assault or LobbyMode.Convoy;
     [JsonIgnore]
     public bool ClassicAllowed => Playing.Count() == 2;
 
@@ -156,7 +159,20 @@ public sealed class Lobby
         LobbyMode.Assault => BattleMode.Assault,
         LobbyMode.Regicide => BattleMode.Regicide,
         LobbyMode.ColossusHunt => BattleMode.ColossusHunt,
+        LobbyMode.Convoy => BattleMode.Convoy,
         _ => BattleMode.Standard,
+    };
+
+    /// <summary>The lobby mode of a battle's rules, the other way from Rules: Skirmish for the standard ones (the sandbox and the campaign are told apart elsewhere).</summary>
+    public static LobbyMode Of(BattleMode rules) => rules switch
+    {
+        BattleMode.Survival => LobbyMode.Survival,
+        BattleMode.Zones => LobbyMode.Zones,
+        BattleMode.Assault => LobbyMode.Assault,
+        BattleMode.Regicide => LobbyMode.Regicide,
+        BattleMode.ColossusHunt => LobbyMode.ColossusHunt,
+        BattleMode.Convoy => LobbyMode.Convoy,
+        _ => LobbyMode.Skirmish,
     };
 
     /// <summary>A bot more, at the end; null when all the seats are there. See Add.</summary>
@@ -164,7 +180,7 @@ public sealed class Lobby
 
     /// <summary>
     /// A seat more, at the end: of the race the fewest seats have, in its race's color if free or
-    /// the first free one, in the team its mode puts it in (in an assault, the smaller one).
+    /// the first free one, in the team its mode puts it in (in an assault or a convoy, the smaller one).
     /// </summary>
     Seat? Add(SeatKind kind)
     {
@@ -175,7 +191,7 @@ public sealed class Lobby
         var team = Mode switch
         {
             LobbyMode.Survival => 1,
-            LobbyMode.Assault => Seats.Count(s => s.Team == 1) <= Seats.Count(s => s.Team == 2) ? 1 : 2,
+            LobbyMode.Assault or LobbyMode.Convoy => Seats.Count(s => s.Team == 1) <= Seats.Count(s => s.Team == 2) ? 1 : 2,
             _ => 0,
         };
         var seat = new Seat { Id = NextId++, Kind = kind, Race = race, Color = color, Team = team };
@@ -229,7 +245,7 @@ public sealed class Lobby
 
     /// <summary>
     /// Brings the lobby back within its mode's rules, after a change or once read: the classic
-    /// map for two only, everyone in team 1 in survival, every seat in team 1 or 2 in an assault.
+    /// map for two only, everyone in team 1 in survival, every seat in team 1 or 2 in an assault or a convoy.
     /// </summary>
     public void Fit()
     {
@@ -239,7 +255,7 @@ public sealed class Lobby
             s.Team = Mode switch
             {
                 LobbyMode.Survival => 1,
-                LobbyMode.Assault => s.Team == 2 ? 2 : 1,
+                LobbyMode.Assault or LobbyMode.Convoy => s.Team == 2 ? 2 : 1,
                 _ => Math.Clamp(s.Team, 0, Teams),
             };
         }

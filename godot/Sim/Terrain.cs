@@ -425,8 +425,9 @@ public static class Terrains
     {
         // An assault is a race against the clock: whatever slows the attackers down, a detour, a
         // well, a cloud the defenders wait in, hands the defence the game (measured: from 15
-        // defences won out of 24 to 21). It has none.
-        if (density == TerrainDensity.None || spots.Count == 0 || world.Mode.Kind == BattleMode.Assault) return;
+        // defences won out of 24 to 21). It has none, and neither has a convoy, whose transport
+        // a well or a belt would hold up for good.
+        if (density == TerrainDensity.None || spots.Count == 0 || Modes.TwoSided(world.Mode.Kind)) return;
         var state = unchecked(seed * 7919 + 0x2F6E2B);
         double Draw() => Rng.Mulberry32(ref state);
         var c = new Point(world.Width / 2, world.Height / 2);

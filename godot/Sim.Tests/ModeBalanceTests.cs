@@ -118,6 +118,23 @@ public class ModeBalanceTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Measures_convoy()
+    {
+        if (Environment.GetEnvironmentVariable("BALANCE") is null) return;
+        var games = Pairs().AsParallel().AsOrdered().Select(p =>
+        {
+            var w = Play(new SkirmishOptions { Mode = BattleMode.Convoy, Slots = [Seat(p.A, p.A, Convoys.Defenders), Seat(p.B, p.B, Convoys.Escorts)], Seed = p.Seed * 101 });
+            var m = w.Mode;
+            var escorted = w.Winner is Side s && Worlds.TeamOf(w, s) == Convoys.Escorts;
+            var how = w.Winner is null ? "nul" : escorted ? (m.Delivered ? "escorte, livré" : "escorte, par destruction")
+                : Convoys.Transport(w) is null ? "défense, transporteur abattu" : w.Time >= m.Deadline ? "défense, au temps" : "défense, par destruction";
+            return (Game: $"{p.A} défend contre {p.B}, graine {p.Seed}", World: w, Outcome: $"{how} (parcours {Js.Round(100 * m.Progress)} %)", Escorted: escorted);
+        }).ToList();
+        Report("convoi", [.. games.Select(g => (g.Game, g.World, g.Outcome))]);
+        output.WriteLine($"escorte {games.Count(g => g.Escorted)}, défense {games.Count(g => g.World.Winner is not null && !g.Escorted)}, nuls {games.Count(g => g.World.Winner is null)} sur {games.Count}");
+    }
+
+    [Fact]
     public void Measures_regicide()
     {
         if (Environment.GetEnvironmentVariable("BALANCE") is null) return;

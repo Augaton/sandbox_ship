@@ -52,6 +52,15 @@ public sealed class ModeState
     public Dictionary<Side, List<int>> Escorts = [];
     /// <summary>Colossus hunt: the camp that struck the quarry down, once it falls; the win is decided from it (the host's business, not the view's).</summary>
     public Side? Hunter;
+    /// <summary>Convoy: the transport, by entity id; -1 without one. Its deadline is Deadline.</summary>
+    public int Convoy = -1;
+    /// <summary>Convoy: where it delivers, and how far along it is, 0 to 1.</summary>
+    public double GoalX, GoalY, Progress;
+    /// <summary>Convoy: what it does at the moment.</summary>
+    public ConvoyRun Run;
+    /// <summary>Convoy: where it set out from, and whether it reached the goal (the host's business, not the view's).</summary>
+    public double FromX, FromY;
+    public bool Delivered;
 }
 
 /// <summary>Survival: wave `Wave` comes in at (X, Y), with a boss of that class or none.</summary>
@@ -84,8 +93,19 @@ public static class Modes
     /// <summary>Whether the set-up calls for the Errants' side (3): survival's waves, the hunt's colossus, or a raid turned on.</summary>
     public static bool UsesErrant(SkirmishOptions o) => o.Mode == BattleMode.Survival || Quarry(o.Mode) || (o.Raid && AllowsRaid(o.Mode));
 
+    /// <summary>The modes played as a defense (team 1) against an attack (team 2), each down its side of the map.</summary>
+    public static bool TwoSided(BattleMode mode) => mode is BattleMode.Assault or BattleMode.Convoy;
+
     /// <summary>The level a seat's station starts at.</summary>
-    public static int StartLevel(SkirmishOptions o, Slot s) => o.Mode == BattleMode.Assault ? Assault.StartLevel(s) : 1;
+    public static int StartLevel(SkirmishOptions o, Slot s) => o.Mode switch
+    {
+        BattleMode.Assault => Assault.StartLevel(s),
+        BattleMode.Convoy => Convoys.StartLevel,
+        _ => 1,
+    };
+
+    /// <summary>A mode's own pace for one of its ships, × its top speed: the convoy's transport crawls (Convoys.Pace).</summary>
+    public static double Pace(World world, Entity e) => world.Mode.Kind == BattleMode.Convoy && e.Id == world.Mode.Convoy ? Convoys.Pace : 1;
 
     /// <summary>Last of a skirmish's making, once stations, labs and raid are in place.</summary>
     public static void Setup(World world, SkirmishOptions o)
@@ -98,6 +118,7 @@ public static class Modes
             case BattleMode.Assault: Assault.Setup(world, o.AssaultMinutes); break;
             case BattleMode.Regicide: Regicide.Setup(world); break;
             case BattleMode.ColossusHunt: ColossusHunt.Setup(world); break;
+            case BattleMode.Convoy: Convoys.Setup(world, o.AssaultMinutes); break;
         }
     }
 
@@ -112,6 +133,7 @@ public static class Modes
             case BattleMode.Assault: Assault.Update(world, dt); break;
             case BattleMode.Regicide: Regicide.Update(world, dt); break;
             case BattleMode.ColossusHunt: ColossusHunt.Update(world); break;
+            case BattleMode.Convoy: Convoys.Update(world, dt); break;
         }
     }
 
@@ -126,6 +148,7 @@ public static class Modes
         BattleMode.Assault => Assault.Decide(world),
         BattleMode.Regicide => Regicide.Decide(world),
         BattleMode.ColossusHunt => ColossusHunt.Decide(world),
+        BattleMode.Convoy => Convoys.Decide(world),
         _ => false,
     };
 
@@ -149,27 +172,31 @@ public static class Modes
     /// <summary>
     /// What the skirmish AI sends its waves at, given the nearest foe station: none for assault
     /// defenders, who hold; in regicide, the nearest foe flagship once no foe station is left or
-    /// the battle drags on; in the colossus hunt, the colossus while it stands (its kill is the win).
+    /// the battle drags on; in the colossus hunt, the colossus while it stands (its kill is the win);
+    /// in a convoy, none: the defense holds and the escort keeps by the transport (Convoys.Think).
     /// </summary>
     public static Entity? WaveTarget(World world, FactionState f, Entity? enemy) => world.Mode.Kind switch
     {
         BattleMode.Regicide => world.Time >= Regicide.AllIn ? Regicide.Prey(world, f) ?? enemy : enemy ?? Regicide.Prey(world, f),
         BattleMode.Assault when f.Team == Assault.Defenders => null,
         BattleMode.ColossusHunt => ColossusHunt.Colossus(world) ?? enemy,
+        BattleMode.Convoy => null,
         _ => enemy,
     };
 
     /// <summary>
     /// A ship everyone knows the place of, in sight or not: regicide's flagships, the hunt's
-    /// colossus. Out of sight, a replica gets it by its place and its hull (Snapshot).
+    /// colossus, the convoy's transport. Out of sight, a replica gets it by its place and its hull (Snapshot).
     /// </summary>
     public static bool Known(World world, Entity e) =>
-        e.Kind == EntityKind.Ship && (world.Mode.Flagships.ContainsValue(e.Id) || (Quarry(world.Mode.Kind) && e.Type == "colossus" && e.Race == Faction.Errant));
+        e.Kind == EntityKind.Ship && (world.Mode.Flagships.ContainsValue(e.Id) || e.Id == world.Mode.Convoy
+            || (Quarry(world.Mode.Kind) && e.Type == "colossus" && e.Race == Faction.Errant));
 
-    /// <summary>Ships the mode's AI keeps for itself, out of the standard AI's errands (waves, escorts): a flagship and its escort.</summary>
+    /// <summary>Ships the mode's AI keeps for itself, out of the standard AI's errands (waves, escorts): a flagship and its escort, the convoy's transport.</summary>
     public static bool Kept(World world, Entity e)
     {
         var m = world.Mode;
+        if (m.Kind == BattleMode.Convoy) return e.Id == m.Convoy;
         return m.Kind == BattleMode.Regicide
             && ((m.Flagships.TryGetValue(e.Side, out var id) && id == e.Id) || (m.Escorts.TryGetValue(e.Side, out var escort) && escort.Contains(e.Id)));
     }
@@ -190,6 +217,7 @@ public static class Modes
             case BattleMode.Zones: ZoneControl.Think(world, f); break;
             case BattleMode.Assault: Assault.Think(world, f); break;
             case BattleMode.Regicide: Regicide.Think(world, f); break;
+            case BattleMode.Convoy: Convoys.Think(world, f); break;
         }
     }
 

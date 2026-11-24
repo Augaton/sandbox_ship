@@ -126,7 +126,10 @@ public partial class Hud
                 ? ("Assaut : tu défends", $"Garde au moins une station de la forteresse jusqu'à la fin du temps, dans {Names.Duration(m.Deadline - World.Time)}.")
                 : ("Assaut : tu attaques", $"Détruis toutes les stations de la forteresse avant la fin du temps, dans {Names.Duration(m.Deadline - World.Time)}."),
             BattleMode.Regicide => ("Régicide", "Ton vaisseau amiral porte la couronne : s'il tombe, tu as perdu. Abats ceux des autres pour gagner."),
-            BattleMode.ColossusHunt => ("Chasse au Colosse", "Abats le Colosse neutre, loin des stations, avant les autres camps : il ne se répare jamais, et le coup fatal fait la victoire. Détruire toutes les stations ennemies gagne aussi."),
+            BattleMode.Convoy => Worlds.TeamOf(World, Player) == Convoys.Defenders
+                ? ("Convoi : tu défends", $"Abats le transporteur ennemi avant qu'il n'arrive devant ta station, ou tiens jusqu'à la fin du temps, dans {Names.Duration(m.Deadline - World.Time)}.")
+                : ("Convoi : tu escortes", $"Mène le transporteur devant la station ennemie avant la fin du temps, dans {Names.Duration(m.Deadline - World.Time)}. Il n'avance qu'avec tes vaisseaux autour de lui, et s'arrête dès qu'un ennemi l'approche."),
+            BattleMode.ColossusHunt => ("Chasse au Colosse","Abats le Colosse neutre, loin des stations, avant les autres camps : il ne se répare jamais, et le coup fatal fait la victoire. Détruire toutes les stations ennemies gagne aussi."),
             _ => ("Escarmouche", "Détruis les stations ennemies : le dernier camp à en garder une gagne."),
         };
     }
@@ -178,6 +181,22 @@ public partial class Hud
                 parts.Add(boss is null
                     ? SpansPart(16, ("Colosse abattu", Palette.Ok, true))
                     : SpansPart(16, ($"Colosse : coque {Percent(boss.Hull / boss.MaxHull)}", boss.Hull < boss.MaxHull * 0.3 ? Palette.Danger : Palette.Text, true)));
+                break;
+            }
+            case BattleMode.Convoy:
+            {
+                var defending = Worlds.TeamOf(World, Player) == Convoys.Defenders;
+                parts.Add(Heading("Convoi", defending ? "arrête le transporteur" : "escorte le transporteur"));
+                var (state, color) = Convoys.Transport(World) is null ? ("abattu", Palette.Danger) : m.Run switch
+                {
+                    ConvoyRun.Moving => ("en route", Palette.Ok),
+                    ConvoyRun.Contested => ("bloqué au contact", Palette.Danger),
+                    _ => ("à l'arrêt, sans escorte", Palette.Muted),
+                };
+                parts.Add(SpansPart(16, ($"Parcours {Percent(m.Progress)}", Palette.Text, true), (state, color, false)));
+                var left = m.Deadline - now;
+                parts.Add(SpansPart(22, (Clock(left), left < 60 ? Palette.Danger : Palette.Text, true),
+                    (defending ? "à tenir" : "pour arriver", Palette.Muted, false)));
                 break;
             }
         }
@@ -280,6 +299,16 @@ public partial class Hud
             }
             case BattleMode.Regicide:
                 return won ? "Le dernier vaisseau amiral ennemi est abattu." : "Ton vaisseau amiral est détruit.";
+            case BattleMode.Convoy:
+            {
+                var defending = Worlds.TeamOf(World, Player) == Convoys.Defenders;
+                var t = Convoys.Transport(World);
+                if (t is not null && Math.Sqrt((t.X - m.GoalX) * (t.X - m.GoalX) + (t.Y - m.GoalY) * (t.Y - m.GoalY)) <= Convoys.Arrive)
+                    return defending ? "Le convoi ennemi est arrivé devant ta station." : "Le convoi est arrivé.";
+                if (t is null && m.Convoy >= 0) return defending ? "Le transporteur ennemi est abattu." : "Ton transporteur est abattu.";
+                if (World.Time >= m.Deadline) return "Le temps est écoulé : le convoi n'est pas arrivé.";
+                break;
+            }
             case BattleMode.ColossusHunt when ColossusHunt.Colossus(World) is null:
                 return won ? "Tu as abattu le Colosse." : winner is Side w3 ? $"{Who(w3)} ont abattu le Colosse." : "Le Colosse est abattu.";
         }

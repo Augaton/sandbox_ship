@@ -18,6 +18,22 @@ public partial class BattleScreen
     void BuildModeView()
     {
         if (World.Mode.Beacons.Count > 0) modeMarks = Layer(Depth.Fog + 1, "modes", DrawBeacons);
+        else if (World.Mode.Kind == BattleMode.Convoy) modeMarks = Layer(Depth.Fog + 1, "modes", DrawConvoy);
+    }
+
+    /// <summary>
+    /// The convoy, above the fog: its goal, a ring and a disc; around the transport, the reach
+    /// where ships escort or halt it, in its camp's color, red while held.
+    /// </summary>
+    void DrawConvoy(CanvasItem g)
+    {
+        var m = World.Mode;
+        var z = Zoom;
+        Draw.Disc(g, m.GoalX, m.GoalY, Convoys.Arrive, Palette.Accent with { A = 0.06f }, z);
+        Draw.Ring(g, m.GoalX, m.GoalY, Convoys.Arrive, Palette.Accent with { A = 0.9f }, 3 / z, z);
+        if (Convoys.Transport(World) is not { } t) return;
+        var color = m.Run == ConvoyRun.Contested ? Palette.Danger : Palette.Of(World, t.Side);
+        Draw.Ring(g, t.X, t.Y, Convoys.Radius, color with { A = 0.4f }, 2 / z, z);
     }
 
     /// <summary>A beacon: a disc and ring in its holder's color, its capture as an arc in the taker's, a red pulse while contested, its letter.</summary>
@@ -88,6 +104,18 @@ public partial class BattleScreen
             var at = new Vector2((float)(boss.X * sx), (float)(boss.Y * sy));
             g.DrawArc(at, 7 + 3 * pulse, 0, Mathf.Tau, 24, Palette.Danger with { A = 0.5f + 0.4f * pulse }, 2);
         }
+        // The convoy's goal, and its transport, which everyone knows the place of, on its way there.
+        if (m.Kind == BattleMode.Convoy)
+        {
+            var goal = new Vector2((float)(m.GoalX * sx), (float)(m.GoalY * sy));
+            g.DrawArc(goal, 6, 0, Mathf.Tau, 24, Palette.Accent, 2);
+            if (Convoys.Transport(World) is { } t)
+            {
+                var at = new Vector2((float)(t.X * sx), (float)(t.Y * sy));
+                g.DrawLine(at, goal, Palette.Accent with { A = 0.4f }, 1);
+                g.DrawArc(at, 5 + 2 * pulse, 0, Mathf.Tau, 24, Palette.Of(World, t.Side, 0.5f + 0.4f * pulse), 2);
+            }
+        }
     }
 
     /// <summary>Toasts and alerts for the events of the battle mode; a lost flagship may be the player's defeat.</summary>
@@ -132,6 +160,10 @@ public partial class BattleScreen
                     ? $"Mort subite dans {cw.Left / 60:0} min : les vaisseaux amiraux perdront les trois quarts de leurs boucliers et ne se répareront plus"
                     : "Mort subite : les vaisseaux amiraux n'ont plus qu'un quart de leurs boucliers et ne se réparent plus");
                 Sfx.Play(cw.Left > 0 ? Sound.Alert : Sound.Horn);
+                break;
+            case ClockWarning cw when World.Mode.Kind == BattleMode.Convoy:
+                Hud.Toast($"Convoi : plus que {cw.Left / 60:0} min");
+                Sfx.Play(Sound.Alert);
                 break;
             case ClockWarning cw:
                 Hud.Toast($"Assaut : plus que {cw.Left / 60:0} min");

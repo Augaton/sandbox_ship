@@ -59,7 +59,7 @@ public sealed record MenuChoice
 /// --seats=N and --teams=T,T... (that lobby's bots added up to N seats, then its teams in seat order),
 /// --size=small|medium|large|huge|immense (the map, or the galaxy, of --start: huge makes a large galaxy),
 /// --terrain=none|light|dense (the terrain of --start's battle and of the stress scene, none without it; and of the dev runs' lobbies),
-/// --mode=survival|zones|assault|regicide (the rules of --start=battle; in an assault, the player defends),
+/// --mode=survival|zones|assault|regicide|colossushunt|convoy (the rules of --start=battle; in an assault or a convoy, the player defends),
 /// --wave=N (a survival game starts at wave N, the first a few seconds away: the late waves, or the end, without playing up to them),
 /// --end=SECONDS (the battle played ahead, every side on the AI, until decided or that old, then its end screen: a campaign
 /// battle's once decided; with --raid and --choose=command, a campaign alone reaches one),

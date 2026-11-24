@@ -46,9 +46,9 @@ public static partial class Snapshot
     /// and the jumps under way, seen by all. 11: four ship classes more (artillery, corvette, jammer,
     /// stealth cruiser) and the jammer's ability, the platform's fourth level and its turrets.
     /// 12: a campaign battle's fleet cap and the viewer's arrival point; the reserve in runs of a kind,
-    /// for a campaign fleet may keep thousands of ships waiting.
+    /// for a campaign fleet may keep thousands of ships waiting. 13: the convoy's state.
     /// </summary>
-    public const ushort Version = 12;
+    public const ushort Version = 13;
     /// <summary>In a stance's byte: the ship is falling back to be repaired (Mending). The flags have no bit left, and few ships are.</summary>
     const byte MendingBit = 0x80;
     const uint Magic = 0x504E5353;
@@ -240,6 +240,8 @@ public static partial class Snapshot
     ///             n scores, each: n side, f64 points
     ///   assault   f64 deadline
     ///   regicide  n flagships, each: n side, n entity id
+    ///   hunt      nothing (the colossus is an entity, the hunter the host's)
+    ///   convoy    f64 deadline, n transport id + 1 (0: none), f32 goal x, y, f32 progress, u8 run
     /// </summary>
     static byte[] ModeBytes(ModeState m)
     {
@@ -292,6 +294,14 @@ public static partial class Snapshot
                         w.Write7BitEncodedInt(side.Id);
                         w.Write7BitEncodedInt(id);
                     }
+                    break;
+                case BattleMode.Convoy:
+                    w.Write(m.Deadline);
+                    w.Write7BitEncodedInt(m.Convoy + 1);
+                    w.Write((float)m.GoalX);
+                    w.Write((float)m.GoalY);
+                    w.Write((float)m.Progress);
+                    w.Write((byte)m.Run);
                     break;
             }
         }

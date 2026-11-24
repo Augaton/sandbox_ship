@@ -8964,3 +8964,107 @@ msgstr "The colossus is down."
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Un Colosse neutre attend loin des stations : le premier camp à l'abattre gagne."
 msgstr "A neutral colossus waits far from the stations: the first camp to bring it down wins."
+
+#: Game/scripts/Battle/BattleScreen.Modes.cs
+msgid "Convoi : plus que {0} min"
+msgstr "Convoy: {0} min left"
+
+#: Game/scripts/Core/ReplayStore.cs
+msgid "Convoi"
+msgstr "Convoy"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "Convoi : tu défends"
+msgstr "Convoy: you defend"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "Abats le transporteur ennemi avant qu'il n'arrive devant ta station, ou tiens jusqu'à la fin du temps, dans {0}."
+msgstr "Bring down the enemy transport before it reaches your station, or hold until time runs out, in {0}."
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "Convoi : tu escortes"
+msgstr "Convoy: you escort"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "Mène le transporteur devant la station ennemie avant la fin du temps, dans {0}. Il n'avance qu'avec tes vaisseaux autour de lui, et s'arrête dès qu'un ennemi l'approche."
+msgstr "Bring the transport to the enemy station before time runs out, in {0}. It only moves with your ships around it, and stops as soon as an enemy comes near."
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "arrête le transporteur"
+msgstr "stop the transport"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "escorte le transporteur"
+msgstr "escort the transport"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "en route"
+msgstr "on its way"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "bloqué au contact"
+msgstr "held by the enemy"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "à l'arrêt, sans escorte"
+msgstr "stopped, no escort"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "Parcours {0}"
+msgstr "Progress {0}"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "pour arriver"
+msgstr "to get through"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "Le convoi ennemi est arrivé devant ta station."
+msgstr "The enemy convoy reached your station."
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "Le convoi est arrivé."
+msgstr "The convoy got through."
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "Le transporteur ennemi est abattu."
+msgstr "The enemy transport is down."
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "Ton transporteur est abattu."
+msgstr "Your transport is down."
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "Le temps est écoulé : le convoi n'est pas arrivé."
+msgstr "Time is up: the convoy did not get through."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "L'équipe 2 escorte un transporteur jusqu'à la station de l'équipe 1, qui doit l'arrêter à temps."
+msgstr "Team 2 escorts a transport to team 1's station, which must stop it in time."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Escorte"
+msgstr "Escort"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Escorte : mener le transporteur devant la station adverse. Défense : l'abattre, ou tenir jusqu'au bout."
+msgstr "Escort: bring the transport to the opposing station. Defense: bring it down, or hold until the end."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Durée du convoi"
+msgstr "Convoy duration"
+
+#: Sim/Scenario.cs
+msgid "Le convoi doit durer au moins 1 min"
+msgstr "The convoy must last at least 1 min"
+
+#: Sim/Scenario.cs
+msgid "En convoi, chaque joueur défend (équipe 1) ou escorte (équipe 2)"
+msgstr "In a convoy, each player defends (team 1) or escorts (team 2)"
+
+#: Sim/Scenario.cs
+msgid "Le convoi demande au moins un défenseur (équipe 1)"
+msgstr "The convoy needs at least one defender (team 1)"
+
+#: Sim/Scenario.cs
+msgid "Le convoi demande au moins une escorte (équipe 2)"
+msgstr "The convoy needs at least one escort (team 2)"

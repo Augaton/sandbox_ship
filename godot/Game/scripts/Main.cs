@@ -97,8 +97,8 @@ public partial class Main : Node
                 StartBattle(new BattleOptions
                 {
                     Player = Faction.Klaed, Raid = true, Size = Dev.Size, Rules = Dev.Mode, Terrain = Dev.Terrain ?? TerrainDensity.None,
-                    // An assault needs its two teams: the player defends.
-                    Slots = Dev.Mode == BattleMode.Assault ? [new Slot(Faction.Klaed, Faction.Klaed, 1), new Slot(Faction.Nairan, Faction.Nairan, 2, Difficulty.Normal)]
+                    // An assault or a convoy needs its two teams: the player defends.
+                    Slots = Modes.TwoSided(Dev.Mode) ? [new Slot(Faction.Klaed, Faction.Klaed, 1), new Slot(Faction.Nairan, Faction.Nairan, 2, Difficulty.Normal)]
                         : BattleOptions.Versus(Faction.Klaed, [Faction.Nairan]),
                 });
                 break;
