@@ -1202,6 +1202,44 @@ tests de `FixtureTests` et `CrossTests` les listent.
     quelques ticks ; ce n'est pas le levier.
   - Ouvert : l'économe (75 %) est le prochain levier si l'on veut resserrer encore ; son avantage (mines, avant-postes,
     épargne → revenu) est légitime, pas un double-tirage, donc plus délicat à corriger sans lui retirer son identité.
+- Ergonomie et didacticiels (2026-11-24, à la demande de l'utilisateur, après l'ancienne diplomatie jugée incompréhensible) :
+  revue des écrans chargés (bataille, salons, galaxie, menus, diplomatie) en 1280×800 et 1920×1080, en français et en
+  anglais, et les deux didacticiels parcourus de bout en bout. Les changements de conception relevés attendent l'accord de
+  l'utilisateur ; seuls les défauts sont corrigés :
+  - Cartes des modes (« Nouvelle partie ») : une description de trois lignes passait sous « 2 à 6 joueurs » (Contrôle de
+    zone, et davantage en anglais). La ligne du coin reste libre sous le texte (`Menu.Tile`, `CornerRoom`).
+  - Fond du menu : la légende du combat (« Nautolan, Nautolan contre Nautolan ») touchait les boutons du salon en 1280 px.
+    Elle se cache quand elle ne tient plus à droite du panneau, mesuré à sa taille minimale (un contrôle caché garde la
+    taille qu'il avait).
+  - Touches (Options, Commandes) : « Retour arrière » élargissait son bouton au-delà des autres ; 170 px pour tous.
+  - Options, Général : la langue (libellé de 220 px) et les champs du multijoueur (170 px) ne s'alignaient pas, les volumes
+    non plus (200 px). Une seule largeur de libellé (`Options.LabelWidth`).
+  - Salons, en anglais : « Skirmish: 4 players, chacun pour soi, medium map ». Le résumé se traduit morceau par morceau,
+    coupé à ses virgules, et « chacun pour soi » seul n'avait pas d'anglais : entrée ajoutée à `en.po`.
+  - Autres textes à moitié en français, en anglais : l'invite de bataille (« Tu attaques les indépendants de la planets » :
+    deux morceaux assemblés sans modèle commun, devenus deux phrases entières), les héros à produire sur la galaxie
+    (« Vorrak (Amiral) » : un nom sans anglais devant une note entre parenthèses laissait tout en français ; la note se
+    traduit désormais à part, `Lang.Compose`), « paix » dans la liste des camps et « ouverte » sous une intention de la
+    diplomatie (mots en minuscules sans accent, que `lang.py` ne relève pas : entrées commentées dans `en.po`).
+  - Didacticiel de bataille, étape 5 : la frégate prête attend en réserve « dans le panneau au-dessus des groupes », or
+    aucun groupe n'existe encore (ils s'apprennent à l'étape 10). Le repère devient « en bas à gauche, au-dessus de
+    « Inactifs » ».
+  - Didacticiel de bataille : le bouton « Bac à sable » s'y affichait, et la simulation refusait chacune de ses actions
+    (`World.SandboxTools` faux) ; de même en rediffusion. Bouton et panneau n'existent plus que là où leurs ordres passent.
+  - Didacticiel de campagne, étape 10 : la carte, en bas à gauche, couvrait le bas de la colonne des intentions de la
+    diplomatie, qui s'ouvrent vers le bas. Diplomatie ouverte, elle passe en bas à droite, sous le fil des répliques.
+  - Didacticiels vérifiés étape par étape. Le décor de la bataille guidée passe dans la simulation (`Sim/TutorialBattle.cs` :
+    réglages, flotte de départ, ce que chaque ordre enseigne), comme ce que chaque ordre de galaxie enseigne
+    (`TutorialGalaxy.Taught`) : les écrans et les tests lisent les mêmes. `TutorialBattleTests` : chaque étape faite par
+    l'ordre que sa carte demande, dans l'ordre, et la bataille gagnée en moins de 12 min avec la seule flotte donnée.
+    `TutorialGalaxyTests` : production, envoi vers Orin, invite commandée, un renfort posé dès qu'une place se libère
+    sous le plafond, bataille gagnée et conclue, recherche, Maru convaincue, proposition à l'IA. La vue, la sélection, les
+    groupes, la pause et le volet des flottes restent de l'écran : vérifiés par une capture par étape (`--coach=N`, désormais
+    aussi avec `--start=tutorial`). Aucune étape bloquée, aucun guide vers le mauvais contrôle. Sauvegardes : gardes et test
+    inchangés.
+  - Vérification : `--panel=QUOI` ouvre un onglet du panneau de planète ou un volet de la galaxie, ou la production en
+    bataille. Une capture de l'écran Multijoueur interroge le serveur en ligne des options : la lancer avec
+    `--master=127.0.0.1:9`.
 - Sécurité (2026-11-03) : ce qu'un inconnu peut envoyer au serveur en ligne, à un hôte ou au jeu, et les fichiers du joueur.
   Chaque lecteur exposé passe un test de robustesse à graine fixe (`FuzzTests` : trames du relais, messages du jeu, ordres,
   instantanés de bataille entiers et en parties, galaxie, rediffusions, sauvegardes), et chaque correction a son test

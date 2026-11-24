@@ -151,7 +151,7 @@ public partial class Menu
     /// <summary>A tutorial, as a card above the sandbox: one thing taught at a time.</summary>
     Control TrainingCard(string key, string title, string about, Action start, string? art)
     {
-        var tile = Tile(key, false, start, $"{title}, 1 joueur : {about}", col =>
+        return Tile(key, false, start, $"{title}, 1 joueur : {about}", col =>
         {
             var name = UiTheme.Text(title);
             name.AddThemeFontOverride("font", Bold);
@@ -159,9 +159,7 @@ public partial class Menu
             var line = Small(about);
             line.CustomMinimumSize = new Vector2(0, 36);
             col.AddChild(line);
-        }, art);
-        tile.AddChild(Corner("1 joueur"));
-        return tile;
+        }, art, "1 joueur");
     }
 
     /// <summary>A card's bottom right corner: how many play it, over its picture.</summary>
@@ -212,7 +210,7 @@ public partial class Menu
     /// <summary>A mode's card: its name and what it is about, and in the bottom right corner, over its picture, how many play it.</summary>
     Control ModeCard((LobbyMode Mode, string Name, string Description) m)
     {
-        var tile = Tile($"mode:{m.Mode}", false, () => OpenLobby(m.Mode), $"{m.Name}, {Players(m.Mode)} : {m.Description}", col =>
+        return Tile($"mode:{m.Mode}", false, () => OpenLobby(m.Mode), $"{m.Name}, {Players(m.Mode)} : {m.Description}", col =>
         {
             var name = UiTheme.Text(m.Name);
             name.AddThemeFontOverride("font", Bold);
@@ -221,9 +219,7 @@ public partial class Menu
             // Two lines at least: the wide card keeps the height of the others.
             about.CustomMinimumSize = new Vector2(0, 36);
             col.AddChild(about);
-        }, ModeArt(m.Mode));
-        tile.AddChild(Corner(Players(m.Mode)));
-        return tile;
+        }, ModeArt(m.Mode), Players(m.Mode));
     }
 
     // The lobby.

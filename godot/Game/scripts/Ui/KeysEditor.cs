@@ -61,7 +61,8 @@ public partial class KeysEditor : VBoxContainer
         name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         row.AddChild(name);
         // Passing the mouse on lets the wheel scroll the panel over the buttons, as the menu's do.
-        var key = new Button { CustomMinimumSize = new Vector2(150, 36), FocusMode = FocusModeEnum.All, MouseFilter = MouseFilterEnum.Pass, AccessibilityName = b.Name };
+        // Wide enough for the longest key name ("Retour arrière"): the column of keys stays aligned.
+        var key = new Button { CustomMinimumSize = new Vector2(170, 36), FocusMode = FocusModeEnum.All, MouseFilter = MouseFilterEnum.Pass, AccessibilityName = b.Name };
         key.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         key.Pressed += () => Capture(b.Id);
         row.AddChild(key);

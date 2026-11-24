@@ -161,6 +161,9 @@ public partial class Menu : Node
     public override void _Process(double delta)
     {
         NetTick();
+        // Who fights behind, as long as it keeps clear of the panel: three or four sides ran under the lobby's buttons.
+        // Its minimum size, not its place: a hidden control keeps the size it had.
+        caption.Visible = root.Size.X + caption.OffsetRight - caption.GetCombinedMinimumSize().X >= frame.Position.X + frame.Size.X;
         if (demo is null) return;
         demo.DemoInset = width;
         if (demo.DemoOver && !nextRound) CrossRound();
@@ -675,9 +678,10 @@ public partial class Menu : Node
     /// <summary>
     /// A choice drawn as a card: a button under, its content on top; `on` outlines it in amber.
     /// `art`: a sprite in the card's right end, its own room, fading toward the text and brighter
-    /// under the pointer.
+    /// under the pointer. `corner`: how many play it, in the bottom right corner over the picture;
+    /// the text keeps clear of that line, however long it runs.
     /// </summary>
-    Control Tile(string key, bool on, Action act, string name, Action<VBoxContainer> fill, string? art = null)
+    Control Tile(string key, bool on, Action act, string name, Action<VBoxContainer> fill, string? art = null, string? corner = null)
     {
         var tile = new MarginContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         var button = Btn("", act, on ? On : null, key);
@@ -695,11 +699,13 @@ public partial class Menu : Node
         var pad = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         foreach (var side in new[] { "left", "top", "right", "bottom" }) pad.AddThemeConstantOverride($"margin_{side}", 12);
         if (tile.GetChildCount() > 1) pad.AddThemeConstantOverride("margin_right", 12 + (int)ArtRoom);
+        if (corner is not null) pad.AddThemeConstantOverride("margin_bottom", 12 + CornerRoom);
         tile.AddChild(pad);
         var col = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         col.AddThemeConstantOverride("separation", 6);
         pad.AddChild(col);
         fill(col);
+        if (corner is not null) tile.AddChild(Corner(corner));
         return tile;
     }
 
@@ -722,6 +728,8 @@ public partial class Menu : Node
     static readonly Color Dim = new(1, 1, 1, 0.7f);
     /// <summary>The right end of a card left to its picture, and how far past it, toward the text, the picture fades out.</summary>
     const float ArtRoom = 96, ArtFade = 40;
+    /// <summary>The height of a card's corner line, kept free under its text: a long description ran under "2 à 6 joueurs".</summary>
+    const int CornerRoom = 14;
 
     /// <summary>
     /// A sprite lying on the right of a card, nose to the right, its tail fading out toward the

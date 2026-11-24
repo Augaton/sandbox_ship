@@ -7,6 +7,9 @@ namespace SandboxShip.Ui;
 
 public static class Options
 {
+    /// <summary>The names before a choice, a line of text or a volume: their controls line up, whatever the row.</summary>
+    const float LabelWidth = 220;
+
     /// <summary>Made when the options are shown: a label may name a key the player has changed.</summary>
     static (string Group, string Label, Func<Settings, bool> Get, Action<Settings, bool> Set)[] Toggles =>
     [
@@ -173,7 +176,7 @@ public static class Options
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 12);
         var label = UiTheme.Text(name);
-        label.CustomMinimumSize = new Vector2(220, 0);
+        label.CustomMinimumSize = new Vector2(LabelWidth, 0);
         label.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         row.AddChild(label);
         var choice = new OptionButton { CustomMinimumSize = new Vector2(300, 36), FocusMode = focus, AccessibilityName = name, FitToLongestItem = false };
@@ -194,7 +197,7 @@ public static class Options
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 12);
         var label = UiTheme.Text(name);
-        label.CustomMinimumSize = new Vector2(170, 0);
+        label.CustomMinimumSize = new Vector2(LabelWidth, 0);
         label.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         row.AddChild(label);
         var input = new LineEdit { Text = text, PlaceholderText = placeholder, MaxLength = max, CustomMinimumSize = new Vector2(260, 40), AccessibilityName = name };
@@ -215,8 +218,7 @@ public static class Options
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 12);
         var label = UiTheme.Text(name);
-        // The two volumes' sliders line up.
-        label.CustomMinimumSize = new Vector2(200, 0);
+        label.CustomMinimumSize = new Vector2(LabelWidth, 0);
         row.AddChild(label);
         var value = UiTheme.Text(HudKit.Percent(get(s)), Palette.Muted);
         value.CustomMinimumSize = new Vector2(52, 0);
