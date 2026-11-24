@@ -759,9 +759,7 @@ tests de `FixtureTests` et `CrossTests` les listent.
     payée, `--deals=relations` l'onglet second. Captures en 1280×800 et 1280×720, en français et en anglais (aucun texte
     affiché sans anglais). Une réplique entre guillemets se traduit dans la vue (`Lang.T`), les guillemets selon la
     langue : un modèle « {0} » ne se traduisait pas, et « contre » d'une contre-offre devenait « versus ».
-  - Ouvert : le fil n'est pas sauvegardé (l'historique l'est) ; une contre-offre de trêve à son prix de paix peut
-    coûter cher (2 200 crédits contre une IA vingt croiseurs de bataille plus forte) ; aucune mesure d'équilibrage entre
-    IA n'a été refaite, rien n'ayant changé de ce qu'elles décident entre elles.
+  - Ouvert : aucune mesure d'équilibrage entre IA n'a été refaite, rien n'ayant changé de ce qu'elles décident entre elles.
 - Campagne, plafond de flotte (2026-11-19, à la demande de l'utilisateur, à la façon d'Empire at War) : au-delà d'un millier de
   vaisseaux, une bataille de planète fatiguait l'ordinateur. Chaque camp aligne au plus N points de flotte à la fois, ses vaisseaux
   sur le terrain et ceux en saut (`World.FleetCap`, `Reserves.Points`) ; le reste attend dans la réserve de la bataille et saute dès
@@ -932,10 +930,8 @@ tests de `FixtureTests` et `CrossTests` les listent.
     carte, entités sur la carte avec un type connu et un camp présent, index cohérent, valeurs finies ; puis 60 pas joués sur une
     copie : une sauvegarde forgée qui casse la bataille est refusée à la lecture, jamais une fois affichée. `FuzzTests` couvre le
     fichier, son en-tête seul, et un monde forgé puis rescellé d'un condensat juste, joué ensuite 120 pas.
-  - Ouvert : une version du jeu qui change un seul type de l'état de bataille rend illisibles les sauvegardes de bataille en
-    cours (refusées avec la raison ; la campagne, elle, tolère les champs ajoutés). Entre deux minutes de jeu, un jeu tué net
-    (pas fermé : fermer sauvegarde) laisse le profil croire la dernière sauvegarde la plus avancée. Pas encore essayé sur un
-    export : la réflexion de `StateWire` suppose que rien n'est élagué (comme la sauvegarde de campagne, qui en use déjà).
+  - Ouvert : pas encore essayé sur un export : la réflexion de `StateWire` suppose que rien n'est élagué (comme la
+    sauvegarde de campagne, qui en use déjà).
 - IA et équilibre (2026-11-19), d'après la liste « Ouvert » des systèmes revus. Mesures entre IA de difficulté normale,
   en Release (mêmes parties qu'en Debug, dix fois plus vite : les 36 escarmouches en 4 min). Le banc d'escarmouche
   prend `RAID=1` (le Colosse du raid, coché par défaut au salon, n'y était pas) et `SEEDS=N` ; celui des modes prend
@@ -1240,6 +1236,63 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - Vérification : `--panel=QUOI` ouvre un onglet du panneau de planète ou un volet de la galaxie, ou la production en
     bataille. Une capture de l'écran Multijoueur interroge le serveur en ligne des options : la lancer avec
     `--master=127.0.0.1:9`.
+- Corrections après la 2.2.0 (2026-11-24, à la demande de l'utilisateur) : le titre des rediffusions, le fil diplomatique,
+  la contre-offre de trêve et les sauvegardes de bataille d'une version à l'autre ; avec deux notes « Ouvert » voisines, le
+  jeu tué net et les crédits du bac à sable.
+  - Rediffusions : toute escarmouche jouée seul se rangeait et s'intitulait « Bac à sable ». Chaque bataille jouée seul a
+    les outils du bac à sable (`World.SandboxTools`, leur panneau fermé hors du bac à sable), et la rediffusion ne gardait
+    qu'eux, que son titre prenait pour le mode. Elle garde maintenant aussi le mode joué (`Replay.Sandbox`, rediffusions au
+    format 5 : l'écran le donne à `Replays.Of`), que suivent son titre et l'écran qui la rejoue (`BattleOptions.Watch`).
+    Les rediffusions déjà écrites (formats 1 à 4) se corrigent à la lecture (`Replays.PlayedAsSandbox`) : le vrai bac à
+    sable est la seule bataille aux outils ouverts, aux règles standard et sans aucune place à l'IA, que l'écran coupe là
+    seulement ; une autre bataille jouée seul a toujours un bot en face, la seule place humaine d'un salon solo étant celle
+    du joueur, et une survie seule a ses règles. Les sauvegardes de bataille avaient déjà le bon titre : leur en-tête garde
+    le mode de l'écran (`BattleSaveHead.Sandbox`), pas les outils. Tests : `ReplayTests` (escarmouche, bac à sable et
+    survie, au format 5 puis relus comme écrits au format 4 ; les fichiers forgés aux formats 1 et 3 suivent).
+  - Fil diplomatique : il vit dans la galaxie (`Galaxy.Talks`, `TalkLine`, `Galaxies.Talk`) au lieu de l'écran, et se
+    sauvegarde avec la campagne, 40 répliques par camp au plus (`TalkMax`), sans changer de version de sauvegarde (un
+    champ ajouté, absent des anciennes). À la lecture (`SaneTalks`) : seulement les camps de la galaxie sauf le joueur,
+    leurs 40 dernières lignes, chacune dite par l'un des deux ou par personne, de 1 000 caractères au plus
+    (`TalkTextMax`), son offre venue de ce camp pour le joueur, avec une planète de la galaxie, un camp pour cible et une
+    somme de 0 à `MaxTribute` ; une ligne qui n'y répond pas tombe seule ; un nul ou une énumération inconnue refusent la
+    sauvegarde, comme partout ailleurs. Une offre sauvegardée qui tient encore se répond sur sa ligne. En campagne à
+    plusieurs, le fil est propre à chaque joueur et ne passe jamais par le réseau (instantanés de galaxie 7 et protocole
+    17 inchangés) : l'hôte, seul à sauvegarder, garde le sien ; celui d'un joueur s'en va avec la partie. Reprise à une
+    autre place, l'hôte repart d'un fil vide (`Lobby.Seat`). Test : `AccordsTests`.
+  - Contre-offre de trêve : son prix de paix vient du revenu de l'IA et pouvait demander à un joueur plus pauvre plusieurs
+    minutes du sien (2 200 crédits contre une IA vingt croiseurs de bataille plus forte). Il ne dépasse plus ce que le
+    joueur peut réunir avant que l'offre n'expire : son trésor et une minute de revenu (`OfferTime`), arrondi à la dizaine
+    du dessous (`GalaxyAi.TruceAffordable`), 50 crédits au moins comme avant. Ce qui décide d'une contre-offre ne change
+    pas (force, rancune, trêve récente, guerre jurée) ; un joueur assez riche paie toujours le prix de paix, et les autres
+    contre-offres (confiance, planète, technologie) gardent le leur. Jamais entre IA : leurs parties ne changent pas.
+    Test : `AccordsTests` (un joueur pauvre paie sa trêve avec ce qu'il gagne pendant l'offre ; une IA plus faible signe
+    pour rien ; une IA rancunière ne fait pas d'offre en retour).
+  - Sauvegardes de bataille d'une version à l'autre (`StateWire`) : la table des types, au même format (sauvegardes au
+    format 1, celles de la 2.2.0 comprises), sert maintenant à lire chaque champ dans le champ de son nom. Un champ que le
+    jeu n'a plus est lu comme la table le type, un type que le jeu doit connaître, puis laissé ; ses objets comptent pour
+    les références qui suivent. Un champ que la sauvegarde n'a pas garde la valeur que lui donne le constructeur de son
+    objet : celui sans argument, sinon le plus court dont chaque argument qui le fixe a une valeur par défaut (les records
+    positionnels, `Order` et les commandes de la rediffusion compris) ; une struct sans tel constructeur, comme `default`
+    la fait ; une classe sans, refusée (« le champ X y manque »). Un champ dont le type a changé refuse la sauvegarde en le
+    nommant (« le champ X a changé de type ») ; deux textes de plus, traduits. Sans champ manquant, l'objet se lit nu comme
+    avant, et la copie se réécrit au même octet près. Bornes inchangées : noms de type de 8 niveaux, leurs caractères,
+    textes de 64 Kio, comptes bornés par ce qui reste à lire, Brotli, SHA-256, contrôles et essai de 60 pas. Tests :
+    `BattleSaveTests` (par `BattleSaves.Read`, un monde sans son dernier champ, un avec un champ de plus, un champ
+    renommé, un retypé ; un objet, une struct, un record, un champ d'un type disparu), `FuzzTests`.
+  - Jeu tué net : le profil tient une bataille sauvegardée pour ouverte (`BattleMark.Open`) à chaque sauvegarde, chaque
+    minute et à la reprise, et fermée quand elle est quittée proprement (menu, fermeture de la fenêtre, Quitter :
+    `PlayerProfile.Flush(leaving)`). Reprise après un jeu tué pendant qu'elle était ouverte, plus aucune de ses sauvegardes
+    ne compte : elle a pu aller plus loin que toutes. Le temps de jeu compte toujours. Tests : `BattleSaveTests`.
+  - Bac à sable : les crédits accordés (`Command.GrantCredits`) sont une somme au-dessus de zéro et s'arrêtent à 1 000 000
+    (`Commands.GrantedMax`, vingt fois le départ du bac à sable), sans reprendre ce qui est déjà au-delà ; une rediffusion
+    forgée en accordait de négatifs ou de presque infinis. Test : `CommandsTests`.
+  - Vérification : suite complète, build du jeu, `lang.py --check` à 0. Captures en 1280×800 : la liste des rediffusions
+    (`--menu=replays`), deux escarmouches et deux bacs à sable aux outils ouverts, aux formats 5 et 4, chacun sous son
+    titre ; l'écran de diplomatie (`--deals`), son fil lu dans la galaxie.
+  - Ouvert : un type ou une valeur d'énumération disparus refusent toujours une sauvegarde de bataille ; une énumération
+    renumérotée ou dont le type sous-jacent change, une struct devenue classe (ou l'inverse) ne se voient pas dans la
+    table (comme avant). Une bataille reprise après un vrai plantage ne compte plus pour le profil. Le fil d'un joueur
+    d'une campagne en réseau n'est pas gardé.
 - Sécurité (2026-11-03) : ce qu'un inconnu peut envoyer au serveur en ligne, à un hôte ou au jeu, et les fichiers du joueur.
   Chaque lecteur exposé passe un test de robustesse à graine fixe (`FuzzTests` : trames du relais, messages du jeu, ordres,
   instantanés de bataille entiers et en parties, galaxie, rediffusions, sauvegardes), et chaque correction a son test
@@ -1314,8 +1367,7 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - CI : actions épinglées par commit (vérifiés contre leurs tags), Godot, appimagetool, runtime, Inno Setup et butler par
     empreinte, permissions en lecture sauf la publication. `dotnet list package --vulnerable` : rien sur Sim, Sim.Tests,
     Game, Relay. `--outdated` : seuls les paquets de test (xunit, son lanceur, Test.Sdk), jamais livrés.
-  - Ouvert : les flottants d'un instantané restent crus du joueur (un hôte malveillant reste cru) ; les crédits du bac à
-    sable ne sont pas bornés (solo seulement).
+  - Ouvert : les flottants d'un instantané restent crus du joueur (un hôte malveillant reste cru).
 
 ## Ce qui change de technique
 
