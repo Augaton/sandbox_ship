@@ -136,7 +136,7 @@ public partial class Main : Node
     {
         Music.SaveRecording();
         (screen as BattleScreen)?.SaveOnLeaving();
-        PlayerProfile.Flush();
+        PlayerProfile.Flush(leaving: true);
         EnsureExit();
         GetTree().Quit();
     }
@@ -151,7 +151,7 @@ public partial class Main : Node
         {
             // A battle left by closing the window is saved as one left for the menu.
             (screen as BattleScreen)?.SaveOnLeaving();
-            PlayerProfile.Flush();
+            PlayerProfile.Flush(leaving: true);
             EnsureExit();
         }
         else if (what == NotificationApplicationFocusOut) Display.Focus(false);

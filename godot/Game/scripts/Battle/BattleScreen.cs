@@ -291,7 +291,7 @@ public partial class BattleScreen : Node
     {
         StressProbe.Detach();
         if (World is not null) SaveOnLeaving();
-        PlayerProfile.Flush();
+        PlayerProfile.Flush(leaving: true);
         // The beams' hum goes with the battle.
         if (!Opts.Demo) Sfx.StopHum();
         // The battle's replay, as it stands when the player leaves it; a saved battle's, from its start.

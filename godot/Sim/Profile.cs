@@ -71,7 +71,8 @@ public sealed record AchievementDef(string Id, string Name, string Text, string 
 /// A battle played alone that was saved (BattleSaves), as the profile follows it: the furthest step
 /// it reached, whether a save from before that was loaded (Rewound), and whether its end was
 /// counted. Such a battle counts once, and nothing more once rewound: loading an earlier save to
-/// try again earns nothing the first try did not.
+/// try again earns nothing the first try did not. `Open`: on screen since its mark, and not left
+/// since; a game killed then played it on for a while the profile never heard of.
 /// </summary>
 public sealed class BattleMark
 {
@@ -79,6 +80,7 @@ public sealed class BattleMark
     public long Step { get; set; }
     public bool Rewound { get; set; }
     public bool Ended { get; set; }
+    public bool Open { get; set; }
 }
 
 /// <summary>A profile: the counts, when each achievement was earned (Unix ms), and the saved battles it follows.</summary>
@@ -241,23 +243,30 @@ public static class Profiles
         return mark;
     }
 
-    /// <summary>A battle was saved at `step`, or (`save` false) a battle saved before goes on at `step`: its mark goes there if that is further.</summary>
-    public static void MarkBattle(Profile p, string battle, long step, bool save = true)
+    /// <summary>
+    /// A battle was saved at `step`, or (`save` false) a battle saved before goes on at `step`: its
+    /// mark goes there if that is further. It stays open, as it may go further, until it is `left`.
+    /// </summary>
+    public static void MarkBattle(Profile p, string battle, long step, bool save = true, bool left = false)
     {
-        if (Mark(p, battle, save) is { } mark) mark.Step = Math.Max(mark.Step, step);
+        if (Mark(p, battle, save) is not { } mark) return;
+        mark.Step = Math.Max(mark.Step, step);
+        mark.Open = !left;
     }
 
     /// <summary>
     /// A save of a battle was loaded, at `step`: whether the battle still counts. Not once its end
-    /// was counted, nor from before the furthest it went (rewound, for good), nor for a battle this
+    /// was counted, nor from before the furthest it went (rewound, for good), nor after a game
+    /// killed while it was open (it went further than any of its saves), nor for a battle this
     /// profile never saw saved (another profile's, or one forgotten).
     /// </summary>
     public static bool ResumeBattle(Profile p, string battle, long step)
     {
         var known = p.Battles.Exists(m => m.Id == battle);
         var mark = Mark(p, battle, true)!;
-        if (!known || step < mark.Step) mark.Rewound = true;
+        if (!known || step < mark.Step || mark.Open) mark.Rewound = true;
         mark.Step = Math.Max(mark.Step, step);
+        mark.Open = true;
         return !mark.Rewound && !mark.Ended;
     }
 
@@ -320,7 +329,7 @@ public static class Profiles
         }
         // Battle ids as the game makes them (BattleSaves.NewBattleId), each once, the last ones kept.
         var battles = (read.Battles ?? []).Where(m => m is not null && BattleSaves.IsBattleId(m.Id)).GroupBy(m => m.Id).Select(g => g.Last())
-            .TakeLast(MarksKept).Select(m => new BattleMark { Id = m.Id, Step = Math.Max(0, m.Step), Rewound = m.Rewound, Ended = m.Ended }).ToList();
+            .TakeLast(MarksKept).Select(m => new BattleMark { Id = m.Id, Step = Math.Max(0, m.Step), Rewound = m.Rewound, Ended = m.Ended, Open = m.Open }).ToList();
         return new Profile { Stats = clean, Unlocked = unlocked, Battles = battles };
     }
 

@@ -184,14 +184,18 @@ public static class PlayerProfile
         if (pending >= 60) Flush();
     }
 
-    /// <summary>Puts the time played so far in the profile and saves it: a minute at a time, at a game's end, when a screen goes, on quitting.</summary>
-    public static void Flush()
+    /// <summary>
+    /// Puts the time played so far in the profile and saves it: a minute at a time, at a game's end,
+    /// when a screen goes, on quitting (`leaving` the battle on screen, if any).
+    /// </summary>
+    public static void Flush(bool leaving = false)
     {
         if (!Enabled) return;
         if (pending > 0) Announce(Profiles.AddTime(Current, pending, Now));
         pending = 0;
         // A saved battle on screen moves its mark on: a save from before here, loaded after a crash, is a second try.
-        if (playing is { } p) Profiles.MarkBattle(Current, p.Id, p.World.StepCount, save: false);
+        // Left, it goes no further; until then, a game killed leaves it open, and none of its saves counts after.
+        if (playing is { } p) Profiles.MarkBattle(Current, p.Id, p.World.StepCount, save: false, left: leaving);
         Save();
     }
 

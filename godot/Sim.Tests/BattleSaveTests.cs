@@ -422,15 +422,25 @@ public class BattleSaveTests(ITestOutputHelper output)
     public void A_saved_battle_counts_once_and_not_at_all_once_taken_back()
     {
         var p = new Profile();
-        // Saved at 600, left at 900 (its automatic save), taken up again at 900: it still counts.
+        // Saved at 600, left at 900 (its automatic save, then the mark as it goes), taken up again at 900: it still counts.
         Profiles.MarkBattle(p, "aa", 600);
         Profiles.MarkBattle(p, "aa", 900);
+        Profiles.MarkBattle(p, "aa", 900, save: false, left: true);
         Assert.True(Profiles.ResumeBattle(p, "aa", 900));
         // Going on, it moves its mark (a minute at a time, and when left); a save from before that is a second try.
         Profiles.MarkBattle(p, "aa", 1500, save: false);
         Assert.False(Profiles.ResumeBattle(p, "aa", 900));
         // Rewound for good: even its furthest save no longer counts.
         Assert.False(Profiles.ResumeBattle(p, "aa", 1500));
+        // Saved, then the game killed before the battle was left: it may have gone on a while, past all its saves.
+        Profiles.MarkBattle(p, "ee", 600);
+        Profiles.MarkBattle(p, "ee", 900, save: false);
+        Assert.False(Profiles.ResumeBattle(p, "ee", 900));
+        // Taken up, it is open again until left.
+        Profiles.MarkBattle(p, "ff", 600);
+        Profiles.MarkBattle(p, "ff", 600, save: false, left: true);
+        Assert.True(Profiles.ResumeBattle(p, "ff", 600));
+        Assert.False(Profiles.ResumeBattle(p, "ff", 600));
         // A battle whose end was counted never counts again.
         Profiles.MarkBattle(p, "bb", 300);
         Profiles.EndBattle(p, "bb");
@@ -453,7 +463,7 @@ public class BattleSaveTests(ITestOutputHelper output)
         Profiles.MarkBattle(p, "0123abcd", 600);
         Profiles.ResumeBattle(p, "0123abcd", 100);
         var read = Profiles.Parse(Profiles.Serialize(p));
-        Assert.Equal(("0123abcd", 600L, true, false), (read.Battles[0].Id, read.Battles[0].Step, read.Battles[0].Rewound, read.Battles[0].Ended));
+        Assert.Equal(("0123abcd", 600L, true, false, true), (read.Battles[0].Id, read.Battles[0].Step, read.Battles[0].Rewound, read.Battles[0].Ended, read.Battles[0].Open));
         var forged = """{"Version":1,"Battles":[null,{"Id":"../../x","Step":5},{"Id":"ab","Step":-9},{"Id":"ab","Step":7,"Ended":true}]}""";
         var marks = Profiles.Parse(forged).Battles;
         Assert.Equal(("ab", 7L, true), (marks.Single().Id, marks.Single().Step, marks.Single().Ended));
