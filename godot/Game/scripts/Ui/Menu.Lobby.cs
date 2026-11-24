@@ -24,6 +24,7 @@ public partial class Menu
         (LobbyMode.Zones, "Contrôle de zone", "Tiens les balises pour marquer des points : le premier à l'objectif gagne."),
         (LobbyMode.Assault, "Assaut", "L'équipe 1 défend sa forteresse, l'équipe 2 doit la prendre à temps."),
         (LobbyMode.Regicide, "Régicide", "Chacun son vaisseau amiral : le perdre, c'est perdre la partie."),
+        (LobbyMode.ColossusHunt, "Chasse au Colosse", "Un Colosse neutre attend loin des stations : le premier camp à l'abattre gagne."),
         (LobbyMode.Sandbox, "Bac à sable", "IA coupée, 50 000 crédits : place ce que tu veux, où tu veux."),
     ];
 
@@ -203,6 +204,7 @@ public partial class Menu
         LobbyMode.Zones => Assets.ShipSprite(Faction.Nairan, ShipClass.Scout),
         LobbyMode.Assault => Assets.ShipSprite(Faction.Klaed, ShipClass.Battlecruiser),
         LobbyMode.Regicide => Assets.ShipSprite(Faction.Nairan, ShipClass.Dreadnought),
+        LobbyMode.ColossusHunt => Assets.ShipSprite(Faction.Errant, ShipClass.Colossus),
         LobbyMode.Sandbox => Assets.Asteroids.FirstOrDefault(),
         _ => null,
     };

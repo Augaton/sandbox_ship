@@ -8928,3 +8928,39 @@ msgstr "A save from another version of the game: field {0} changed type."
 #: Sim/StateWire.cs
 msgid "Sauvegarde d'une autre version du jeu : le champ {0} y manque."
 msgstr "A save from another version of the game: field {0} is missing from it."
+
+#: Game/scripts/Core/ReplayStore.cs
+msgid "Chasse au Colosse"
+msgstr "Colossus Hunt"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "Abats le Colosse neutre, loin des stations, avant les autres camps : il ne se répare jamais, et le coup fatal fait la victoire. Détruire toutes les stations ennemies gagne aussi."
+msgstr "Bring down the neutral colossus, far from the stations, before the other camps: it never mends, and the killing blow takes the win. Destroying every enemy station wins too."
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "abats-le le premier"
+msgstr "down it first"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "Colosse abattu"
+msgstr "Colossus down"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "Colosse : coque {0}"
+msgstr "Colossus: hull {0}"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "Tu as abattu le Colosse."
+msgstr "You brought the colossus down."
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "{0} ont abattu le Colosse."
+msgstr "{0} brought the colossus down."
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "Le Colosse est abattu."
+msgstr "The colossus is down."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Un Colosse neutre attend loin des stations : le premier camp à l'abattre gagne."
+msgstr "A neutral colossus waits far from the stations: the first camp to bring it down wins."

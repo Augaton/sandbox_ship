@@ -53,6 +53,7 @@ public class SnapshotModesTests
     [InlineData(BattleMode.Zones)]
     [InlineData(BattleMode.Assault)]
     [InlineData(BattleMode.Regicide)]
+    [InlineData(BattleMode.ColossusHunt)]
     public void Each_modes_state_reads_back_to_the_very_bytes_and_into_the_replica(BattleMode mode)
     {
         var w = Battle(mode);
@@ -155,5 +156,22 @@ public class SnapshotModesTests
         Assert.True(Vision.IsVisible(replica, Klaed, shown));
         Assert.Equal((float)foe.Hull, (float)shown.Hull);
         Assert.Equal(ChildrenOf(w, foe.Id).Select(p => p.Id).Order(), replica.Entities.Where(e => e.ParentId == foe.Id).Select(e => e.Id).Order());
+    }
+
+    [Fact]
+    public void In_a_colossus_hunt_the_colossus_out_of_sight_comes_by_its_place_and_hull_only()
+    {
+        var w = Battle(BattleMode.ColossusHunt, null);
+        Steps.Run(w, 1);
+        var colossus = ColossusHunt.Colossus(w)!;
+        Assert.False(Vision.IsVisible(w, Klaed, colossus));
+        colossus.Hull = colossus.MaxHull * 0.4;
+        var replica = new World();
+        Read(Write(w, Klaed), replica);
+        var shown = replica.Entities.Get(colossus.Id)!;
+        Assert.Equal(((float)colossus.X, (float)colossus.Y, (float)colossus.Hull), ((float)shown.X, (float)shown.Y, (float)shown.Hull));
+        Assert.DoesNotContain(replica.Entities, e => e.ParentId == colossus.Id);
+        // Its escort is not: only the prey is known to all.
+        Assert.DoesNotContain(replica.Entities, e => e.Side == Faction.Errant && e.Id != colossus.Id);
     }
 }

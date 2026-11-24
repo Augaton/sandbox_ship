@@ -8,8 +8,8 @@ using SandboxShip.Sim.Data;
 
 namespace SandboxShip.Sim;
 
-/// <summary>What a lobby sets up: the galaxy campaign, a battle under one of the BattleModes, or the sandbox.</summary>
-public enum LobbyMode { Campaign, Skirmish, Survival, Zones, Assault, Regicide, Sandbox }
+/// <summary>What a lobby sets up: the galaxy campaign, a battle under one of the BattleModes, or the sandbox. New values go at the end: it is serialized by number (profile, network).</summary>
+public enum LobbyMode { Campaign, Skirmish, Survival, Zones, Assault, Regicide, Sandbox, ColossusHunt }
 
 /// <summary>Who takes a seat: a human player, the AI, nobody yet (open to a player who joins), or nobody (closed).</summary>
 public enum SeatKind { Human, Bot, Open, Closed }
@@ -135,7 +135,7 @@ public sealed class Lobby
     /// bridgehead, survival its records, the sandbox and the campaign their own credits.
     /// </summary>
     [JsonIgnore]
-    public bool HasCredits => Mode is LobbyMode.Skirmish or LobbyMode.Zones or LobbyMode.Regicide;
+    public bool HasCredits => Mode is LobbyMode.Skirmish or LobbyMode.Zones or LobbyMode.Regicide or LobbyMode.ColossusHunt;
     /// <summary>The sandbox shows everything; the campaign's battles keep their own fog.</summary>
     [JsonIgnore]
     public bool HasFog => Mode is not (LobbyMode.Campaign or LobbyMode.Sandbox);
@@ -155,6 +155,7 @@ public sealed class Lobby
         LobbyMode.Zones => BattleMode.Zones,
         LobbyMode.Assault => BattleMode.Assault,
         LobbyMode.Regicide => BattleMode.Regicide,
+        LobbyMode.ColossusHunt => BattleMode.ColossusHunt,
         _ => BattleMode.Standard,
     };
 

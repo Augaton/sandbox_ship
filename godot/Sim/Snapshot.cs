@@ -405,9 +405,10 @@ public static partial class Snapshot
     /// <summary>
     /// What the viewer's team sees, as the view shows it: its own and its allies' entities, the
     /// foes it sees, and the foes' structures it saw once (remembered). A part goes with what
-    /// it is attached to: never the turrets of a ship that is hidden or cloaked. In regicide, a
-    /// foe flagship out of sight goes as a remembered structure does, by its place and its hull,
-    /// for the minimap and the mode panel that show every flagship. Each record goes into the
+    /// it is attached to: never the turrets of a ship that is hidden or cloaked. A ship the mode
+    /// makes known to all (Modes.Known: a regicide flagship, the hunt's colossus) out of sight goes
+    /// as a remembered structure does, by its place and its hull, for the minimap and the mode panel
+    /// that show it. Each record goes into the
     /// snapshot's frame; the snapshot gets those that changed since the baseline. Returns the ids written.
     /// </summary>
     static HashSet<int> WriteEntities(World world, Side viewer, BinaryWriter? w, SnapshotFrames.Frame frame, SnapshotFrames.Frame? baseline,
@@ -425,7 +426,7 @@ public static partial class Snapshot
             bool remembered;
             if (Vision.IsVisible(world, viewer, e)) remembered = false;
             else if (e.Kind != EntityKind.Ship && Vision.WasSeen(world, viewer, e)) remembered = true;
-            else if (e.Kind == EntityKind.Ship && world.Mode.Flagships.ContainsValue(e.Id))
+            else if (Modes.Known(world, e))
             {
                 remembered = true;
                 (placed ??= []).Add(e.Id);

@@ -124,8 +124,9 @@ public static class Protocol
     /// 15: the campaign's opening peace (Settings), its independents (side 7), galaxy snapshots 6.
     /// 16: galaxy snapshots 7 (an AI's counter-offers).
     /// 17: the campaign's fleet cap (Settings), battle snapshots 12 (the cap, the viewer's arrival point, the reserve in runs).
+    /// 18: the colossus hunt battle mode (BattleMode, LobbyMode).
     /// </summary>
-    public const int Version = 17;
+    public const int Version = 18;
     /// <summary>Where a host listens for players, unless told otherwise.</summary>
     public const int DefaultPort = 24680;
     /// <summary>Where hosts call out to the local network, and the join screen listens.</summary>

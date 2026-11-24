@@ -82,6 +82,12 @@ public partial class BattleScreen
             g.DrawArc(at, 5 + 2 * pulse, 0, Mathf.Tau, 24, Palette.Of(World, side, 0.5f + 0.4f * pulse), 2);
             g.DrawCircle(at, 2.5f, Palette.Of(World, side));
         }
+        // The hunt's colossus, which everyone knows the place of, pulsing in red.
+        if (m.Kind == BattleMode.ColossusHunt && ColossusHunt.Colossus(World) is { } boss)
+        {
+            var at = new Vector2((float)(boss.X * sx), (float)(boss.Y * sy));
+            g.DrawArc(at, 7 + 3 * pulse, 0, Mathf.Tau, 24, Palette.Danger with { A = 0.5f + 0.4f * pulse }, 2);
+        }
     }
 
     /// <summary>Toasts and alerts for the events of the battle mode; a lost flagship may be the player's defeat.</summary>

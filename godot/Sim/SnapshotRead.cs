@@ -170,6 +170,7 @@ public static partial class Snapshot
                 mode.Flagships.Clear();
                 for (var i = Count(m); i > 0; i--) mode.Flagships[m.ReadSide()] = m.ReadVarint();
                 break;
+            case BattleMode.ColossusHunt: break;
             default: throw new InvalidDataException($"Mode de bataille inconnu : {mode.Kind}");
         }
         if (m.BaseStream.Position != length) throw new InvalidDataException("État du mode mal formé");

@@ -130,6 +130,7 @@ public static class ReplayStore
         BattleMode.Zones => "Contrôle de zone",
         BattleMode.Assault => "Assaut",
         BattleMode.Regicide => "Régicide",
+        BattleMode.ColossusHunt => "Chasse au Colosse",
         _ => "Escarmouche",
     };
 

@@ -16,9 +16,10 @@ public enum MapKind { Random, Classic }
 /// The rules of a battle (not in the web version beyond Standard): Standard, the last station
 /// standing wins; Survival, every seat together against waves of Errants; Zones, beacons score
 /// for whoever holds them; Assault, a fortress to hold against a fleet on a clock; Regicide,
-/// losing one's flagship loses the game.
+/// losing one's flagship loses the game; ColossusHunt, the first camp to bring down a neutral
+/// colossus wins. New values go at the end: the mode is serialized by number (replays, saves).
 /// </summary>
-public enum BattleMode { Standard, Survival, Zones, Assault, Regicide }
+public enum BattleMode { Standard, Survival, Zones, Assault, Regicide, ColossusHunt }
 
 public sealed class SkirmishOptions
 {
@@ -162,7 +163,7 @@ public static class Scenario
         if (slots.Count < (survival ? 1 : 2) || slots.Count > 6) return Result.Fail(survival ? "De 1 à 6 joueurs" : "De 2 à 6 joueurs");
         if (slots.Select(s => s.Side).Distinct().Count() != slots.Count) return Result.Fail("Deux places jouent le même camp");
         if (slots.Exists(s => s.Race == Faction.Errant)) return Result.Fail("Les Errants ne sont pas jouables");
-        if ((survival || (o.Raid && Modes.AllowsRaid(o.Mode))) && slots.Exists(s => s.Side == Faction.Errant)) return Result.Fail("Le camp 3 revient aux Errants");
+        if (Modes.UsesErrant(o) && slots.Exists(s => s.Side == Faction.Errant)) return Result.Fail("Le camp 3 revient aux Errants");
         if (o.Mode == BattleMode.Zones && o.ZoneTarget < 1) return Result.Fail("Le score à atteindre doit être d'au moins 1");
         if (o.WaveStrength is < MinWaveStrength or > MaxWaveStrength) return Result.Fail($"La force des vagues va de {MinWaveStrength} à {MaxWaveStrength} %");
         if (o.Mode == BattleMode.Assault)
@@ -185,7 +186,7 @@ public static class Scenario
         var slots = SlotsOf(o);
         var raid = o.Raid && Modes.AllowsRaid(o.Mode);
         if (slots.Select(s => s.Side).Distinct().Count() != slots.Count) throw new ArgumentException("Two slots share a side.");
-        if (raid && slots.Exists(s => s.Side == Faction.Errant)) throw new ArgumentException("The raid needs the Errants' side.");
+        if (Modes.UsesErrant(o) && slots.Exists(s => s.Side == Faction.Errant)) throw new ArgumentException("That mode needs the Errants' side.");
         if (o.Mode != BattleMode.Standard && Check(o) is { Ok: false } bad) throw new ArgumentException(bad.Reason);
         // Survival: every seat on one team, against the waves.
         if (o.Mode == BattleMode.Survival) slots = [.. slots.Select(s => s with { Team = 1 })];

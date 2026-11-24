@@ -103,6 +103,21 @@ public class ModeBalanceTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Measures_colossus_hunt()
+    {
+        if (Environment.GetEnvironmentVariable("BALANCE") is null) return;
+        var games = Pairs().AsParallel().AsOrdered().Select(p =>
+        {
+            var w = Play(new SkirmishOptions { Mode = BattleMode.ColossusHunt, Slots = [Seat(p.A, p.A), Seat(p.B, p.B)], Seed = p.Seed * 101 });
+            var slain = ColossusHunt.Colossus(w) is null;
+            var how = w.Winner is Side s ? $"{Worlds.RaceOf(w, s)} {(slain ? "au Colosse" : "par destruction")}" : "nul";
+            return (Game: $"{p.A} contre {p.B}, graine {p.Seed}", World: w, Outcome: how, Slain: slain);
+        }).ToList();
+        Report("chasse", [.. games.Select(g => (g.Game, g.World, g.Outcome))]);
+        output.WriteLine($"Colosse abattu {games.Count(g => g.Slain)}, par destruction {games.Count(g => g.World.Winner is not null && !g.Slain)}, nuls {games.Count(g => g.World.Winner is null)} sur {games.Count}");
+    }
+
+    [Fact]
     public void Measures_regicide()
     {
         if (Environment.GetEnvironmentVariable("BALANCE") is null) return;

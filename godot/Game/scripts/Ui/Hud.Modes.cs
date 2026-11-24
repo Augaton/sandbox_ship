@@ -126,6 +126,7 @@ public partial class Hud
                 ? ("Assaut : tu défends", $"Garde au moins une station de la forteresse jusqu'à la fin du temps, dans {Names.Duration(m.Deadline - World.Time)}.")
                 : ("Assaut : tu attaques", $"Détruis toutes les stations de la forteresse avant la fin du temps, dans {Names.Duration(m.Deadline - World.Time)}."),
             BattleMode.Regicide => ("Régicide", "Ton vaisseau amiral porte la couronne : s'il tombe, tu as perdu. Abats ceux des autres pour gagner."),
+            BattleMode.ColossusHunt => ("Chasse au Colosse", "Abats le Colosse neutre, loin des stations, avant les autres camps : il ne se répare jamais, et le coup fatal fait la victoire. Détruire toutes les stations ennemies gagne aussi."),
             _ => ("Escarmouche", "Détruis les stations ennemies : le dernier camp à en garder une gagne."),
         };
     }
@@ -170,6 +171,15 @@ public partial class Hud
                     parts.Add(FlagshipLine(f.Id, state, flag is not null));
                 }
                 break;
+            case BattleMode.ColossusHunt:
+            {
+                parts.Add(Heading("Chasse au Colosse", "abats-le le premier"));
+                var boss = ColossusHunt.Colossus(World);
+                parts.Add(boss is null
+                    ? SpansPart(16, ("Colosse abattu", Palette.Ok, true))
+                    : SpansPart(16, ($"Colosse : coque {Percent(boss.Hull / boss.MaxHull)}", boss.Hull < boss.MaxHull * 0.3 ? Palette.Danger : Palette.Text, true)));
+                break;
+            }
         }
         return parts;
     }
@@ -270,6 +280,8 @@ public partial class Hud
             }
             case BattleMode.Regicide:
                 return won ? "Le dernier vaisseau amiral ennemi est abattu." : "Ton vaisseau amiral est détruit.";
+            case BattleMode.ColossusHunt when ColossusHunt.Colossus(World) is null:
+                return won ? "Tu as abattu le Colosse." : winner is Side w3 ? $"{Who(w3)} ont abattu le Colosse." : "Le Colosse est abattu.";
         }
         return won ? "La station ennemie est détruite." : "Ta station est détruite.";
     }

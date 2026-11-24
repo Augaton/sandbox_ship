@@ -706,7 +706,7 @@ public static class Ai
     /// <summary>The raid's colossus while it stands, where the mode has raids: an Errant one with no Errant station around (a campaign's Errant planet has one).</summary>
     static Entity? RaidBoss(World world)
     {
-        if (!Modes.AllowsRaid(world.Mode.Kind) || StationOf(world, Faction.Errant) is not null) return null;
+        if (!Modes.AnyColossus(world.Mode.Kind) || StationOf(world, Faction.Errant) is not null) return null;
         foreach (var e in world.Entities)
         {
             if (e.Type == "colossus" && e.Race == Faction.Errant) return e;
