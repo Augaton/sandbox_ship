@@ -1235,6 +1235,19 @@ tests de `FixtureTests` et `CrossTests` les listent.
     davantage). Équilibrée contre technologique (24 parties), l'équilibrée prenant un trait de la technologique :
     tout-pour-le-tout à 35 min, 1 contre 23 ; grosses coques (× 1,3, petites × 0,85), 4 contre 20. L'économe reste en
     tête (69 %) : son avantage est son revenu, qui fait son identité.
+  - Titans et Léviathans (gardé) : tirés au hasard parmi les autres classes (poids 1 sur une vingtaine) quand aucun gros
+    achat n'était en cours, puis épargnés à la moitié du revenu, ils n'étaient presque jamais finis (0 ou 1 sur 72
+    parties) : au niveau 3, la place du gros achat est le plus souvent prise par l'amiral (8 000 cr, les crédits libres
+    plafonnent alors vers 8 000), et l'épargne se dépense dès que l'IA se trouve dépassée. Une IA normale ou difficile,
+    sa station assez haute, une flotte de 8 vaisseaux autour et aucun vaisseau de cette classe en service, en fait
+    maintenant son gros achat à la place d'un héros attendu, et y met ce qu'elle a de libre (`Ai.Capital`) : un
+    Léviathan au niveau 4, sinon un Titan. La Facile ne change pas. Face à face (90 parties) : 39 gagnées, 45 perdues,
+    6 nuls, pas nettement pire ; 7 Titans, tous dans des parties de 36 à 60 min, dont le camp en gagne 5, en
+    perd 1 et fait 1 nul ; le reste de l'écart vient d'épargnes commencées et non finies. Escarmouche avec Colosse
+    (72 parties, les deux camps) : 24 Titans au lieu de 0. Écartés : la même règle seulement une fois la moitié du prix
+    là et sans héros attendu (1 Titan sur 90 parties, 44 contre 44) ; seulement passé le tout-pour-le-tout de la
+    personnalité (38 contre 46, 6 nuls, 6 Titans). Tests : `AiLevelsTests` (le Titan avant le héros, puis construit ; la
+    Facile garde son héros ; le test du héros épargné donne un Titan à l'IA avant sa seconde partie).
 - Ergonomie et didacticiels (2026-11-24, à la demande de l'utilisateur, après l'ancienne diplomatie jugée incompréhensible) :
   revue des écrans chargés (bataille, salons, galaxie, menus, diplomatie) en 1280×800 et 1920×1080, en français et en
   anglais, et les deux didacticiels parcourus de bout en bout. Les changements de conception relevés attendent l'accord de

@@ -121,6 +121,11 @@ public class AiLevelsTests
         Expect.Greater(f.Stats.Built, 2);
         Expect.Greater(f.AI.BigSaved, 0);
         Assert.DoesNotContain(w.Entities, e => e.Hero == admiral);
+        // By now, with a fleet around it, a titan may have taken the hero's place (Ai.Capital):
+        // with one of its own, the hero is what it saves for.
+        var st = StationOf(w, Bot)!;
+        SpawnShip(w, Bot, ShipClass.Titan, st.X - 600, st.Y).Stance = Stance.Hold;
+        f.AI.Big = new AIGoal(GoalKind.Hero, Hero: admiral);
         // The savings make the price in the end, ships or no ships.
         f.AI.BigSaved = Heroes.Defs[admiral].Cost;
         f.AI.Saved = 0;
@@ -564,6 +569,34 @@ public class AiLevelsTests
         Assert.Equal(TechId.Weapons, Next(Difficulty.Hard));
         // Easy goes on taking the least researched, engines before a second level of weapons.
         Assert.Equal(TechId.Engines, Next(Difficulty.Easy));
+    }
+
+    [Fact]
+    public void At_station_level_three_Normal_saves_for_a_titan_before_a_hero_and_builds_it_and_Easy_does_not()
+    {
+        (World W, FactionState F) Saving(Difficulty level)
+        {
+            var w = Game(3, level);
+            var f = w.Factions[Bot];
+            RaiseStation(w, Bot, 3);
+            var st = StationOf(w, Bot)!;
+            for (var i = 0; i < 8; i++) SpawnShip(w, Bot, ShipClass.Frigate, st.X + 200 + i % 4 * 70, st.Y + i / 4 * 70);
+            f.AI!.WaveValue = 1e9;
+            f.Credits = 3000;
+            f.AI.Big = new AIGoal(GoalKind.Hero, Hero: new HeroId(Faction.Klaed, HeroRole.Admiral));
+            Run(w, 60, 1.0 / 30);
+            return (w, f);
+        }
+        var (normal, n) = Saving(Difficulty.Normal);
+        Assert.Equal(new AIGoal(GoalKind.Ship, Cls: ShipClass.Titan), n.AI!.Big);
+        // What it saved for the hero goes on to the titan, and the titan comes once paid for.
+        n.Credits += Ships.Cost(ShipClass.Titan, Faction.Klaed);
+        Run(normal, 60, 1.0 / 30);
+        Assert.Equal(1, Structures.InService(normal, Bot, ShipClass.Titan));
+        Assert.Null(n.AI.Big);
+        // Easy goes on saving for its hero.
+        var (_, e) = Saving(Difficulty.Easy);
+        Assert.Equal(GoalKind.Hero, e.AI!.Big?.Kind);
     }
 
     [Fact]

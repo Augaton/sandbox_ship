@@ -334,6 +334,17 @@ public static class Ai
         }
         var tech = researches && Rand(world) < researchOdds ? PickTech(f, station) : null;
         if (tech is TechId t) return new AIGoal(GoalKind.Research, Tech: t);
+        // A capital ship once its station allows one and none is in service: it takes the place of a
+        // hero being saved for, and what is free goes aside for it. Picked by chance among the other
+        // classes, then saved for at half its income, one was seldom finished: 0 or 1 in 72 games
+        // between AIs. Not for Easy.
+        if (Difficulties[ai.Difficulty].Adapts && ai.Guarded && ai.Big is null or { Kind: GoalKind.Hero } && Capital(world, f, station, fleet) is ShipClass cap)
+        {
+            var big = new AIGoal(GoalKind.Ship, Cls: cap);
+            if (ai.Big is null && Free(f) >= Ships.Cost(cap, f.Race)) return big;
+            ai.BigSaved += Math.Max(0, Free(f));
+            ai.Big = big;
+        }
         // Now and then, a hero: whichever is available. Too dear for now, it is saved up for
         // while the shipyard goes on working.
         var hero = Heroes.Of(f.Race).FirstOrDefault(h =>
@@ -352,6 +363,17 @@ public static class Ai
         // So with a capital ship: once one is being saved for, PickShip offers none.
         ai.Big ??= new AIGoal(GoalKind.Ship, Cls: cls);
         return PickShip(world, f, station) is ShipClass other ? new AIGoal(GoalKind.Ship, Cls: other) : null;
+    }
+
+    /// <summary>The biggest capital ship its station allows, with a fleet around it, of which it has none: a leviathan, else a titan.</summary>
+    static ShipClass? Capital(World world, FactionState f, Entity station, int fleet)
+    {
+        if (fleet < 8) return null;
+        foreach (var c in new[] { ShipClass.Leviathan, ShipClass.Titan })
+        {
+            if (station.Level >= Ships.Defs[c].MinStationLevel && Structures.InService(world, f.Id, c) == 0) return c;
+        }
+        return null;
     }
 
     /// <summary>Mines it wants at this station level: one more than the level, a step further for a personality that wants more than most.</summary>
