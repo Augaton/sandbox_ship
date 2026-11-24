@@ -535,4 +535,24 @@ public class GalaxyAiTests
         three.Player = (Faction)99;
         Assert.True(GalaxyAi.AnswerTruce(three, Faction.Nairan, Faction.Klaed).Ok);
     }
+
+    [Fact]
+    public void The_AI_gathers_where_its_strongest_fleet_can_get_through_its_own_planets()
+    {
+        // Sorel, a Nairan planet cut off from the others, borders rich Nadir: the best target. The Nairan fleet, at
+        // Ostra, could only get there through Ixion, Kla'ed: it gathers at Pélion or Yvra for Tarsis or Ixion instead.
+        var g = Versus("Pélion", "Yvra", "Sorel");
+        foreach (var name in new[] { "Nadir", "Tarsis", "Brume", "Ixion", "Calyx", "Orin", "Kaldra" })
+        {
+            g.Planets[Id(name)].Owner = Faction.Klaed;
+            g.Planets[Id(name)].Station = 1;
+        }
+        var fleet = AddShipsAt(g, Faction.Nairan, Id("Ostra"), Frigates(6))!;
+        var ai = g.Factions[Faction.Nairan].AI!;
+        // Even an offensive already planned from Sorel gives way.
+        (ai.Staging, ai.Target) = (Id("Sorel"), Id("Nadir"));
+        RunGalaxy(g, 1);
+        Assert.Contains(ai.Staging!.Value, new[] { Id("Pélion"), Id("Yvra") });
+        Assert.True(Heading(fleet, ai.Staging.Value));
+    }
 }

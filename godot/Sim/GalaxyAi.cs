@@ -378,7 +378,7 @@ public static partial class GalaxyAi
     /// <summary>Measure only, for now: the strategy behaviours GalaxyAIState.Without can leave out.</summary>
     public static class Strategy
     {
-        public const int Truce = 1;
+        public const int Truce = 1, Reach = 2;
     }
 
     static bool Lacks(GalaxyAIState ai, int what) => (ai.Without & what) != 0;
@@ -506,7 +506,7 @@ public static partial class GalaxyAi
 
     /// <summary>
     /// The next offensive: a rival planet next to one of the faction's, or of an ally's, where its
-    /// fleets gather: a rival walled off behind an ally is still within reach, or two factions
+    /// fleets gather, one its strongest fleet can get to through friendly planets if it can: a rival walled off behind an ally is still within reach, or two factions
     /// allied to the same third would never end the war between them. It holds while both stay
     /// what they are; then the most valuable planet for what guards it, its own staging planets
     /// first. The hard AI weighs it anew all the time, and gladly turns to a planet whose owner
@@ -516,22 +516,45 @@ public static partial class GalaxyAi
     {
         bool Rival(Planet t) => t.Owner is Side o && g.Factions.ContainsKey(o) && AtWar(g, side, o);
         bool Base(Planet p) => p.Owner is Side o && Allies(g, side, o);
-        var held = ai.Staging is int s0 && ai.Target is int t0 && Base(g.Planets[s0]) && Rival(g.Planets[t0]) && !StormOn(g, s0, t0) ? (s0, t0) : ((int, int)?)null;
+        // A staging planet its strongest fleet cannot reach through friendly planets gathers nobody, and the offensive
+        // held for good: in an immense galaxy (seed 10), half an hour on one target, its fleet of 280 000 waiting elsewhere.
+        var reach = Clumsy(ai) || Lacks(ai, Strategy.Reach) ? null : Reach(g, side, Base);
+        bool Reachable(Planet s) => reach is null || reach.ContainsKey(s.Id);
+        var held = ai.Staging is int s0 && ai.Target is int t0 && Base(g.Planets[s0]) && Reachable(g.Planets[s0]) && Rival(g.Planets[t0]) && !StormOn(g, s0, t0)
+            ? (s0, t0) : ((int, int)?)null;
         if (held is not null && !Cunning(ai)) return held;
         // A faction it swore a joint war against comes first: its partner counts on it.
         double Score(Planet t) => Worth(t) / (Threat(g, t, side) + 1000) * (Cunning(ai) && BusyElsewhere(g, t.Owner!.Value, side) ? 2 : 1)
             * (Sworn(g, side, t.Owner!.Value) ? 2.5 : 1);
         var bases = g.Pacts.Count > 0 || g.Factions.Values.Any(f => f.Id != side && f.Team != 0 && Teammates(g, f.Id, side)) ? g.Planets.Where(Base).ToList() : own;
-        var best = bases.SelectMany(s => Neighbours(g, s.Id).Where(id => !StormOn(g, s.Id, id)).Select(id => g.Planets[id]).Where(Rival).Select(t => (Staging: s, Target: t)))
+        (int, int)? Best(IEnumerable<Planet> from) => from.SelectMany(s => Neighbours(g, s.Id).Where(id => !StormOn(g, s.Id, id)).Select(id => g.Planets[id]).Where(Rival).Select(t => (Staging: s, Target: t)))
             .OrderByDescending(x => x.Staging.Owner == side)
             .ThenByDescending(x => Score(x.Target))
             .ThenByDescending(x => x.Staging.Station)
             .Select(x => ((int, int)?)(x.Staging.Id, x.Target.Id)).FirstOrDefault();
+        // Beyond its reach only when no rival borders it: the other fleets have somewhere to go.
+        var best = (reach is null ? null : Best(bases.Where(Reachable))) ?? Best(bases);
         // Not for a trifle: fleets on the way would turn back for nothing.
         if (held is { } h && (best is not { } b || Score(g.Planets[b.Item2]) < Score(g.Planets[h.Item2]) * 1.3)) return h;
         ai.Staging = best?.Item1;
         ai.Target = best?.Item2;
         return best;
+    }
+
+    /// <summary>
+    /// The planets the faction's strongest fleet can reach through those `through` lets by, from
+    /// where it stands or is headed; null without a fleet, or when it is headed elsewhere.
+    /// </summary>
+    static Dictionary<int, int>? Reach(Galaxy g, Side side, Func<Planet, bool> through)
+    {
+        Fleet? main = null;
+        foreach (var f in g.Fleets.Values)
+        {
+            if (f.Side == side && (main is null || FleetStrength(f) > FleetStrength(main))) main = f;
+        }
+        if (main is null) return null;
+        var at = main.At ?? (main.Path.Count > 0 ? main.Path[^1] : main.To!.Value);
+        return through(g.Planets[at]) ? Hops(g, [at], through) : null;
     }
 
     /// <summary>
