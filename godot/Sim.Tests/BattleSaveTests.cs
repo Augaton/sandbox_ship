@@ -162,18 +162,151 @@ public class BattleSaveTests(ITestOutputHelper output)
         Assert.Throws<InvalidDataException>(() => BattleSaves.ReadInfo(new MemoryStream(other)));
     }
 
-    [Fact]
-    public void A_world_of_another_version_is_refused_rather_than_read_into_the_wrong_fields()
+    /// <summary>A world's bytes taken apart: its table (each type's name and fields, name and type), then the values.</summary>
+    static (List<(string Type, List<(string Name, string Type)> Fields)> Table, byte[] Values) Apart(byte[] raw)
     {
+        var r = new BinaryReader(new MemoryStream(raw));
+        var table = new List<(string, List<(string, string)>)>();
+        for (var n = r.Read7BitEncodedInt(); n > 0; n--)
+        {
+            var type = r.ReadString();
+            var fields = new List<(string, string)>();
+            for (var f = r.Read7BitEncodedInt(); f > 0; f--) fields.Add((r.ReadString(), r.ReadString()));
+            table.Add((type, fields));
+        }
+        return (table, raw[(int)r.BaseStream.Position..]);
+    }
+
+    /// <summary>The bytes again, from a copy of the table changed as `change` says, and the values given.</summary>
+    static byte[] Together(List<(string Type, List<(string Name, string Type)> Fields)> table, Action<Dictionary<string, List<(string Name, string Type)>>> change, byte[] values)
+    {
+        var copy = table.Select(t => (t.Type, Fields: t.Fields.ToList())).ToList();
+        change(copy.ToDictionary(t => t.Type, t => t.Fields));
+        using var ms = new MemoryStream();
+        using (var bw = new BinaryWriter(ms, System.Text.Encoding.UTF8, true))
+        {
+            bw.Write7BitEncodedInt(copy.Count);
+            foreach (var (type, fields) in copy)
+            {
+                bw.Write(type);
+                bw.Write7BitEncodedInt(fields.Count);
+                foreach (var (name, of) in fields)
+                {
+                    bw.Write(name);
+                    bw.Write(of);
+                }
+            }
+            bw.Write(values);
+        }
+        return ms.ToArray();
+    }
+
+    /// <summary>A field of a type in a table, renamed or retyped.</summary>
+    static void Rename(List<(string Name, string Type)> fields, string name, string? to = null, string? type = null)
+    {
+        var i = fields.FindIndex(f => f.Name == name);
+        Assert.True(i >= 0, name);
+        fields[i] = (to ?? name, type ?? fields[i].Type);
+    }
+
+    /// <summary>A save of `w` whose world's bytes are `raw`, sealed with a digest that matches, read back as the game reads a file.</summary>
+    static BattleSave ReadSealed(World w, byte[] raw)
+    {
+        using var file = new MemoryStream();
+        BattleSaves.Write(file, w, new BattleSaveHead(Player, "0123456789abcdef", false, new BattleView(0, 0, 1, new Dictionary<int, int[]>()), "test", 1));
+        var bytes = file.ToArray();
+        var stream = new MemoryStream(bytes);
+        BattleSaves.ReadInfo(stream);
+        using var packed = new MemoryStream();
+        using (var z = new System.IO.Compression.BrotliStream(packed, System.IO.Compression.CompressionLevel.Fastest, true)) z.Write(raw);
+        using var sealedFile = new MemoryStream();
+        using (var bw = new BinaryWriter(sealedFile, System.Text.Encoding.UTF8, true))
+        {
+            bw.Write(bytes.AsSpan(0, (int)stream.Position));
+            bw.Write7BitEncodedInt(raw.Length);
+            bw.Write(System.Security.Cryptography.SHA256.HashData(raw));
+            bw.Write7BitEncodedInt((int)packed.Length);
+            bw.Write(packed.ToArray());
+        }
+        sealedFile.Position = 0;
+        return BattleSaves.Read(sealedFile);
+    }
+
+    [Fact]
+    public void A_save_of_a_version_with_a_field_less_or_more_reads_and_one_with_a_field_retyped_is_refused()
+    {
+        const string world = "SandboxShip.Sim.World", entity = "SandboxShip.Sim.Entity";
         var w = Battle(BattleMode.Standard, 9);
+        Run(w, 90);
+        // The world comes first in the table and in the values: its last field's value ends the bytes. No history: a null, one byte.
+        var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+        Assert.Equal(nameof(World.History), typeof(World).GetFields(flags).MaxBy(f => f.MetadataToken)!.Name);
+        w.History = null;
+        var (table, values) = Apart(StateWire.Write(w));
+        Assert.Equal((world, ("History", "SandboxShip.Sim.BattleHistory")), (table[0].Type, table[0].Fields[^1]));
+        Assert.Equal(0, values[^1]);
+        // Saved by a version without the history: neither in the table nor in the values. It is what a new world has.
+        var read = ReadSealed(w, Together(table, t => t[world].RemoveAt(t[world].Count - 1), values[..^1])).World;
+        Assert.NotNull(read.History);
+        w.History = read.History;
+        Assert.Null(Diff(w, read));
+        w.History = null;
+        // Saved by a version with a field since gone: read as the table types it, and dropped.
+        read = ReadSealed(w, Together(table, t => t[world].Add(("Fanfare", "System.Double")), [.. values, .. BitConverter.GetBytes(2.5)])).World;
+        Assert.Null(Diff(w, read));
+        // Renamed, both at once: the old name dropped, the new one as an entity is made; the battle plays on.
+        Assert.Contains(w.Entities, e => e.ShieldRegen > 0);
+        read = ReadSealed(w, Together(table, t => Rename(t[entity], nameof(Entity.ShieldRegen), to: "ShieldRecharge"), values)).World;
+        Assert.All(read.Entities, e => Assert.Equal(0, e.ShieldRegen));
+        Run(read, 10);
+        // Retyped: refused, saying which field, rather than read into it.
+        var e = Assert.Throws<InvalidDataException>(() => ReadSealed(w, Together(table, t => Rename(t[entity], nameof(Entity.ShieldRegen), type: "System.Single"), values)));
+        Assert.Equal("Sauvegarde d'une autre version du jeu : le champ SandboxShip.Sim.Entity.ShieldRegen a changé de type.", e.Message);
+        // And the save as written reads as before, to the byte.
         var raw = StateWire.Write(w);
-        // A field named otherwise, as the next version might: the table says so before anything is read.
-        var name = System.Text.Encoding.UTF8.GetBytes("ShieldRegen");
-        var at = raw.AsSpan().IndexOf(name);
-        Assert.True(at > 0);
-        raw[at] = (byte)'X';
-        var e = Assert.Throws<InvalidDataException>(() => StateWire.Read<World>(raw));
-        Assert.Contains("autre version", e.Message);
+        Assert.Equal(raw, StateWire.Write(ReadSealed(w, raw).World));
+    }
+
+    [Fact]
+    public void A_field_the_save_lacks_keeps_the_value_its_object_is_made_with_and_one_the_game_lacks_is_dropped()
+    {
+        const string own = "SandboxShip.Sim.DiploEntry", side = "SandboxShip.Sim.Side";
+        var entry = new DiploEntry { Time = 12, Kind = ChronicleKind.Signed, Deal = DealKind.Truce, A = Faction.Nairan, B = Faction.Nautolan, Amount = 300, Extra = 4 };
+        var (table, values) = Apart(StateWire.Write(entry));
+        DiploEntry Read(Action<Dictionary<string, List<(string Name, string Type)>>> change, byte[] bytes) => StateWire.Read<DiploEntry>(Together(table, change, bytes));
+        static (double, ChronicleKind, DealKind, Side, Side, Side?, double) Rest(DiploEntry d) => (d.Time, d.Kind, d.Deal, d.A, d.B, d.By, d.Amount);
+        // Its last field, 4 written as one byte: a save of before it has the initial value, not zero.
+        Assert.Equal(("Extra", "System.Int32"), table.Single(t => t.Type == own).Fields[^1]);
+        Assert.Equal(8, values[^1]);
+        var older = Read(t => t[own].RemoveAt(t[own].Count - 1), values[..^1]);
+        Assert.Equal(-1, older.Extra);
+        Assert.Equal(Rest(entry), Rest(older));
+        // Fields since gone, a text, a number and a read-only list (none): read, and dropped.
+        var note = System.Text.Encoding.UTF8.GetBytes("trêve");
+        var newer = Read(t => t[own].AddRange([("Note", "System.String"), ("Weight", "System.Double"), ("Route", "IReadOnlyList<SandboxShip.Sim.Point>")]),
+            [.. values, (byte)(note.Length + 1), .. note, .. BitConverter.GetBytes(0.5), 0]);
+        Assert.Equal((Rest(entry), 4), (Rest(newer), newer.Extra));
+        // A struct's field gone: the struct as it is made, its value dropped.
+        var sides = Read(t => Rename(t[side], "<Id>k__BackingField", to: "<Number>k__BackingField"), values);
+        Assert.Equal((default(Side), default(Side)), (sides.A, sides.B));
+        // Retyped: refused, saying which field.
+        var e = Assert.Throws<InvalidDataException>(() => Read(t => Rename(t[own], nameof(DiploEntry.Amount), type: "System.Single"), values));
+        Assert.Equal("Sauvegarde d'une autre version du jeu : le champ SandboxShip.Sim.DiploEntry.Amount a changé de type.", e.Message);
+        // A field since gone whose type the game no longer knows: refused, as any unknown type.
+        Assert.Throws<InvalidDataException>(() => Read(t => t[own].Add(("Gone", "SandboxShip.Sim.Gone")), [.. values, 0]));
+        // A record (positional) lacking a field: the default its constructor gives it, 1 more ship here.
+        const string enqueue = "SandboxShip.Sim.Command+EnqueueShip";
+        var (orders, ordered) = Apart(StateWire.Write(new Command.EnqueueShip(ShipClass.Frigate, 2)));
+        Assert.Equal(("<Count>k__BackingField", 4), (orders.Single(t => t.Type == enqueue).Fields[^1].Name, (int)ordered[^1]));
+        var queued = StateWire.Read<Command.EnqueueShip>(Together(orders, t => t[enqueue].RemoveAt(1), ordered[..^1]));
+        Assert.Equal(new Command.EnqueueShip(ShipClass.Frigate), queued);
+        // Lacking a field its constructor sets from an argument without a default: refused, saying which.
+        // Its values: the line's tag, no speaker, an empty text, no offer.
+        var (lines, said) = Apart(StateWire.Write(new TalkLine(null, "")));
+        Assert.Equal([0, 1, 0], said[1..]);
+        e = Assert.Throws<InvalidDataException>(() => StateWire.Read<TalkLine>(Together(lines, t => t["SandboxShip.Sim.TalkLine"].RemoveAt(1), [said[0], 0, 0])));
+        Assert.Equal("Sauvegarde d'une autre version du jeu : le champ SandboxShip.Sim.TalkLine.<Text>k__BackingField y manque.", e.Message);
+        Assert.Null(StateWire.Read<TalkLine>(Together(lines, t => t["SandboxShip.Sim.TalkLine"].RemoveAt(2), said[..^1])).Offer);
     }
 
     /// <summary>How deep a type's name nests, as StateWire reads it: one level per collection's items and per array.</summary>

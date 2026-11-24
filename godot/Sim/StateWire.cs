@@ -6,11 +6,13 @@
 // them. Replaying a battle from its start would give the same world, but takes minutes for an
 // hour of battle; this takes a fraction of a second.
 //
-// The bytes start with a table of the types written, each with its fields' names and types: a
-// save read by a game whose battle state differs in any way (a field added, renamed or retyped)
-// is refused as another version's, never read into the wrong fields. Reading never trusts the
-// bytes: only the simulation's own types, strings, numbers and the plain collections holding them
-// are made; every count is bounded by what is left to read; a broken input throws
+// The bytes start with a table of the types written, each with its fields' names and types, so
+// that a save outlives a version of the game whose battle state differs: each field is read into
+// the field of its name; one the game no longer has is read as the table types it, and dropped;
+// one the save lacks keeps the value it has once its object is made (its constructor's); one whose
+// type changed refuses the save, with its name, never read into the wrong field. Reading never
+// trusts the bytes: only the simulation's own types, strings, numbers and the plain collections
+// holding them are made; every count is bounded by what is left to read; a broken input throws
 // InvalidDataException or EndOfStreamException, nothing else.
 using System.Collections;
 using System.Reflection;
@@ -36,6 +38,18 @@ public static class StateWire
         public FieldInfo[] Fields = [];
         public Type Item = typeof(object), Key = typeof(object);
         public MethodInfo? Add;
+        /// <summary>
+        /// Read: the fields the table gives it, in the order written, each read as `As` into the
+        /// game's field `Into`, or dropped (null) when the game no longer has it.
+        /// </summary>
+        public (FieldInfo? Into, Type As)[] Wrote = [];
+        /// <summary>
+        /// Read: the table lacks some of its fields, which keep the value they have once it is made
+        /// by `Maker` with `Arguments` (a struct without one: as `default` makes it).
+        /// </summary>
+        public bool Lacks;
+        public ConstructorInfo? Maker;
+        public object?[] Arguments = [];
     }
 
     /// <summary>The bytes of everything reachable from `root`; NotSupportedException for a value of a type it cannot write.</summary>
@@ -62,11 +76,15 @@ public static class StateWire
 
     static readonly Assembly Own = typeof(World).Assembly;
 
-    /// <summary>The plain collections a state may hold, by the name the table gives them.</summary>
+    /// <summary>
+    /// The plain collections a state may hold, by the name the table gives them; and the read-only
+    /// list a field may be declared as (Order.Route), for such a field the game no longer has.
+    /// </summary>
     static readonly Dictionary<string, Type> Generics = new()
     {
         [nameof(List<int>)] = typeof(List<>), [nameof(Dictionary<int, int>)] = typeof(Dictionary<,>), [nameof(HashSet<int>)] = typeof(HashSet<>), [nameof(Nullable<int>)] = typeof(Nullable<>),
         ["ValueTuple`2"] = typeof(ValueTuple<,>), ["ValueTuple`3"] = typeof(ValueTuple<,,>), ["ValueTuple`4"] = typeof(ValueTuple<,,,>),
+        [nameof(IReadOnlyList<int>)] = typeof(IReadOnlyList<>),
     };
 
     static readonly Dictionary<string, Type> Primitives = new[]
@@ -398,7 +416,13 @@ public static class StateWire
             return n;
         }
 
-        /// <summary>The table: each type must be one this game knows, with the very fields this game gives it.</summary>
+        /// <summary>
+        /// The table: each type must be one this game knows. Each field it gives a type goes into
+        /// the game's field of that name, of the same type (a base and a derived class may both
+        /// name one so: in that order); a field the game no longer has is read as the table types
+        /// it, a type the game must know; the game's fields the table lacks keep the value the
+        /// type's constructor gives them (MakerOf).
+        /// </summary>
         public void Types()
         {
             var n = Count();
@@ -416,10 +440,31 @@ public static class StateWire
                     throw new InvalidDataException(e.Message);
                 }
                 var fields = Count();
-                if (fields != l.Fields.Length) throw Other(type);
+                if (fields > 0 && l.Shape is not (Shape.Object or Shape.Struct)) throw Other(type);
+                var taken = new bool[l.Fields.Length];
+                l.Wrote = new (FieldInfo?, Type)[fields];
                 for (var f = 0; f < fields; f++)
                 {
-                    if (r.ReadText(MaxText) != l.Fields[f].Name || r.ReadText(MaxText) != Name(l.Fields[f].FieldType)) throw Other(type);
+                    var name = r.ReadText(MaxText);
+                    var typed = r.ReadText(MaxText);
+                    var k = 0;
+                    while (k < taken.Length && (taken[k] || l.Fields[k].Name != name)) k++;
+                    if (k == taken.Length)
+                    {
+                        l.Wrote[f] = (null, Resolve(typed));
+                        continue;
+                    }
+                    if (typed != Name(l.Fields[k].FieldType)) throw new InvalidDataException(Retyped($"{Name(type)}.{name}"));
+                    taken[k] = true;
+                    l.Wrote[f] = (l.Fields[k], l.Fields[k].FieldType);
+                }
+                if (Array.IndexOf(taken, false) >= 0)
+                {
+                    var lacking = l.Fields.Where((_, k) => !taken[k]).ToList();
+                    l.Lacks = true;
+                    l.Maker = MakerOf(type, lacking);
+                    if (l.Maker is null && l.Shape == Shape.Object) throw new InvalidDataException(Lacking($"{Name(type)}.{lacking[0].Name}"));
+                    l.Arguments = l.Maker?.GetParameters().Select(Default).ToArray() ?? [];
                 }
                 types[i] = l;
                 if (l.Shape == Shape.Struct) structs[type] = l;
@@ -427,6 +472,68 @@ public static class StateWire
         }
 
         static InvalidDataException Other(Type t) => new($"Sauvegarde d'une autre version du jeu ({Name(t)} a changé).");
+
+        // Why a save of another version is refused, for the player (the game translates them).
+        static string Retyped(string field) => $"Sauvegarde d'une autre version du jeu : le champ {field} a changé de type.";
+
+        static string Lacking(string field) => $"Sauvegarde d'une autre version du jeu : le champ {field} y manque.";
+
+        /// <summary>
+        /// The constructor that gives the fields a table lacks their value: the one without
+        /// arguments, else the fewest arguments (a record's, positional), each lacking field it sets
+        /// from an argument having a default. Null when none does: a struct is then as `default`
+        /// makes it, a class refused.
+        /// </summary>
+        static ConstructorInfo? MakerOf(Type t, List<FieldInfo> lacking)
+        {
+            // A property's field is named "<Count>k__BackingField", that of a class's primary constructor "<count>P".
+            static string Bare(string field) => field.StartsWith('<') && field.IndexOf('>') is var end and > 1 ? field[1..end] : field;
+            static bool Sets(FieldInfo f, ParameterInfo p) => Bare(f.Name) == p.Name;
+            foreach (var c in t.GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).OrderBy(c => c.GetParameters().Length))
+            {
+                var ps = c.GetParameters();
+                // A record's copy: from one of its own, which the reading has not.
+                if (ps is [{ ParameterType: var only }] && only == t) continue;
+                if (!lacking.Exists(f => ps.Any(p => !p.HasDefaultValue && Sets(f, p)))) return c;
+            }
+            return null;
+        }
+
+        /// <summary>An argument of the constructor that makes an object: its default; else a zero, or null, the field it sets being read after.</summary>
+        static object? Default(ParameterInfo p)
+        {
+            if (!p.HasDefaultValue || p.DefaultValue is not { } v) return null;
+            var type = Nullable.GetUnderlyingType(p.ParameterType) ?? p.ParameterType;
+            return type.IsEnum && v.GetType() != type ? System.Enum.ToObject(type, v) : v;
+        }
+
+        /// <summary>
+        /// An object, a struct, as the reading fills it: made by its constructor when the table lacks
+        /// some of its fields, which keep the value it gives them; left bare otherwise, every field
+        /// being read.
+        /// </summary>
+        static object Make(Layout l)
+        {
+            if (!l.Lacks || l.Maker is null) return RuntimeHelpers.GetUninitializedObject(l.Type);
+            try
+            {
+                return l.Maker.Invoke(l.Arguments);
+            }
+            catch (Exception e) when (e is TargetInvocationException or ArgumentException or MemberAccessException)
+            {
+                throw new InvalidDataException($"Sauvegarde abîmée : {Name(l.Type)} ne se construit pas.");
+            }
+        }
+
+        /// <summary>The fields of an object or a struct, in the order the table gives them: into the game's, or dropped.</summary>
+        void Fill(Layout l, object o)
+        {
+            foreach (var (into, type) in l.Wrote)
+            {
+                var v = Value(type);
+                into?.SetValue(o, v);
+            }
+        }
 
         public object? Value(Type declared)
         {
@@ -438,8 +545,8 @@ public static class StateWire
             {
                 // Every struct written is in the table, checked there.
                 if (!structs.TryGetValue(declared, out var l)) throw new InvalidDataException($"Sauvegarde abîmée : {Name(declared)} absent de la table.");
-                var box = RuntimeHelpers.GetUninitializedObject(declared);
-                foreach (var f in l.Fields) f.SetValue(box, Value(f.FieldType));
+                var box = Make(l);
+                Fill(l, box);
                 return box;
             }
             return Reference(declared);
@@ -516,9 +623,9 @@ public static class StateWire
                     objects.Add(o);
                     break;
                 case Shape.Object:
-                    o = RuntimeHelpers.GetUninitializedObject(l.Type);
+                    o = Make(l);
                     objects.Add(o);
-                    foreach (var f in l.Fields) f.SetValue(o, Value(f.FieldType));
+                    Fill(l, o);
                     break;
                 case Shape.Array:
                     var array = Array.CreateInstance(l.Item, Count());

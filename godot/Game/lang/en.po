@@ -8920,3 +8920,11 @@ msgstr "You attack {0}."
 #: Game/scripts/Galaxy/GalaxyHud.cs
 msgid "Tu es attaqué par {0}."
 msgstr "You are attacked by {0}."
+
+#: Sim/StateWire.cs
+msgid "Sauvegarde d'une autre version du jeu : le champ {0} a changé de type."
+msgstr "A save from another version of the game: field {0} changed type."
+
+#: Sim/StateWire.cs
+msgid "Sauvegarde d'une autre version du jeu : le champ {0} y manque."
+msgstr "A save from another version of the game: field {0} is missing from it."
