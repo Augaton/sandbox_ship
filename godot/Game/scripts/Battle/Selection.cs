@@ -609,7 +609,8 @@ public partial class Selection : Node
             var slot = (int)(ev.Keycode - Key.F1);
             if (ev.CtrlPressed || ev.ShiftPressed)
             {
-                bookmarks[slot] = (scene.Center.X, scene.Center.Y, scene.Zoom);
+                // The zoom aimed at, one of Zooms: mid-ease, scene.Zoom is between two, and ZoomStep would lose its place.
+                bookmarks[slot] = (scene.Center.X, scene.Center.Y, zoomGoal.Zoom);
                 scene.Hud.Toast($"Signet {slot + 1} posé");
             }
             else if (bookmarks.TryGetValue(slot, out var v))

@@ -673,9 +673,9 @@ public partial class BattleScreen : Node
     }
 
     /// <summary>
-    /// A replay jumps to `seconds` from its start. Ahead, it plays out fast from where it stands;
-    /// back, it replays from the beginning, fast, since a step cannot be undone. No explosions or
-    /// sounds meanwhile. Subsystems read World live, so the fresh player's world takes over cleanly.
+    /// A replay jumps to `seconds` from its start, whatever jump was under way. Ahead, it plays out
+    /// fast from where it stands; back, it replays from the beginning, fast, since a step cannot be
+    /// undone. Selection and Hud read World live, so the fresh player's world takes over cleanly.
     /// </summary>
     public void SeekTo(double seconds)
     {
@@ -686,9 +686,10 @@ public partial class BattleScreen : Node
             Replay = new ReplayPlayer(Replay.Replay);
             World = Replay.World;
             Selected.Clear();
-            seekTo = target;
+            // Shots are heard once by id (SyncShots): the fresh world's come again with lower ones.
+            lastShot = 0;
         }
-        else seekTo = Math.Max(Math.Max(seekTo, World.StepCount), target);
+        seekTo = target;
     }
 
     /// <summary>Still jumping ahead in a replay.</summary>

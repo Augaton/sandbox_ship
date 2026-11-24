@@ -20,7 +20,8 @@ public partial class ReplayBar : CanvasLayer
     Control track = null!;
     ColorRect fill = null!;
     readonly List<(double Speed, Button Button)> speeds = [];
-    bool ended;
+    /// <summary>The end's word is showing; noted: the profile counted this replay, once whatever the jumps back.</summary>
+    bool ended, noted;
 
     public ReplayBar(BattleScreen scene) => this.scene = scene;
 
@@ -82,8 +83,7 @@ public partial class ReplayBar : CanvasLayer
         column.AddChild(track);
 
         note = HudKit.Text("", Palette.Muted, 13, wrap: true);
-        note.Visible = replay.Version != Menu.Version;
-        note.Text = $"Enregistrée avec la version {replay.Version} du jeu : elle peut ne pas rejouer exactement la même bataille.";
+        VersionNote(replay);
         column.AddChild(note);
         // Checking the screen: --skip jumps ahead, --speed plays faster.
         if (Dev.Skip > 0) scene.SeekBy(Dev.Skip);
@@ -116,9 +116,23 @@ public partial class ReplayBar : CanvasLayer
         fill.Position = Vector2.Zero;
         fill.Size = new Vector2((float)(track.Size.X * frac), track.Size.Y);
         foreach (var (s, b) in speeds) HudKit.Outline(b, !scene.Paused && scene.Speed == s ? Palette.Accent : null);
-        if (ended || !player.Over) return;
+        if (!player.Over)
+        {
+            // Back before the end (the timeline, −30 s): the end's word goes until the end comes again.
+            if (ended)
+            {
+                ended = false;
+                VersionNote(player.Replay);
+            }
+            return;
+        }
+        if (ended) return;
         ended = true;
-        if (player.Faithful == true) PlayerProfile.Moment(Sim.Profiles.Moment.Replay);
+        if (player.Faithful == true && !noted)
+        {
+            noted = true;
+            PlayerProfile.Moment(Sim.Profiles.Moment.Replay);
+        }
         note.Visible = true;
         note.Text = player.Faithful == true ? "Fin de la rediffusion."
             : "Cette rediffusion ne rejoue plus la bataille enregistrée : elle vient sans doute d'une autre version du jeu.";
@@ -130,6 +144,14 @@ public partial class ReplayBar : CanvasLayer
         if (!e.IsActionPressed("ui_cancel")) return;
         GetViewport().SetInputAsHandled();
         scene.ToMenu();
+    }
+
+    /// <summary>The note under the bar while the replay plays: shown only for a replay of another version.</summary>
+    void VersionNote(Sim.Replay replay)
+    {
+        note.AddThemeColorOverride("font_color", Palette.Muted);
+        note.Visible = replay.Version != Menu.Version;
+        note.Text = $"Enregistrée avec la version {replay.Version} du jeu : elle peut ne pas rejouer exactement la même bataille.";
     }
 
     /// <summary>Click on the timeline: jump to that moment of the battle (back replays fast from the start).</summary>
