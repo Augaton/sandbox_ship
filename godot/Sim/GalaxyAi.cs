@@ -4,6 +4,7 @@
 // derelicts, and brings worn fleets home from beyond its supply lines. Its difficulty changes
 // what it decides as well as its income: the easy AI strikes before it is ready and leaves its
 // planets to themselves, the hard one picks its moment and its targets.
+using System.Text.Json.Serialization;
 using SandboxShip.Sim.Data;
 using static SandboxShip.Sim.Galaxies;
 
@@ -19,6 +20,9 @@ public sealed partial class GalaxyAIState
     public double Fund;
     /// <summary>Galaxy seconds before the AI strikes a rival faction's planet again: its fleets regroup and mend between two offensives.</summary>
     public double Regroup;
+    /// <summary>Measure only, for now: the strategy behaviours this AI leaves out (GalaxyAi.Lacks), to play it against the AI without them.</summary>
+    [JsonIgnore]
+    public int Without;
 }
 
 public static partial class GalaxyAi
@@ -370,6 +374,14 @@ public static partial class GalaxyAi
 
     /// <summary>Galaxy seconds of income beyond which the AI passes over a purchase rather than save for it.</summary>
     const double SaveHorizon = 120;
+
+    /// <summary>Measure only, for now: the strategy behaviours GalaxyAIState.Without can leave out.</summary>
+    public static class Strategy
+    {
+        public const int Truce = 1;
+    }
+
+    static bool Lacks(GalaxyAIState ai, int what) => (ai.Without & what) != 0;
 
     /// <summary>A strike takes this much more than the fleet cap lets fight at once, or than its target asks.</summary>
     const double SplitShare = 1.5;

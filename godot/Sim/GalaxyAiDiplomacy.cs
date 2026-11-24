@@ -132,8 +132,24 @@ public static partial class GalaxyAi
         if (Grudge(g, side, from)) return DealWhy.GrudgeTruce;
         if (g.Factions[side].AI!.TruceRest.ContainsKey(from)) return DealWhy.RecentTruce;
         if (Sworn(g, side, from)) return DealWhy.Sworn;
+        if (LastWar(g, side, from)) return DealWhy.WantsAll;
         // Worn down by war, it takes a truce even from the weaker.
         return Might(g, side) < Might(g, from) * DefOf(g, side).Peace || BusyElsewhere(g, side, from) || Weary(g, side) ? DealWhy.Yes : DealWhy.Stronger;
+    }
+
+    /// <summary>
+    /// Whether a truce with another AI would leave the AI at war with nobody: two AIs alone of a
+    /// like strength, the defensive and the thrifty ones, signed a truce as the opening peace ended
+    /// and another as soon as they could, and the campaign stood still ten minutes out of twenty.
+    /// </summary>
+    static bool LastWar(Galaxy g, Side side, Side other)
+    {
+        if (g.Factions[other].AI is null || Lacks(g.Factions[side].AI!, Strategy.Truce)) return false;
+        foreach (var o in g.Factions.Values)
+        {
+            if (!o.Eliminated && o.Id != side && o.Id != other && AtWar(g, side, o.Id)) return false;
+        }
+        return true;
     }
 
     /// <summary>The weariness past which an AI seeks and takes peace, whoever is stronger.</summary>
@@ -557,7 +573,7 @@ public static partial class GalaxyAi
         foreach (var r in rivals)
         {
             if (ai.Grudges.ContainsKey(r.Id) || ai.TruceRest.ContainsKey(r.Id) || !CanOfferTruce(g, side, r.Id).Ok || !Contact(g, side, r.Id)
-                || Sworn(g, side, r.Id) || (mine >= Might(g, r.Id) * 0.7 * def.Peace && !BusyElsewhere(g, side, r.Id) && !Weary(g, side))) continue;
+                || Sworn(g, side, r.Id) || LastWar(g, side, r.Id) || (mine >= Might(g, r.Id) * 0.7 * def.Peace && !BusyElsewhere(g, side, r.Id) && !Weary(g, side))) continue;
             Offer(DealKind.Truce, r.Id);
             return;
         }

@@ -511,4 +511,28 @@ public class GalaxyAiTests
             Assert.Equal(n, g.Fleets.Values.Where(f => f.Side == Faction.Nairan).Sum(f => f.Ships.Of(ShipClass.Battlecruiser)));
         }
     }
+
+    [Fact]
+    public void Two_AIs_left_alone_sign_no_truce_one_at_war_elsewhere_or_with_a_player_still_may()
+    {
+        // Two defensive AIs of a like strength: the weaker would offer a truce, the stronger take it.
+        var g = Versus("Calyx", "Tarsis");
+        g.Planets[Id("Maru")].Owner = Faction.Klaed;
+        foreach (var f in g.Factions.Values) f.AI = new GalaxyAIState { Difficulty = Difficulty.Normal, Personality = Personality.Defensive };
+        AddShipsAt(g, Faction.Klaed, Id("Vesper"), Frigates(12));
+        AddShipsAt(g, Faction.Nairan, Id("Ostra"), Frigates(10));
+        Assert.False(GalaxyAi.AnswerTruce(g, Faction.Nairan, Faction.Klaed).Ok);
+        Assert.False(GalaxyAi.AnswerTruce(g, Faction.Klaed, Faction.Nairan).Ok);
+        RunGalaxy(g, 30);
+        Assert.Empty(g.Truces);
+        Assert.DoesNotContain(g.Offers, o => o.Kind == DealKind.Truce);
+        // A player in place of the Kla'ed AI may still have one.
+        g.Factions[Faction.Klaed].AI = null;
+        Assert.True(GalaxyAi.AnswerTruce(g, Faction.Nairan, Faction.Klaed).Ok);
+        // So may two AIs that a third still fights.
+        var slots = new[] { Faction.Klaed, Faction.Nairan, Faction.Nautolan }.Select(r => new Slot(r, r, 0, Difficulty.Normal, null, Personality.Defensive)).ToList();
+        var three = CreateGalaxy(slots, 5, GalaxyGen.GenerateLayout(5, 3), errants: false, incidents: false);
+        three.Player = (Faction)99;
+        Assert.True(GalaxyAi.AnswerTruce(three, Faction.Nairan, Faction.Klaed).Ok);
+    }
 }
