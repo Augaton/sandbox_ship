@@ -1248,6 +1248,43 @@ tests de `FixtureTests` et `CrossTests` les listent.
     là et sans héros attendu (1 Titan sur 90 parties, 44 contre 44) ; seulement passé le tout-pour-le-tout de la
     personnalité (38 contre 46, 6 nuls, 6 Titans). Tests : `AiLevelsTests` (le Titan avant le héros, puis construit ; la
     Facile garde son héros ; le test du héros épargné donne un Titan à l'IA avant sa seconde partie).
+  - Kla'ed : les 38 % de la référence tenaient aux graines 1 à 12. Sur les graines 13 à 24, le code d'avant donne
+    Kla'ed 54 %, Nairan 56 %, Nautolan 40 % ; sur les 144 parties, 46, 58 et 42 % : l'écart des races est celui des
+    Nairan et de leurs cibles tendres, pas une faiblesse des Kla'ed. Ils perdent bien un tiers de plus chez eux (230 000 cr
+    à moins de 1 500 de leur station sur 16 parties, Nairan 168 000, Nautolan 178 000), mais rien de leur défense ne
+    gagne, Kla'ed seuls avec contre sans (60 parties) : un dock de réparation dès trois vaisseaux, au point de ralliement
+    où la flotte attend, 29-29-2 ; repli à 250 de la station d'une flotte plus faible que ce qui la menace hors de la
+    couverture de ses canons, 27-28-5 ; une plateforme au pied de chaque mine et avant-poste que nul canon ne garde, contre
+    les cibles tendres nairanes, 31-27-2 (contre les Nairan 8-12). Les dégâts kla'ed × 1,2, repli prévu, ne sont pas
+    appliqués : sur 144 parties les Kla'ed ne sont pas les plus faibles. Avec les deux changements gardés, sur les mêmes
+    144 parties : Kla'ed 47 %, Nairan 56 %, Nautolan 44 %.
+  - Régicide : remesuré sur 108 autres duels (graines 19 à 36, sur le banc de face à face, qui rejoue à l'identique les
+    escarmouches de `BalanceTests`) : Kla'ed 50 %, Nairan 40 %, Nautolan 58 %, 1 nul ; l'écart tient (graines 1 à 18 :
+    50, 38, 63 %). Ce qui frappe les vaisseaux amiraux (48 duels) : l'amirale nairane reçoit 38 % de ses dégâts des
+    appareils lancés (28 % des seuls bombardiers), l'amiral kla'ed 28 %, la Mère-nef 32 % ; les appareils, que le
+    transporteur en retrait garde en vie, usent en continu les boucliers dont l'amirale vit, pendant que la Mère-nef
+    régénère 1 % de sa coque par seconde jusqu'à la mort subite. Les as (éclaireurs héros) font l'autre grosse part. Écartés : l'escorte du vaisseau amiral
+    prise d'abord parmi les frégates et les corvettes (Kla'ed 43 %, Nairan 44 %, Nautolan 63 %) ; la chasse aux vaisseaux
+    amiraux à la mort subite plutôt qu'à 20 min, quand plus rien ne répare (51, 42, 57 %). Les deux changements gardés le
+    resserrent, sans rien de propre au régicide : graines 1 à 18, Kla'ed 46 %, Nairan 54 %, Nautolan 47 %, 2 nuls, médiane
+    37 min ; graines 19 à 36, 47, 40, 63 % ; sur les 216 duels, 47, 47, 55 % au lieu de 50, 39, 60 %. Le régicide bascule
+    toujours au moindre changement : ce resserrement vient des graines 1 à 18.
+  - Contrôles, code final contre code d'avant (`dev` à a88e29b) : escarmouche avec Colosse (72 parties) Kla'ed 38 → 50 %,
+    Nairan 60 → 58 %, Nautolan 44 → 40 %, nuls 4 → 1, médiane 36 → 38 min. Niveaux à revenu égal (48 parties par
+    appariement) : la Normale bat la Facile 40 fois (83 %, 4 nuls), comme avant ; la Difficile bat la Normale 36 fois
+    (75 %, aucun nul) au lieu de 42 (88 %) : la Normale recherche tôt elle aussi, l'avance de la Difficile en recherche
+    (× 1,75) ne paraît plus qu'après 12 min ; la Difficile bat la Facile 48 fois sur 48. `PersonalityBalanceTests`
+    (40 parties) : équilibrée 25 %, agressive 44 %, défensive 25 %, économe 75 %, technologique 69 %, 2 nuls, médiane
+    42 min (078a595 : 19, 19, 31, 75, 56 %, 8 nuls, médiane 36 ; avant lui : 19, 19, 19, 63, 94 %). Zones (24 parties) :
+    Kla'ed 7 → 6, Nairan 9 → 10, Nautolan 8 → 8 sur 16, toutes aux points (3 par destruction avant), médiane 11 → 12 min.
+    Assaut (72 parties) : la défense tient 45 → 49 fois ; sur les 24 habituelles 15 → 19, que ni l'assaillant (20) ni
+    tout l'assaut (18) privés de la recherche en tête ne ramènent : écart non corrigé, dans le bruit sur 72. Survie :
+    vague moyenne 15,8 → 15,9. Coût d'un pas (trois escarmouches de 40 min, un fil, parties différentes, machine chargée) :
+    0,20 → 0,19 ms et 0,39 → 0,37 Kio par pas. La campagne n'est pas touchée : ses batailles ont leur propre IA
+    (`Battle.UpdateBattleAI`).
+  - Ouvert : l'économe (69 à 75 %) et l'équilibrée et la défensive (25 à 33 %) restent hors de la fourchette de 35 à
+    65 % ; la Difficile ne bat plus la Normale que trois fois sur quatre ; les Nautolan (40 à 44 %) sont la race la plus
+    faible.
 - Ergonomie et didacticiels (2026-11-24, à la demande de l'utilisateur, après l'ancienne diplomatie jugée incompréhensible) :
   revue des écrans chargés (bataille, salons, galaxie, menus, diplomatie) en 1280×800 et 1920×1080, en français et en
   anglais, et les deux didacticiels parcourus de bout en bout. Les changements de conception relevés attendent l'accord de
