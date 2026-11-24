@@ -595,6 +595,13 @@ public partial class Selection : Node
             foreach (var e in World.Entities) if (e.Kind == EntityKind.Ship && e.Side == Player) scene.Selected.Add(e.Id);
             return;
         }
+        if (Bindings.Pressed(ev, Bindings.SelectCombat))
+        {
+            scene.Selected.Clear();
+            foreach (var e in World.Entities)
+                if (e.Kind == EntityKind.Ship && e.Side == Player && e.Cls is not (ShipClass.Scout or ShipClass.Support)) scene.Selected.Add(e.Id);
+            return;
+        }
         var digit = ev.PhysicalKeycode - Key.Key0;
         if (digit is >= 1 and <= 9)
         {

@@ -21,6 +21,7 @@ public static class Controls
         Same("Clic gauche", "Sélectionner (glisser : rectangle, Maj : ajouter)"),
         Same("Double clic, Ctrl + clic", "Tous les vaisseaux de la même classe à l'écran"),
         new(Label(SelectAll), "Tous tes vaisseaux", null),
+        new(Label(SelectCombat), "Tes vaisseaux de combat (sans éclaireurs ni soutiens)", null),
         Same("Clic droit", "Déplacer, ou attaquer la cible visée ; station sélectionnée : point de ralliement"),
         new($"{Label(AttackMove)} puis clic, Ctrl + clic droit", "Attaque-mouvement : engage tout ce qui croise la route", "Ctrl + clic droit"),
         Same("Maj + clic droit", "Ordre en file : après ceux déjà donnés"),

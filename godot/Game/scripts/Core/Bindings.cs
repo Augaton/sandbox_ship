@@ -26,7 +26,7 @@ public static class Bindings
 
     public const string PanUp = "pan_up", PanDown = "pan_down", PanLeft = "pan_left", PanRight = "pan_right",
         ZoomIn = "zoom_in", ZoomOut = "zoom_out", Pause = "pause", Stop = "stop",
-        SelectAll = "select_all", AttackMove = "attack_move", Patrol = "patrol", Guard = "guard", Stance = "stance",
+        SelectAll = "select_all", SelectCombat = "select_combat", AttackMove = "attack_move", Patrol = "patrol", Guard = "guard", Stance = "stance",
         Ability = "ability", Pilot = "pilot", CenterSelection = "center_selection",
         CenterStation = "center_station", LastAlert = "last_alert", Idle = "idle", Build = "build", Mute = "mute",
         Overview = "overview", Fleets = "fleets", Empire = "empire", Log = "log", Diplomacy = "diplomacy", SendOne = "send_one";
@@ -46,6 +46,7 @@ public static class Bindings
         new(Pause, "Pause", Where.Both, new Combo(Key.Space)),
         new(Stop, "Stop ; sur la carte, arrêter la flotte en route", Where.Both, new Combo(Key.X)),
         new(SelectAll, "Tous tes vaisseaux", Where.Battle, new Combo(Key.A, Ctrl: true)),
+        new(SelectCombat, "Tes vaisseaux de combat (sans éclaireurs ni soutiens)", Where.Battle, new Combo(Key.A, Ctrl: true, Shift: true)),
         new(AttackMove, "Attaque-mouvement, puis clic", Where.Battle, new Combo(Key.F)),
         new(Patrol, "Patrouille, puis clic (Maj + clics : plusieurs points)", Where.Battle, new Combo(Key.R)),
         new(Guard, "Garder ou escorter, puis clic sur un allié", Where.Battle, new Combo(Key.G)),
