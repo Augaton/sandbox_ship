@@ -534,12 +534,36 @@ public class AiLevelsTests
         {
             var w = Game(seed * 7, level);
             w.Factions[Bot].AI!.WaveValue = 1e9;
-            Run(w, 8 * 60, 1.0 / 30);
+            // Twelve minutes: Normal researches first thing too since 2026-11-24, and Hard's
+            // higher odds tell over more choices (at eight, 17 levels for Normal, 16 for Hard).
+            Run(w, 12 * 60, 1.0 / 30);
             return Techs.All.Sum(t => w.Factions[Bot].Research[t]);
         });
         var (easy, normal, hard) = (Levels(Difficulty.Easy), Levels(Difficulty.Normal), Levels(Difficulty.Hard));
         Expect.Greater(normal, easy);
         Expect.Greater(hard, normal);
+    }
+
+    [Fact]
+    public void Normal_researches_weapons_armor_shields_and_mining_first_and_Easy_spreads_its_research()
+    {
+        // Those four at the first level, the station at the second: what comes next?
+        TechId Next(Difficulty level)
+        {
+            var w = Game(6, level);
+            var f = w.Factions[Bot];
+            RaiseStation(w, Bot, 2);
+            f.AI!.WaveValue = 1e9;
+            f.Credits = 20000;
+            foreach (var t in new[] { TechId.Weapons, TechId.Armor, TechId.Shields, TechId.Mining }) f.Research[t] = 1;
+            while (f.Researching is null && w.Time < 20 * 60) Run(w, 1, 1.0 / 30);
+            return f.Researching!.Tech;
+        }
+        // The combat techs and mining up to what the station allows, the rest after.
+        Assert.Equal(TechId.Weapons, Next(Difficulty.Normal));
+        Assert.Equal(TechId.Weapons, Next(Difficulty.Hard));
+        // Easy goes on taking the least researched, engines before a second level of weapons.
+        Assert.Equal(TechId.Engines, Next(Difficulty.Easy));
     }
 
     [Fact]

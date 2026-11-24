@@ -80,6 +80,9 @@ public static class Ai
     /// </summary>
     const double BossReach = 1500, HuntEdge = 0.8;
 
+    /// <summary>What a normal or hard AI researches first (PickTech).</summary>
+    static readonly TechId[] Foremost = [TechId.Weapons, TechId.Armor, TechId.Shields, TechId.Mining];
+
     static readonly TechId[] TechOrder =
     [
         TechId.Weapons, TechId.Armor, TechId.Shields, TechId.Engines, TechId.Mining, TechId.Hangars,
@@ -293,12 +296,15 @@ public static class Ai
         // A first squadron early: it escorts the miners and scouts the map.
         var fleet = FleetSize(world, f);
         if (fleet == 0 && HasHardpoint(world, station.Id, HardpointRole.Shipyard)) return new AIGoal(GoalKind.Ship, Cls: ShipClass.Scout);
-        // The technological AI used to research before anything else, as a priority goal on top of
-        // the shared one below: that double-dip made research jump the queue and snowball (94 % in
-        // battle duels against the others). It now researches only through the shared path, still
-        // more than the rest by its higher ResearchOdds, without preempting its other builds.
+        // Research before anything else, by its research odds, then once more further down. The
+        // technological AI alone used to: it won 94 % of its battles against the other personalities,
+        // which researched half as much and fed their small waves to its defenses while it saved up
+        // for its station and its mines (2026-11-24). A normal or hard AI does so whatever its
+        // personality; the technological one still researches most, by its odds.
         var researches = f.Researching is null && ai.Big?.Kind != GoalKind.Research && Open(GoalKind.Research) && Structures.HasLab(world, f.Id);
         var researchOdds = def.ResearchOdds * Difficulties[ai.Difficulty].Research;
+        if ((ai.Personality == Personality.Technological || Difficulties[ai.Difficulty].Adapts) && researches && Rand(world) < researchOdds
+            && PickTech(f, station) is TechId first) return new AIGoal(GoalKind.Research, Tech: first);
         // Outmatched: dig in before anything else, around the station, what the enemy comes for.
         var platforms = Count(world, f, "platform");
         var placing = Open(GoalKind.Platform);
@@ -407,12 +413,19 @@ public static class Ai
         return Result.Fail("Aucun emplacement");
     }
 
-    /// <summary>Least researched tech the station allows, combat techs first.</summary>
+    /// <summary>
+    /// Least researched tech the station allows, combat techs first. A normal or hard AI takes
+    /// weapons, armor, shields and mining as high as its station allows before the rest (and the
+    /// defensive one its defenses with them): spread over all ten, research left its fleet at the
+    /// first level of each while engines, hangars and energy took their turn.
+    /// </summary>
     static TechId? PickTech(FactionState f, Entity station)
     {
         // The defensive AI's defenses come first.
-        var order = f.AI!.Personality == Personality.Defensive ? TechOrder.OrderBy(t => t != TechId.Fortification) : TechOrder.AsEnumerable();
+        var defensive = f.AI!.Personality == Personality.Defensive;
+        var order = defensive ? TechOrder.OrderBy(t => t != TechId.Fortification) : TechOrder.AsEnumerable();
         var open = order.Where(t => f.Research[t] < Techs.Defs[t].MaxLevel && station.Level >= Techs.StationFor(f.Research[t] + 1)).OrderBy(t => f.Research[t]);
+        if (Difficulties[f.AI.Difficulty].Adapts) open = open.OrderBy(t => !Foremost.Contains(t) && !(defensive && t == TechId.Fortification));
         foreach (var t in open) return t;
         return null;
     }

@@ -137,7 +137,8 @@ public class PersonalityTests(ITestOutputHelper output)
     }
 
     /// <summary>What an AI did over its first minutes against a player who does nothing.</summary>
-    sealed record Played(double FirstStrike, int Platforms, int Outposts, int Research, double LargeShare);
+    /// <summary>`Research`: levels researched per minute played (a game won sooner researches less).</summary>
+    sealed record Played(double FirstStrike, int Platforms, int Outposts, double Research, double LargeShare);
 
     /// <summary>The Nairan AI with this personality against a passive Kla'ed player, for `minutes`.</summary>
     static Played Play(Personality personality, int seed, double minutes)
@@ -166,7 +167,7 @@ public class PersonalityTests(ITestOutputHelper output)
         }
         var own = w.Entities.Where(e => e.Side == Faction.Nairan).ToList();
         var research = Techs.All.Sum(tech => w.Factions[Faction.Nairan].Research[tech]);
-        return new Played(strike, own.Count(e => e.Type == "platform"), own.Count(e => e.Type == "outpost"), research, ships == 0 ? 0 : (double)large / ships);
+        return new Played(strike, own.Count(e => e.Type == "platform"), own.Count(e => e.Type == "outpost"), research / (w.Time / 60), ships == 0 ? 0 : (double)large / ships);
     }
 
     [Fact]
@@ -188,8 +189,10 @@ public class PersonalityTests(ITestOutputHelper output)
         Expect.Greater(Mean(Personality.Economic, r => r.Outposts), Mean(Personality.Aggressive, r => r.Outposts));
         // The technological one researches the most, and leans the most to large hulls: its
         // wave has done for a player who does nothing before many get built. Research is counted
-        // when the game ends, and a game won sooner researches less: over two seeds a single level
-        // either way decides a close call, so a tie with one other is allowed, not with the field.
+        // by the minute: a game won sooner researches less, and since every normal AI researches
+        // first thing, the defensive one, which never strikes, ended its quarter of an hour with
+        // more levels than the technological one (5 to 4.67 over three seeds). A tie with one other
+        // is allowed, not with the field.
         var others = Personalities.All.Where(p => p != Personality.Technological).ToList();
         foreach (var other in others)
             Expect.Greater(Mean(Personality.Technological, r => r.Research) + 0.01, Mean(other, r => r.Research));

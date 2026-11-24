@@ -1198,6 +1198,43 @@ tests de `FixtureTests` et `CrossTests` les listent.
     quelques ticks ; ce n'est pas le levier.
   - Ouvert : l'économe (75 %) est le prochain levier si l'on veut resserrer encore ; son avantage (mines, avant-postes,
     épargne → revenu) est légitime, pas un double-tirage, donc plus délicat à corriger sans lui retirer son identité.
+  - Remplacé le même jour par l'entrée suivante : le tirage en tête est rendu à la technologique et donné aux autres
+    personnalités, ce qui resserre davantage (écart de 38 points au lieu de 59 sur un tournoi de 120 parties).
+- IA de bataille, quatre points (2026-11-24, à la demande de l'utilisateur) : jeu des Kla'ed, personnalités, Titans et
+  Léviathans, régicide. Chaque comportement est mesuré seul, en Release, en face à face : une IA avec contre la même sans,
+  Normale des deux côtés (revenu égal), chaque paire ordonnée de races sur 5 graines, chaque camp à chaque départ
+  (90 parties, escarmouche sans Colosse) ; ce qui ne vaut que pour une race, 60 parties sur 10 graines. Les personnalités,
+  par un tournoi plus large que `PersonalityBalanceTests` : chaque paire, chaque race, chaque départ, 60 parties par
+  graine, deux graines. Le banc et l'interrupteur de mesure (dans l'état de l'IA) ne sont pas gardés.
+  - Personnalités (gardé) : la technologique gagnait parce qu'elle recherchait deux fois plus que les autres (14,7 niveaux
+    par demi-heure contre 7 à 9, tournoi de 60 parties) et que les autres attaquaient ses défenses à perte. Trace d'une
+    partie équilibrée contre technologique (Kla'ed, graine 101) : à 8 min, une vague équilibrée de 3 950 cr meurt sur la
+    station et ses plateformes (2 800 perdus en face) ; l'équilibrée, dépassée, cesse d'épargner, perd une mine (revenu 24
+    contre 37) et reste au niveau 2 ; la technologique, qui attend une vague de 5 850 et recherche, épargne, passe au
+    niveau 3 à 24 min, prend sa 4e mine (revenu 48 à 55) et l'emporte à 36 min avec 2-2-2 en armes, blindage et boucliers
+    contre 1-1-1 ; 46 000 cr perdus contre 26 000. Rechercher autant ne suffisait pas : avec le tirage de recherche en
+    tête des objectifs pour toutes (12 à 15 niveaux par demi-heure chacune), la technologique battait encore l'équilibrée
+    5 fois sur 6. C'est que la recherche allait au moins avancé des dix domaines, dans l'ordre : une IA qui recherchait
+    peu restait au premier niveau d'armes pendant que propulsion, hangars et énergie prenaient leur tour. Maintenant, en
+    Normale et Difficile (`Ai.PickTech`, `Ai.ChooseGoal`) : armes, blindage, boucliers et mines d'abord, aussi haut que la
+    station le permet (la défensive y joint ses défenses), le reste ensuite ; et le tirage de recherche en tête des
+    objectifs, réservé jusque-là à la technologique, pour toutes les personnalités, chacune à ses chances (la technologique
+    cherche toujours le plus). La Facile est inchangée. Tournoi de 120 parties (graines 1 et 2 ; équilibrée, agressive,
+    défensive, économe, technologique) : sans le tirage en tête de la technologique (078a595, ci-dessus) 44, 12, 33, 71,
+    65 %, 12 nuls, écart de 59 points ; après 31, 42, 33, 69, 62 %, 6 nuls, écart de 38 points. Sur la graine 1 seule,
+    le code d'avant 078a595 : 38, 17, 29, 67, 75 %, 6 nuls ; l'ordre seul : 33, 33, 42, 58, 79 % ; le tirage en tête
+    seul : 38, 21, 42, 71, 75 %. Face à face, l'équilibrée nouvelle contre l'ancienne : 67 gagnées, 18 perdues, 5 nuls
+    sur 90 (Kla'ed 18-9, Nairan 25-4, Nautolan 24-5) : l'IA réglée à la main n'est plus si facile. Tests :
+    `AiLevelsTests` (ordre de la recherche ; la comparaison des niveaux en recherche passe de 8 à 12 min : à 8, la
+    Normale, qui recherche tôt elle aussi, avait 17 niveaux sur six parties et la Difficile 16 ; à 12, 22 et 24).
+  - Personnalités, essais écartés (ordre de recherche gardé ; dans l'ordre : équilibrée, agressive, défensive, économe,
+    technologique) : l'avantage qui lance une vague compte aussi les défenses connues autour de la station visée (la vague
+    de 8 min de la trace) : 33, 25, 33, 67, 83 % sur 60 parties ; vague de l'équilibrée × 1,3 : 38, 25, 33, 63, 88 % ;
+    économe épargnant 60 % de son revenu au lieu de 80 % et défensive moins portée sur ses plateformes (0,4 et 0,2 au lieu
+    de 0,6 et 0,4), sur 120 parties : 42, 27, 35, 83, 56 % (l'économe, qui épargne moins, arme plus tôt et gagne
+    davantage). Équilibrée contre technologique (24 parties), l'équilibrée prenant un trait de la technologique :
+    tout-pour-le-tout à 35 min, 1 contre 23 ; grosses coques (× 1,3, petites × 0,85), 4 contre 20. L'économe reste en
+    tête (69 %) : son avantage est son revenu, qui fait son identité.
 - Ergonomie et didacticiels (2026-11-24, à la demande de l'utilisateur, après l'ancienne diplomatie jugée incompréhensible) :
   revue des écrans chargés (bataille, salons, galaxie, menus, diplomatie) en 1280×800 et 1920×1080, en français et en
   anglais, et les deux didacticiels parcourus de bout en bout. Les changements de conception relevés attendent l'accord de
