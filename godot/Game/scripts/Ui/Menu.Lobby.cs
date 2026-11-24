@@ -206,7 +206,8 @@ public partial class Menu
         LobbyMode.Zones => Assets.ShipSprite(Faction.Nairan, ShipClass.Scout),
         LobbyMode.Assault => Assets.ShipSprite(Faction.Klaed, ShipClass.Battlecruiser),
         LobbyMode.Regicide => Assets.ShipSprite(Faction.Nairan, ShipClass.Dreadnought),
-        LobbyMode.ColossusHunt => Assets.ShipSprite(Faction.Errant, ShipClass.Colossus),
+        // An Errant's bronze and gold: the colossus itself, too long a hull, shows as a sliver in the corner.
+        LobbyMode.ColossusHunt => Assets.ShipSprite(Faction.Errant, ShipClass.Dreadnought),
         LobbyMode.Convoy => Assets.ShipSprite(Faction.Nautolan, ShipClass.Carrier),
         LobbyMode.Attrition => Assets.ShipSprite(Faction.Klaed, ShipClass.Dreadnought),
         LobbyMode.Sandbox => Assets.Asteroids.FirstOrDefault(),

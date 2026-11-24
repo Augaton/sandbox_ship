@@ -831,10 +831,9 @@ public partial class Hud : CanvasLayer
             minimap.QueueRedraw();
             return;
         }
-        var gain = station is not null ? Station.Levels[station.Level - 1].Income : 0;
-        foreach (var e in World.Entities) if (e.Side == Player && e.Build >= 1) gain += e.Income;
         creditsValue!.Text = N(Math.Floor(f.Credits));
-        income!.Text = $"+{N(gain)}/s";
+        // The simulation's own rate: the mining research counted, nothing where the mode has no economy (attrition).
+        income!.Text = $"+{N(Structures.IncomeRate(World, Player))}/s";
         level.Text = (station is not null ? $"Station niveau {station.Level}" : "Station détruite") + LanceStatus();
 
         RefreshProduction(f, station);

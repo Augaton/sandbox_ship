@@ -1462,6 +1462,38 @@ tests de `FixtureTests` et `CrossTests` les listent.
     empreinte, permissions en lecture sauf la publication. `dotnet list package --vulnerable` : rien sur Sim, Sim.Tests,
     Game, Relay. `--outdated` : seuls les paquets de test (xunit, son lanceur, Test.Sdk), jamais livrés.
   - Ouvert : les flottants d'un instantané restent crus du joueur (un hôte malveillant reste cru).
+- Trois modes de bataille de plus (2026-11-24, à la demande de l'utilisateur) : chasse au Colosse, convoi, attrition.
+  Valeurs ajoutées en fin de `BattleMode` et `LobbyMode` (sérialisés par numéro), protocole 18, instantanés de bataille 13.
+  `Lobby.Of` remplace trois copies de la correspondance `BattleMode` → `LobbyMode` (profil, `--mode` des serveurs).
+  - Chasse au Colosse (`Sim/Modes/ColossusHunt.cs`) : le Colosse du raid (`Raids.Place`, loin des stations), à 60 % de
+    coque et de boucliers (`Frailty`), qui ne se répare jamais (`Worn`, comme la mort subite du régicide) ; le camp du coup
+    fatal gagne (`ModeState.Hunter`, relevé dans `Modes.Downed`), détruire toutes les stations rivales gagne aussi. Les
+    vagues de l'IA le visent (`Modes.WaveTarget`), et `Ai.RaidBoss` le voit comme celui d'un raid (`Modes.AnyColossus`).
+    Il est connu de tous : minicarte, et en réseau par sa place et sa coque hors de vue (`Modes.Known`, partagé avec les
+    vaisseaux amiraux). Mesures (12 parties entre IA) : au centre, il barrait la ligne entre les camps, 6 nuls sur 6 ; à
+    pleine force et réparé, 8 nuls ; sans réparation, 2 nuls, médiane 48 min ; à 60 %, 12 décidées au Colosse, médiane
+    40 min. Après l'IA de bataille du même jour : 18 sur 18 au Colosse, médiane 37 min.
+  - Convoi (`Sim/Modes/Convoys.cs`) : l'équipe 2 escorte un transporteur blindé (× 4) devant la station de l'équipe 1, à
+    500, sous ses canons et ses plateformes ; il avance seul au pas (0,3, `Modes.Pace` dans `Movement.LastingBoost`) tant
+    qu'un vaisseau de son camp l'entoure (450) et aucun de l'autre. Livré, l'escorte gagne ; abattu ou le temps écoulé
+    (`AssaultMinutes`), la défense. Stations de niveau 2, pas de terrain (`Modes.TwoSided`), plateformes pour la défense
+    seule, escorte plus forte au départ et 2 crédits par seconde de plus. Aucune IA n'envoie de vagues : l'escorte se tient
+    250 devant le transporteur, la défense l'attend sur l'arrivée et le charge à 900. Mesures : arrivée à 800, hors de
+    portée, 12 livraisons sur 12 ; défense qui va à sa rencontre, 11 sur 12 quel que soit le blindage ; défense sur
+    l'arrivée, 4 sur 18 ; escorte renforcée, 7 (un Rempart en plus, mur garé sur la route du transporteur, le bloquait :
+    3) ; blindage × 4, 9 sur 18. L'IA faisant ensuite sa recherche d'abord (97bb35f) : 2 sur 18 ; revenu d'escorte 2,
+    15 sur 24 (3 : 17 sur 24 ; 8 : 14 sur 18 ; 25 : 18 sur 18). Très sensible à l'économie de l'IA : à remesurer
+    (`Measures_convoy`) quand elle change.
+  - Attrition (`Sim/Modes/Attrition.cs`) : ni revenu ni prime (`Modes.HasEconomy`, dans `Structures.UpdateEconomy`,
+    `IncomeRate` et le paiement des primes), crédits remis à zéro ; la même flotte gratuite pour chaque camp à l'instant
+    puis toutes les 60 s, 1 500 crédits plus 500 par renfort × la force du salon (`WaveStrength`, « Renforts »), sans
+    Titan ni Léviathan, rien pour un camp qui a déjà 60 vaisseaux. Dernière station debout. Mesure : 12 parties, aucun
+    nul, médiane 15 min, Kla'ed 4, Nairan 3, Nautolan 5.
+  - Tests : `ColossusHuntTests`, `ConvoyTests`, `AttritionTests`, `SnapshotModesTests` (chaque mode relu à l'octet, le
+    Colosse et le transporteur hors de vue), bancs `Measures_colossus_hunt`, `Measures_convoy`, `Measures_attrition`.
+  - Ouvert : en attrition, les panneaux de construction et de recherche restent affichés, grisés faute de crédits ; les
+    cacher touche `Hud.cs`. Aucun succès propre aux nouveaux modes (« Stratège complet » est calculé sur les statistiques :
+    y ajouter des modes changerait ce que les joueurs ont déjà).
 
 ## Ce qui change de technique
 

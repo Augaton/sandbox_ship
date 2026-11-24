@@ -27,7 +27,9 @@ seul contre l'IA ou jusqu'à six joueurs en réseau, par équipes.
   l'aide et se liguent contre le camp qui domine.
 - **Escarmouche**, et ses variantes : Survie (des vagues d'Errants), Contrôle de zone (des
   balises à tenir), Assaut (une forteresse à prendre à temps), Régicide (chacun son vaisseau
-  amiral).
+  amiral), Chasse au Colosse (le premier à abattre un Colosse neutre gagne), Convoi (escorter
+  un transporteur jusqu'à la station adverse, ou l'arrêter), Attrition (ni revenu ni
+  construction, des renforts gratuits chaque minute).
 - **Bac à sable** : IA coupée, crédits en abondance, on pose ce qu'on veut où on veut.
 - **Trois races** jouables, chacune avec son trait et trois héros : les Kla'ed (armes +15 %),
   les Nairan (boucliers +40 %), les Nautolan (coques qui se régénèrent). Les Errants, neutres,

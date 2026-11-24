@@ -42,8 +42,8 @@ commandée ; à la 10e, la diplomatie s'ouvre ; avec `--start=tutorial`, la cart
 `--at=X,Y` (centre la vue de bataille), `--menu=home|new|controls|credits|options|codex|lobby-MODE` (`new` : les
 modes ; `lobby-skirmish`, `lobby-campaign`, `lobby-assault`… : le salon de ce mode, que `--seats=N` remplit
 d'IA et où `--teams=1,2,…` place les équipes dans l'ordre des places),
-`--size=small|medium|large|huge|immense` (carte de `--start`, ou galaxie jusqu'à `large`), `--mode=survival|zones|assault|regicide`
-(règles de `--start=battle` ; en assaut, le joueur défend), `--shot=image.png --frames=N`
+`--size=small|medium|large|huge|immense` (carte de `--start`, ou galaxie jusqu'à `large`), `--mode=survival|zones|assault|regicide|colossushunt|convoy|attrition`
+(règles de `--start=battle` ; en assaut et en convoi, le joueur défend), `--shot=image.png --frames=N`
 (capture puis quitte ; les images se comptent une fois le chargement fini), `--dump=dossier`
 (sprites composés, stations, pièces et bâtiments dessinés par le jeu, et `boot.png`, le logo de
 l'écran de démarrage), `--no-hud` (la bataille sans son interface, pour capturer le terrain ;
@@ -124,7 +124,7 @@ lancement), le suivant s'il part :
 godot --headless --path godot/Game -- --server --port=24680 --name="Mon serveur" --mode=zones
 ```
 
-`--mode` (`survival`, `zones`, `assault`, `regicide` ; une escarmouche sans lui) fixe le mode du salon. La campagne n'y est pas.
+`--mode` (`survival`, `zones`, `assault`, `regicide`, `colossushunt`, `convoy`, `attrition` ; une escarmouche sans lui) fixe le mode du salon. La campagne n'y est pas.
 Le serveur écrit dans la console qui arrive et part, les lancements, et toutes les dix secondes ce que coûte
 la bataille (instantanés par seconde et par joueur, temps d'écriture, débit avant et après compression).
 Ctrl+C l'arrête. Avec `--public`, il s'inscrit aussi au serveur en ligne (`--master`, sinon celui des options) et
