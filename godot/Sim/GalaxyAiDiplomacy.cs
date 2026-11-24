@@ -406,16 +406,18 @@ public static partial class GalaxyAi
     /// <summary>
     /// What the AI `side` would take for the deal the player `from` proposed and it refuses, as an
     /// offer back: a truce it thinks itself too strong for, at its peace price over a truce paid
-    /// at once; a lasting peace, an alliance, trade, vision or a joint war it lacks the trust for,
-    /// at the trust gifts may still buy it (CreditsPerTrust a point), if that wins it over; a planet
-    /// or a tech at its own price. Null when nothing would: a grudge, a sworn war, the faction that
+    /// at once, but never more than the player can pay before the offer lapses (TruceAffordable);
+    /// a lasting peace, an alliance, trade, vision or a joint war it lacks the trust for, at the
+    /// trust gifts may still buy it (CreditsPerTrust a point), if that wins it over; a planet or a
+    /// tech at its own price. Null when nothing would: a grudge, a sworn war, the faction that
     /// dominates, too much mistrust, nothing to pay with.
     /// </summary>
     public static DealOffer? Counter(Galaxy g, Side side, Side from, DealKind kind, double amount, Side? target, int? planet, TechId? tech)
     {
         var price = kind switch
         {
-            DealKind.Truce when TruceWhy(g, side, from) == DealWhy.Stronger => Math.Max(CounterLeast, PeacePrice(g, side, from) * TruceTime / 60),
+            DealKind.Truce when TruceWhy(g, side, from) == DealWhy.Stronger
+                => Math.Max(CounterLeast, Math.Min(PeacePrice(g, side, from) * TruceTime / 60, TruceAffordable(g, from))),
             DealKind.Peace or DealKind.Alliance or DealKind.Trade or DealKind.Vision or DealKind.JointWar => TrustPrice(g, side, from, kind, target),
             DealKind.Planet when planet is int p && PlanetWhy(g, side, from, g.Planets[p], amount) is { Why: DealWhy.Asks or DealWhy.Offers } pw => pw.Price,
             DealKind.Tech when tech is TechId t && TechWhy(g, side, from, t, amount) is { Why: DealWhy.Asks or DealWhy.Offers } tw => tw.Price,
@@ -424,6 +426,14 @@ public static partial class GalaxyAi
         if (price <= 0 || price > MaxTribute || !CanPropose(g, side, from, kind, price, false, target, planet, tech: tech).Ok) return null;
         return new DealOffer { From = side, To = from, Kind = kind, Amount = price, Remaining = OfferTime, Target = target, Planet = planet, Tech = tech, Counter = true };
     }
+
+    /// <summary>
+    /// The most a counter-offer of truce asks of `from`: the credits it holds and those it earns
+    /// before the offer lapses (OfferTime), rounded down to ten, so that it can always be taken. Its
+    /// peace price, worked out from the AI's own income, could ask a poorer player for many
+    /// minutes of its income (2 200 credits from an AI twenty battlecruisers stronger).
+    /// </summary>
+    internal static double TruceAffordable(Galaxy g, Side from) => Math.Floor((g.Factions[from].Credits + IncomeOf(g, from) * OfferTime) / 10) * 10;
 
     /// <summary>The credits that would buy the AI the trust it lacks for this deal, if gifts may still buy that much and that wins it over; 0 otherwise.</summary>
     static double TrustPrice(Galaxy g, Side side, Side from, DealKind kind, Side? target)

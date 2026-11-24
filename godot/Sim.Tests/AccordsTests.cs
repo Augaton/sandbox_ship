@@ -426,6 +426,37 @@ public class AccordsTests
     }
 
     [Fact]
+    public void A_counter_offer_of_truce_never_asks_more_than_the_player_can_pay_before_it_lapses()
+    {
+        var g = Three();
+        Arm(g, Nairan, 30);
+        g.Factions[Klaed].Credits = 300;
+        // Its peace price comes from its own income: minutes and minutes of the poorer player's.
+        var peace = GalaxyAi.PeacePrice(g, Nairan, Klaed) * TruceTime / 60;
+        var affordable = Math.Floor((300 + IncomeOf(g, Klaed) * OfferTime) / 10) * 10;
+        Expect.Greater(peace, affordable * 1.5);
+        Assert.Equal(Result.Fail(GalaxyAi.Reason(DealWhy.Stronger)), ProposeDeal(g, Klaed, Nairan, DealKind.Truce));
+        var counter = Assert.Single(g.Offers);
+        Assert.True(counter is { Counter: true, Kind: DealKind.Truce });
+        Assert.Equal(affordable, counter.Amount);
+        // What the player earns while the offer holds is enough to take it.
+        g.Factions[Klaed].Credits += IncomeOf(g, Klaed) * OfferTime;
+        Assert.True(AcceptDeal(g, Klaed, Nairan, DealKind.Truce).Ok);
+        Assert.True(TruceOf(g, Klaed, Nairan) is { Paid: true });
+        // Mood and strength still decide: a weaker AI signs for nothing, one with a grudge makes no offer back.
+        var weaker = Three();
+        Arm(weaker, Klaed, 30);
+        weaker.Factions[Klaed].Credits = 300;
+        Assert.True(ProposeDeal(weaker, Klaed, Nairan, DealKind.Truce).Ok);
+        Assert.Equal(300, weaker.Factions[Klaed].Credits);
+        var wronged = Three();
+        Arm(wronged, Nairan, 30);
+        wronged.Factions[Nairan].AI!.Grudges[Klaed] = GrudgeTime;
+        Assert.False(ProposeDeal(wronged, Klaed, Nairan, DealKind.Truce).Ok);
+        Assert.Empty(wronged.Offers);
+    }
+
+    [Fact]
     public void An_AI_short_of_trust_names_the_gift_that_wins_it_over_but_never_more_than_gifts_can_buy()
     {
         var g = Three();
