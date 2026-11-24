@@ -43,6 +43,8 @@ public partial class GalaxyScreen
     double cx, cy;
     /// <summary>Zoom the view eases towards, and the screen point that stays put meanwhile.</summary>
     (double Zoom, Vector2 At) zoomGoal = (1, Vector2.Zero);
+    /// <summary>Camera bookmarks (F1–F4): a view saved with Ctrl or Maj, jumped to on its own. In memory only.</summary>
+    readonly Dictionary<int, (double X, double Y, double Zoom)> bookmarks = [];
     Vector2? panFrom;
 
     /// <summary>Screen space the HUD leaves for the map: under the top bar, left of the planet panel.</summary>
@@ -223,7 +225,13 @@ public partial class GalaxyScreen
     bool ViewKey(InputEventKey ev)
     {
         var mid = FreeArea().GetCenter();
-        if (Bindings.Pressed(ev, Bindings.ZoomIn)) ZoomStep(1, mid);
+        if (ev.Keycode is >= Key.F1 and <= Key.F4)
+        {
+            var slot = (int)(ev.Keycode - Key.F1);
+            if (ev.CtrlPressed || ev.ShiftPressed) { bookmarks[slot] = (cx, cy, zoom); Hud.Toast($"Signet {slot + 1} posé"); }
+            else if (bookmarks.TryGetValue(slot, out var v)) { zoom = v.Zoom; zoomGoal = (v.Zoom, mid); (cx, cy) = (v.X, v.Y); ApplyView(); }
+        }
+        else if (Bindings.Pressed(ev, Bindings.ZoomIn)) ZoomStep(1, mid);
         else if (Bindings.Pressed(ev, Bindings.ZoomOut)) ZoomStep(-1, mid);
         else if (Bindings.Pressed(ev, Bindings.Overview)) FitView();
         else if (Bindings.Pressed(ev, Bindings.Stop) && SelectedFleet is not null) StopFleet();

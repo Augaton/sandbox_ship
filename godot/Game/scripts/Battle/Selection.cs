@@ -49,6 +49,8 @@ public partial class Selection : Node
     public int? PilotId { get; private set; }
     bool pointerInside = true;
     readonly Dictionary<int, List<int>> groups = [];
+    /// <summary>Camera bookmarks (F1–F4): a view saved with Ctrl or Maj, jumped to on its own. In memory only, not saved with the battle.</summary>
+    readonly Dictionary<int, (float X, float Y, float Zoom)> bookmarks = [];
     (int Group, double Time) lastTap = (-1, 0);
     Vector2? panFrom;
     /// <summary>Zoom level the camera eases towards, and the screen point that stays put meanwhile.</summary>
@@ -600,6 +602,22 @@ public partial class Selection : Node
             scene.Selected.Clear();
             foreach (var e in World.Entities)
                 if (e.Kind == EntityKind.Ship && e.Side == Player && e.Cls is not (ShipClass.Scout or ShipClass.Support)) scene.Selected.Add(e.Id);
+            return;
+        }
+        if (ev.Keycode is >= Key.F1 and <= Key.F4)
+        {
+            var slot = (int)(ev.Keycode - Key.F1);
+            if (ev.CtrlPressed || ev.ShiftPressed)
+            {
+                bookmarks[slot] = (scene.Center.X, scene.Center.Y, scene.Zoom);
+                scene.Hud.Toast($"Signet {slot + 1} posé");
+            }
+            else if (bookmarks.TryGetValue(slot, out var v))
+            {
+                scene.Zoom = v.Zoom;
+                zoomGoal = (v.Zoom, scene.ScreenSize / 2);
+                scene.CenterOn(v.X, v.Y);
+            }
             return;
         }
         var digit = ev.PhysicalKeycode - Key.Key0;
