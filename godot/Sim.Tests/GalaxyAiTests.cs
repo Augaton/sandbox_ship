@@ -559,4 +559,37 @@ public class GalaxyAiTests
         Assert.Contains(ai.Staging!.Value, new[] { Id("Pélion"), Id("Yvra") });
         Assert.True(Heading(fleet, ai.Staging.Value));
     }
+
+    [Fact]
+    public void A_station_level_its_turns_of_infrastructure_cannot_save_for_keeps_the_AI_from_neither_lab_nor_research()
+    {
+        // An aggressive AI earns some 140 credits a second: its capital's next level, 9 000, is within two minutes of
+        // that, past what twenty seconds of infrastructure gather. Its ships, two turns in three, spent what those had
+        // put aside, and the lab, behind that level, never came (none in six minutes). It comes before it now.
+        var g = Versus("Calyx", "Tarsis", "Brume", "Yvra", "Pélion");
+        var ai = g.Factions[Faction.Nairan].AI!;
+        ai.Personality = Personality.Aggressive;
+        var ostra = g.Planets[Id("Ostra")];
+        ostra.Station = 2;
+        foreach (var p in g.Planets.Where(p => p.Owner == Faction.Nairan))
+        {
+            p.Mines = p.MineSlots;
+            p.Income += 10;
+            if (p != ostra) p.Station = 1;
+        }
+        // Nothing else to buy, take or fear: the Kla'ed hold every other planet behind a station at the top level, without a fleet.
+        foreach (var p in g.Planets.Where(p => p.Owner != Faction.Nairan))
+        {
+            p.Owner = Faction.Klaed;
+            p.Station = Station.Levels.Count;
+        }
+        foreach (var f in g.Fleets.Values.Where(f => f.Side == Faction.Klaed).ToList()) g.Fleets.Remove(f.Id);
+        g.Factions[Faction.Nairan].Credits = 0;
+        Expect.Less(9000, IncomeOf(g, Faction.Nairan) * 120);
+        Expect.Greater(9000, IncomeOf(g, Faction.Nairan) * 40);
+        RunGalaxy(g, 180);
+        Assert.Contains(g.Planets, p => p.Owner == Faction.Nairan && p.Lab > 0);
+        var nairan = g.Factions[Faction.Nairan];
+        Expect.Greater(Techs.All.Sum(t => nairan.Research[t]) + (nairan.Researching is null ? 0 : 1), 1);
+    }
 }

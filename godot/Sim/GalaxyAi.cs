@@ -197,8 +197,9 @@ public static partial class GalaxyAi
     /// Candidate purchases, most wanted first. Its personality has a say: the aggressive AI builds
     /// few defenses and ships first, the defensive one arms every station, the thrifty one raises
     /// more stations and its economy first, the technological one a lab from its first planet and
-    /// research before the rest. Rich mines come first and a shipyard is preferred, for all but
-    /// the easy AI. `danger`: a planet with a station faces more than it can hold.
+    /// research before the rest. Rich mines come first and a shipyard is preferred, and the
+    /// capital's next level waits for the lab and research, for all but the easy AI. `danger`:
+    /// a planet with a station faces more than it can hold.
     /// </summary>
     static List<Wish> Wishes(Galaxy g, Side side, Dictionary<int, int> hops, out bool danger)
     {
@@ -213,7 +214,12 @@ public static partial class GalaxyAi
 
         var infra = new List<Wish>();
         var capital = own.OrderByDescending(p => p.Station).FirstOrDefault();
-        if (capital is not null && capital.Station < Station.Levels.Count) infra.Add(At(capital, GalaxyBuild.Of(GalaxyBuildKind.Station)));
+        Wish? raise = capital is not null && capital.Station < Station.Levels.Count ? At(capital, GalaxyBuild.Of(GalaxyBuildKind.Station)) : null;
+        // The capital's next level comes after a station to gather at, the lab and research, but for the easy AI: behind
+        // a level its turns of infrastructure could not save for, the aggressive AI went without a lab, or without
+        // research past its first levels, half an immense campaign.
+        var raiseFirst = clumsy || Lacks(ai, Strategy.Lab);
+        if (raiseFirst && raise is Wish r0) infra.Add(r0);
         var stations = own.Count(p => p.Station > 0 || p.Buildings.Exists(q => q.Kind == GalaxyBuildKind.Station));
         // Where a station pays twice first: a shipyard builds faster, a fortress holds more platforms.
         var staging = byFront.Where(p => p.Station == 0 && !p.Buildings.Exists(q => q.Kind == GalaxyBuildKind.Station) && (p.Income >= 3 || (!clumsy && p.Special == PlanetSpecial.Shipyard)))
@@ -246,6 +252,7 @@ public static partial class GalaxyAi
             else if (studious) infra.Insert(0, new Wish(-1, null, tech));
             else infra.Add(new Wish(-1, null, tech));
         }
+        if (!raiseFirst && raise is Wish r1) infra.Add(r1);
         foreach (var p in byFront)
         {
             if (p.Station == 0 || HopsOf(hops, p.Id) > 1 && personality != Personality.Defensive) continue;
@@ -378,7 +385,7 @@ public static partial class GalaxyAi
     /// <summary>Measure only, for now: the strategy behaviours GalaxyAIState.Without can leave out.</summary>
     public static class Strategy
     {
-        public const int Truce = 1, Reach = 2, Help = 4;
+        public const int Truce = 1, Reach = 2, Help = 4, Lab = 8;
     }
 
     static bool Lacks(GalaxyAIState ai, int what) => (ai.Without & what) != 0;
@@ -511,10 +518,11 @@ public static partial class GalaxyAi
 
     /// <summary>
     /// The next offensive: a rival planet next to one of the faction's, or of an ally's, where its
-    /// fleets gather, one its strongest fleet can get to through friendly planets if it can: a rival walled off behind an ally is still within reach, or two factions
+    /// fleets gather: a rival walled off behind an ally is still within reach, or two factions
     /// allied to the same third would never end the war between them. It holds while both stay
-    /// what they are; then the most valuable planet for what guards it, its own staging planets
-    /// first. The hard AI weighs it anew all the time, and gladly turns to a planet whose owner
+    /// what they are, and its strongest fleet can get there through friendly planets; then the
+    /// most valuable planet for what guards it, its own staging planets first, among those that
+    /// fleet can get to if any. The hard AI weighs it anew all the time, and gladly turns to a planet whose owner
     /// has its hands full elsewhere: its capital, more often than not, stripped of its fleet.
     /// </summary>
     static (int Staging, int Target)? Offensive(Galaxy g, Side side, GalaxyAIState ai, List<Planet> own)
