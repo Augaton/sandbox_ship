@@ -598,7 +598,8 @@ public partial class Selection : Node
         var digit = ev.PhysicalKeycode - Key.Key0;
         if (digit is >= 1 and <= 9)
         {
-            if (ev.CtrlPressed || ev.ShiftPressed) groups[(int)digit] = OwnShips().Select(s => s.Id).ToList();
+            if (ev.ShiftPressed && !ev.CtrlPressed) AddToGroup((int)digit);
+            else if (ev.CtrlPressed) groups[(int)digit] = OwnShips().Select(s => s.Id).ToList();
             else RecallGroup((int)digit);
             return;
         }
@@ -636,6 +637,13 @@ public partial class Selection : Node
         {
             if (Worlds.StationOf(World, Player) is { } st) scene.CenterOn(st.X, st.Y);
         }
+    }
+
+    /// <summary>Adds the selected ships to a control group, keeping those already in it (Maj + digit); makes the group if new.</summary>
+    public void AddToGroup(int n)
+    {
+        var list = groups.TryGetValue(n, out var have) ? have : groups[n] = [];
+        foreach (var e in OwnShips()) if (!list.Contains(e.Id)) list.Add(e.Id);
     }
 
     public void RecallGroup(int n)

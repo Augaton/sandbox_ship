@@ -30,7 +30,8 @@ public static class Controls
         new(Label(Stop), "Stop", null),
         new(Label(Ability), "Capacité des vaisseaux sélectionnés (puis clic pour viser si elle se vise)", null),
         new(Label(Pilot), $"Piloter le vaisseau sélectionné : {Movement()} ou flèches, clic gauche pour tirer", null),
-        Same("Ctrl ou Maj + 1 à 9", "Créer un groupe"),
+        Same("Ctrl + 1 à 9", "Créer un groupe avec la sélection"),
+        Same("Maj + 1 à 9", "Ajouter la sélection à un groupe"),
         Same("1 à 9", "Rappeler un groupe (deux fois : centrer)"),
         new($"{Movement()}, flèches, bords, clic molette", "Déplacer la vue (Maj : plus vite)", "Flèches, bords, clic molette"),
         new($"Molette, {Label(ZoomIn)} et {Label(ZoomOut)}", "Zoom", "Molette"),
@@ -45,7 +46,7 @@ public static class Controls
         Same("Clic droit sur la file", "Annuler un élément"),
         Same("Maj + clic en posant", "Poser plusieurs bâtiments de suite"),
         new(Label(Mute), "Couper ou rétablir le son", null),
-        new(Label(Pause), "Pause", null),
+        new(Label(Pause), "Pause ; en pause, on peut toujours sélectionner et donner des ordres", null),
         Same("Échap", "Annuler le mode en cours, puis la sélection, puis ouvrir le menu"),
     ];
 

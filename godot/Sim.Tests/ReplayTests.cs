@@ -143,6 +143,28 @@ public class ReplayTests
     }
 
     [Fact]
+    public void Orders_given_while_paused_replay_at_the_same_step()
+    {
+        // A pause runs no step, so several orders can land on one StepCount (active pause). They are
+        // logged there and the replay applies them at that step, to the very same state.
+        void Play(World w)
+        {
+            if (w.StepCount != 600) return;
+            var ships = Ships(w);
+            if (ships.Length == 0) return;
+            Commands.Apply(w, Player, new Command.Move(ships, w.Width / 2, w.Height / 2, true));
+            Commands.Apply(w, Player, new Command.SetStance(ships, Stance.Defensive));
+            Commands.Apply(w, Player, new Command.Move([ships[0]], w.Width / 3, w.Height / 3, true));
+        }
+        var (recorded, replay) = Record(Options(BattleMode.Standard, 7), 2400, Play);
+        Assert.True(replay.Commands.Count(c => c.Step == 600) >= 3);
+        var player = new ReplayPlayer(replay);
+        player.SkipTo(long.MaxValue);
+        Assert.True(player.Faithful);
+        Assert.Equal(Replays.Digest(recorded), Replays.Digest(player.World));
+    }
+
+    [Fact]
     public void A_replay_that_no_longer_plays_the_same_says_so()
     {
         var (_, replay) = Record(Options(BattleMode.Standard, 7), 2400);
