@@ -233,6 +233,19 @@ public class CommandsTests
         Assert.True(Commands.Apply(w, Klaed, new Command.Destroy([mine[0]])).Ok);
         Steps.StepWorld(w);
         Assert.False(w.Entities.Has(mine[0]));
+        // Credits granted are a sum above nothing, and stop at GrantedMax (a replay could ask anything).
+        var before = w.Factions[Klaed].Credits;
+        foreach (var amount in new[] { double.NaN, double.PositiveInfinity, 0, -5000, double.MinValue })
+            Assert.False(Commands.Apply(w, Klaed, new Command.GrantCredits(amount)).Ok, amount.ToString());
+        Assert.Equal(before, w.Factions[Klaed].Credits);
+        Assert.True(Commands.Apply(w, Klaed, new Command.GrantCredits(double.MaxValue)).Ok);
+        Assert.Equal(Commands.GrantedMax, w.Factions[Klaed].Credits);
+        Assert.True(Commands.Apply(w, Klaed, new Command.GrantCredits(5000)).Ok);
+        Assert.Equal(Commands.GrantedMax, w.Factions[Klaed].Credits);
+        // Credits earned past it are not taken back.
+        w.Factions[Klaed].Credits = Commands.GrantedMax + 300;
+        Assert.True(Commands.Apply(w, Klaed, new Command.GrantCredits(5000)).Ok);
+        Assert.Equal(Commands.GrantedMax + 300, w.Factions[Klaed].Credits);
     }
 
     /// <summary>The classic galaxy: Kla'ed (player) against a Nairan AI.</summary>

@@ -59,6 +59,7 @@ public abstract record Command
 
     /// <summary>A unit or structure of a race, on that race's side: `What` is a ship class, a structure, "station" or a hero role, as Ids name them.</summary>
     public sealed record Spawn(Faction Race, string What, double X, double Y, double Angle) : Command;
+    /// <summary>Credits for the issuer: a sum above nothing, never past Commands.GrantedMax.</summary>
     public sealed record GrantCredits(double Amount) : Command;
     public sealed record SetFog(bool On) : Command;
     /// <summary>A side plays by itself at this difficulty, or (null) only does what it is told.</summary>
@@ -119,6 +120,11 @@ public static partial class Commands
 {
     /// <summary>Sandbox spawns stop here: past it, the game would crawl.</summary>
     public const int MaxEntities = 2500;
+    /// <summary>
+    /// The credits sandbox grants stop at: twenty times what the sandbox starts with. A replay is a
+    /// file from anyone, and its grants were taken whatever their sum, below nothing or near infinity.
+    /// </summary>
+    public const double GrantedMax = 1_000_000;
 
     static readonly Result Invalid = Result.Fail("Ordre invalide");
     static readonly Result NotYours = Result.Fail("Pas sous tes ordres");
@@ -271,9 +277,9 @@ public static partial class Commands
                 return Spawn(world, s.Race, s.What, Math.Clamp(s.X, 0, world.Width), Math.Clamp(s.Y, 0, world.Height), s.Angle);
             case Command.GrantCredits g:
             {
-                if (!double.IsFinite(g.Amount)) return Invalid;
+                if (!double.IsFinite(g.Amount) || g.Amount <= 0) return Invalid;
                 if (!world.Factions.TryGetValue(issuer, out var f)) return NotYours;
-                f.Credits += g.Amount;
+                f.Credits = Math.Max(f.Credits, Math.Min(f.Credits + g.Amount, GrantedMax));
                 return Result.OK;
             }
             case Command.SetFog fog:
