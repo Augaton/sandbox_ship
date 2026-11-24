@@ -268,6 +268,31 @@ public class BattleSaveTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void A_table_forged_to_lack_every_field_makes_no_more_than_its_bytes_allow()
+    {
+        // Entities the table gives no field: each one byte of the file, which its constructor would make whole.
+        const int count = 200_000;
+        using var ms = new MemoryStream();
+        using (var bw = new BinaryWriter(ms, System.Text.Encoding.UTF8, true))
+        {
+            bw.Write7BitEncodedInt(2);
+            bw.Write("List<SandboxShip.Sim.Entity>");
+            bw.Write7BitEncodedInt(0);
+            bw.Write("SandboxShip.Sim.Entity");
+            bw.Write7BitEncodedInt(0);
+            // A new list (the table's first type), then as many new entities (its second).
+            bw.Write7BitEncodedInt(1 << 1 | 1);
+            bw.Write7BitEncodedInt(count);
+            for (var i = 0; i < count; i++) bw.Write7BitEncodedInt(2 << 1 | 1);
+        }
+        var raw = ms.ToArray();
+        var allocated = GC.GetAllocatedBytesForCurrentThread();
+        var e = Assert.Throws<InvalidDataException>(() => StateWire.Read<List<Entity>>(raw));
+        Assert.Contains("trop d'objets à construire", e.Message);
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - allocated, 0, 80L * raw.Length + (8 << 20));
+    }
+
+    [Fact]
     public void A_field_the_save_lacks_keeps_the_value_its_object_is_made_with_and_one_the_game_lacks_is_dropped()
     {
         const string own = "SandboxShip.Sim.DiploEntry", side = "SandboxShip.Sim.Side";

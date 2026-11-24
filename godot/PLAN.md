@@ -1278,9 +1278,11 @@ tests de `FixtureTests` et `CrossTests` les listent.
     la fait ; une classe sans, refusée (« le champ X y manque »). Un champ dont le type a changé refuse la sauvegarde en le
     nommant (« le champ X a changé de type ») ; deux textes de plus, traduits. Sans champ manquant, l'objet se lit nu comme
     avant, et la copie se réécrit au même octet près. Bornes inchangées : noms de type de 8 niveaux, leurs caractères,
-    textes de 64 Kio, comptes bornés par ce qui reste à lire, Brotli, SHA-256, contrôles et essai de 60 pas. Tests :
-    `BattleSaveTests` (par `BattleSaves.Read`, un monde sans son dernier champ, un avec un champ de plus, un champ
-    renommé, un retypé ; un objet, une struct, un record, un champ d'un type disparu), `FuzzTests`.
+    textes de 64 Kio, comptes bornés par ce qui reste à lire, Brotli, SHA-256, contrôles et essai de 60 pas ; et une de
+    plus : ce qu'allouent les constructeurs reste sous 64 fois les octets lus (`MadeRatio`), car une table forgée sans
+    aucun champ ferait d'un octet du fichier une entité entière. Tests : `BattleSaveTests` (par `BattleSaves.Read`, un
+    monde sans son dernier champ, un avec un champ de plus, un champ renommé, un retypé ; un objet, une struct, un
+    record, un champ d'un type disparu ; 200 000 entités d'un octet refusées), `FuzzTests`.
   - Jeu tué net : le profil tient une bataille sauvegardée pour ouverte (`BattleMark.Open`) à chaque sauvegarde, chaque
     minute et à la reprise, et fermée quand elle est quittée proprement (menu, fermeture de la fenêtre, Quitter :
     `PlayerProfile.Flush(leaving)`). Reprise après un jeu tué pendant qu'elle était ouverte, plus aucune de ses sauvegardes

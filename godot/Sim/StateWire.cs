@@ -510,20 +510,29 @@ public static class StateWire
         /// <summary>
         /// An object, a struct, as the reading fills it: made by its constructor when the table lacks
         /// some of its fields, which keep the value it gives them; left bare otherwise, every field
-        /// being read.
+        /// being read. What constructors allocate is bounded by the bytes read (MadeRatio): a table
+        /// forged to lack every field would have one byte of the file make a whole object.
         /// </summary>
-        static object Make(Layout l)
+        object Make(Layout l)
         {
             if (!l.Lacks || l.Maker is null) return RuntimeHelpers.GetUninitializedObject(l.Type);
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            object o;
             try
             {
-                return l.Maker.Invoke(l.Arguments);
+                o = l.Maker.Invoke(l.Arguments);
             }
             catch (Exception e) when (e is TargetInvocationException or ArgumentException or MemberAccessException)
             {
                 throw new InvalidDataException($"Sauvegarde abîmée : {Name(l.Type)} ne se construit pas.");
             }
+            made += GC.GetAllocatedBytesForCurrentThread() - before;
+            return made <= MadeRatio * length ? o : throw new InvalidDataException("Sauvegarde abîmée : trop d'objets à construire.");
         }
+
+        /// <summary>Bytes the constructors of Make have allocated so far, at most MadeRatio times the bytes read.</summary>
+        long made;
+        const long MadeRatio = 64;
 
         /// <summary>The fields of an object or a struct, in the order the table gives them: into the game's, or dropped.</summary>
         void Fill(Layout l, object o)
