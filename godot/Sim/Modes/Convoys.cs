@@ -31,9 +31,18 @@ public static class Convoys
     /// <summary>
     /// The transport's hull and shields, × its class's: it must outlast a wave or two, its parts
     /// (engines, hangars) being as frail as ever. With the defense on the goal and the stronger
-    /// escort, × 3 gave the escort 7 games of 18, × 4 9 of 18, none drawn, the median at 9 min (2026-11-24).
+    /// escort, × 3 gave the escort 7 games of 18, × 4 9 of 18, none drawn, the median at 9 min,
+    /// before the AI took its research first (2026-11-24; see EscortIncome).
     /// </summary>
     public const double Armor = 4;
+    /// <summary>
+    /// Credits per second each escorting side gets on top of its station and mines, while its
+    /// station stands, as an assault's attackers do: the defense builds all it can on the goal,
+    /// the escort must feed a moving fight. Once every AI took its research first, the escort won
+    /// 2 games of 18 without it; 15 of 24 with 2, 17 of 24 with 3, 14 of 18 with 8, 18 of 18 with
+    /// 25 (2026-11-24). The balance tips fast: measure again when the AI's economy changes.
+    /// </summary>
+    public const double EscortIncome = 2;
     /// <summary>The escort's AI keeps its idle warships this far ahead of the transport.</summary>
     const double Lead = 250;
     /// <summary>
@@ -91,7 +100,7 @@ public static class Convoys
     public static Entity? Transport(World world) => world.Mode.Convoy >= 0 ? world.Entities.Get(world.Mode.Convoy) : null;
 
     /// <summary>
-    /// The clock's warnings, as in an assault; then the transport: held while a foe ship is around
+    /// The clock's warnings and the escort's income, as in an assault; then the transport: held while a foe ship is around
     /// it, going for the goal while one of its camp is (and none of the other), waiting otherwise.
     /// Hangar craft count for neither, the transport's own included. Whatever order it was given,
     /// the mode's stands.
@@ -103,6 +112,12 @@ public static class Convoys
         foreach (var warn in new[] { 300.0, 60.0 })
         {
             if (left <= warn && left + dt > warn) world.Events.Add(new ClockWarning(warn));
+        }
+        foreach (var f in world.Factions.Values)
+        {
+            if (f.Team != Escorts || f.StationId is null) continue;
+            f.Credits += EscortIncome * dt;
+            f.Stats.Earned += EscortIncome * dt;
         }
         if (Transport(world) is not { } t) return;
         bool escorted = false, held = false;
