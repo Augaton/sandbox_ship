@@ -46,6 +46,13 @@ public sealed class HelpPromise
     public double Remaining;
 }
 
+/// <summary>
+/// A line of the diplomacy screen's thread with a faction, as the local player saw it: said by
+/// `Speaker` (null: what happened) in the words the screen gave it, or an offer made to the player
+/// (`Offer`), answered there while it holds (Galaxy.Talks).
+/// </summary>
+public sealed record TalkLine(Side? Speaker, string Text, DealOffered? Offer = null);
+
 /// <summary>An ultimatum ran out or was answered: `Accepted`, or defied, and war follows.</summary>
 public sealed record UltimatumEnded(Side From, Side To, bool Accepted) : GalaxyEvent;
 /// <summary>A planet changed hands without a battle: ceded under an ultimatum.</summary>
@@ -66,6 +73,13 @@ public sealed partial class Galaxy
     /// <summary>What was signed, broken, refused… between factions, the oldest first (ChronicleMax at most).</summary>
     public List<DiploEntry> Chronicle = [];
     public List<HelpPromise> Promises = [];
+    /// <summary>
+    /// The diplomacy screen's thread with each faction, as the local player (Player) saw it, the
+    /// oldest line first, TalkMax a faction at most (Galaxies.Talk). Saved with the campaign, never
+    /// sent over the network: each player has their own, and that of a player of a network
+    /// campaign, who keeps no save, goes with the game. The simulation never reads it.
+    /// </summary>
+    public Dictionary<Side, List<TalkLine>> Talks = [];
 }
 
 public sealed partial class GalaxyAIState
@@ -105,6 +119,8 @@ public static partial class Galaxies
     public const double UltimatumEdge = 1.5;
     /// <summary>The longest chronicle the galaxy keeps.</summary>
     public const int ChronicleMax = 400;
+    /// <summary>The diplomacy screen's thread with a faction, at most (Galaxy.Talks): lines, and characters a line.</summary>
+    public const int TalkMax = 40, TalkTextMax = 1000;
     /// <summary>What reputation weighs in an AI's regard for a faction, and how fast it drifts back to nothing (a second).</summary>
     public const double ReputationWeight = 0.25, ReputationFade = 0.01;
     /// <summary>What a second of joint war adds to the partners' trust.</summary>
@@ -387,6 +403,39 @@ public static partial class Galaxies
             _ => false,
         },
     };
+
+    /// <summary>A line of the diplomacy screen's thread with `with`, after the others; the oldest go past TalkMax.</summary>
+    public static void Talk(Galaxy g, Side with, TalkLine line)
+    {
+        if (!g.Talks.TryGetValue(with, out var lines)) g.Talks[with] = lines = [];
+        lines.Add(line);
+        if (lines.Count > TalkMax) lines.RemoveRange(0, lines.Count - TalkMax);
+    }
+
+    /// <summary>
+    /// The thread as a save holds it, made safe for the screen that shows it: only the factions of
+    /// the galaxy but the player, their last TalkMax lines, each said by one of the two or by no one,
+    /// its text TalkTextMax long at most, its offer from that faction to the player with a planet of
+    /// the galaxy, a faction as its target and a sum of 0 to MaxTribute.
+    /// </summary>
+    internal static void SaneTalks(Galaxy g)
+    {
+        foreach (var (with, lines) in g.Talks.ToList())
+        {
+            if (with == g.Player || !g.Factions.ContainsKey(with))
+            {
+                g.Talks.Remove(with);
+                continue;
+            }
+            lines.RemoveAll(l => !SaneLine(g, with, l));
+            if (lines.Count > TalkMax) lines.RemoveRange(0, lines.Count - TalkMax);
+        }
+    }
+
+    static bool SaneLine(Galaxy g, Side with, TalkLine l) =>
+        l.Text is { Length: <= TalkTextMax } && (l.Speaker is null || l.Speaker == with || l.Speaker == g.Player)
+        && (l.Offer is not { } o || o.From == with && o.To == g.Player && double.IsFinite(o.Amount) && o.Amount is >= 0 and <= MaxTribute
+            && (o.Planet is not int p || (uint)p < (uint)g.Planets.Count) && (o.Target is not Side t || g.Factions.ContainsKey(t)));
 
     /// <summary>An AI speaks to a player; to another AI, it keeps its words.</summary>
     internal static void Say(Galaxy g, Side from, Side to, Remark what)

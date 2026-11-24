@@ -345,6 +345,7 @@ public sealed class Lobby
     /// </summary>
     public void Seat(Galaxy g, Func<int, string> nameOf)
     {
+        var saver = g.Player;
         g.Humans.Clear();
         foreach (var (s, i) in Playing.Select((s, i) => (s, i)))
         {
@@ -361,6 +362,8 @@ public sealed class Lobby
                 Difficulty = s.Difficulty, Personality = PersonalityOf(s), Grudges = f.AI?.Grudges ?? [], OfferWait = f.AI?.OfferWait ?? 0,
             };
         }
+        // The diplomacy thread saved is what the saving player saw: the host at another seat starts anew.
+        if (g.Player != saver) g.Talks.Clear();
     }
 
     /// <summary>

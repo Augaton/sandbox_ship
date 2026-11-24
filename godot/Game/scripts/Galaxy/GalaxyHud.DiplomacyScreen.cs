@@ -34,9 +34,6 @@ public partial class GalaxyHud
     /// <summary>One form an intention takes: what the player proposes, and its terms.</summary>
     sealed record Form(string Label, string Tip, DealKind Kind, Side? Target = null, int? Planet = null, double Amount = 0, bool PerMinute = false);
 
-    /// <summary>A line of the thread: said by `Speaker` (null: what happened), or an offer made to the player, answered there while it holds.</summary>
-    sealed record Line(Side? Speaker, string Text, DealOffered? Offer = null);
-
     /// <summary>The screen's layer while it is open; the faction it shows, its tab, the intention open.</summary>
     Control? diplomacy;
     Side? diploSide;
@@ -59,11 +56,8 @@ public partial class GalaxyHud
     bool heldByDiplomacy;
     /// <summary>The matrix as last drawn: rebuilt when a relation changes.</summary>
     string diploMatrixKey = "";
-    /// <summary>What was said with each faction since the campaign was opened here, the oldest first (TalkMax at most).</summary>
-    readonly Dictionary<Side, List<Line>> talks = [];
     /// <summary>The AIs the player just proposed a deal to: a deal signed next is their yes.</summary>
     readonly HashSet<Side> awaiting = [];
-    const int TalkMax = 40;
 
     public bool DiplomacyOpen => diplomacy is not null;
 
@@ -870,7 +864,7 @@ public partial class GalaxyHud
     /// </summary>
     List<Part> ThreadParts(Side r)
     {
-        var lines = talks.GetValueOrDefault(r) ?? [];
+        var lines = G.Talks.GetValueOrDefault(r) ?? [];
         var pending = G.Offers.Where(o => o.From == r && o.To == Player).ToList();
         var parts = new List<Part>();
         for (var k = 0; k < lines.Count; k++)
@@ -887,7 +881,7 @@ public partial class GalaxyHud
         foreach (var o in pending)
         {
             var offered = new DealOffered(o.From, o.To, o.Kind, o.Amount, o.PerMinute, o.Target, o.Planet, o.Terms, o.Tech, o.Counter);
-            parts.Add(LinePart($"offer:{r}:{o.Kind}", new Line(r, "", offered), o));
+            parts.Add(LinePart($"offer:{r}:{o.Kind}", new TalkLine(r, "", offered), o));
         }
         foreach (var o in G.Offers.Where(o => o.From == Player && o.To == r))
             parts.Add(TextPart($"Ton offre ({Noun(o.Kind)}) attend sa réponse : encore {Left(o.Remaining)}", Palette.Muted, 13));
@@ -896,7 +890,7 @@ public partial class GalaxyHud
     }
 
     /// <summary>A line of the thread: who says it and what, in quotes; an offer with its answers while it holds; what happened, muted.</summary>
-    Part LinePart(string key, Line line, DealOffer? live) => new(key, () =>
+    Part LinePart(string key, TalkLine line, DealOffer? live) => new(key, () =>
     {
         var row = Row(10);
         var mine = line.Speaker == Player;
@@ -977,13 +971,8 @@ public partial class GalaxyHud
         };
     }
 
-    /// <summary>A line said with `rival`, kept with what was said before.</summary>
-    void Talk(Side rival, Line line)
-    {
-        if (!talks.TryGetValue(rival, out var lines)) talks[rival] = lines = [];
-        lines.Add(line);
-        if (lines.Count > TalkMax) lines.RemoveRange(0, lines.Count - TalkMax);
-    }
+    /// <summary>A line said with `rival`, kept with what was said before, and with the campaign's save.</summary>
+    void Talk(Side rival, TalkLine line) => Galaxies.Talk(G, rival, line);
 
     /// <summary>
     /// What an event adds to the thread with the faction it concerns: an offer made to the player,
@@ -998,23 +987,23 @@ public partial class GalaxyHud
             case DealOffered o:
                 if (o.To != me) return;
                 awaiting.Remove(o.From);
-                Talk(o.From, new Line(o.From, "", o));
+                Talk(o.From, new TalkLine(o.From, "", o));
                 return;
             case DealRefused r:
                 if (r.From != me) return;
                 awaiting.Remove(r.To);
-                Talk(r.To, new Line(r.To, r.Reason.Length > 0 ? $"Non. {r.Reason}." : "Non."));
+                Talk(r.To, new TalkLine(r.To, r.Reason.Length > 0 ? $"Non. {r.Reason}." : "Non."));
                 return;
             case AiSaid s:
-                if (s.To == me) Talk(s.From, new Line(s.From, RemarkText(s.From, s.What)));
+                if (s.To == me) Talk(s.From, new TalkLine(s.From, RemarkText(s.From, s.What)));
                 return;
         }
         if (Galaxies.Entry(ev) is not { } e || (e.A != me && e.B != me) || e.Kind is ChronicleKind.Refused or ChronicleKind.Said or ChronicleKind.Issued or ChronicleKind.Asked) return;
         var other = e.A == me ? e.B : e.A;
         // Whatever came of the proposal, it is answered; a deal signed is its yes.
-        if (awaiting.Remove(other) && e.Kind == ChronicleKind.Signed) Talk(other, new Line(other, "D'accord."));
+        if (awaiting.Remove(other) && e.Kind == ChronicleKind.Signed) Talk(other, new TalkLine(other, "D'accord."));
         e.Time = G.Time;
-        Talk(other, new Line(null, Chronicled(e)));
+        Talk(other, new TalkLine(null, Chronicled(e)));
     }
 
     // ── The chronicle ─────────────────────────────────────────────────────────────────

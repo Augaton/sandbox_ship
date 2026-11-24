@@ -130,7 +130,7 @@ public partial class GalaxyHud
             Notify(can.Reason);
             return;
         }
-        Talk(rival, new Line(Player, Proposal(rival, kind, amount, perMinute, target, planet, tech)));
+        Talk(rival, new TalkLine(Player, Proposal(rival, kind, amount, perMinute, target, planet, tech)));
         var ai = G.Factions[rival].AI is not null;
         if (ai) awaiting.Add(rival);
         var r = scene.Sink.Send(new GalaxyCommand.ProposeAccord(rival, kind, amount, perMinute, target, planet, Tech: tech));
@@ -150,7 +150,7 @@ public partial class GalaxyHud
     /// <summary>The player answers an offer `rival` made, said in the thread.</summary>
     internal void Answer(Side rival, DealKind kind, bool yes)
     {
-        Talk(rival, new Line(Player, !yes ? $"Je refuse {Noun(kind)}." : kind == DealKind.Ultimatum ? "Je cède à l'ultimatum." : $"J'accepte {Noun(kind)}."));
+        Talk(rival, new TalkLine(Player, !yes ? $"Je refuse {Noun(kind)}." : kind == DealKind.Ultimatum ? "Je cède à l'ultimatum." : $"J'accepte {Noun(kind)}."));
         var r = scene.Sink.Send(new GalaxyCommand.AnswerDeal(rival, kind, yes));
         if (yes && !r.Ok) Notify($"L'offre de {NameOf(rival)} n'est plus valable");
         else if (!yes && !Showing(rival)) Notify($"Offre de {NameOf(rival)} refusée");

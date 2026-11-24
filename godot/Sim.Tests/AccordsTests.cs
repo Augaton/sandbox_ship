@@ -354,6 +354,48 @@ public class AccordsTests
     }
 
     [Fact]
+    public void A_save_keeps_the_diplomacy_thread_its_last_lines_and_only_lines_the_screen_can_show()
+    {
+        var g = Three();
+        var counter = new DealOffered(Nairan, Klaed, DealKind.Truce, 1200, false, Counter: true);
+        Talk(g, Nairan, new TalkLine(Klaed, "Je te propose une trêve de 10 min."));
+        Talk(g, Nairan, new TalkLine(Nairan, "", counter));
+        Talk(g, Nairan, new TalkLine(null, "Trêve signée avec Nairan"));
+        for (var i = 0; i < TalkMax + 5; i++) Talk(g, Nautolan, new TalkLine(Nautolan, $"Réplique {i}"));
+        Assert.Equal(TalkMax, g.Talks[Nautolan].Count);
+        var back = GalaxySave.Deserialize(GalaxySave.Serialize(g))!;
+        Assert.Equal(g.Talks[Nairan], back.Talks[Nairan]);
+        Assert.Equal(g.Talks[Nautolan], back.Talks[Nautolan]);
+        Assert.Equal("Réplique 5", back.Talks[Nautolan][0].Text);
+        // A forged or damaged thread loses the lines the screen could not show, and the threads of no one.
+        var forged = Three();
+        Talk(forged, Nairan, new TalkLine(Nairan, "D'accord."));
+        Talk(forged, Nairan, new TalkLine(Nautolan, "Ni l'un ni l'autre ne le dit."));
+        Talk(forged, Nairan, new TalkLine(Nairan, new string('x', TalkTextMax + 1)));
+        Talk(forged, Nairan, new TalkLine(Nairan, "", counter with { Planet = 9999 }));
+        Talk(forged, Nairan, new TalkLine(Nairan, "", counter with { Amount = MaxTribute * 100 }));
+        Talk(forged, Nairan, new TalkLine(Nairan, "", counter with { Target = new Side(9) }));
+        Talk(forged, Nairan, new TalkLine(Nairan, "", counter with { From = Nautolan }));
+        Talk(forged, Klaed, new TalkLine(Klaed, "Avec moi-même."));
+        Talk(forged, new Side(9), new TalkLine(null, "Un camp qui n'existe pas."));
+        var read = GalaxySave.Deserialize(GalaxySave.Serialize(forged))!;
+        Assert.Equal([Nairan], read.Talks.Keys);
+        Assert.Equal("D'accord.", Assert.Single(read.Talks[Nairan]).Text);
+        // Older saves have none.
+        Assert.Empty(GalaxySave.Deserialize(GalaxySave.Serialize(Three()).Replace(",\"talks\":{}", ""))!.Talks);
+        // The thread is the saving player's: taken up over the network at another seat, it starts anew.
+        var lobby = Lobby.Resume(back, 3)!;
+        lobby.Seat(back, _ => "Hôte");
+        Assert.Equal(Klaed, back.Player);
+        Assert.NotEmpty(back.Talks);
+        lobby.SetKind(lobby.Seats[0], SeatKind.Bot);
+        lobby.SetKind(lobby.Seats[1], SeatKind.Human);
+        lobby.Seat(back, _ => "Hôte");
+        Assert.Equal(Nairan, back.Player);
+        Assert.Empty(back.Talks);
+    }
+
+    [Fact]
     public void An_AI_too_strong_for_a_truce_names_its_price_and_the_truce_comes_with_the_payment()
     {
         var g = Three();
