@@ -312,7 +312,9 @@ public partial class GalaxyHud
                     continue;
                 }
                 var (word, color) = Standing(a, b);
+                // Centered on its row, as the dashes and the names beside it.
                 var cell = Column(0);
+                cell.Alignment = BoxContainer.AlignmentMode.Center;
                 cell.AddChild(Text(word, color, 13, bold: true));
                 var more = Extras(a, b);
                 if (more.Length > 0) cell.AddChild(Text(more, Palette.Muted, 12, wrap: true));

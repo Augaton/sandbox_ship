@@ -1290,6 +1290,9 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - Bac à sable : les crédits accordés (`Command.GrantCredits`) sont une somme au-dessus de zéro et s'arrêtent à 1 000 000
     (`Commands.GrantedMax`, vingt fois le départ du bac à sable), sans reprendre ce qui est déjà au-delà ; une rediffusion
     forgée en accordait de négatifs ou de presque infinis. Test : `CommandsTests`.
+  - Diplomatie, onglet « Relations et historique » (relevé par la revue d'ergonomie) : les mots de la grille se calaient en
+    haut de leur ligne, plus haut que les noms des camps et les tirets ; chaque case est maintenant centrée sur sa ligne
+    (capture `--deals=relations`).
   - Vérification : suite complète, build du jeu, `lang.py --check` à 0. Captures en 1280×800 : la liste des rediffusions
     (`--menu=replays`), deux escarmouches et deux bacs à sable aux outils ouverts, aux formats 5 et 4, chacun sous son
     titre, et leur barre une fois rejoués (`--start=replay`) ; l'écran de diplomatie (`--deals`), son fil lu dans la galaxie.
