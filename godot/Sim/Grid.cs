@@ -40,6 +40,9 @@ public sealed class SpatialGrid
         if (e.Radius > MaxRadius) MaxRadius = e.Radius;
     }
 
+    /// <summary>The cell an entity was added to, while it has not moved since.</summary>
+    public int CellOf(Entity e) => Math.Max(0, (int)Math.Floor(e.X / Cell)) * rows + Math.Max(0, (int)Math.Floor(e.Y / Cell));
+
     /// <summary>Room up to cell (cx, cy) and a little beyond, the lists kept in their cells.</summary>
     void Grow(int cx, int cy)
     {
@@ -57,7 +60,7 @@ public sealed class SpatialGrid
     /// cell (column after column) and in insertion order within a cell. A struct walked by
     /// foreach: no closure and no garbage, however many queries a step makes.
     /// </summary>
-    public Query Near(double x, double y, double r) => new(this, x, y, r, 0, 0);
+    public Query Near(double x, double y, double r) => new(this, x, y, r, 0, 0, null);
 
     /// <summary>
     /// Each cell's box, edges included ([min x, min y, max x, max y] of its entities as they stand,
@@ -76,11 +79,12 @@ public sealed class SpatialGrid
     public static int Others(Side s) => s.Id is >= 0 and < 31 ? ~(1 << s.Id) : -1;
 
     /// <summary>
-    /// The grid as its entities stand now, for a pass that moves none of them and changes no side
-    /// (targeting, repairs): its queries skip a cell when none of the entities in it could reach
-    /// within `r` of the point asked, or when none is of the sides asked. Every other entity comes
-    /// as Near brings it, in the same order: the pass finds exactly what it found with Near. Valid
-    /// until the next Bound on the same thread; made again for each pass, after whatever moved.
+    /// The grid as its entities stand now, for a pass that changes no side and moves none of them
+    /// (targeting, repairs), or tells Moved each one it moves (separation): its queries skip a cell
+    /// when none of the entities in it could reach within `r` of the point asked, or when none is of
+    /// the sides asked. Every other entity comes as Near brings it, in the same order: the pass finds
+    /// exactly what it found with Near. Valid until the next Bound on the same thread; made again
+    /// for each pass.
     /// </summary>
     public Bounded Bound()
     {
@@ -126,7 +130,26 @@ public sealed class SpatialGrid
         internal Bounded(SpatialGrid grid, int pass) => (this.grid, this.pass) = (grid, pass);
 
         /// <summary>As Near, less the cells with no entity of `sideMask`'s sides, or none within `r` of (x, y) by its center, radius or keel.</summary>
-        public Query Near(double x, double y, double r, int sideMask) => new(grid, x, y, r, pass, sideMask);
+        public Query Near(double x, double y, double r, int sideMask) => new(grid, x, y, r, pass, sideMask, null);
+
+        /// <summary>
+        /// As Near around `e` within its radius, less the cells none of whose entities comes within
+        /// their reach and e's of where e stands as the query reaches the cell, along either axis:
+        /// e may be pushed on the way (separation). The pass moves entities: Moved keeps the boxes true.
+        /// </summary>
+        public Query Around(Entity e) => new(grid, e.X, e.Y, e.Radius, pass, -1, e);
+
+        /// <summary>An entity of `cell` has moved: the cell's box, if already worked out in this pass, takes in where it now is.</summary>
+        public void Moved(int cell, Entity e)
+        {
+            if (stamps![cell] != pass) return;
+            var reach = Math.Max(e.Radius, e.Beam);
+            var (x0, y0, x1, y1) = (e.X - reach, e.Y - reach, e.X + reach, e.Y + reach);
+            // As in Box: a place that is not a number leaves the cell never left out.
+            if (double.IsNaN(x0 + y0 + x1 + y1)) (x0, y0, x1, y1) = (double.NegativeInfinity, double.NegativeInfinity, double.PositiveInfinity, double.PositiveInfinity);
+            var i = cell * 4;
+            (boxes![i], boxes[i + 1], boxes[i + 2], boxes[i + 3]) = (Math.Min(boxes[i], x0), Math.Min(boxes[i + 1], y0), Math.Max(boxes[i + 2], x1), Math.Max(boxes[i + 3], y1));
+        }
     }
 
     /// <summary>
@@ -143,10 +166,12 @@ public sealed class SpatialGrid
         /// <summary>Bound's pass, the area its cells must meet and the sides they must hold; pass 0 for every cell in reach.</summary>
         readonly int pass, mask;
         readonly double left, top, right, bottom;
+        /// <summary>Around's entity, whose place as it stands sets the area instead.</summary>
+        readonly Entity? around;
         int cx, cy, index;
         List<Entity>? list;
 
-        internal Query(SpatialGrid grid, double x, double y, double r, int pass, int sideMask)
+        internal Query(SpatialGrid grid, double x, double y, double r, int pass, int sideMask, Entity? around)
         {
             (cells, columns, rows) = (grid.cells, grid.columns, grid.rows);
             var reach = r + grid.MaxRadius;
@@ -159,11 +184,14 @@ public sealed class SpatialGrid
             index = 0;
             list = null;
             Current = null!;
-            (this.pass, mask) = (pass, sideMask);
+            (this.pass, mask, this.around) = (pass, sideMask, around);
             (left, top, right, bottom) = (x - r - Margin, y - r - Margin, x + r + Margin, y + r + Margin);
         }
 
         public Entity Current { get; private set; }
+
+        /// <summary>The cell Current was added to.</summary>
+        public readonly int CellIndex => cx * rows + cy;
 
         public readonly Query GetEnumerator() => this;
 
@@ -205,8 +233,16 @@ public sealed class SpatialGrid
         readonly bool Meets(int i, List<Entity> cell)
         {
             if (stamps![i] != pass) Box(i, cell);
-            return (sides![i] & mask) != 0
-                && boxes![i * 4] <= right && boxes[i * 4 + 2] >= left && boxes[i * 4 + 1] <= bottom && boxes[i * 4 + 3] >= top;
+            if ((sides![i] & mask) == 0) return false;
+            var (l, t, r, b) = (left, top, right, bottom);
+            if (around is { } e)
+            {
+                // As far as it pushes or is pushed: its radius, or a long hull's beam where that is wider.
+                var reach = Math.Max(e.Radius, e.Beam) + Margin;
+                (l, t, r, b) = (e.X - reach, e.Y - reach, e.X + reach, e.Y + reach);
+            }
+            // Not a number on either side: never left out (every comparison would say no).
+            return !(boxes![i * 4] > r || boxes[i * 4 + 2] < l || boxes[i * 4 + 1] > b || boxes[i * 4 + 3] < t);
         }
     }
 }

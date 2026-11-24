@@ -37,6 +37,9 @@ public static class Movement
     /// <summary>Separation's grid of the structures alone, for the small craft: per thread, as above, and out of the battle state.</summary>
     [ThreadStatic] static SpatialGrid? structureGrid;
     static SpatialGrid StructureGrid => structureGrid ??= new();
+    /// <summary>Separation's cell of each heavy, in the order they were added: per thread, as above.</summary>
+    [ThreadStatic] static List<int>? heavyCells;
+    static List<int> HeavyCells => heavyCells ??= [];
 
     /// <summary>A fleet member this much further from its place than the leader is a straggler: it catches up at full speed.</summary>
     const double Straggler = 150;
@@ -587,66 +590,90 @@ public static class Movement
         // cells and in the same order, without the ships they would only pass over.
         var heavies = world.Heavies;
         var structures = StructureGrid;
+        var cellOf = HeavyCells;
         heavies.Clear();
         structures.Clear();
+        cellOf.Clear();
         foreach (var e in world.Entities)
         {
-            if (e.Kind == EntityKind.Structure || (e.Kind == EntityKind.Ship && e.Size != SizeClass.Small)) heavies.Add(e);
+            if (Heavy(e)) heavies.Add(e);
             if (e.Kind == EntityKind.Structure) structures.Add(e);
         }
         heavies.MaxRadius = structures.MaxRadius = world.Grid.MaxRadius;
+        // The cell each heavy went to, in the same order: its cell's box follows it as it is pushed,
+        // so that a ship's query skips the cells that hold nothing within reach of it as it stands.
+        foreach (var e in world.Entities)
+        {
+            if (Heavy(e)) cellOf.Add(heavies.CellOf(e));
+        }
+        var near = heavies.Bound();
+        var k = 0;
         foreach (var a in world.Entities)
         {
+            var own = Heavy(a) ? cellOf[k++] : -1;
             if (a.Kind != EntityKind.Ship) continue;
-            var small = a.Size == SizeClass.Small;
-            foreach (var b in small ? structures.Near(a.X, a.Y, a.Radius) : heavies.Near(a.X, a.Y, a.Radius))
+            if (a.Size == SizeClass.Small)
             {
-                if (b.Kind == EntityKind.Structure)
+                foreach (var s in structures.Near(a.X, a.Y, a.Radius)) PushOut(a, s);
+            }
+            else
+            {
+                var q = near.Around(a);
+                while (q.MoveNext())
                 {
-                    PushOut(a, b);
-                    continue;
+                    var b = q.Current;
+                    if (b.Kind == EntityKind.Structure)
+                    {
+                        PushOut(a, b);
+                        continue;
+                    }
+                    // Each pair once.
+                    if (b.Id <= a.Id) continue;
+                    var min = (a.Radius + b.Radius) * 0.9;
+                    var dx = b.X - a.X;
+                    var dy = b.Y - a.Y;
+                    var longHull = a.Beam > 0 || b.Beam > 0;
+                    var bound = longHull ? a.Radius + b.Radius : min;
+                    if (Math.Abs(dx) >= bound || Math.Abs(dy) >= bound) continue;
+                    if (longHull)
+                    {
+                        // A long hull: apart from the nearest points of the two keels, by their girths.
+                        var (ax, ay) = Worlds.Keel(a, b.X, b.Y);
+                        var (bx, by) = Worlds.Keel(b, ax, ay);
+                        (ax, ay) = Worlds.Keel(a, bx, by);
+                        (dx, dy) = (bx - ax, by - ay);
+                        min = (a.Girth + b.Girth) * 0.9;
+                    }
+                    var d = Hypot(dx, dy);
+                    if (d >= min) continue;
+                    if (d == 0)
+                    {
+                        dx = Math.Cos(a.Id);
+                        dy = Math.Sin(a.Id);
+                        d = 1;
+                    }
+                    var push = (min - d) / d;
+                    var ma = a.Radius * a.Radius;
+                    var mb = b.Radius * b.Radius;
+                    var wa = mb / (ma + mb);
+                    a.X -= dx * push * wa;
+                    a.Y -= dy * push * wa;
+                    b.X += dx * push * (1 - wa);
+                    b.Y += dy * push * (1 - wa);
+                    near.Moved(q.CellIndex, b);
                 }
-                // Each pair once.
-                if (small || b.Id <= a.Id) continue;
-                var min = (a.Radius + b.Radius) * 0.9;
-                var dx = b.X - a.X;
-                var dy = b.Y - a.Y;
-                var longHull = a.Beam > 0 || b.Beam > 0;
-                var bound = longHull ? a.Radius + b.Radius : min;
-                if (Math.Abs(dx) >= bound || Math.Abs(dy) >= bound) continue;
-                if (longHull)
-                {
-                    // A long hull: apart from the nearest points of the two keels, by their girths.
-                    var (ax, ay) = Worlds.Keel(a, b.X, b.Y);
-                    var (bx, by) = Worlds.Keel(b, ax, ay);
-                    (ax, ay) = Worlds.Keel(a, bx, by);
-                    (dx, dy) = (bx - ax, by - ay);
-                    min = (a.Girth + b.Girth) * 0.9;
-                }
-                var d = Hypot(dx, dy);
-                if (d >= min) continue;
-                if (d == 0)
-                {
-                    dx = Math.Cos(a.Id);
-                    dy = Math.Sin(a.Id);
-                    d = 1;
-                }
-                var push = (min - d) / d;
-                var ma = a.Radius * a.Radius;
-                var mb = b.Radius * b.Radius;
-                var wa = mb / (ma + mb);
-                a.X -= dx * push * wa;
-                a.Y -= dy * push * wa;
-                b.X += dx * push * (1 - wa);
-                b.Y += dy * push * (1 - wa);
             }
             if (world.Terrain.Count > 0) Terrains.PushOut(world, a);
             a.X = Math.Max(0, Math.Min(world.Width, a.X));
             a.Y = Math.Max(0, Math.Min(world.Height, a.Y));
+            if (own >= 0) near.Moved(own, a);
         }
         // Nothing of this world kept alive by the thread's grid once done.
         structures.Clear();
     }
+
+    /// <summary>What pushes in separation: structures and every ship but small craft.</summary>
+    static bool Heavy(Entity e) => e.Kind == EntityKind.Structure || (e.Kind == EntityKind.Ship && e.Size != SizeClass.Small);
 
     static void PushOut(Entity a, Entity s)
     {

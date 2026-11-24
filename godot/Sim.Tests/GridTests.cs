@@ -98,4 +98,50 @@ public class GridTests
         // And it does leave cells out.
         Assert.InRange(kept, 1, met * 3 / 4);
     }
+
+    /// <summary>
+    /// Separation's query around a ship, while ships are pushed about (Moved told each time): of
+    /// what Near brings, everything whose reach overlaps the ship's where it now stands, along
+    /// both axes, comes in the same order, however far things moved since the grid was filled.
+    /// </summary>
+    [Fact]
+    public void A_query_around_a_ship_follows_what_moved()
+    {
+        var rng = new Random(13);
+        var all = new List<Entity>();
+        for (var i = 0; i < 700; i++)
+            all.Add(new Entity { Id = i + 1, Kind = EntityKind.Structure, Type = "platform", X = rng.NextDouble() * 6000, Y = rng.NextDouble() * 4000, Radius = 8 + rng.NextDouble() * 90, Side = new Side(rng.Next(3)) });
+        var grid = new SpatialGrid();
+        foreach (var e in all) grid.Add(e);
+        var cells = all.Select(grid.CellOf).ToList();
+        var bounded = grid.Bound();
+        static double Reach(Entity e) => Math.Max(e.Radius, e.Beam);
+        var (met, kept) = (0, 0);
+        for (var round = 0; round < 600; round++)
+        {
+            // Some move, a little or far, before or after their cell's box is worked out.
+            for (var m = 0; m < 3; m++)
+            {
+                var k = rng.Next(all.Count);
+                var far = rng.Next(10) == 0 ? 600 : 40;
+                (all[k].X, all[k].Y) = (all[k].X + (rng.NextDouble() - 0.5) * far, all[k].Y + (rng.NextDouble() - 0.5) * far);
+                bounded.Moved(cells[k], all[k]);
+            }
+            var a = all[rng.Next(all.Count)];
+            bool Touches(Entity b) => Math.Abs(b.X - a.X) < Reach(a) + Reach(b) && Math.Abs(b.Y - a.Y) < Reach(a) + Reach(b);
+            var near = new List<Entity>();
+            foreach (var b in grid.Near(a.X, a.Y, a.Radius)) near.Add(b);
+            var around = new List<Entity>();
+            var q = bounded.Around(a);
+            while (q.MoveNext())
+            {
+                around.Add(q.Current);
+                Assert.Equal(cells[all.IndexOf(q.Current)], q.CellIndex);
+            }
+            Assert.Equal(near.Where(Touches), around.Where(Touches));
+            Assert.Equal(near.Where(around.Contains), around);
+            (met, kept) = (met + near.Count, kept + around.Count);
+        }
+        Assert.InRange(kept, 1, met * 3 / 4);
+    }
 }
