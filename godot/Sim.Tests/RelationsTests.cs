@@ -148,6 +148,8 @@ public class RelationsTests
     {
         var g = Three();
         g.Factions[Nairan].AI = null;
+        // Nobody strikes the player meanwhile: a battle waiting for them would hold the galaxy, and the notice with it.
+        g.Factions[Nautolan].AI = null;
         Assert.True(ProposeDeal(g, Klaed, Nairan, DealKind.Peace).Ok);
         Assert.True(AcceptDeal(g, Nairan, Klaed, DealKind.Peace).Ok);
         Assert.True(TruceOf(g, Klaed, Nairan) is { Lasting: true });

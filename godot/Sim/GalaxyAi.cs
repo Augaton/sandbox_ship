@@ -4,7 +4,6 @@
 // derelicts, and brings worn fleets home from beyond its supply lines. Its difficulty changes
 // what it decides as well as its income: the easy AI strikes before it is ready and leaves its
 // planets to themselves, the hard one picks its moment and its targets.
-using System.Text.Json.Serialization;
 using SandboxShip.Sim.Data;
 using static SandboxShip.Sim.Galaxies;
 
@@ -20,9 +19,6 @@ public sealed partial class GalaxyAIState
     public double Fund;
     /// <summary>Galaxy seconds before the AI strikes a rival faction's planet again: its fleets regroup and mend between two offensives.</summary>
     public double Regroup;
-    /// <summary>Measure only, for now: the strategy behaviours this AI leaves out (GalaxyAi.Lacks), to play it against the AI without them.</summary>
-    [JsonIgnore]
-    public int Without;
 }
 
 public static partial class GalaxyAi
@@ -218,8 +214,7 @@ public static partial class GalaxyAi
         // The capital's next level comes after a station to gather at, the lab and research, but for the easy AI: behind
         // a level its turns of infrastructure could not save for, the aggressive AI went without a lab, or without
         // research past its first levels, half an immense campaign.
-        var raiseFirst = clumsy || Lacks(ai, Strategy.Lab);
-        if (raiseFirst && raise is Wish r0) infra.Add(r0);
+        if (clumsy && raise is Wish r0) infra.Add(r0);
         var stations = own.Count(p => p.Station > 0 || p.Buildings.Exists(q => q.Kind == GalaxyBuildKind.Station));
         // Where a station pays twice first: a shipyard builds faster, a fortress holds more platforms.
         var staging = byFront.Where(p => p.Station == 0 && !p.Buildings.Exists(q => q.Kind == GalaxyBuildKind.Station) && (p.Income >= 3 || (!clumsy && p.Special == PlanetSpecial.Shipyard)))
@@ -252,7 +247,7 @@ public static partial class GalaxyAi
             else if (studious) infra.Insert(0, new Wish(-1, null, tech));
             else infra.Add(new Wish(-1, null, tech));
         }
-        if (!raiseFirst && raise is Wish r1) infra.Add(r1);
+        if (!clumsy && raise is Wish r1) infra.Add(r1);
         foreach (var p in byFront)
         {
             if (p.Station == 0 || HopsOf(hops, p.Id) > 1 && personality != Personality.Defensive) continue;
@@ -382,14 +377,6 @@ public static partial class GalaxyAi
     /// <summary>Galaxy seconds of income beyond which the AI passes over a purchase rather than save for it.</summary>
     const double SaveHorizon = 120;
 
-    /// <summary>Measure only, for now: the strategy behaviours GalaxyAIState.Without can leave out.</summary>
-    public static class Strategy
-    {
-        public const int Truce = 1, Reach = 2, Help = 4, Lab = 8;
-    }
-
-    static bool Lacks(GalaxyAIState ai, int what) => (ai.Without & what) != 0;
-
     /// <summary>A strike takes this much more than the fleet cap lets fight at once, or than its target asks.</summary>
     const double SplitShare = 1.5;
 
@@ -488,7 +475,6 @@ public static partial class GalaxyAi
     static HashSet<int> Defend(Galaxy g, Side side, List<Planet> own, HashSet<int> seen)
     {
         var sent = new HashSet<int>();
-        var ai = g.Factions[side].AI!;
         var menace = own.ToDictionary(p => p.Id, p => Menace(g, side, p, seen));
         foreach (var p in own.Where(p => menace[p.Id] > 0).OrderByDescending(Worth))
         {
@@ -506,7 +492,7 @@ public static partial class GalaxyAi
                 if (need <= 0) break;
                 // Half again what the planet lacks goes, not the whole fleet: the stack gathered for the offensive ran to
                 // each raid within two lanes and back, and never struck. What stays goes about its business.
-                var share = Lacks(ai, Strategy.Help) ? null : Share(f, need * SplitShare);
+                var share = Share(f, need * SplitShare);
                 if (!SendFleet(g, f.Id, p.Id, share).Ok) continue;
                 if (share is not null) break;
                 sent.Add(f.Id);
@@ -531,7 +517,7 @@ public static partial class GalaxyAi
         bool Base(Planet p) => p.Owner is Side o && Allies(g, side, o);
         // A staging planet its strongest fleet cannot reach through friendly planets gathers nobody, and the offensive
         // held for good: in an immense galaxy (seed 10), half an hour on one target, its fleet of 280 000 waiting elsewhere.
-        var reach = Clumsy(ai) || Lacks(ai, Strategy.Reach) ? null : Reach(g, side, Base);
+        var reach = Clumsy(ai) ? null : Reach(g, side, Base);
         bool Reachable(Planet s) => reach is null || reach.ContainsKey(s.Id);
         var held = ai.Staging is int s0 && ai.Target is int t0 && Base(g.Planets[s0]) && Reachable(g.Planets[s0]) && Rival(g.Planets[t0]) && !StormOn(g, s0, t0)
             ? (s0, t0) : ((int, int)?)null;
@@ -695,7 +681,7 @@ public static partial class GalaxyAi
             var rescue = near.Find(p => p.Owner == side && Threat(g, p, side) > 0 && value >= Threat(g, p, side) * 1.2);
             if (rescue is not null)
             {
-                SendFleet(g, fleet.Id, rescue.Id, clumsy || Lacks(ai, Strategy.Help) ? null : Share(fleet, Threat(g, rescue, side) * 1.2 * SplitShare));
+                SendFleet(g, fleet.Id, rescue.Id, clumsy ? null : Share(fleet, Threat(g, rescue, side) * 1.2 * SplitShare));
                 continue;
             }
 

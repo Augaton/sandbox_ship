@@ -1387,6 +1387,88 @@ tests de `FixtureTests` et `CrossTests` les listent.
     renumérotée ou dont le type sous-jacent change, une struct devenue classe (ou l'inverse) ne se voient pas dans la
     table (comme avant). Une bataille reprise après un vrai plantage ne compte plus pour le profil. Le fil d'un joueur
     d'une campagne en réseau n'est pas gardé.
+- IA de campagne, temps morts (2026-11-24, à la demande de l'utilisateur) : supprimer les temps morts et les parties nulles
+  des campagnes entre IA, pas les raccourcir. Banc `StrategyBalanceTests` repris de l'historique, avec un journal minute
+  par minute de chaque partie (planètes, stations, recherche, crédits, flottes et où est la plus grosse, cible et
+  rassemblement, part du temps en regroupement, prises, batailles, trêves, départs des grosses flottes et ce qu'elles
+  vont faire) ; banc et interrupteur `GalaxyAIState.Without` dans l'historique (commit « IA de campagne : le laboratoire
+  et la recherche avant le niveau suivant de la capitale »), retirés ensuite. Règles d'avant : partie neuve, même race et
+  personnalité, Normale des deux côtés, chacune à chaque place, 24 parties par face-à-face ; durées sur une partie par
+  carte, la même IA des deux côtés. Référence reproduite à l'identique : moyenne 15 à 62 min (médiane 47), grande 32 à
+  83 (55), immense 68 à 137 (97) et un nul à 180 min (graine 10).
+  - Temps morts trouvés dans les douze journaux de référence :
+    - Trêves entre deux IA seules : six parties sur douze passaient 9 à 19 min en trêve, toutes les personnalités qui
+      cherchent la paix (moyenne, graine 10 : de 11 à 20 et de 30 à 40 min, sur 62). La défensive (`Peace` 1,6) propose
+      sous 1,12 fois la force de l'autre, qui accepte sous 1,6 fois : deux défensives voisines signaient dès la fin de la
+      paix de départ, puis dès la fin du repos entre deux trêves. La lassitude avait déjà sa garde « jamais à deux », pas
+      la force.
+    - Aller-retour de la grosse flotte : `Defend` envoyait à une planète menacée à deux voies la flotte voisine entière,
+      que le rassemblement rappelait dès la menace levée. Grande, graine 10 : 374 départs de grosses flottes (30 % de la
+      force du camp, 20 000 au moins), 201 vers une planète à soi, 142 vers le rassemblement, 31 vers l'ennemi ; de 56
+      à 59 min, le gagnant (76 000 à 105 000, contre un camp de 1 à 8 planètes) fait 22 ↔ 5 quatre à cinq fois par minute.
+    - Rassemblement hors d'atteinte : la Normale garde son offensive tant que le rassemblement reste à elle et la cible
+      à l'ennemi, même quand aucune flotte n'y va par ses planètes. Immense, graine 10 : cible 46 depuis 58 de 36 à
+      64 min, la flotte de 280 000 jamais à 58 ; la partie finit nulle.
+    - Reprises : une planète prise est reprise par son ancien maître en moins de 5 min pour près de la moitié des prises
+      (immense, graine 10 : 133 sur 265 ; graine 5 : 77 sur 124 ; grande, graine 10 : 33 sur 59) ; la capture rase la
+      station, rien n'est gagné.
+    - Économie bloquée : la montée de la capitale (9 000 puis 18 000) ouvrait les tours d'infrastructure ; vingt
+      secondes de revenu ne la payaient pas et les tours de vaisseaux dépensaient le reste. L'agressive (deux tours de
+      vaisseaux sur trois) : laboratoire à 30 min (immense, graine 15) et 37 min (grande), 2 niveaux de recherche à
+      30 min contre 14 à 33 pour les autres. Grande, graine 15 : à 10 min, un camp à 15 planètes et 2,5 fois le revenu de
+      l'autre n'a qu'une station et 12 400 crédits dormants ; il met 39 min à conclure.
+    - Économie qui dort : un seul achat par réflexion (2 s). En fin de partie immense, le gagnant achète à chaque
+      réflexion et ses crédits montent encore : 126 000 à 42 min, 730 000 au plus (économe, graine 5), 461 000
+      (technologique), 218 000 (agressive).
+    - Pas un temps mort : le regroupement de 90 s entre deux frappes (90 à 100 % du temps chez un gagnant), choix de la
+      campagne qui dure ; laissé.
+  - Gardés, chacun seul contre l'IA d'avant :
+    - Pas de trêve entre deux IA qui laisserait l'une sans guerre (`GalaxyAi.LastWar`, réponse et offre) ; avec un
+      joueur, rien ne change. 12 à 12 par construction (pas de trêve dans une partie mixte, la même partie des deux
+      places) ; ces parties sans trêve : médianes 27, 47 et 101 min, aucun nul (immense, graine 10 : 103 min).
+    - Rassemblement choisi, et gardé, parmi les planètes que la plus forte flotte atteint par des planètes amies, d'où
+      elle est ou va (`GalaxyAi.Reach`) ; ailleurs seulement si aucune ne touche un rival. 12 à 12, cartes 1 à 1, aucun
+      nul ; des deux côtés en immense, graine 10 : 121 min au lieu du nul, reprises 73 sur 135.
+    - Renfort défensif et secours : la moitié en plus de ce qui manque (`SplitShare`), le reste de la flotte libre.
+      12 à 11, un nul, cartes 1 à 1 ; des deux côtés en grande, graine 10 : 48 min au lieu de 83, départs 47 / 48 / 23,
+      reprises 11 sur 35.
+    - Le niveau suivant de la capitale après la station de rassemblement, le laboratoire et la recherche (la variante
+      mesurée le 2026-11-20 à 16 contre 6) : 14 à 10, cartes 3 à 1, agressive 4 sur 6.
+    - La Facile n'a aucun des quatre (elle ne propose pas de trêve et personne ne lui en propose à deux).
+  - Écartés : l'épargne d'infrastructure gardée des vaisseaux (ce que les tours d'infrastructure mettent de côté, hors de
+    portée des tours de vaisseaux) 6 à 18, cartes 0 à 6 : les vaisseaux manquent ; racheter dans la même réflexion tant
+    que le trésor dépasse deux minutes de revenu 11 à 12, un nul, cartes 2 à 2, des durées sans gain (158 min en grande,
+    un nul en immense) : plus de vaisseaux n'aide pas à conclure.
+  - Les quatre ensemble contre l'IA d'avant : 15 à 8, un nul, cartes 4 à 0 (agressive 5 sur 6, défensive 4, économe 4,
+    technologique 2).
+  - Durées, la même IA des deux côtés : moyenne 15 à 22 min (médiane 21), grande 18 à 33 (29), immense 56 à 98 (65),
+    aucun nul, aucune minute de trêve ; reprises en moins de 5 min, immense graine 10 : 60 sur 151, graine 5 : 27 sur 59 ;
+    agressive : laboratoire à 10 et 4 min en immense, 8 et 3 en grande, 20 et 18 niveaux de recherche à 30 min. Plus
+    courtes de moitié : les parties longues l'étaient par ces temps morts (grande, graine 15 : 39 → 18 min, le camp à
+    2,5 fois le revenu convertit son avance au lieu de dormir dessus). Sur la base rebasée (modes du jour), les douze
+    journaux sont identiques à l'octet.
+  - Niveaux (`DifficultyBalanceTests`, revenu égal, 48 parties par paire, avant → après) : Difficile contre Normale 38-8
+    et 2 nuls → 39-9 ; Normale contre Facile 35-11 et 2 nuls → 33-15 ; Difficile contre Facile 42-5 et 1 nul → 38-10.
+    C'est la fin des trêves entre deux IA seules : sans elle (les trois autres gardés), 32-16, 43-5 et 45-3 ; la
+    Normale, entamée par la frappe précoce de la Facile, s'en tirait par une trêve. Sans le rassemblement : 40-8, 32-16,
+    38-10 ; sans le renfort : 34-12, 28-16, 35-10 ; sans le laboratoire : 40-8, 30-18, 35-13. Les décisions de la Facile
+    ne changent pas : huit campagnes Facile contre Facile (moyenne et grande) ont le même journal, minute par minute,
+    avec l'IA d'avant et celle d'aujourd'hui ; face à un joueur, elle est la même.
+  - Personnalités en campagne (`PERSONALITIES=1`, 40 parties, avant → après) : équilibrée 56 → 56 %, agressive 50 → 56,
+    défensive 31 → 25, économe 50 → 56, technologique 63 → 56 ; aucun nul ; médiane 35 → 29 min ; écart 32 → 31 points.
+  - Races (`CAMPAIGN=1`, 36 campagnes) : terminées 32 → 35, médiane 16 → 14 min, Kla'ed 16 → 20, Nairan 12 → 12,
+    Nautolan 4 → 3, trêves signées 14 → 10.
+  - Coût d'un pas (`STRATEGY_COST=1`, première heure, l'IA d'avant puis celle d'aujourd'hui, mêmes cartes, machine
+    libre) : grande à deux 0,085 → 0,025 ms (la partie finit plus tôt), immense à trois 0,086 → 0,117 ms, immense à six
+    0,056 → 0,064 ; 10,9 → 9,2 Kio, 35 → 50 et 23,6 → 26,5 par pas : les parts envoyées en renfort font plus de flottes
+    à commander.
+  - Aucun champ d'état, aucun message ni instantané ne change (protocole et instantanés de galaxie inchangés). Tests :
+    `GalaxyAiTests` (deux IA seules sans trêve, une avec un joueur ou un tiers ; rassemblement atteignable, même une
+    offensive déjà prévue ; renfort en part ; laboratoire et recherche malgré un niveau de capitale hors de portée).
+  - Ouvert : les campagnes entre IA durent moitié moins (médianes 21, 29 et 65 min) ; s'il les faut plus longues, ce sera
+    par les règles (paix de départ, regroupement) plutôt que par des temps morts. Les reprises restent nombreuses en
+    immense (40 % des prises à la graine 10) : de petites flottes reprennent les planètes laissées sans garde. La
+    défensive reste la personnalité la plus faible en campagne (25 %).
 - Sécurité (2026-11-03) : ce qu'un inconnu peut envoyer au serveur en ligne, à un hôte ou au jeu, et les fichiers du joueur.
   Chaque lecteur exposé passe un test de robustesse à graine fixe (`FuzzTests` : trames du relais, messages du jeu, ordres,
   instantanés de bataille entiers et en parties, galaxie, rediffusions, sauvegardes), et chaque correction a son test

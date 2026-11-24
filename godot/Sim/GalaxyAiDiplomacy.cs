@@ -123,7 +123,8 @@ public static partial class GalaxyAi
     /// An AI's answer to a truce: yes when it is the weaker (its personality has it feel so sooner
     /// or later), or busy with a third faction; never while it bears a grudge against one that
     /// betrayed it, nor from an AI it just came out of a truce with, nor from the faction it swore
-    /// a joint war against. Trust has no say: grown over a truce, it had two AIs sign the next one forever.
+    /// a joint war against, nor from an AI that would leave it nobody to fight (LastWar). Trust has
+    /// no say: grown over a truce, it had two AIs sign the next one forever.
     /// </summary>
     public static Result AnswerTruce(Galaxy g, Side side, Side from) => Answer(TruceWhy(g, side, from));
 
@@ -144,7 +145,7 @@ public static partial class GalaxyAi
     /// </summary>
     static bool LastWar(Galaxy g, Side side, Side other)
     {
-        if (g.Factions[other].AI is null || Lacks(g.Factions[side].AI!, Strategy.Truce)) return false;
+        if (g.Factions[other].AI is null) return false;
         foreach (var o in g.Factions.Values)
         {
             if (!o.Eliminated && o.Id != side && o.Id != other && AtWar(g, side, o.Id)) return false;
