@@ -9108,3 +9108,43 @@ msgstr "Heavy ({0} %)"
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "renforts à {0} %"
 msgstr "reinforcements at {0} %"
+
+#: Game/scripts/Battle/Selection.cs
+msgid "Signet {0} posé"
+msgstr "Bookmark {0} set"
+
+#: Game/scripts/Core/Bindings.cs
+msgid "Tes vaisseaux de combat (sans éclaireurs ni soutiens)"
+msgstr "Your combat ships (no scouts or support)"
+
+#: Game/scripts/Ui/Controls.cs
+msgid "Ctrl + 1 à 9"
+msgstr "Ctrl + 1 to 9"
+
+#: Game/scripts/Ui/Controls.cs
+msgid "Créer un groupe avec la sélection"
+msgstr "Make a group from the selection"
+
+#: Game/scripts/Ui/Controls.cs
+msgid "Maj + 1 à 9"
+msgstr "Shift + 1 to 9"
+
+#: Game/scripts/Ui/Controls.cs
+msgid "Ajouter la sélection à un groupe"
+msgstr "Add the selection to a group"
+
+#: Game/scripts/Ui/Controls.cs
+msgid "Aller à un signet de caméra ; Ctrl ou Maj : poser le signet sur la vue actuelle"
+msgstr "Go to a camera bookmark; Ctrl or Shift: set it to the current view"
+
+#: Game/scripts/Ui/Controls.cs
+msgid "Pause ; en pause, on peut toujours sélectionner et donner des ordres"
+msgstr "Pause; while paused, you can still select and give orders"
+
+#: Game/scripts/Ui/ReplayBar.cs
+msgid "Reculer de 30 secondes (la bataille rejoue vite depuis le début)"
+msgstr "Back 30 seconds (the battle replays fast from the start)"
+
+#: Game/scripts/Ui/ReplayBar.cs
+msgid "La barre du temps : cliquer pour aller à ce moment de la bataille"
+msgstr "The timeline: click to jump to that moment of the battle"
