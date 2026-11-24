@@ -101,9 +101,13 @@ public partial class CampaignTutorial : Guide
         }
         if (galaxy.Hud.ShownDrawer == GalaxyHud.Drawer.Fleets) Did.Add("fleets");
         // In battle, under the top bar as the battle's tutorial; on the map, at the bottom left, clear
-        // of the drawers, the galaxy fitted above it.
+        // of the drawers, the galaxy fitted above it; over the diplomacy screen, at the bottom right,
+        // under the replies, which come from the top: at the bottom left, it hid the intentions that
+        // open downwards, at the step that asks to use them.
         var screen = GetViewport().GetVisibleRect().Size;
-        Card.Position = battle is not null ? new Vector2(8, 64) : new Vector2(8, screen.Y - Card.Size.Y - 8);
+        Card.Position = battle is not null ? new Vector2(8, 64)
+            : galaxy.Hud.DiplomacyOpen ? new Vector2(screen.X - Card.Size.X - 8, screen.Y - Card.Size.Y - 8)
+            : new Vector2(8, screen.Y - Card.Size.Y - 8);
         if (battle is null) galaxy.MakeRoom(Card.Size.Y + 8);
         base._Process(delta);
     }
@@ -111,22 +115,13 @@ public partial class CampaignTutorial : Guide
     /// <summary>A galaxy command the player sent and the galaxy took: the steps it may complete.</summary>
     public void Saw(GalaxyCommand c, Result r)
     {
-        if (!r.Ok) return;
-        switch (c)
-        {
-            case GalaxyCommand.EnqueueBuild: Did.Add("build"); break;
-            case GalaxyCommand.SendFleet or GalaxyCommand.RedirectFleet: Did.Add("send"); break;
-            case GalaxyCommand.ChooseBattle: Did.Add("battle"); break;
-            case GalaxyCommand.StartTech: Did.Add("tech"); break;
-            case GalaxyCommand.Court: Did.Add("court"); break;
-            case GalaxyCommand.ProposeDeal or GalaxyCommand.ProposeAccord or GalaxyCommand.OfferTruce or GalaxyCommand.AnswerDeal: Did.Add("deal"); break;
-        }
+        if (r.Ok && TutorialGalaxy.Taught(c) is { } done) Did.Add(done);
     }
 
     /// <summary>A battle command of the player's, in one of the galaxy's battles.</summary>
     public void Saw(Command c, Result r)
     {
-        if (r.Ok && c is Command.Deploy) Did.Add("deploy");
+        if (r.Ok && TutorialGalaxy.Taught(c) is { } done) Did.Add(done);
     }
 
     /// <summary>One of the galaxy's battles is shown, or no longer: the card moves with it.</summary>

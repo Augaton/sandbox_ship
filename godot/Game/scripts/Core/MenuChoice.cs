@@ -162,7 +162,9 @@ public static class Dev
     public static bool Armada;
     /// <summary>--codex=WHAT: the codex opened on WHAT (Codex.Open: "frigate", "hero-admiral", "race-nairan", "nairan:frigate"), with --menu=codex or over a battle of --start.</summary>
     public static string? Codex;
-    /// <summary>--coach=N: the campaign tutorial (--start=campaign-tutorial) starts at its step N (CampaignTutorial.DevSkip).</summary>
+    /// <summary>--panel=WHAT: the galaxy of --start=campaign opens a tab of its planet panel (buildings, ships, research) or a drawer (fleets, empire, log).</summary>
+    public static string? Panel;
+    /// <summary>--coach=N: the campaign tutorial (--start=campaign-tutorial) starts at its step N (CampaignTutorial.DevSkip); the battle's (--start=tutorial) too.</summary>
     public static int Coach;
 
     /// <summary>The fleet points of --fleet-cap: 0 for none.</summary>
@@ -248,6 +250,7 @@ public static class Dev
                 case "--fleet-cap" when value == "none" || Enum.TryParse<Sim.FleetCap>(value, true, out _): FleetCap = value.ToLowerInvariant(); break;
                 case "--armada": Armada = true; break;
                 case "--codex": Codex = value; break;
+                case "--panel": Panel = value; break;
                 case "--coach": Coach = int.Parse(value); break;
             }
         }

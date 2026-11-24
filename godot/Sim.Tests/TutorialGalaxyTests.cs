@@ -55,6 +55,63 @@ public sealed class TutorialGalaxyTests : IDisposable
     }
 
     [Fact]
+    public void Every_step_its_card_asks_for_can_be_done_in_order()
+    {
+        var g = TutorialGalaxy.Create();
+        // A galaxy command sent as the screen sends it: taken, and teaching what its step waits for.
+        void Do(GalaxyCommand c, string step)
+        {
+            var r = Commands.Apply(g, Player, c);
+            Assert.True(r.Ok, $"{step} : {r.Reason}");
+            Assert.Equal(step, TutorialGalaxy.Taught(c));
+        }
+        // 1, 3 and 4, the view, the pause and the fleets' drawer: the screen's. 2, a ship at the capital.
+        Do(new GalaxyCommand.EnqueueBuild(TutorialGalaxy.Capital, GalaxyBuild.Ship(ShipClass.Frigate)), "build");
+        // 5, the capital's fleet sent to Orin; 6, its battle prompted, and commanded.
+        var fleet = Galaxies.FleetsAt(g, TutorialGalaxy.Capital, Player).Single();
+        Do(new GalaxyCommand.SendFleet(fleet.Id, TutorialGalaxy.Target), "send");
+        for (var t = 0; t < 120 && !Galaxies.WaitingForPlayer(g); t++) Galaxies.RunGalaxy(g, 1);
+        var b = Assert.Single(g.Battles, x => x.PlanetId == TutorialGalaxy.Target);
+        Do(new GalaxyCommand.ChooseBattle(b.Id, BattleStatus.Tactical), "battle");
+
+        // 7, in the battle: the fleet past the cap waits in the reserve; once ships fall, one is called in.
+        var w = b.World;
+        const double dt = 1.0 / 30;
+        string? deployed = null;
+        for (var t = 0.0; t < 15 * 60 && Battle.Outcome(w, b.Attacker, b.Defender) is null; t += dt)
+        {
+            Steps.StepWorld(w, dt);
+            Battle.UpdateBattleAI(w, [b.Defender], dt);
+            if (Math.Floor(w.Time) == Math.Floor(w.Time - dt)) continue;
+            // Once a second, as a player would: the fleet attacks, and a ship of the reserve is dragged next to it.
+            var mine = w.Entities.Where(e => e.Kind == EntityKind.Ship && e.Side == Player && !e.Launched).ToList();
+            var theirs = w.Entities.Where(e => e.Side == b.Defender && e.Kind != EntityKind.Hardpoint).ToList();
+            if (mine.Count > 0 && theirs.Count > 0)
+                Commands.Apply(w, Player, new Command.Move([.. mine.Select(e => e.Id)], theirs.Average(e => e.X), theirs.Average(e => e.Y), AttackMove: true));
+            if (deployed is null && w.Factions[Player].Reserve is [var waiting, ..]
+                && mine.FirstOrDefault(e => Reserves.CanDeploy(w, Player, waiting, e.X, e.Y).Ok) is { } near)
+            {
+                var call = new Command.Deploy(waiting.Cls, waiting.Hero, near.X, near.Y);
+                Assert.True(Commands.Apply(w, Player, call).Ok);
+                deployed = TutorialGalaxy.Taught(call);
+            }
+        }
+        Assert.Equal("deploy", deployed);
+        var result = Battle.Outcome(w, b.Attacker, b.Defender);
+        Assert.Equal(BattleResult.Attacker, result);
+        Galaxies.ConcludeBattle(g, b.Id, result!.Value);
+        Assert.False(Galaxies.WaitingForPlayer(g));
+
+        // 8, a technology; 9, Maru won over; 10, a proposal to the rival, at peace since the start.
+        Do(new GalaxyCommand.StartTech(TechId.Weapons), "tech");
+        Do(new GalaxyCommand.Court(TutorialGalaxy.Courted), "court");
+        Do(new GalaxyCommand.ProposeAccord(TutorialGalaxy.Rival, DealKind.Trade), "deal");
+        // What teaches nothing completes no step.
+        Assert.Null(TutorialGalaxy.Taught(new GalaxyCommand.StopFleet(fleet.Id)));
+        Assert.Null(TutorialGalaxy.Taught(new Command.Stop([1])));
+    }
+
+    [Fact]
     public void The_rival_leaves_the_player_alone_while_they_learn()
     {
         var g = TutorialGalaxy.Create();

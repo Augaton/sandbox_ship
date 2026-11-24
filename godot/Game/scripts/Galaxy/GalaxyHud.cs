@@ -1264,7 +1264,8 @@ public partial class GalaxyHud : CanvasLayer
         box.AddChild(Heading(Galaxies.BattleName(g, b.PlanetId, b.Lane), enemy, 22));
         var them = enemy == Faction.Errant ? "les Errants" : enemy == Galaxies.Independent ? "les indépendants de la planète" : NameOf(enemy);
         box.AddChild(HudKit.Para(b.Lane is not null ? $"Ta flotte croise une flotte {NameOf(enemy)} en chemin : impossible de passer sans combattre."
-            : $"{(b.Attacker == player ? "Tu attaques" : "Tu es attaqué par")} {them}."));
+            // Whole sentences, each its own template: put together, "{0} {1}." had none, and the English came out mangled.
+            : b.Attacker == player ? $"Tu attaques {them}." : $"Tu es attaqué par {them}."));
         if (enemy == Faction.Errant) box.AddChild(HudKit.Para(RaidBounty(foe.Ships.Of(ShipClass.Colossus) > 0), Palette.Muted));
         // Over the network, the other side may be a player too: the battle starts once both have chosen.
         if (enemy != player && g.Humans.TryGetValue(enemy, out var rival))

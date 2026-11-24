@@ -38,7 +38,7 @@ Options pour vérifier un écran sans passer par le menu, après `--` :
 niveau de plateforme, en pause ; `jumps` : des vaisseaux de la réserve en hyperespace à chaque stade,
 un qui en sort parmi des chasseurs, un autre en main sous le pointeur ; `campaign-tutorial` : le didacticiel de campagne, que
 `--coach=N` commence à l'étape N : à la 6e et la 7e, la flotte part pour Orin, et avec `--choose=command` la bataille est
-commandée ; à la 10e, la diplomatie s'ouvre), `--skip=SECONDES` (partie jouée d'avance par l'IA), `--zoom=Z`,
+commandée ; à la 10e, la diplomatie s'ouvre ; avec `--start=tutorial`, la carte du didacticiel de bataille commence à l'étape N), `--skip=SECONDES` (partie jouée d'avance par l'IA), `--zoom=Z`,
 `--at=X,Y` (centre la vue de bataille), `--menu=home|new|controls|credits|options|codex|lobby-MODE` (`new` : les
 modes ; `lobby-skirmish`, `lobby-campaign`, `lobby-assault`… : le salon de ce mode, que `--seats=N` remplit
 d'IA et où `--teams=1,2,…` place les équipes dans l'ordre des places),
@@ -60,7 +60,9 @@ une race, `race-nairan`, précédés au besoin de la race à montrer, `nairan:ti
 bataille de `--start`, ouvert depuis le menu Échap, ou de la galaxie de `--start=campaign`, depuis l'aide),
 `--battle-saves=DOSSIER` (les sauvegardes de bataille listées et gardées là au lieu de `user://battles` ; une capture les
 écrit alors, dont la sauvegarde automatique de la bataille qu'elle quitte), `--load=FICHIER` (reprend cette sauvegarde de
-bataille au démarrage), `--escape` (ouvre le menu Échap de la bataille une fois la vue prête). Pour une capture
+bataille au démarrage), `--escape` (ouvre le menu Échap de la bataille une fois la vue prête), `--panel=QUOI` (sur la galaxie de `--start=campaign`, un
+onglet du panneau de planète, `buildings`, `ships`, `research`, ou un volet, `fleets`, `empire`, `log` ; en bataille, la production
+ouverte sur `ships`, `buildings` ou `research`). Pour une capture
 en 1280×720 : `--resolution 1280x720` avant `--`, et `-H 720 -h 720` pour gamescope. Ajouter `--disable-vsync`
 avant `--` si la fenêtre est cachée : sinon le compositeur la ralentit. Avec `--shot`, la
 fenêtre ne prend pas le clavier, et ni les réglages, ni la sauvegarde de campagne, ni les sauvegardes de bataille ne

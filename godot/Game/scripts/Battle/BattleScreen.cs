@@ -85,7 +85,7 @@ public partial class BattleScreen : Node
         {
             // In the sandbox, nobody plays by itself: the others only do what the player spawns.
             Slots = [.. o.Slots.Select(s => sandbox ? s with { AI = null } : s)],
-            Credits = sandbox ? 50000 : o.Tutorial ? Ui.Tutorial.Credits : o.Credits, Seed = o.Seed ?? 1,
+            Credits = sandbox ? 50000 : o.Credits, Seed = o.Seed ?? 1,
             Map = o.Map, Size = o.Size, Fog = o.Fog && !sandbox, Raid = o.Raid, Terrain = o.Terrain,
             Mode = o.Rules, ZoneTarget = o.ZoneTarget, AssaultMinutes = o.AssaultMinutes, WaveStrength = o.WaveStrength,
         }));
@@ -191,6 +191,7 @@ public partial class BattleScreen : Node
             Hud.ShowCodex(Hud.PauseMenu, codex);
         }).CallDeferred();
         if (Dev.Escape) Callable.From(Hud.PauseMenu).CallDeferred();
+        if (Dev.Panel is { } panel) Callable.From(() => Hud.DevPanel(panel)).CallDeferred();
     }
 
     // Saving (Sim/BattleSaves.cs).

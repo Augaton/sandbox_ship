@@ -104,6 +104,21 @@ public partial class GalaxyHud
         RefreshDrawer();
     }
 
+    /// <summary>--panel=WHAT, checking a screen: a tab of the planet panel, or a drawer, open as a click would.</summary>
+    public void DevPanel(string what)
+    {
+        switch (what)
+        {
+            case "buildings": tab = Tab.Buildings; break;
+            case "ships": tab = Tab.Ships; break;
+            case "research": tab = Tab.Research; break;
+            case "fleets": ToggleDrawer(Drawer.Fleets); break;
+            case "empire": ToggleDrawer(Drawer.Empire); break;
+            case "log": ToggleDrawer(Drawer.Log); break;
+        }
+        RefreshSoon();
+    }
+
     /// <summary>Closes the drawer; false if it was closed already.</summary>
     public bool CloseDrawer()
     {

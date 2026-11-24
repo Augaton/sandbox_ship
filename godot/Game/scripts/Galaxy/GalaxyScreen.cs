@@ -101,6 +101,7 @@ public partial class GalaxyScreen : Node
         if (Dev.Deals && opts.Net is null) DevDeals();
         // Checking the codex over the galaxy (--codex): from the help, as a player opens it.
         if (Dev.Codex is { } codex && opts.Net is null) Hud.ShowCodex(codex);
+        if (Dev.Panel is { } panel) Hud.DevPanel(panel);
     }
 
 

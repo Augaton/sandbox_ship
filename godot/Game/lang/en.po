@@ -2404,6 +2404,10 @@ msgstr "AI off"
 msgid "{0} joueurs, chacun pour soi"
 msgstr "{0} players, each for themselves"
 
+#. Menu.Lobby.cs, Camps: the lobby's summary ("Escarmouche : 4 joueurs, chacun pour soi, carte moyenne") is taken apart at its commas
+msgid "chacun pour soi"
+msgstr "each for themselves"
+
 #: Game/scripts/Ui/Menu.Network.cs
 msgid "{0}{1}{2}. Échap : quitter"
 msgstr "{0}{1}{2}. Esc: leave"
@@ -4768,14 +4772,6 @@ msgstr ", +{0}/s from the station"
 #: Game/scripts/Galaxy/GalaxyHud.cs
 msgid ", en réparation"
 msgstr ", under repair"
-
-#: Game/scripts/Galaxy/GalaxyHud.cs
-msgid "Tu attaques"
-msgstr "You attack"
-
-#: Game/scripts/Galaxy/GalaxyHud.cs
-msgid "Tu es attaqué par"
-msgstr "You are attacked by"
 
 #: Game/scripts/Ui/Hud.Dialogs.cs
 msgid "La bataille est gagnée."
@@ -7284,6 +7280,17 @@ msgstr "A fleet alone takes an undefended planet in {0} s ({1} s if it is neutra
 msgid "guerre"
 msgstr "war"
 
+#. GalaxyHud.DiplomacyScreen.cs, a standing in the list of sides ("paix, confiance 0"): lowercase, no accent, lang.py misses it
+msgid "paix"
+msgstr "peace"
+
+#. GalaxyHud.DiplomacyScreen.cs, how an intention would be taken: "ouverte", "réticente", "hostile"
+msgid "ouverte"
+msgstr "open"
+
+msgid "hostile"
+msgstr "hostile"
+
 msgid "commerce"
 msgstr "trade"
 
@@ -7681,8 +7688,8 @@ msgid "Vaisseaux des Errants, Rempart, Transporteur, Titan, Léviathan, Colosse,
 msgstr "The Errants' ships, Bulwark, Carrier, Titan, Leviathan, Colossus, Artillery, Corvette, Jammer and Stealth cruiser: drawn by the game in the manner of these packs."
 
 #: Game/scripts/Ui/Tutorial.cs
-msgid "Onglet « Vaisseaux » : commande une frégate. Une fois prête, elle attend en réserve, dans le panneau au-dessus des groupes."
-msgstr "\"Ships\" tab: order a frigate. Once ready, it waits in reserve, in the panel above the groups."
+msgid "Onglet « Vaisseaux » : commande une frégate. Une fois prête, elle attend en réserve, dans le panneau qui s'ouvre en bas à gauche, au-dessus de « Inactifs »."
+msgstr "\"Ships\" tab: order a frigate. Once ready, it waits in reserve, in the panel that opens at the bottom left, above \"Idle\"."
 
 #: Game/scripts/Ui/Tutorial.cs
 msgid "La réserve"
@@ -8905,3 +8912,11 @@ msgstr "{0}, {1}, {2} min, {3}"
 #: Sim/Worlds.cs
 msgid "Vise armes et moteurs, pille tes mines, se replie quand elle perd, adapte sa flotte et pousse ses recherches."
 msgstr "Aims at guns and engines, raids your mines, falls back when losing, adapts its fleet and pushes its research."
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Tu attaques {0}."
+msgstr "You attack {0}."
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Tu es attaqué par {0}."
+msgstr "You are attacked by {0}."

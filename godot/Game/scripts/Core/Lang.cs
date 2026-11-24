@@ -196,12 +196,23 @@ public sealed partial class Lang : Translation
             return english.SequenceEqual(parts) ? null : string.Join(", ", english);
         }
         int start = 0, end = text.Length;
-        // A note in brackets at the end: "Soutien (3 s)".
-        if (text.EndsWith(')') && text.LastIndexOf(" (", StringComparison.Ordinal) is var open and > 0) end = open;
+        // A note in brackets at the end, its words translated too: "Soutien (3 s)", "Vorrak (Amiral)".
+        // A name with no English before it ("Vorrak") left the whole text in French.
+        var open = text.EndsWith(')') ? text.LastIndexOf(" (", StringComparison.Ordinal) : -1;
+        string note = "", noteEnglish = "";
+        if (open > 0)
+        {
+            end = open;
+            note = text[(open + 2)..^1];
+            noteEnglish = Value(note, depth);
+        }
         while (start < end && IsCount(text[start])) start++;
         while (end > start && (IsCount(text[end - 1]) || text[end - 1] == ',')) end--;
-        if ((start == 0 && end == text.Length) || start >= end) return null;
-        return Translate(text[start..end], depth + 1) is { } words ? text[..start] + words + text[end..] : null;
+        if (start >= end) return null;
+        var words = start == 0 && end == text.Length ? null : Translate(text[start..end], depth + 1);
+        if (words is null && noteEnglish == note) return null;
+        var tail = open > 0 ? $"{text[end..open]} ({noteEnglish})" : text[end..];
+        return text[..start] + (words ?? text[start..end]) + tail;
     }
 
     /// <summary>"42 %" as English writes it, "42%": French puts a space before the sign. Null for anything else.</summary>

@@ -11,14 +11,11 @@ namespace SandboxShip.Ui;
 
 public partial class Tutorial : Guide
 {
-    /// <summary>Credits to start with: enough for a mine, a frigate and a few more.</summary>
-    public const double Credits = 5000;
-
-    /// <summary>The tutorial's battle: Kla'ed against Nairan on the small mirrored map, no fog, no AI on the other side.</summary>
+    /// <summary>The tutorial's battle (Sim/TutorialBattle.cs): Kla'ed against Nairan on the small mirrored map, no fog, no AI on the other side.</summary>
     public static BattleOptions Options() => new()
     {
-        Player = Faction.Klaed, Slots = [new Slot(Faction.Klaed, Faction.Klaed), new Slot(Faction.Nairan, Faction.Nairan)],
-        Map = MapKind.Classic, Size = MapSize.Small, Fog = false, Raid = false, Seed = 1, Tutorial = true,
+        Player = TutorialBattle.Race, Slots = TutorialBattle.Slots(), Map = TutorialBattle.Map, Size = TutorialBattle.Size, Fog = false, Raid = false,
+        Seed = TutorialBattle.Seed, Credits = TutorialBattle.Credits, Tutorial = true,
     };
 
     readonly BattleScreen scene;
@@ -42,7 +39,7 @@ public partial class Tutorial : Guide
     {
         startCenter = scene.Center;
         startZoom = scene.Zoom;
-        Fleet();
+        TutorialBattle.Fleet(scene.World, scene.Opts.Player);
         Steps.AddRange(
         [
             new("La vue", $"Déplace la vue ({Key("Déplacer la vue")}) et zoome ({Key("Zoom")}).",
@@ -53,7 +50,7 @@ public partial class Tutorial : Guide
                 () => Did.Contains("move")),
             new("Une mine", "Les mines rapportent des crédits. Onglet « Bâtiments » en bas, choisis la mine, puis clique sur un champ d'astéroïdes près de ta station.",
                 () => Did.Contains("mine")),
-            new("Produire", "Onglet « Vaisseaux » : commande une frégate. Une fois prête, elle attend en réserve, dans le panneau au-dessus des groupes.",
+            new("Produire", "Onglet « Vaisseaux » : commande une frégate. Une fois prête, elle attend en réserve, dans le panneau qui s'ouvre en bas à gauche, au-dessus de « Inactifs ».",
                 () => Did.Contains("frigate")),
             new("La réserve", "Glisse la frégate de la réserve sur la carte, près de ta station ou de tes vaisseaux : elle arrive par l'hyperespace.",
                 () => Did.Contains("deploy")),
@@ -71,43 +68,13 @@ public partial class Tutorial : Guide
                 () => Worlds.Won(scene.World, scene.Opts.Player)),
         ]);
         BuildCard();
-    }
-
-    /// <summary>A few ships in front of the station, between it and the middle of the map.</summary>
-    void Fleet()
-    {
-        var w = scene.World;
-        var side = scene.Opts.Player;
-        if (Worlds.StationOf(w, side) is not { } station) return;
-        // Without the platforms every station starts with: its few ships are to win this battle.
-        foreach (var p in w.Entities.Where(e => e.Type == "platform").ToList()) w.Entities.Remove(p.Id);
-        var toward = Math.Atan2(w.Height / 2 - station.Y, w.Width / 2 - station.X);
-        (ShipClass Cls, double Ahead, double Across)[] fleet =
-        [
-            (ShipClass.Battlecruiser, 320, 0), (ShipClass.Frigate, 260, -120), (ShipClass.Frigate, 260, 120),
-            (ShipClass.Frigate, 400, -120), (ShipClass.Frigate, 400, 120), (ShipClass.Scout, 470, 0),
-        ];
-        foreach (var (cls, ahead, across) in fleet)
-        {
-            var x = station.X + Math.Cos(toward) * ahead - Math.Sin(toward) * across;
-            var y = station.Y + Math.Sin(toward) * ahead + Math.Cos(toward) * across;
-            Worlds.SpawnShip(w, side, cls, x, y, toward);
-        }
+        // --coach=N: a dev run starts at step N, for its captures.
+        if (Dev.Coach > 1) SkipTo(Dev.Coach - 1);
     }
 
     /// <summary>A command the player sent and the simulation took: the steps it may complete.</summary>
     public void Saw(Command c, Result r)
     {
-        if (!r.Ok) return;
-        switch (c)
-        {
-            case Command.SetStance or Command.Patrol or Command.Guard or Command.Move { Queued: true } or Command.Attack { Queued: true }: Did.Add("orders"); break;
-            case Command.Move m: Did.Add(m.AttackMove ? "attack" : "move"); break;
-            case Command.Attack: Did.Add("attack"); break;
-            case Command.PlaceStructure { Type: BuildableType.Mine }: Did.Add("mine"); break;
-            case Command.EnqueueShip { Cls: ShipClass.Frigate }: Did.Add("frigate"); break;
-            case Command.Deploy: Did.Add("deploy"); break;
-            case Command.UseAbility: Did.Add("ability"); break;
-        }
+        if (r.Ok && TutorialBattle.Taught(c) is { } done) Did.Add(done);
     }
 }

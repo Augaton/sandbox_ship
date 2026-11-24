@@ -43,6 +43,21 @@ public static class TutorialGalaxy
         [ShipClass.Battlecruiser] = 1, [ShipClass.Frigate] = 6, [ShipClass.Corvette] = 4, [ShipClass.Support] = 1,
     };
 
+    /// <summary>What a galaxy command the galaxy took teaches, by the name its step waits for; null for nothing.</summary>
+    public static string? Taught(GalaxyCommand c) => c switch
+    {
+        GalaxyCommand.EnqueueBuild => "build",
+        GalaxyCommand.SendFleet or GalaxyCommand.RedirectFleet => "send",
+        GalaxyCommand.ChooseBattle => "battle",
+        GalaxyCommand.StartTech => "tech",
+        GalaxyCommand.Court => "court",
+        GalaxyCommand.ProposeDeal or GalaxyCommand.ProposeAccord or GalaxyCommand.OfferTruce or GalaxyCommand.AnswerDeal => "deal",
+        _ => null,
+    };
+
+    /// <summary>What a command of the player's in one of its battles teaches: calling a ship in from the reserve.</summary>
+    public static string? Taught(Command c) => c is Command.Deploy ? "deploy" : null;
+
     public static Galaxy Create()
     {
         var g = Galaxies.CreateGalaxy([new Slot(Race, Race), new Slot(Rival, Rival, 0, Difficulty.Easy, Personality: Personality.Defensive)], seed: 1, layout: GalaxyGen.Classic,

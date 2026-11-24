@@ -102,6 +102,11 @@ public partial class Hud : CanvasLayer
     }
 
     World World => scene.World;
+    /// <summary>
+    /// The sandbox's button and panel, where the world takes their commands: not in the campaign, over the network, in the
+    /// tutorial nor in a replay, where every one of them was refused.
+    /// </summary>
+    bool SandboxTools => World.SandboxTools && scene.Opts.Replay is null;
     Side Player => scene.Opts.Player;
     /// <summary>The player's race: its ships, prices and heroes.</summary>
     Faction Race => Worlds.RaceOf(World, Player);
@@ -115,7 +120,7 @@ public partial class Hud : CanvasLayer
         AddChild(root);
         BuildTopbar();
         BuildBottombar();
-        if (campaign is null && scene.Opts.Net is null) BuildSandbox(sandbox);
+        if (SandboxTools) BuildSandbox(sandbox);
         BuildOverlays();
         BuildModes();
         BuildObjective();
@@ -169,7 +174,7 @@ public partial class Hud : CanvasLayer
         else
         {
             credits.Text = "Crédits";
-            if (scene.Opts.Net is null)
+            if (SandboxTools)
             {
                 sandboxButton = group.Add(Button("Bac à sable", () =>
                 {
@@ -375,6 +380,14 @@ public partial class Hud : CanvasLayer
         buildOpen = !(buildOpen && tab == id);
         tab = id;
         ShowTab();
+    }
+
+    /// <summary>--panel=ships|buildings|research, checking a screen: the production open on that tab.</summary>
+    public void DevPanel(string what)
+    {
+        if (buildPanel is null) return;
+        Tab? id = what switch { "ships" => Tab.Ships, "buildings" => Tab.Buildings, "research" => Tab.Research, _ => null };
+        if (id is { } open) PressTab(open);
     }
 
     /// <summary>The production key: opens on the last tab, or folds.</summary>
