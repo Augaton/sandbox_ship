@@ -34,9 +34,13 @@ public class GalaxyAiTests
             AddShipsAt(g, Faction.Klaed, Id("Sorel"), Frigates(strong ? 6 : 1));
             var help = AddShipsAt(g, Faction.Nairan, Id("Calyx"), new ShipCounts { [ShipClass.Battlecruiser] = 4 })!;
             RunGalaxy(g, 1);
-            // Stronger than the station alone: the Calyx fleet goes to Nadir, whole. A lone
-            // frigate is no danger, and the fleet goes about its business.
-            Assert.Equal(strong, Heading(help, nadir.Id) && help.Ships.Of(ShipClass.Battlecruiser) == 4);
+            // Stronger than the station alone: half again what Nadir lacks goes from Calyx, one battlecruiser, and the
+            // rest stays there to go about its business. A lone frigate is no danger: nothing goes to Nadir.
+            var sent = g.Fleets.Values.Where(f => f.Side == Faction.Nairan && Heading(f, nadir.Id)).ToList();
+            Assert.Equal(strong ? 1 : 0, sent.Sum(f => f.Ships.Of(ShipClass.Battlecruiser)));
+            if (!strong) continue;
+            Assert.Equal(Id("Calyx"), help.At);
+            Expect.Greater(help.Ships.Of(ShipClass.Battlecruiser), 1);
         }
     }
 
@@ -347,9 +351,9 @@ public class GalaxyAiTests
             AddShipsAt(g, Faction.Klaed, Id("Sorel"), Frigates(6));
             // Far weaker than the Kla'ed, face to face: a wise AI seeks a truce.
             AddShipsAt(g, Faction.Klaed, Id("Vesper"), new ShipCounts { [ShipClass.Battlecruiser] = 8 });
-            var help = AddShipsAt(g, Faction.Nairan, Id("Calyx"), new ShipCounts { [ShipClass.Battlecruiser] = 4 })!;
+            AddShipsAt(g, Faction.Nairan, Id("Calyx"), new ShipCounts { [ShipClass.Battlecruiser] = 4 });
             RunGalaxy(g, 1);
-            Assert.Equal(wise, Heading(help, nadir.Id));
+            Assert.Equal(wise, g.Fleets.Values.Any(f => f.Side == Faction.Nairan && Heading(f, nadir.Id)));
             Assert.Equal(wise, g.Offers.Exists(o => o.From == Faction.Nairan && o.Kind == DealKind.Truce));
         }
     }
@@ -455,10 +459,10 @@ public class GalaxyAiTests
         var g = Versus("Nadir", "Calyx");
         var nadir = g.Planets[Id("Nadir")];
         nadir.Station = 1;
-        var help = AddShipsAt(g, Faction.Nairan, Id("Calyx"), new ShipCounts { [ShipClass.Battlecruiser] = 4 })!;
+        AddShipsAt(g, Faction.Nairan, Id("Calyx"), new ShipCounts { [ShipClass.Battlecruiser] = 4 });
         g.Ongoing.Add(new Incident { Kind = IncidentKind.WarBand, Planet = Id("Sorel"), Other = nadir.Id, Remaining = WarBandWarning, Ships = new ShipCounts { [ShipClass.Battlecruiser] = 3 } });
         RunGalaxy(g, 1);
-        Assert.True(Heading(help, nadir.Id));
+        Assert.Contains(g.Fleets.Values, f => f.Side == Faction.Nairan && Heading(f, nadir.Id));
     }
 
     [Fact]

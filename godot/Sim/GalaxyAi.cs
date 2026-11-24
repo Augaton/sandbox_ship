@@ -378,7 +378,7 @@ public static partial class GalaxyAi
     /// <summary>Measure only, for now: the strategy behaviours GalaxyAIState.Without can leave out.</summary>
     public static class Strategy
     {
-        public const int Truce = 1, Reach = 2;
+        public const int Truce = 1, Reach = 2, Help = 4;
     }
 
     static bool Lacks(GalaxyAIState ai, int what) => (ai.Without & what) != 0;
@@ -475,12 +475,13 @@ public static partial class GalaxyAi
     /// <summary>
     /// Defensive reactions: a planet an enemy fleet draws near, within two lanes, and that cannot
     /// hold alone, gets help from the fleets docked within two lanes of it, as long as they can
-    /// hold it together. A fleet leaves a planet it guards only for a more valuable one. Returns
-    /// the fleets sent.
+    /// hold it together: half again what it lacks, the rest of a fleet staying. A fleet leaves a
+    /// planet it guards only for a more valuable one. Returns the fleets sent whole.
     /// </summary>
     static HashSet<int> Defend(Galaxy g, Side side, List<Planet> own, HashSet<int> seen)
     {
         var sent = new HashSet<int>();
+        var ai = g.Factions[side].AI!;
         var menace = own.ToDictionary(p => p.Id, p => Menace(g, side, p, seen));
         foreach (var p in own.Where(p => menace[p.Id] > 0).OrderByDescending(Worth))
         {
@@ -496,7 +497,11 @@ public static partial class GalaxyAi
             foreach (var f in helpers)
             {
                 if (need <= 0) break;
-                if (!SendFleet(g, f.Id, p.Id).Ok) continue;
+                // Half again what the planet lacks goes, not the whole fleet: the stack gathered for the offensive ran to
+                // each raid within two lanes and back, and never struck. What stays goes about its business.
+                var share = Lacks(ai, Strategy.Help) ? null : Share(f, need * SplitShare);
+                if (!SendFleet(g, f.Id, p.Id, share).Ok) continue;
+                if (share is not null) break;
                 sent.Add(f.Id);
                 need -= FleetStrength(f);
             }
@@ -678,11 +683,11 @@ public static partial class GalaxyAi
             var worn = fleet.Condition < (clumsy ? 0.3 : cunning && Supplied(g, fleet) ? 0.75 : 0.65);
             var home = g.Planets[at].Owner == side;
 
-            // Defend first: an own planet with enemies on it.
+            // Defend first: an own planet with enemies on it, with half again what it takes, but for the easy AI.
             var rescue = near.Find(p => p.Owner == side && Threat(g, p, side) > 0 && value >= Threat(g, p, side) * 1.2);
             if (rescue is not null)
             {
-                SendFleet(g, fleet.Id, rescue.Id);
+                SendFleet(g, fleet.Id, rescue.Id, clumsy || Lacks(ai, Strategy.Help) ? null : Share(fleet, Threat(g, rescue, side) * 1.2 * SplitShare));
                 continue;
             }
 
