@@ -1,6 +1,7 @@
 // The bar over a replay played (Sim/Replays.cs), in place of the battle's HUD: what it is, where it
-// stands, and how to watch it: pause, speeds up to ×8, a jump ahead, whose eyes (or none of the
-// fog), from the start again, back to the menu. No order can be given: the battle is the one
+// stands, and how to watch it: pause, speeds up to ×8, back or ahead 30 s, a clickable timeline to
+// any moment (back replays fast from the start, since a step cannot be undone), whose eyes (or none
+// of the fog), from the start again, back to the menu. No order can be given: the battle is the one
 // recorded. At the end it says whether it came out as recorded.
 using Godot;
 using SandboxShip.Battle;
@@ -16,6 +17,8 @@ public partial class ReplayBar : CanvasLayer
     readonly BattleScreen scene;
     Label clock = null!, note = null!;
     Button pause = null!;
+    Control track = null!;
+    ColorRect fill = null!;
     readonly List<(double Speed, Button Button)> speeds = [];
     bool ended;
 
@@ -63,10 +66,20 @@ public partial class ReplayBar : CanvasLayer
             speeds.Add((s, b));
             row.AddChild(b);
         }
+        row.AddChild(HudKit.Button("−30 s", () => scene.SeekTo(scene.World.Time - 30), "Reculer de 30 secondes (la bataille rejoue vite depuis le début)"));
         row.AddChild(HudKit.Button("+30 s", () => scene.SeekBy(30), "Avancer de 30 secondes, sans les explosions ni les sons"));
         row.AddChild(View(replay));
         row.AddChild(HudKit.Button("Recommencer", () => scene.Restart(), "Revoir depuis le début"));
         row.AddChild(HudKit.Button("Quitter", scene.ToMenu, "Retour au menu (Échap)"));
+
+        track = new Control { CustomMinimumSize = new Vector2(0, 14), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Stop, TooltipText = "La barre du temps : cliquer pour aller à ce moment de la bataille" };
+        var back = new ColorRect { Color = Palette.Raised, MouseFilter = Control.MouseFilterEnum.Ignore };
+        back.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        track.AddChild(back);
+        fill = new ColorRect { Color = Palette.Accent with { A = 0.85f }, MouseFilter = Control.MouseFilterEnum.Ignore };
+        track.AddChild(fill);
+        track.GuiInput += Scrub;
+        column.AddChild(track);
 
         note = HudKit.Text("", Palette.Muted, 13, wrap: true);
         note.Visible = replay.Version != Menu.Version;
@@ -99,6 +112,9 @@ public partial class ReplayBar : CanvasLayer
         var total = player.Replay.Seconds;
         clock.Text = $"Rediffusion, {Time(scene.World.Time)} / {Time(total)}{(scene.Seeking ? ", en avance rapide…" : scene.Paused ? ", en pause" : "")}";
         pause.Text = scene.Paused ? "Lecture" : "Pause";
+        var frac = total > 0 ? Math.Clamp(scene.World.Time / total, 0, 1) : 0;
+        fill.Position = Vector2.Zero;
+        fill.Size = new Vector2((float)(track.Size.X * frac), track.Size.Y);
         foreach (var (s, b) in speeds) HudKit.Outline(b, !scene.Paused && scene.Speed == s ? Palette.Accent : null);
         if (ended || !player.Over) return;
         ended = true;
@@ -114,6 +130,13 @@ public partial class ReplayBar : CanvasLayer
         if (!e.IsActionPressed("ui_cancel")) return;
         GetViewport().SetInputAsHandled();
         scene.ToMenu();
+    }
+
+    /// <summary>Click on the timeline: jump to that moment of the battle (back replays fast from the start).</summary>
+    void Scrub(InputEvent e)
+    {
+        if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } mb && track.Size.X > 0)
+            scene.SeekTo(Math.Clamp(mb.Position.X / track.Size.X, 0, 1) * scene.Replay!.Replay.Seconds);
     }
 
     /// <summary>A battle's clock: "3:07", "1:02:45".</summary>
