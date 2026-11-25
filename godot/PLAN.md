@@ -1695,7 +1695,7 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - Écartés, mesurés : fil de rendu séparé (`--render-thread separate`) : 19,9 → 22,5 ms par image, les vues 1,6 → 4,8 ms (chaque
     écriture de propriété passe par la file du serveur de rendu) ; espacer les z des coques pour donner aux flammes un niveau à
     elles : le Titan passerait au-dessus des appareils et des tirs.
-  - Réglages proposés à l'utilisateur, pas faits (une option visible attend son accord) : cacher les pièces des vaisseaux
+  - Réglages proposés à l'utilisateur, faits depuis (voir « Réglages graphiques », 2026-11-25) : cacher les pièces des vaisseaux
     (tourelles) au-delà d'un nombre de vaisseaux à l'écran, comme le dézoom le fait déjà (vues 1,6 → 1,2 ms et 785 objets de
     moins sans plafond) ; masque du brouillard plus grossier ou mis à jour moins souvent (1,9 à 2,0 ms de GPU à 1080p dans une
     bataille de campagne : le GPU intégré prend sa puissance au processeur) ; limite d'images à 60 par défaut quand la
@@ -1754,6 +1754,44 @@ tests de `FixtureTests` et `CrossTests` les listent.
     `--start=campaign-tutorial --coach=7 --choose=command` pour la réserve au plafond ; `--start=jumps --veterans=one`
     pour sélection, réserve et barre ensemble), en français et en anglais ; la carte du didacticiel de campagne, passée
     par le même `Guide`, inchangée. Suite complète, build du jeu, `lang.py --check` à 0.
+- Réglages graphiques (2026-11-25, validés par l'utilisateur après la cinquième passe), dans les options : « Tourelles de
+  vaisseau » et « Qualité du brouillard » sous « Vue », la limite d'images sous « Affichage ». Mesures sur un export release
+  lancé dans gamescope sans écran en 1920×1080 (`--resolution` avant `--`), synchronisation verticale et son coupés, dossier
+  XDG à part, même machine que la passe ; charge 2 à 6 (captures d'une autre session, au début une VM VirtualBox) : chaque
+  lancement attend une machine au repos, configurations alternées, médianes de quatre lancements.
+  - Tourelles (`Settings.Turrets`, `Battle/Crowd.cs`) : « Toujours » ou « Cachées en grande bataille ». Compte les vaisseaux
+    moyens et grands vus à l'écran (les petits n'ont pas de tourelles, et une bataille de porteurs en aligne des centaines) ;
+    au-delà de 120, les pièces des vaisseaux ne sont plus dessinées ni placées, elles reviennent sous 90 (hystérésis,
+    `CrowdTests`). Comptés au zoom 1, vue au centre : escarmouche après 20 min, 1 ; batailles de campagne au plafond Bas 41,
+    Normal 85, Élevé 153 ; mesure (`--start=stress`) 190 ; sans plafond 303, avec 826 pièces. Sans plafond : vues 1,50 →
+    0,99 ms, rendu sur le fil principal 1,75 → 1,38, objets dessinés 3 957 → 3 172, image 17,9 → 16,9 ms (95e centile 23,8 →
+    22,4) ; plafond Élevé : vues 0,97 → 0,74 ms, 307 objets de moins, image inchangée au bruit près. Par défaut « Toujours » :
+    au zoom 1, les coques kla'ed montrent leurs emplacements vides et perdent leurs lumières bleues (14,5 % des pixels
+    changent, contre 5 à 10 % entre deux lancements identiques).
+  - Brouillard (`Settings.Fog`) : « Fine », comme avant (texel de 16 pixels, masque redessiné une image sur deux), ou
+    « Allégée » (texel de 32, une image sur quatre) ; changé en pleine bataille, le masque est retaillé. La vision de la
+    simulation n'y est pour rien : seul le dessin du voile change. Le minuteur GPU du masque garde la valeur de son dernier
+    dessin (1,73, 1,92 et 1,89 ms en le redessinant à chaque image, une sur deux, une sur quatre) : les « 1,9 à 2,0 ms » de la
+    passe sont par dessin, soit environ 1 ms par image. Allégée : 1,94 → 0,62 ms par dessin, deux fois moins de dessins,
+    environ 0,16 ms par image, 174 objets de moins par image (700 pinceaux par dessin). Mais ni l'image (17,9 ms des deux
+    côtés), ni l'occupation du GPU (RC6, 60 à 62 % contre 61 à 66 %), ni sa fréquence (500 à 580 MHz contre 510 à 520) ne
+    bougent au-delà du bruit, et le temps GPU de la vue principale se lit même un peu plus haut (7,2 → 7,5 à 8,1 ms) :
+    l'image est tenue par le processeur. Essayés aussi : 32 une image sur deux (0,8 à 1,3 ms par dessin), 16 une sur quatre.
+    Les captures ne se distinguent pas, aux zooms 0,5, 1 et 2, même éclaircies trois fois (0,6 et 2,3 % des pixels changent,
+    moins qu'entre deux lancements identiques) ; le mouvement ne se vérifie pas sans écran : le bord suit avec 9 à 17 pixels
+    de retard de plus (chasseur à 260 par seconde, de 60 à 30 images par seconde) sur un dégradé d'au moins 110 pixels (vision
+    de 550 et plus, pinceau opaque jusqu'à 0,8 du rayon). Par défaut « Fine » : aucun gain mesurable ici, mouvement non vu.
+  - Limite d'images (`Settings.MaxFps`, `Display.Fps`) : 30, 60, 120, 144 ou sans limite, 60 par défaut (avant : sans limite),
+    seulement quand la synchronisation verticale est coupée ; active, l'écran donne le rythme et le choix est grisé, avec une
+    info-bulle. Appliquée au démarrage et en direct comme avant ; derrière une autre fenêtre, toujours 30 au plus. Lancement
+    réel (pas une capture, les réglages s'appliquent), 30 s après 15 s : menu 195 → 60 images par seconde, processeur du jeu
+    117 → 46 % d'un cœur, GPU occupé à 93 % à 629 MHz → 61 % à 311 MHz (sa plus basse fréquence) ; début d'escarmouche 200 →
+    60, 123 → 48 %, 93 % à 914 MHz → 60 % à 314 MHz. Une grande bataille reste sous 60 : rien n'y change. Vérifié : avec la
+    synchronisation et 30, 187 images par seconde (sans limite) ; sans elle, 30 et 144 tenus (28 et 130). Un fichier de
+    réglages existant garde sa valeur enregistrée, « sans limite » pour qui n'y a jamais touché.
+  - `--menu=options-display`, `options-sound`, `options-access` : la page des options voulue, pour la capturer. Textes
+    anglais ajoutés, `lang.py --check` à 0. Captures : rendu par défaut et `dev` aussi proches que deux lancements de `dev`
+    (7,6 % des pixels contre 4,9 à 9,7 %).
 
 ## Ce qui change de technique
 
