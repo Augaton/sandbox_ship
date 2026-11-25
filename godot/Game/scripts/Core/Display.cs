@@ -12,7 +12,7 @@ public static class Display
     /// <summary>The frame caps offered; 0 for none.</summary>
     public static readonly int[] FpsLimits = [30, 60, 120, 0];
     /// <summary>The scales offered for what is drawn: the interface, and the view with it.</summary>
-    public static readonly double[] Scales = [0.75, 0.9, 1, 1.1, 1.25, 1.5];
+    public static IReadOnlyList<double> Scales => Sim.InterfaceScale.Offered;
     /// <summary>The framed window's sizes offered, those that fit on the screen.</summary>
     static readonly Vector2I[] AllSizes = [new(1280, 720), new(1280, 800), new(1440, 900), new(1600, 900), new(1920, 1080), new(2560, 1440)];
 
@@ -36,9 +36,13 @@ public static class Display
     {
         Window();
         Scale();
+        // The automatic scale follows the window: framed or over the whole screen, resized.
+        Root.SizeChanged += Scale;
         Sync();
         Fps();
     }
+
+    static Window Root => ((SceneTree)Engine.GetMainLoop()).Root;
 
     /// <summary>The window's mode, and its size when framed, centered on its screen.</summary>
     public static void Window()
@@ -62,13 +66,18 @@ public static class Display
 
     /// <summary>
     /// The scale of everything drawn in the window: the interface, and the battle and the galaxy
-    /// with it (the wheel zooms them back out).
+    /// with it (the wheel zooms them back out). The one the player chose, else the one the window's
+    /// size calls for (AutoScale). A capture keeps 100 %, unless --ui-scale asks for the player's.
     /// </summary>
     public static void Scale()
     {
-        if (!Live) return;
-        ((SceneTree)Engine.GetMainLoop()).Root.ContentScaleFactor = (float)Math.Clamp(Settings.Current.UiScale, 0.5, 2);
+        if (Dev.Service || Dev.Shot is not null && !Dev.UiScale) return;
+        var s = Settings.Current;
+        Root.ContentScaleFactor = (float)Math.Clamp(s.UiScaleChosen ? s.UiScale : AutoScale(), 0.5, 2);
     }
+
+    /// <summary>The scale the window's size calls for while the player has chosen none (Sim.InterfaceScale.Auto).</summary>
+    public static double AutoScale() => Sim.InterfaceScale.Auto(Root.Size.X, Root.Size.Y);
 
     public static void Sync()
     {

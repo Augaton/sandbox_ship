@@ -120,7 +120,8 @@ public static class Dev
     /// <summary>
     /// --deals: a campaign started with deals proposed, countered and offered, the diplomacy screen
     /// open, for its captures; --deals=open, the screen open before anything is proposed;
-    /// --deals=accept, a counter-offer accepted; --deals=relations, on its second tab.
+    /// --deals=accept, a counter-offer accepted; --deals=relations, on its second tab;
+    /// --deals=opening, during the opening peace, the peace intention open.
     /// </summary>
     public static bool Deals;
     public static string DealsView = "";
@@ -168,6 +169,8 @@ public static class Dev
     public static string? Panel;
     /// <summary>--coach=N: the campaign tutorial (--start=campaign-tutorial) starts at its step N (CampaignTutorial.DevSkip); the battle's (--start=tutorial) too.</summary>
     public static int Coach;
+    /// <summary>--ui-scale: a capture scales the interface as the game would (Display.Scale): the settings' scale, else the window's.</summary>
+    public static bool UiScale;
 
     /// <summary>The fleet points of --fleet-cap: 0 for none.</summary>
     public static int FleetCapPoints => FleetCap is null or "none" ? 0 : Reserves.CapPoints(Enum.Parse<Sim.FleetCap>(FleetCap, true));
@@ -255,6 +258,7 @@ public static class Dev
                 case "--codex": Codex = value; break;
                 case "--panel": Panel = value; break;
                 case "--coach": Coach = int.Parse(value); break;
+                case "--ui-scale": UiScale = true; break;
             }
         }
         if (Relay && !port) Port = Sim.Net.Relay.DefaultPort;

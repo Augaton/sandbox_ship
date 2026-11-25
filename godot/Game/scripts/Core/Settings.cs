@@ -33,8 +33,10 @@ public sealed class Settings
     /// <summary>The framed window's size, in pixels.</summary>
     public int WindowWidth { get; set; } = 1280;
     public int WindowHeight { get; set; } = 800;
-    /// <summary>The scale of what is drawn, 1 as made: the interface, and the view with it.</summary>
+    /// <summary>The scale of what is drawn, 1 as made: the interface, and the view with it. Only once chosen (UiScaleChosen).</summary>
     public double UiScale { get; set; } = 1;
+    /// <summary>Whether the player chose UiScale in the options; until then, the scale follows the window's size (Display).</summary>
+    public bool UiScaleChosen { get; set; }
     public bool VSync { get; set; } = true;
     /// <summary>Frames a second at most; 0 for no cap.</summary>
     public int MaxFps { get; set; }
@@ -94,7 +96,8 @@ public sealed class Settings
         if (!Enum.IsDefined(Colors)) Colors = d.Colors;
         WindowWidth = Math.Clamp(WindowWidth, 640, 7680);
         WindowHeight = Math.Clamp(WindowHeight, 360, 4320);
-        UiScale = double.IsFinite(UiScale) ? Math.Clamp(UiScale, SandboxShip.Core.Display.Scales[0], SandboxShip.Core.Display.Scales[^1]) : d.UiScale;
+        // An older file has no UiScaleChosen: a scale other than 100 % was chosen (Sim.InterfaceScale.Read).
+        (UiScale, UiScaleChosen) = Sim.InterfaceScale.Read(UiScale, UiScaleChosen);
         MaxFps = MaxFps == 0 ? 0 : Math.Clamp(MaxFps, 10, 1000);
     }
 

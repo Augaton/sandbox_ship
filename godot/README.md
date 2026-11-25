@@ -67,8 +67,12 @@ bataille de `--start`, ouvert depuis le menu Échap, ou de la galaxie de `--star
 écrit alors, dont la sauvegarde automatique de la bataille qu'elle quitte), `--load=FICHIER` (reprend cette sauvegarde de
 bataille au démarrage), `--escape` (ouvre le menu Échap de la bataille une fois la vue prête), `--panel=QUOI` (sur la galaxie de `--start=campaign`, un
 onglet du panneau de planète, `buildings`, `ships`, `research`, ou un volet, `fleets`, `empire`, `log` ; en bataille, la production
-ouverte sur `ships`, `buildings` ou `research`). Pour une capture
-en 1280×720 : `--resolution 1280x720` avant `--`, et `-H 720 -h 720` pour gamescope. Ajouter `--disable-vsync`
+ouverte sur `ships`, `buildings` ou `research`), `--deals[=open|accept|relations|opening]` (sur la galaxie de `--start=campaign`,
+la diplomatie ouverte sur des offres faites ; `opening` : pendant la paix de départ, l'intention « Faire la paix » ouverte),
+`--ui-scale` (une capture met l'interface à l'échelle comme le jeu : celle des réglages, sinon celle que demande la fenêtre ;
+sans elle, une capture reste à 100 %). Pour une capture
+en 1280×720 : `--resolution 1280x720` avant `--`, et `-H 720 -h 720` pour gamescope (de même pour toute autre taille :
+sans `--resolution`, la fenêtre garde ses 1280×800). Ajouter `--disable-vsync`
 avant `--` si la fenêtre est cachée : sinon le compositeur la ralentit. Avec `--shot`, la
 fenêtre ne prend pas le clavier, et ni les réglages, ni la sauvegarde de campagne, ni les sauvegardes de bataille ne
 sont touchés.

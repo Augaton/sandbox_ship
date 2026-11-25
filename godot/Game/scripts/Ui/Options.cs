@@ -147,10 +147,15 @@ public static class Options
             Display.Window();
         }));
         part.AddChild(sizeRow);
-        var scale = Array.FindIndex(Display.Scales, x => Math.Abs(x - s.UiScale) < 0.001);
-        part.AddChild(Choice("Échelle de l'interface", Display.Scales.Select(HudKit.Percent), scale < 0 ? Array.IndexOf(Display.Scales, 1.0) : scale, focus, i =>
+        // Automatic first, until a scale is chosen: it follows the window's size. Each named as it is,
+        // past 100 % too, where HudKit.Percent, made for shares, stops.
+        static string Scaled(double x) => $"{HudKit.N(Math.Round(x * 100))} %";
+        var scales = Display.Scales.ToList();
+        var scale = scales.FindIndex(x => Math.Abs(x - s.UiScale) < 0.001);
+        part.AddChild(Choice("Échelle de l'interface", scales.Select(Scaled).Prepend($"Automatique ({Scaled(Display.AutoScale())})"),
+            !s.UiScaleChosen ? 0 : 1 + (scale < 0 ? scales.IndexOf(1.0) : scale), focus, i =>
         {
-            s.UiScale = Display.Scales[i];
+            (s.UiScaleChosen, s.UiScale) = i == 0 ? (false, 1.0) : (true, scales[i - 1]);
             Display.Scale();
         }));
         var fps = Array.IndexOf(Display.FpsLimits, s.MaxFps);
