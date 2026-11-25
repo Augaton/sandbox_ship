@@ -5,7 +5,9 @@
 // PERF=six,sandbox,... measures only those worlds (stress, high, none, six, sandbox); PERF_SECONDS=60 the
 // time measured in each. PERF_SAVES=DIR also writes the skirmish worlds there as battle saves, as they stand
 // when the measure starts, for the game's own measure (--load=FILE --measure). Each world's digest at
-// the end (Replays.Digest, then the whole state's) says whether a change kept the battles the same.
+// the end (Replays.Digest, then the whole state's) says whether a change kept the battles the same; the
+// whole state's has come in one of two variants from one process to the next, the battle the same
+// (PLAN.md, fifth performance pass): compare it with a run that printed the same variant for another world.
 using System.Diagnostics;
 using System.Security.Cryptography;
 using SandboxShip.Sim.Data;

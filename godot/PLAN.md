@@ -1576,6 +1576,91 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - Ouvert : en attrition, les panneaux de construction et de recherche restent affichés, grisés faute de crédits ; les
     cacher touche `Hud.cs`. Aucun succès propre aux nouveaux modes (« Stratège complet » est calculé sur les statistiques :
     y ajouter des modes changerait ce que les joueurs ont déjà).
+- Performances, cinquième passe (2026-11-24 et 25, à la demande de l'utilisateur : les batailles de plus de 1 000 unités faisaient
+  souffrir sa machine, 4 cœurs et un Intel HD 620 intégré), sur un export release lancé dans gamescope sans écran, sans
+  synchronisation verticale (`-r 240`, VSync coupé dans un dossier XDG à part), machine au repos (charge 1,5 à 2 : le serveur
+  de compilation partagé avec d'autres sessions tournait par moments ; passes perturbées refaites, mesures alternées) :
+  - Outils : banc `PERF=1 dotnet test Sim.Tests -c Release --filter Measures_the_simulation` (temps et allocations par pas,
+    partie par partie, sur cinq mondes refaits à l'identique, empreinte et état complet à la fin ; `PERF_SAVES` les écrit en
+    sauvegardes) ; `--measure` branche la sonde de `--start=stress` sur toute bataille (sauvegarde chargée, campagne) ; la sonde
+    découpe le fil principal en scène (du `_Process` de la bataille au rendu), rendu et attente, et donne la mémoire.
+  - Profil de départ, 1920×1080 (ms par image en moyenne, 95e centile ; simulation, vues et rendu sur le fil principal) :
+
+    | Bataille | Entités | Image | Simulation | Vues | Rendu (CPU / GPU) | Appels de dessin |
+    |---|---|---|---|---|---|---|
+    | Mesure (`--start=stress`) | 1 257 | 12,5 (16,6) | 2,7 | 0,9 | 1,7 / 6,6 | 1 450 |
+    | Campagne, plafond Élevé | 1 403 | 14,3 (18,1) | 3,4 | 1,2 | 2,0 / 7,2 | 1 853 |
+    | Campagne sans plafond | 2 513 | 20,0 (24,4) | 7,1 | 1,5 | 2,6 / 8,1 | 2 419 |
+    | Bac à sable plein (1 012 vaisseaux) | 2 514 | 17,6 (20,9) | 4,9 | 1,5 | 2,8 / 7,6 | 3 119 |
+
+    À 1280×800 : 9,7, 11,8, 15,8 et 14,0 ms. Escarmouche à six camps après 30 min sur la carte immense : 360 entités, 4,8 ms
+    (les camps s'usent, la fin de partie n'est pas un pire cas) ; `--armada` : 380 entités, 5,1 ms. Sans plafond, le fil principal :
+    scène 12,6 ms (bataille 9,3 dont simulation 7,1 et vues 1,5 ; calques dessinés 1,5 ; le reste du moteur 1,8), rendu 5,4,
+    attente 2,0. Mémoire : 445 à 472 Mo résidents, 31 à 37 Mio de tas géré, 154 à 165 Mio de mémoire vidéo ; 10 à 11 Kio alloués par
+    image. Dans le jeu, la simulation coûte près de deux fois le banc pour les mêmes 40 premières secondes sans plafond
+    (6,9 ms contre 3,7, après les corrections) : le processeur partage sa puissance et son cache avec le processeur graphique
+    intégré.
+  - Simulation, banc (90 s, ms par pas en moyenne sur trois passes) : mesure 0,96-1,07, Élevé 1,89-2,17, sans plafond 2,67-2,80,
+    six camps 0,19-0,21, bac à sable 2,28-2,66 ; 1,3 à 5,6 Kio par pas, surtout les tirs. Sans plafond : ciblage 0,92 ms,
+    séparation 0,60, réparations et boucliers 0,40, mouvement 0,38. Par pas, le ciblage parcourait 75 000 candidats pour 10 000 à
+    portée (la grille élargit chaque requête du plus grand rayon de la bataille, 260 pour un Léviathan) ; la séparation 90 000, dont
+    48 000 pour des appareils qui ne sont repoussés que par les structures, pour 980 paires qui se touchent ; les réparations 44 000.
+  - Rendu, essais en coupant une chose à la fois (sans plafond, 1080p) : flammes des réacteurs 2 419 → 1 060 appels, rendu 5,5 →
+    4,0 ms ; pièces des vaisseaux 1 750 appels, rendu 4,5, vues 1,6 → 1,2 ; ombres 2 361 appels seulement (elles suivent la coque,
+    même texture) ; animations arrêtées et brouillard coupé, rien sur le fil principal ; toutes les vues cachées : 285 appels, rendu
+    1,7, image 14,0. Le moteur dessine d'un coup une suite de sprites d'une même texture : la flamme puis la coque de chaque
+    vaisseau, au même z, chacune de sa texture, cassaient chaque suite.
+  - Corrections, la simulation identique à l'octet (empreintes `Replays.Digest` et état complet `StateWire` des cinq mondes
+    égaux avant et après, jusqu'à 31 min de partie ; tests de rediffusion et de sauvegarde ; banc du convoi rejoué partie par
+    partie) :
+    - `SpatialGrid.Bound` : pour une passe qui ne déplace rien (ciblage, réparations), chaque case reçoit, la première fois qu'une
+      requête y passe, la boîte de ses entités (bord ou quille compris) et ses camps ; la requête saute une case où rien des camps
+      voulus n'arrive à portée, le reste vient comme avant, dans le même ordre. Tableaux par fil, hors de l'état sauvegardé.
+    - Séparation : les petits appareils interrogent une grille des seules structures ; les gros vaisseaux, la grille autour de
+      l'endroit où ils sont à mesure qu'on les pousse (`Around`), la boîte de chaque case suivant ce qu'on y pousse (`Moved`).
+    - Banc, trois passes de chaque côté : Élevé 1,89-2,17 → 1,62-1,69 ms par pas (−17 %), sans plafond 2,67-2,80 → 2,18-2,25
+      (−19 %), bac à sable 2,28-2,66 → 1,95-2,00 (−17 %), mesure 0,96-1,07 → 0,92-0,95 ; six camps 0,19-0,21 → 0,22-0,23 (les
+      boîtes coûtent plus qu'elles ne rendent sur une carte presque vide). Sans plafond : ciblage 0,92 → 0,80, séparation 0,60 →
+      0,36, réparations 0,40 → 0,28.
+    - Atlas (`Assets.Pack`) : à la fin du chargement, les couches, flammes et canons de chaque vaisseau, pièce et structure, et
+      les tirs, sont recopiés pixel pour pixel dans une page de 4 096 × 2 548 (346 sprites), deux pixels transparents autour de
+      chacun ; un sprite d'une seule image y va entier, comme il était dessiné. Le moteur dessine alors d'un coup la suite des
+      vaisseaux d'un même z, quelles que soient leur classe et leur race. Les textures d'origine sont libérées aussitôt.
+    - Dans le jeu, 1920×1080, ancien et nouvel export lancés l'un après l'autre sur la même bataille (même état à l'image
+      près, somme de contrôle de la sonde) :
+
+      | Bataille | Image avant → après | Rendu (fil principal) | Appels de dessin | Simulation |
+      |---|---|---|---|---|
+      | Campagne sans plafond | 21,2 → 18,5 ms (95e centile 27,2 → 23,6) | 5,6 → 3,4 | 2 418 → 118 | 7,6 → 6,9 |
+      | Bac à sable plein | 19,1 → 16,2 (24,5 → 21,4) | 6,1 → 3,2 | 3 117 → 148 | 5,4 → 5,6 |
+      | Campagne, plafond Élevé | 15,7 → 13,8 (21,2 → 18,4) | 4,9 → 3,2 | 1 849 → 180 | 3,8 → 3,5 |
+      | Mesure (`--start=stress`) | 13,5 → 11,9 (17,7 → 16,0) | 4,4 → 2,7 | 1 447 → 160 | 3,0 → 3,0 |
+
+      GPU 8,4 → 7,3 ms sans plafond. La simulation du jeu varie de ±10 % d'un lancement à l'autre (charge, chaleur) : son gain se
+      lit au banc. Mémoire des textures 127 → 130 Mio (la page tient 8,7 Mpx de sprites sur 10,4, les 346 textures d'origine
+      rendues) ; la mémoire vidéo que Godot estime passe de 161 à 212 Mio : c'est ce que l'allocateur garde de côté, la page
+      étant un bloc à elle et les textures rendues laissant leur place libre dans les blocs existants. Mémoire résidente
+      inchangée (464 à 511 Mo des deux côtés).
+      Captures : deux lancements de l'ancien export diffèrent autant entre eux (4,1 % des pixels, bords des coques au roulis
+      lissé sur le temps réel, effets) que l'ancien et le nouveau (4,4 %) ; les coques, couleurs et pièces sont les mêmes. Codex
+      (illustration et icônes) identique ; galerie 0,4 % (tourelles qui balaient, carte tirée au hasard).
+  - Écartés, mesurés : fil de rendu séparé (`--render-thread separate`) : 19,9 → 22,5 ms par image, les vues 1,6 → 4,8 ms (chaque
+    écriture de propriété passe par la file du serveur de rendu) ; espacer les z des coques pour donner aux flammes un niveau à
+    elles : le Titan passerait au-dessus des appareils et des tirs.
+  - Réglages proposés à l'utilisateur, pas faits (une option visible attend son accord) : cacher les pièces des vaisseaux
+    (tourelles) au-delà d'un nombre de vaisseaux à l'écran, comme le dézoom le fait déjà (vues 1,6 → 1,2 ms et 785 objets de
+    moins sans plafond) ; masque du brouillard plus grossier ou mis à jour moins souvent (1,9 à 2,0 ms de GPU à 1080p dans une
+    bataille de campagne : le GPU intégré prend sa puissance au processeur) ; limite d'images à 60 par défaut quand la
+    synchronisation verticale est coupée. Les ombres portées ôtent 700 objets dessinés, mais leur gain s'est perdu dans le
+    bruit des mesures (elles suivaient déjà la texture de leur coque) : pas de quoi en faire une option.
+  - Après la passe, le pire cas (sans plafond, 1080p) reste au-dessus de 16,7 ms : simulation 6,9, vues 1,5, calques 1,5, reste
+    de la scène 2, rendu 3,4, attente 2,3. Le prochain gain est dans la simulation (ciblage 1,26 ms, mouvement 0,76 au banc sur
+    les 40 premières secondes) ou dans les vues (une écriture de position et une de rotation par vaisseau et par image).
+  - Constats non corrigés : l'état complet d'une bataille (`StateWire`) n'est pas toujours le même octet pour octet d'un
+    processus à l'autre (deux variantes, ancien et nouveau code d'accord dans chacune) alors que l'empreinte de jeu l'est :
+    sans effet sur la partie, à chercher si une sauvegarde doit un jour se comparer octet pour octet. Le Léviathan et le
+    Colosse (rayon 260 et 310) ont un z de coque (1 520, 1 620) au-dessus de la bande des tirs (1 500) : les tirs passent
+    sous eux.
 
 ## Ce qui change de technique
 
