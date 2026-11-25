@@ -170,6 +170,6 @@ public sealed class StressProbe
         var status = System.IO.File.Exists("/proc/self/status") ? System.IO.File.ReadAllLines("/proc/self/status") : [];
         string Vm(string key) => status.FirstOrDefault(l => l.StartsWith(key))?[key.Length..].Trim() ?? "?";
         GD.Print($"  memory: managed committed {GC.GetGCMemoryInfo().TotalCommittedBytes / 1048576.0:F0} MiB, Godot static {Performance.GetMonitor(Performance.Monitor.MemoryStatic) / 1048576:F0} MiB, "
-            + $"video {Performance.GetMonitor(Performance.Monitor.RenderVideoMemUsed) / 1048576:F0} MiB, VmRSS {Vm("VmRSS:")}, VmHWM {Vm("VmHWM:")}");
+            + $"video {Performance.GetMonitor(Performance.Monitor.RenderVideoMemUsed) / 1048576:F0} MiB (textures {Performance.GetMonitor(Performance.Monitor.RenderTextureMemUsed) / 1048576:F0}), VmRSS {Vm("VmRSS:")}, VmHWM {Vm("VmHWM:")}");
     }
 }

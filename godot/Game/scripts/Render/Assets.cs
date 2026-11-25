@@ -24,7 +24,18 @@ public sealed record Look(IReadOnlyList<Layer> Layers, string? Engine, string? D
 
 public static class Assets
 {
-    sealed record Strip(Texture2D Texture, int FrameW, int FrameH, int Frames);
+    /// <summary>
+    /// A sprite's frames in a texture: in a row from its corner, or once packed (Pack), from (X, Y)
+    /// in rows of `Columns` frames.
+    /// </summary>
+    sealed record Strip(Texture2D Texture, int FrameW, int FrameH, int Frames, int X = 0, int Y = 0, int Columns = 0)
+    {
+        public Rect2 FrameRect(int i)
+        {
+            var row = Columns > 0 ? Columns : Frames;
+            return new Rect2(X + i % row * FrameW, Y + i / row * FrameH, FrameW, FrameH);
+        }
+    }
 
     static readonly Dictionary<string, Strip> strips = [];
     /// <summary>
@@ -142,6 +153,7 @@ public static class Assets
         foreach (var ((f, _), look) in ships) if (f != Faction.Errant) Icon(look, f);
         // Drawn in each race's own colors: none of these takes a side's.
         foreach (var look in stations.Values.Concat(buildings.Values).Concat(lances.Values)) Icon(look, Faction.Errant);
+        Pack();
         foreach (var img in pixels.Values) img.Dispose();
         pixels.Clear();
         Progress = 1;
@@ -401,7 +413,7 @@ public static class Assets
     {
         if (frame0.TryGetValue(key, out var t)) return t;
         var s = strips[key];
-        t = s.Frames > 1 ? new AtlasTexture { Atlas = s.Texture, Region = new Rect2(0, 0, s.FrameW, s.FrameH) } : s.Texture;
+        t = s.Frames > 1 || s.Columns > 0 ? new AtlasTexture { Atlas = s.Texture, Region = s.FrameRect(0) } : s.Texture;
         frame0[key] = t;
         return t;
     }
@@ -415,7 +427,7 @@ public static class Assets
         a = new SpriteFrames();
         a.SetAnimationLoopMode("default", loop ? SpriteFrames.LoopMode.Linear : SpriteFrames.LoopMode.None);
         a.SetAnimationSpeed("default", fps);
-        for (var i = 0; i < s.Frames; i++) a.AddFrame("default", new AtlasTexture { Atlas = s.Texture, Region = new Rect2(i * s.FrameW, 0, s.FrameW, s.FrameH) });
+        for (var i = 0; i < s.Frames; i++) a.AddFrame("default", new AtlasTexture { Atlas = s.Texture, Region = s.FrameRect(i) });
         anims[name] = a;
         return a;
     }
@@ -450,6 +462,93 @@ public static class Assets
         return size;
     }
 
+
+    /// <summary>Width of the textures Pack fills; their height is what they hold.</summary>
+    const int PageSize = 4096;
+    /// <summary>Transparent pixels between two sprites of a page.</summary>
+    const int PagePadding = 2;
+
+    /// <summary>
+    /// What a battle draws by the hundred, gathered into a few large textures: the layers, engine
+    /// flames and guns of every ship, part and structure, and the shots. The renderer draws a run
+    /// of sprites of one texture at once, but a battle's draw order mixes them: each ship's engine
+    /// flames, then its hull, then the next ship's, each of its own texture, made a thousand-ship
+    /// battle 2 400 draw calls. Each sprite keeps its frames' pixels as they were, laid out in rows
+    /// when a strip is wider than a page, with room around it: drawn, it looks the same.
+    /// </summary>
+    static void Pack()
+    {
+        var keys = new List<string>();
+        var seen = new HashSet<string>();
+        void Want(string? key)
+        {
+            if (key is not null && strips.TryGetValue(key, out var st) && pixels.TryGetValue(key, out var img) && (st.Frames == 1 ? img.GetWidth() : st.FrameW) + 2 * PagePadding <= PageSize && seen.Add(key)) keys.Add(key);
+        }
+        foreach (var look in ships.Values.Concat(parts.Values).Concat(hardpoints.Values).Concat(stations.Values).Concat(buildings.Values).Concat(lances.Values).Concat(structures.Values))
+        {
+            foreach (var l in look.Layers) Want(l.Key);
+            Want(look.Engine);
+            Want(look.Gun?.Key);
+        }
+        foreach (var (key, _) in projectiles.Values) Want(key);
+        // Shelves, the tallest sprites first: each strip a block of rows of frames. A sprite of one
+        // frame was drawn whole, whatever frame size it declares: it goes whole.
+        var blocks = keys.Select(k =>
+        {
+            var st = strips[k];
+            if (st.Frames == 1) st = st with { FrameW = pixels[k].GetWidth(), FrameH = pixels[k].GetHeight() };
+            var columns = Math.Min(st.Frames, (PageSize - 2 * PagePadding) / st.FrameW);
+            var rows = (st.Frames + columns - 1) / columns;
+            return (Key: k, Strip: st, Columns: columns, W: columns * st.FrameW + 2 * PagePadding, H: rows * st.FrameH + 2 * PagePadding);
+        }).Where(b => b.H <= PageSize).OrderByDescending(b => b.H).ThenBy(b => b.Key, StringComparer.Ordinal).ToList();
+        var pages = new List<List<(string Key, Strip Strip, int Columns, int X, int Y)>>();
+        var heights = new List<int>();
+        int x = 0, y = 0, shelf = 0;
+        foreach (var b in blocks)
+        {
+            if (x + b.W > PageSize)
+            {
+                (x, y) = (0, y + shelf);
+                shelf = 0;
+            }
+            if (pages.Count == 0 || y + b.H > PageSize)
+            {
+                pages.Add([]);
+                heights.Add(0);
+                (x, y, shelf) = (0, 0, 0);
+            }
+            pages[^1].Add((b.Key, b.Strip, b.Columns, x + PagePadding, y + PagePadding));
+            heights[^1] = Math.Max(heights[^1], y + b.H);
+            shelf = Math.Max(shelf, b.H);
+            x += b.W;
+        }
+        var replaced = blocks.Select(b => b.Strip.Texture).ToHashSet();
+        for (var p = 0; p < pages.Count; p++)
+        {
+            using var page = Image.CreateEmpty(PageSize, heights[p], false, Image.Format.Rgba8);
+            foreach (var (key, st, columns, px, py) in pages[p])
+            {
+                var img = pixels[key];
+                if (img.GetFormat() != Image.Format.Rgba8) img.Convert(Image.Format.Rgba8);
+                for (var i = 0; i < st.Frames; i++)
+                    page.BlitRect(img, new Rect2I(i * st.FrameW, 0, st.FrameW, st.FrameH), new Vector2I(px + i % columns * st.FrameW, py + i / columns * st.FrameH));
+            }
+            var texture = ImageTexture.CreateFromImage(page);
+            foreach (var (key, st, columns, px, py) in pages[p])
+            {
+                strips[key] = st with { Texture = texture, X = px, Y = py, Columns = columns };
+                // Whatever was handed out of the old texture while loading is made again from the page.
+                frame0.Remove(key);
+                foreach (var name in anims.Keys.Where(n => n.Key == key).ToList()) anims.Remove(name);
+            }
+        }
+        // The textures they came from are let go now, rather than whenever the garbage collector gets
+        // to them: on the graphics card they doubled the sprites. Not one another sprite still uses.
+        foreach (var s in strips.Values) replaced.Remove(s.Texture);
+        foreach (var t in replaced) t.Dispose();
+        if (Core.Dev.Measure || Core.Dev.Start == "stress")
+            GD.Print($"atlas: {blocks.Count} sprites of {keys.Count}, {blocks.Sum(b => (double)b.W * b.H) / 1e6:F1} Mpx, in {pages.Count} pages of {PageSize} x {string.Join(", ", heights)}; {replaced.Count} textures let go");
+    }
 
     static void Add(string key, Image img, int frameW, int frameH, int frames)
     {
