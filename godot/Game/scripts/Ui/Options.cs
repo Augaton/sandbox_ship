@@ -77,7 +77,7 @@ public static class Options
             {
                 var turrets = Choice("Tourelles de vaisseau", ["Toujours", "Cachées en grande bataille"], (int)s.Turrets, focus, i => s.Turrets = (TurretsShown)i);
                 turrets.GetChild<OptionButton>(1).TooltipText =
-                    $"Au-delà de {Battle.Crowd.Hide} vaisseaux moyens ou grands à l'écran, leurs tourelles ne sont plus dessinées (elles reviennent sous {Battle.Crowd.Show}) : l'image coûte moins cher dans les grandes batailles.";
+                    $"Au-delà de {Sim.Crowd.Hide} vaisseaux moyens ou grands à l'écran, leurs tourelles ne sont plus dessinées (elles reviennent sous {Sim.Crowd.Show}) : l'image coûte moins cher dans les grandes batailles.";
                 part.AddChild(turrets);
                 var fog = Choice("Qualité du brouillard", ["Fine", "Allégée"], (int)s.Fog, focus, i => s.Fog = (FogQuality)i);
                 fog.GetChild<OptionButton>(1).TooltipText =

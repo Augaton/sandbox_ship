@@ -2,8 +2,8 @@
 // large ships on screen, those that carry them. Measured at 1920x1080 and the usual zoom: about 85
 // in a campaign battle under the normal fleet cap, 150 to 190 under the high cap and in the measuring
 // battle, 300 without a cap, where their 800 turrets cost a frame about 1 ms of the main thread.
-// Plain C#, without Godot: the tests compile this file too (Sim.Tests/CrowdTests.cs).
-namespace SandboxShip.Battle;
+// Game/scripts/Battle/BattleScreen.Draw.cs counts them; Game/scripts/Core/Settings.cs keeps the choice.
+namespace SandboxShip.Sim;
 
 public static class Crowd
 {

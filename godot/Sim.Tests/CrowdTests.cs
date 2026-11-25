@@ -1,7 +1,6 @@
-// When the battle view leaves the ships' turrets out (Game/scripts/Battle/Crowd.cs, compiled here
-// without Godot): past a crowd of ships on screen, and back only once it has thinned out well
-// below that, so that a count hovering about one line never makes them flicker.
-using SandboxShip.Battle;
+// When the battle view leaves the ships' turrets out (Sim/Crowd.cs): past a crowd of ships on
+// screen, and back only once it has thinned out well below that, so that a count hovering about
+// one line never makes them flicker.
 using Xunit;
 
 namespace SandboxShip.Sim.Tests;

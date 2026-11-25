@@ -1759,7 +1759,7 @@ tests de `FixtureTests` et `CrossTests` les listent.
   lancé dans gamescope sans écran en 1920×1080 (`--resolution` avant `--`), synchronisation verticale et son coupés, dossier
   XDG à part, même machine que la passe ; charge 2 à 6 (captures d'une autre session, au début une VM VirtualBox) : chaque
   lancement attend une machine au repos, configurations alternées, médianes de quatre lancements.
-  - Tourelles (`Settings.Turrets`, `Battle/Crowd.cs`) : « Toujours » ou « Cachées en grande bataille ». Compte les vaisseaux
+  - Tourelles (`Settings.Turrets`, `Sim/Crowd.cs`) : « Toujours » ou « Cachées en grande bataille ». Compte les vaisseaux
     moyens et grands vus à l'écran (les petits n'ont pas de tourelles, et une bataille de porteurs en aligne des centaines) ;
     au-delà de 120, les pièces des vaisseaux ne sont plus dessinées ni placées, elles reviennent sous 90 (hystérésis,
     `CrowdTests`). Comptés au zoom 1, vue au centre : escarmouche après 20 min, 1 ; batailles de campagne au plafond Bas 41,
