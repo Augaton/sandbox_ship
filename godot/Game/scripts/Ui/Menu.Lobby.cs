@@ -124,14 +124,9 @@ public partial class Menu
         {
             Titled("Nouvelle partie", "Choisis un mode. Échap : retour");
             body.AddChild(Section("Campagne", ModeCard(Modes[0])));
-        }
-        // The skirmish, the battle most play, across; the four other modes under it, two by two.
-        var grid = Grid();
-        foreach (var m in Modes.Where(m => m.Mode is not (LobbyMode.Campaign or LobbyMode.Skirmish or LobbyMode.Sandbox))) grid.AddChild(ModeCard(m));
-        body.AddChild(Section("Bataille", ModeCard(Modes.First(m => m.Mode == LobbyMode.Skirmish)), grid));
-        // Alone, to learn or to try: none is hosted. The two tutorials side by side, the sandbox across under them.
-        if (!hosting)
-        {
+            // Alone, to learn or to try: none is hosted. Above the battles, whose cards fill more than
+            // a 1280×800 window: a newcomer sees them without scrolling. The two tutorials side by
+            // side, the sandbox across under them.
             var training = Grid();
             training.AddChild(TrainingCard("tutorial", "Didacticiel", "Une bataille guidée, une chose à la fois : sélectionner, produire, attaquer.",
                 () => Main.Instance.StartBattle(Tutorial.Options()), Assets.ShipSprite(Faction.Nautolan, ShipClass.Scout)));
@@ -139,6 +134,10 @@ public partial class Menu
                 Main.Instance.StartCampaignTutorial, Assets.Planet));
             body.AddChild(Section("Entraînement", training, ModeCard(Modes.First(m => m.Mode == LobbyMode.Sandbox))));
         }
+        // The skirmish, the battle most play, across; the other modes under it, two by two.
+        var grid = Grid();
+        foreach (var m in Modes.Where(m => m.Mode is not (LobbyMode.Campaign or LobbyMode.Skirmish or LobbyMode.Sandbox))) grid.AddChild(ModeCard(m));
+        body.AddChild(Section("Bataille", ModeCard(Modes.First(m => m.Mode == LobbyMode.Skirmish)), grid));
         if (hosting && hostError is not null) body.AddChild(Paragraph(hostError, Palette.Danger, 14));
         footer.AddChild(Btn("Retour", Back));
     }
@@ -243,9 +242,13 @@ public partial class Menu
             body.AddChild(Note($"Spectateurs : {string.Join(", ", watchers)}"));
         }
         // The map and the rules are the host's to set: the others see them. A resumed campaign keeps its own.
-        body.AddChild(l.Resumed ? Section("Galaxie", Note("La galaxie, les camps et la partie de la campagne sauvegardée par l'hôte, là où elle s'était arrêtée."))
-            : Locked(MapSection(l)));
-        if (RulesSection(l) is { } rules) body.AddChild(Locked(rules));
+        var rules = RulesSection(l);
+        if (l.Resumed)
+        {
+            body.AddChild(Section("Galaxie", Note("La galaxie, les camps et la partie de la campagne sauvegardée par l'hôte, là où elle s'était arrêtée.")));
+            if (rules is not null) body.AddChild(Locked(rules));
+        }
+        else body.AddChild(Locked(MapSection(l, rules)));
         if (l.Mode == LobbyMode.Survival) body.AddChild(RecordsSection(l.Seats.Count));
 
         var problems = l.Problems();
@@ -348,8 +351,11 @@ public partial class Menu
         var next = at + 1 < l.Seats.Count ? l.Seats[at + 1] : at > 0 ? l.Seats[at - 1] : null;
         var remove = Btn("×", () => Pick(next is null ? "act:add" : $"seat:{next.Id}:remove", () => Edit(new LobbyRequest.Remove(seat.Id))), key: $"{key}:remove");
         remove.CustomMinimumSize = new Vector2(40, 40);
-        remove.Disabled = l.Seats.Count <= 1 || !Leads || l.Resumed;
-        remove.TooltipText = "Retirer la place";
+        // Your own seat stays: without a seat "Toi" the game does not start (Lobby.Problems), and a
+        // server refuses it to any player but its host. Its list still gives it to a bot.
+        var yours = seat.Kind == SeatKind.Human && seat.Peer == Me;
+        remove.Disabled = yours || l.Seats.Count <= 1 || !Leads || l.Resumed;
+        remove.TooltipText = yours ? "Ta place reste : la partie ne se lance pas sans une place « Toi »." : "Retirer la place";
         remove.AccessibilityName = $"Retirer la place {n}";
         grid.AddChild(remove);
     }
@@ -473,61 +479,81 @@ public partial class Menu
 
     static readonly (TerrainDensity Value, string Label)[] TerrainNames = [(TerrainDensity.None, "Aucun"), (TerrainDensity.Light, "Léger"), (TerrainDensity.Dense, "Dense")];
 
-    Control MapSection(Lobby l)
+    /// <summary>
+    /// The map and the rules, beside the map's preview. On the left, the map's size, then the
+    /// rules: in a 1280×800 window, everything shows without scrolling. On the right, the
+    /// preview, and under it the map's finer settings (its type, its terrain, its seed), folded
+    /// behind one button.
+    /// </summary>
+    Control MapSection(Lobby l, Control? rules)
     {
         var battle = l.Mode != LobbyMode.Campaign;
         var settings = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        settings.AddThemeConstantOverride("separation", 12);
+        settings.AddThemeConstantOverride("separation", 8);
+        settings.AddChild(Heading(battle ? "Carte" : "Galaxie"));
         var classic = l.Map == MapKind.Classic && !battle;
         settings.AddChild(Labelled(battle ? "Taille de la carte" : "Taille de la galaxie",
             Group("size", Scenario.MapSizes.Where(s => battle || GalaxyGen.Offers(s.Key)).Select(s => (s.Key, s.Value.Name)),
                 battle ? l.Size : GalaxyGen.Fit(l.Size), v => Set(s => s with { Size = v }), _ => classic)));
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 14);
-        var more = Btn(moreMap ? "Moins de réglages" : "Plus de réglages", () => Pick("act:more", () => moreMap = !moreMap), key: "act:more");
-        row.AddChild(more);
-        // Folded, what they are now beside the button, each its own label: each translates whole.
-        if (!moreMap)
+        if (rules is not null)
         {
-            var now = new List<string> { l.Map == MapKind.Classic ? "carte classique" : "carte aléatoire" };
-            if (l.HasTerrain) now.Add(l.Terrain switch { TerrainDensity.None => "sans terrain", TerrainDensity.Light => "terrain léger", _ => "terrain dense" });
-            now.Add($"graine {l.Seed}");
-            foreach (var value in now)
-            {
-                var label = UiTheme.Text(value, Palette.Muted, 13);
-                label.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-                row.AddChild(label);
-            }
-        }
-        settings.AddChild(row);
-        if (moreMap)
-        {
-            settings.AddChild(Labelled("Type", Group("map", [(MapKind.Random, "Aléatoire"), (MapKind.Classic, "Classique")], l.Map,
-                v => Set(s => s with { Map = v }), v => v == MapKind.Classic && !l.ClassicAllowed)));
-            if (l.HasTerrain) settings.AddChild(Labelled("Terrain", Group("terrain", TerrainNames, l.Terrain, v => Set(s => s with { Terrain = v }))));
-            settings.AddChild(SeedRow(l));
+            var apart = new MarginContainer();
+            apart.AddThemeConstantOverride("margin_top", 12);
+            apart.AddChild(rules);
+            settings.AddChild(apart);
         }
 
+        var side = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd };
+        side.AddThemeConstantOverride("separation", 12);
         var (mapW, mapH) = battle ? (Scenario.MapSizes[l.Size].W, Scenario.MapSizes[l.Size].H) : (l.Layout().W, l.Layout().H);
         preview = new Control
         {
-            CustomMinimumSize = new Vector2(280, (float)Math.Round(280 * mapH / mapW)),
-            SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd, SizeFlagsVertical = Control.SizeFlags.ShrinkBegin, ClipContents = true,
+            CustomMinimumSize = new Vector2(PreviewWidth, (float)Math.Round(PreviewWidth * mapH / mapW)),
+            SizeFlagsVertical = Control.SizeFlags.ShrinkBegin, ClipContents = true,
             AccessibilityName = battle ? "Aperçu de la carte : chaque place a sa station, à son numéro et à sa couleur"
                 : "Aperçu de la galaxie : chaque place a sa capitale, à son numéro et à sa couleur",
         };
         var canvas = preview;
         canvas.Draw += () => DrawPreview(canvas, l);
+        side.AddChild(canvas);
+        var more = Btn(moreMap ? "Moins de réglages" : "Plus de réglages", () => Pick("act:more", () => moreMap = !moreMap), key: "act:more");
+        more.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+        side.AddChild(more);
+        if (!moreMap)
+        {
+            // Folded, what they are now under the button, each its own label: each translates whole.
+            var now = new List<string> { l.Map == MapKind.Classic ? "carte classique" : "carte aléatoire" };
+            if (l.HasTerrain) now.Add(l.Terrain switch { TerrainDensity.None => "sans terrain", TerrainDensity.Light => "terrain léger", _ => "terrain dense" });
+            now.Add($"graine {l.Seed}");
+            var flow = Flow();
+            flow.AddThemeConstantOverride("h_separation", 14);
+            flow.AddThemeConstantOverride("v_separation", 2);
+            foreach (var value in now) flow.AddChild(UiTheme.Text(value, Palette.Muted, 13));
+            side.AddChild(flow);
+        }
+        else
+        {
+            side.AddChild(Labelled("Type", Group("map", [(MapKind.Random, "Aléatoire"), (MapKind.Classic, "Classique")], l.Map,
+                v => Set(s => s with { Map = v }), v => v == MapKind.Classic && !l.ClassicAllowed)));
+            if (l.HasTerrain) side.AddChild(Labelled("Terrain", Group("terrain", TerrainNames, l.Terrain, v => Set(s => s with { Terrain = v }))));
+            side.AddChild(SeedRow(l));
+            var why = !l.ClassicAllowed ? " La carte classique est faite pour deux." : classic ? " La galaxie classique a sa taille." : "";
+            var terrain = l.HasTerrain && l.Terrain != TerrainDensity.None
+                ? " Nébuleuses, astéroïdes, mines et puits gravitationnels : chaque place a le même terrain autour d'elle." : "";
+            var note = Note($"La même graine redonne la même carte.{why + terrain}");
+            // A wrapped label needs a width to measure its height by: the preview's.
+            note.CustomMinimumSize = new Vector2(PreviewWidth, 0);
+            side.AddChild(note);
+        }
         var map = new HBoxContainer();
         map.AddThemeConstantOverride("separation", 20);
         map.AddChild(settings);
-        map.AddChild(canvas);
-        var why = !l.ClassicAllowed ? " La carte classique est faite pour deux." : classic ? " La galaxie classique a sa taille." : "";
-        var terrain = l.HasTerrain && l.Terrain != TerrainDensity.None
-            ? " Nébuleuses, astéroïdes, mines et puits gravitationnels : chaque place a le même terrain autour d'elle." : "";
-        return moreMap ? Section(battle ? "Carte" : "Galaxie", map, Note($"La même graine redonne la même carte.{why + terrain}"))
-            : Section(battle ? "Carte" : "Galaxie", map);
+        map.AddChild(side);
+        return map;
     }
+
+    /// <summary>The map's preview's width; its height follows the map's.</summary>
+    const float PreviewWidth = 280;
 
     Control SeedRow(Lobby l)
     {
@@ -536,7 +562,7 @@ public partial class Menu
         var input = new LineEdit
         {
             Text = l.Seed.ToString(CultureInfo.InvariantCulture), MaxLength = 6, Editable = l.Map != MapKind.Classic,
-            CustomMinimumSize = new Vector2(120, 40), AccessibilityName = "Graine",
+            CustomMinimumSize = new Vector2(100, 40), AccessibilityName = "Graine",
         };
         input.TextChanged += text =>
         {
@@ -589,22 +615,28 @@ public partial class Menu
             items.Add(Labelled("Renforts", Group("waves", Lobby.WaveStrengths.Select(v => (v, ReinforcementsName(v))), l.WaveStrength,
                 v => Set(s => s with { WaveStrength = v }))));
         }
+        // The campaign's two settings say in one line what they do, beside the map's preview; the rest is told on their buttons.
         if (l.Mode == LobbyMode.Campaign && !l.Resumed)
         {
-            items.Add(Labelled("Paix de départ", Group("peace", CampaignSetup.PeaceMinutes.Order().Select(v => (v, v == 0 ? "Aucune" : $"{v} min")), l.Peace,
-                v => Set(s => s with { Peace = v }))));
-            items.Add(Note("Aucune attaque entre grands camps pendant ce temps. Les planètes libres sont tenues par des indépendants à vaincre, "
-                + "et chaque capitale relève ses plateformes."));
-            items.Add(Labelled("Plafond de flotte", Group("fleetcap", new[] { FleetCap.Low, FleetCap.Normal, FleetCap.High }.Select(v => (v, FleetCapName(v))),
-                l.FleetCap, v => Set(s => s with { FleetCap = v }))));
-            items.Add(Note($"En bataille, chaque camp a au plus {Reserves.CapPoints(l.FleetCap)} points de flotte sur le terrain (un chasseur 1, une frégate 2, "
+            var peace = Group("peace", CampaignSetup.PeaceMinutes.Order().Select(v => (v, v == 0 ? "Aucune" : $"{v} min")), l.Peace,
+                v => Set(s => s with { Peace = v }));
+            Told(peace, _ => "Aucune attaque entre grands camps pendant ce temps. Les planètes libres sont tenues par des indépendants à vaincre, "
+                + "et chaque capitale relève ses plateformes.");
+            items.Add(Labelled("Paix de départ", peace));
+            items.Add(Note("Aucune attaque entre grands camps pendant ce temps."));
+            FleetCap[] caps = [FleetCap.Low, FleetCap.Normal, FleetCap.High];
+            var cap = Group("fleetcap", caps.Select(v => (v, FleetCapName(v))), l.FleetCap, v => Set(s => s with { FleetCap = v }));
+            Told(cap, i => $"En bataille, chaque camp a au plus {Reserves.CapPoints(caps[i])} points de flotte sur le terrain (un chasseur 1, une frégate 2, "
                 + "un croiseur 4, un cuirassé 6, un Titan 12) ; le reste attend en réserve et saute dès qu'une place se libère. "
-                + "Faible pour une petite machine, élevé pour une grosse."));
+                + caps[i] switch { FleetCap.Low => "Pour une petite machine.", FleetCap.High => "Pour une grosse machine.", _ => "" });
+            items.Add(Labelled("Plafond de flotte", cap));
+            items.Add(Note("Points par camp en bataille ; le reste attend en réserve."));
         }
         if (l.HasRaid)
         {
-            items.Add(Toggle("check:raid", $"Raid : un Colosse neutre garde un coin de la carte ({Raids.Bounty:0} crédits au premier qui l'abat)", l.Raid,
-                on => Set(s => s with { Raid = on })));
+            var raid = Toggle("check:raid", $"Raid : un Colosse neutre ({Raids.Bounty:0} crédits à qui l'abat)", l.Raid, on => Set(s => s with { Raid = on }));
+            raid.TooltipText = raid.AccessibilityDescription = $"Un Colosse neutre garde un coin de la carte : {Raids.Bounty:0} crédits au premier qui l'abat.";
+            items.Add(raid);
         }
         if (l.HasFog) items.Add(Toggle("check:fog", "Brouillard de guerre", l.Fog, on => Set(s => s with { Fog = on })));
         // Over the network, a battle may be watched by those without a seat.
@@ -623,6 +655,16 @@ public partial class Menu
             items.Add(direct);
         }
         return items.Count == 0 ? null : Section("Règles", [.. items]);
+    }
+
+    /// <summary>What each button of a group does beyond its label: its tooltip, and what a screen reader says of it.</summary>
+    static void Told(Container group, Func<int, string> what)
+    {
+        for (var i = 0; i < group.GetChildCount(); i++)
+        {
+            var b = group.GetChild<Button>(i);
+            b.TooltipText = b.AccessibilityDescription = what(i);
+        }
     }
 
     /// <summary>A check box of the lobby: once toggled, the screen is rebuilt (its summary with it), the focus back on it.</summary>
