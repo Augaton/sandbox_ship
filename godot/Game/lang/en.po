@@ -9221,3 +9221,39 @@ msgstr "A neutral Colossus guards a corner of the map: {0} credits to the first 
 #: Game/scripts/Ui/Options.cs
 msgid "Automatique ({0})"
 msgstr "Automatic ({0})"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Tourelles de vaisseau"
+msgstr "Ship turrets"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Toujours"
+msgstr "Always"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Cachées en grande bataille"
+msgstr "Hidden in big battles"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Au-delà de {0} vaisseaux moyens ou grands à l'écran, leurs tourelles ne sont plus dessinées (elles reviennent sous {1}) : l'image coûte moins cher dans les grandes batailles."
+msgstr "Past {0} medium or large ships on screen, their turrets are no longer drawn (they come back under {1}): each frame costs less in big battles."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Qualité du brouillard"
+msgstr "Fog quality"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Fine"
+msgstr "Fine"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Allégée"
+msgstr "Light"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Allégée : le brouillard de guerre est dessiné plus grossièrement et moins souvent, ses bords un peu plus flous, pour soulager le processeur graphique. Ce qui est caché le reste."
+msgstr "Light: the fog of war is drawn coarser and less often, its edges a little softer, to spare the graphics chip. What is hidden stays hidden."
+
+#: Game/scripts/Ui/Options.cs
+msgid "La limite quand la synchronisation verticale est coupée. Sans effet quand elle est active : l'écran donne alors le rythme."
+msgstr "The cap while vertical sync is off. No effect while it is on: the screen sets the pace then."
