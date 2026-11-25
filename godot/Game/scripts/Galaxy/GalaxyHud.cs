@@ -547,8 +547,10 @@ public partial class GalaxyHud : CanvasLayer
         var many = scene.Selection.Count;
         if (p is not null)
         {
-            body.AddChild(Heading(p.Name, p.Owner, 20));
+            var head = Heading(p.Name, p.Owner, 20);
+            body.AddChild(head);
             body.AddChild(Text(OwnerName(p), Palette.Muted));
+            if (p.Home is Side home && home == p.Owner) body.AddChild(Fortified(head, home));
             if (many > 1) body.AddChild(Text($"Sélection : {many} planètes", Palette.Accent, bold: true));
         }
         else if (Transit() is not null) body.AddChild(Heading("Flotte en route", Player, 20));
@@ -622,12 +624,10 @@ public partial class GalaxyHud : CanvasLayer
             });
             body.AddChild(courtButton);
         }
-        if (p.Home is Side home)
+        // A capital its side holds has its badge beside its name (Fortified); one taken says whose it was.
+        if (p.Home is Side home && home != p.Owner)
         {
-            body.AddChild(Notice(home == p.Owner ? "Capitale fortifiée" : $"Capitale {(home == player ? "perdue" : $"de : {NameOf(home)}")}",
-                home == p.Owner
-                    ? $"Tant que {(home == player ? "tu la tiens" : "son camp la tient")} avec sa station, ses plateformes détruites se relèvent seules : une toutes les {N(Galaxies.RaiseTime)} s, jusqu'à {Galaxies.CapitalPlatforms}."
-                    : "Reprise par son camp, ses plateformes se relèveraient seules.", Palette.Accent));
+            body.AddChild(Notice($"Capitale {(home == player ? "perdue" : $"de : {NameOf(home)}")}", "Reprise par son camp, ses plateformes se relèveraient seules.", Palette.Accent));
         }
         if (p.Special is PlanetSpecial special)
         {
@@ -667,6 +667,37 @@ public partial class GalaxyHud : CanvasLayer
             body.AddChild(H3($"Flotte {NameOf(f.Side)}"));
             body.AddChild(Text($"{DescribeShips(f.Ships, f.Heroes)}{Condition(f)}", wrap: true));
         }
+    }
+
+    /// <summary>Whether a fortified capital's rule shows under its badge: a click on the badge shows it, another hides it.</summary>
+    bool capitalTold;
+
+    /// <summary>
+    /// A fortified capital's badge beside its name, its rule in its tooltip; a click shows the rule
+    /// under the name, or hides it (the help tells it too). Returned: that rule, hidden until then.
+    /// Read once, it no longer pushes the panel down each time the capital is selected.
+    /// </summary>
+    Control Fortified(HBoxContainer head, Side home)
+    {
+        var rule = $"Tant que {(home == Player ? "tu la tiens" : "son camp la tient")} avec sa station, ses plateformes détruites se relèvent seules : "
+            + $"une toutes les {N(Galaxies.RaiseTime)} s, jusqu'à {Galaxies.CapitalPlatforms}.";
+        var badge = HudKit.Button("Capitale fortifiée", null, $"{rule} Clic : afficher ou cacher cette règle.", 28);
+        badge.AddThemeFontSizeOverride("font_size", 13);
+        badge.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        badge.AccessibilityName = "Capitale fortifiée";
+        badge.AccessibilityDescription = rule;
+        HudKit.Outline(badge, Palette.Accent);
+        head.AddChild(badge);
+        var told = HudKit.Row(8);
+        told.AddChild(HudKit.Ignore(new ColorRect { Color = Palette.Accent, CustomMinimumSize = new Vector2(3, 0) }));
+        told.AddChild(Text(rule, wrap: true));
+        told.Visible = capitalTold;
+        badge.Pressed += () =>
+        {
+            capitalTold = !capitalTold;
+            told.Visible = capitalTold;
+        };
+        return told;
     }
 
     /// <summary>The player's fleets at the selected planets: a right click sends them all, whole.</summary>
@@ -713,12 +744,13 @@ public partial class GalaxyHud : CanvasLayer
                 {
                     MinValue = 0, MaxValue = n, Step = 1, Rounded = true, UpdateOnTextChanged = true,
                     Value = Math.Min(n, previous.TryGetValue(c, out var v) ? v : n),
-                    CustomMinimumSize = new Vector2(72, 36), TooltipText = $"{Ships.Defs[c].Name} à envoyer",
+                    CustomMinimumSize = new Vector2(56, 36), TooltipText = $"{Ships.Defs[c].Name} à envoyer",
+                    AccessibilityName = $"{Ships.Defs[c].Name} à envoyer",
                 };
                 var edit = box.GetLineEdit();
                 // Enter confirms the number and gives the keys back to the map (Space: pause).
                 edit.TextSubmitted += _ => edit.ReleaseFocus();
-                row.AddChild(box);
+                row.AddChild(Stepper(box));
                 body.AddChild(row);
                 sendShips.Add((c, box));
             }
@@ -735,6 +767,38 @@ public partial class GalaxyHud : CanvasLayer
             body.AddChild(Text($"{Bindings.Label(Bindings.SendOne)} + clic droit : un seul vaisseau.", Palette.Muted, wrap: true));
         }
     }
+
+    /// <summary>
+    /// A number to type between a − and a + as tall as it: the spin box's own arrows, ten pixels by
+    /// five, were hard to hit. They are hidden; the wheel and the arrow keys still step it.
+    /// </summary>
+    static HBoxContainer Stepper(SpinBox box)
+    {
+        foreach (var item in new[] { "buttons_width", "set_min_buttons_width_from_icons", "field_and_buttons_separation" }) box.AddThemeConstantOverride(item, 0);
+        foreach (var item in new[] { "updown", "up", "up_hover", "up_pressed", "up_disabled", "down", "down_hover", "down_pressed", "down_disabled" })
+            box.AddThemeIconOverride(item, NoIcon);
+        box.AddThemeStyleboxOverride("field_and_buttons_separator", new StyleBoxEmpty());
+        var less = HudKit.Button("−", () => box.Value -= box.Step, "Un vaisseau de moins", 36);
+        var more = HudKit.Button("+", () => box.Value += box.Step, "Un vaisseau de plus", 36);
+        less.CustomMinimumSize = more.CustomMinimumSize = new Vector2(36, 36);
+        less.AccessibilityName = $"{box.AccessibilityName} : un de moins";
+        more.AccessibilityName = $"{box.AccessibilityName} : un de plus";
+        void Bounds()
+        {
+            less.Disabled = box.Value <= box.MinValue;
+            more.Disabled = box.Value >= box.MaxValue;
+        }
+        box.ValueChanged += _ => Bounds();
+        Bounds();
+        var row = HudKit.Row(4);
+        row.AddChild(less);
+        row.AddChild(box);
+        row.AddChild(more);
+        return row;
+    }
+
+    /// <summary>Nothing to draw: the spin boxes' arrows, which the buttons beside them replace.</summary>
+    static readonly Texture2D NoIcon = ImageTexture.CreateFromImage(Image.CreateEmpty(1, 1, false, Image.Format.Rgba8));
 
     void RenderBuilds(Planet p, List<GalaxyBuild> builds)
     {
@@ -1370,7 +1434,8 @@ public partial class GalaxyHud : CanvasLayer
             + $"On peut aussi les convaincre de te rejoindre sans combat depuis une planète voisine : des crédits et {N(Galaxies.CourtTime)} s, garnison comprise, moins cher avec une bonne réputation. "
             + "La guerre entre grands camps use : pertes, planètes perdues et fronts tenus font monter la lassitude, qui ronge le revenu ; la paix la fait retomber, et une IA lasse cherche la paix. "
             + "Une paix durable ne finit jamais d'elle-même et ne se rompt pas : on la dénonce, avec un préavis. Le commerce grandit avec la paix, et l'on peut échanger planètes et technologies contre des crédits. "
-            + $"Chaque capitale démarre avec une station niveau {Galaxies.CapitalStation} et relève seule ses plateformes. "
+            + $"Chaque capitale démarre avec une station niveau {Galaxies.CapitalStation} ; tant que son camp la tient avec sa station, elle relève seule ses plateformes détruites, "
+            + $"une toutes les {N(Galaxies.RaiseTime)} s, jusqu'à {Galaxies.CapitalPlatforms}. "
             + "Au début, une paix de départ (réglée au salon) interdit toute attaque entre grands camps ; elle ne se rompt pas. "
             + $"Une flotte seule prend une planète sans défense en {N(GalaxyRules.CaptureTime)} s ({N(GalaxyRules.NeutralCaptureTime)} s si elle est neutre). "
             + "Quand deux camps se rencontrent, la bataille se commande dans la vue tactique ou se résout seule. "

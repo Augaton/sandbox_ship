@@ -43,6 +43,17 @@ public static class TutorialGalaxy
         [ShipClass.Battlecruiser] = 1, [ShipClass.Frigate] = 6, [ShipClass.Corvette] = 4, [ShipClass.Support] = 1,
     };
 
+    /// <summary>Seconds the fleets' list stays open before the step that asks for it is done: time to read it.</summary>
+    public const double ListRead = 4;
+
+    /// <summary>
+    /// Whether the player has looked at the fleets' list, which the step on supply asks them to
+    /// open: closed again after being open, or open for ListRead seconds. Opening it alone moved
+    /// the card on before the list was read. `shown`: real seconds it has been open since that
+    /// step came; `open`: whether it still is.
+    /// </summary>
+    public static bool ListSeen(double shown, bool open) => shown >= ListRead || shown > 0 && !open;
+
     /// <summary>What a galaxy command the galaxy took teaches, by the name its step waits for; null for nothing.</summary>
     public static string? Taught(GalaxyCommand c) => c switch
     {

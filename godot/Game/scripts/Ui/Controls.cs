@@ -66,7 +66,7 @@ public static class Controls
         new($"{Movement()}, flèches, bords, clic molette", "Déplacer la vue (Maj : plus vite)", "Flèches, bords, clic molette"),
         new($"{Label(Overview)}, Début", "Revoir toute la galaxie", "Début"),
         Same("F1 à F4", "Aller à un signet de caméra ; Ctrl ou Maj : poser le signet sur la vue actuelle"),
-        new($"{Label(Fleets)}, {Label(Empire)}, {Label(Log)}, {Label(Diplomacy)}", "Flottes, vue d'ensemble, journal, diplomatie", null),
+        new($"{Label(Fleets)}, {Label(Empire)}, {Label(Log)}, {Label(Diplomacy)}", "Flottes, empire, journal, diplomatie", null),
         new(Label(LastAlert), "Aller à la dernière alerte (encore : la précédente)", null),
         new(Label(Pause), "Pause", null),
         Same("Échap", "Fermer la fenêtre, annuler, fermer le volet, désélectionner"),

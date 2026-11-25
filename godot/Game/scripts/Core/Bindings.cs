@@ -61,7 +61,7 @@ public static class Bindings
         new(Mute, "Couper ou rétablir le son", Where.Battle, new Combo(Key.M)),
         new(Overview, "Revoir toute la galaxie", Where.Galaxy, new Combo(Key.H), new Combo(Key.Home)),
         new(Fleets, "Volet des flottes", Where.Galaxy, new Combo(Key.F)),
-        new(Empire, "Vue d'ensemble de l'empire", Where.Galaxy, new Combo(Key.E)),
+        new(Empire, "Empire", Where.Galaxy, new Combo(Key.E)),
         new(Log, "Journal", Where.Galaxy, new Combo(Key.J)),
         new(Diplomacy, "Diplomatie", Where.Galaxy, new Combo(Key.T)),
         new(SendOne, "Envoyer un seul vaisseau (maintenir, puis clic droit)", Where.Galaxy, new Combo(Key.V)),

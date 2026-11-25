@@ -19,7 +19,7 @@ public partial class GalaxyHud
 
     static readonly (Drawer Id, string Label, string Title, string Key)[] Drawers =
     [
-        (Drawer.Fleets, "Flottes", "Tes flottes", "F"), (Drawer.Empire, "Empire", "Vue d'ensemble", "E"), (Drawer.Log, "Journal", "Journal", "J"),
+        (Drawer.Fleets, "Flottes", "Tes flottes", "F"), (Drawer.Empire, "Empire", "Empire", "E"), (Drawer.Log, "Journal", "Journal", "J"),
         (Drawer.Diplomacy, "Diplomatie", "Diplomatie", "T"),
     ];
 
@@ -163,12 +163,12 @@ public partial class GalaxyHud
 
     static string ShipCount(int n) => $"{n} vaisseau{(n > 1 ? "x" : "")}";
 
-    /// <summary>Where a fleet of the player's is, then its size, condition and arrival.</summary>
+    /// <summary>Where a fleet of the player's is, then its size, condition (whole ones too, as the planet panel says) and arrival.</summary>
     (string Where, string What) FleetLines(Fleet f)
     {
         var g = G;
         string Name(int id) => g.Planets[id].Name;
-        var what = $"{ShipCount(Sim.Battle.CountShips(f.Ships) + f.Heroes.Count)}{Condition(f)}";
+        var what = $"{ShipCount(Sim.Battle.CountShips(f.Ships) + f.Heroes.Count)}{(f.Condition >= 1 ? ", intacte" : "")}{Condition(f)}";
         if (f.At is int at) return (f.BattleId is not null ? $"Combat à {Name(at)}" : $"À {Name(at)}", what);
         if (f.BattleId is not null) return ($"Interception entre {Name(f.From)} et {Name(f.To!.Value)}", what);
         var end = f.Path.Count > 0 ? f.Path[^1] : f.To!.Value;

@@ -51,7 +51,7 @@ public partial class CampaignTutorial : Guide
                 () => !galaxy.Paused),
             new("Le ravitaillement", $"À plus de {N(Galaxies.SupplyLanes)} voies de tes stations, une flotte est hors ravitaillement : elle perd {Percent(Galaxies.SupplyWear * 60)} "
                 + $"de son état par minute, jusqu'à {Percent(Galaxies.SupplyFloor)}, et ne se répare plus. Ouvre la liste des flottes ({Bindings.Label(Bindings.Fleets)}) : elle dit l'état de chacune.",
-                () => Did.Contains("fleets")),
+                FleetsRead),
             new("Envoyer une flotte", $"Ta capitale sélectionnée, l'onglet « Planète » montre ta flotte et combien en envoyer. Clic droit sur {Name(TutorialGalaxy.Target)}, "
                 + "la planète indépendante voisine : ta flotte part par la voie.",
                 () => Did.Contains("send")),
@@ -99,7 +99,6 @@ public partial class CampaignTutorial : Guide
             startCenter = galaxy.ViewCenter;
             startZoom = galaxy.ViewZoom;
         }
-        if (galaxy.Hud.ShownDrawer == GalaxyHud.Drawer.Fleets) Did.Add("fleets");
         // In battle, under the top bar as the battle's tutorial; on the map, at the bottom left, clear
         // of the drawers, the galaxy fitted above it; over the diplomacy screen, at the bottom right,
         // under the replies, which come from the top: at the bottom left, it hid the intentions that
@@ -110,6 +109,27 @@ public partial class CampaignTutorial : Guide
             : new Vector2(8, screen.Y - Card.Size.Y - 8);
         if (battle is null) galaxy.MakeRoom(Card.Size.Y + 8);
         base._Process(delta);
+    }
+
+    /// <summary>When the fleets' list opened, in real seconds, while the step on supply shows; how long it stayed open, once closed.</summary>
+    double? listOpened;
+    double listShown;
+
+    /// <summary>
+    /// The step on supply is done once the fleets' list is read (TutorialGalaxy.ListSeen): closed
+    /// again, or open a few seconds. Asked at each frame while that step shows, the galaxy paused or not.
+    /// </summary>
+    bool FleetsRead()
+    {
+        var now = Time.GetTicksMsec() / 1000.0;
+        var open = galaxy.Hud.ShownDrawer == GalaxyHud.Drawer.Fleets;
+        if (open) listOpened ??= now;
+        else if (listOpened is double opened)
+        {
+            listShown = now - opened;
+            listOpened = null;
+        }
+        return TutorialGalaxy.ListSeen(listOpened is double since ? now - since : listShown, open);
     }
 
     /// <summary>A galaxy command the player sent and the galaxy took: the steps it may complete.</summary>

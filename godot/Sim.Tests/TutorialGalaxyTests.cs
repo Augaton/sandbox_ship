@@ -112,6 +112,18 @@ public sealed class TutorialGalaxyTests : IDisposable
     }
 
     [Fact]
+    public void The_step_on_supply_waits_until_the_fleets_list_is_read()
+    {
+        // Never opened, or just opened: the card stays, while the list is read.
+        Assert.False(TutorialGalaxy.ListSeen(0, false));
+        Assert.False(TutorialGalaxy.ListSeen(0, true));
+        Assert.False(TutorialGalaxy.ListSeen(TutorialGalaxy.ListRead / 2, true));
+        // Closed again, however long it was open; or left open long enough to read it.
+        Assert.True(TutorialGalaxy.ListSeen(0.5, false));
+        Assert.True(TutorialGalaxy.ListSeen(TutorialGalaxy.ListRead, true));
+    }
+
+    [Fact]
     public void The_rival_leaves_the_player_alone_while_they_learn()
     {
         var g = TutorialGalaxy.Create();
