@@ -152,9 +152,17 @@ public static class Convoys
             Modes.Win(world, by);
             return true;
         }
-        var defense = world.Factions.Values.Where(f => f.Team == Defenders).ToList();
-        var holder = defense.FirstOrDefault(f => f.StationId is not null);
-        if (m.Convoy >= 0 && Transport(world) is null && (holder ?? defense.FirstOrDefault()) is { } stopper)
+        // Counted in place, as the victory check that asks every step: the first defender, and the first holding a station.
+        FactionState? first = null, holder = null;
+        foreach (var f in world.Factions.Values)
+        {
+            if (f.Team != Defenders) continue;
+            first ??= f;
+            if (f.StationId is null) continue;
+            holder = f;
+            break;
+        }
+        if (m.Convoy >= 0 && Transport(world) is null && (holder ?? first) is { } stopper)
         {
             Modes.Win(world, stopper.Id);
             return true;
