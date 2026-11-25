@@ -111,15 +111,22 @@ public partial class GalaxyScreen : Node
     /// the player a little, and demanding a tribute; trade with the second. The screen open on the
     /// first, to which the player proposes a truce and an alliance, each answered by a
     /// counter-offer; with --deals=open, nothing proposed yet, the peace intention open; with
-    /// --deals=accept, the truce's counter-offer accepted; with --deals=relations, the second tab.
+    /// --deals=accept, the truce's counter-offer accepted; with --deals=relations, the second tab;
+    /// with --deals=opening, nothing changed, the opening peace on, the peace intention open.
     /// </summary>
     void DevDeals()
     {
         var g = Galaxy;
-        g.Truces.RemoveAll(t => t.Opening);
         var rivals = g.Factions.Values.Where(f => f.Id != Player && f.AI is not null).Select(f => f.Id).ToList();
         if (rivals.Count == 0) return;
         var first = rivals[0];
+        if (Dev.DealsView == "opening")
+        {
+            Hud.OpenDiplomacy(first);
+            Hud.Intend(GalaxyHud.Intent.Peace);
+            return;
+        }
+        g.Truces.RemoveAll(t => t.Opening);
         Galaxies.AddShipsAt(g, first, g.Planets.First(p => p.Owner == first).Id, new ShipCounts { [ShipClass.Battlecruiser] = 20 });
         // Balanced, it wants 40 of trust for an alliance: 10 short, its counter-offer asks 400 credits.
         g.Factions[first].AI!.Personality = Personality.Balanced;

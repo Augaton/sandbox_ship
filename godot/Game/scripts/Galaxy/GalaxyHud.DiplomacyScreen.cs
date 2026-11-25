@@ -31,6 +31,9 @@ public partial class GalaxyHud
         RefreshDiplomacy();
     }
 
+    /// <summary>The intentions' column; the thread of replies beside it, at most so wide.</summary>
+    const float ActionsWidth = 400, ThreadWidth = 700;
+
     /// <summary>One form an intention takes: what the player proposes, and its terms.</summary>
     sealed record Form(string Label, string Tip, DealKind Kind, Side? Target = null, int? Planet = null, double Amount = 0, bool PerMinute = false);
 
@@ -124,7 +127,7 @@ public partial class GalaxyHud
         talk.AddChild(split);
         diploActions = Column(8);
         diploScroll = Scroll(diploActions);
-        diploScroll.CustomMinimumSize = new Vector2(400, 0);
+        diploScroll.CustomMinimumSize = new Vector2(ActionsWidth, 0);
         diploScroll.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
         split.AddChild(diploScroll);
         var threadBox = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Stop };
@@ -135,8 +138,12 @@ public partial class GalaxyHud
         threadScroll = Scroll(diploThread);
         threadBox.AddChild(threadScroll);
         split.AddChild(threadBox);
-        body.AddChild(talk);
-        diploTalk = talk;
+        // On a wide screen, the dialogue stops at a thread of ThreadWidth: lines one can follow,
+        // the trust gauge ending with them, instead of crossing the whole screen.
+        var capped = new Capped { Max = ActionsWidth + 16 + ThreadWidth, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        capped.AddChild(talk);
+        body.AddChild(capped);
+        diploTalk = capped;
         // The second tab: every faction with every other, and the chronicle with the one chosen.
         var relations = Column(10);
         relations.AddChild(Text("Relations entre les camps", Palette.Accent, 15, bold: true));
@@ -408,16 +415,7 @@ public partial class GalaxyHud
         line.AddChild(Own(Text("", Palette.Text, 15, wrap: true)));
         col.AddChild(line);
         var gauge = Row(12);
-        var bar = new ProgressBar { ShowPercentage = false, MaxValue = 1, Step = 0, CustomMinimumSize = new Vector2(0, 8), MouseFilter = Control.MouseFilterEnum.Ignore };
-        bar.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        bar.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-        var fill = UiTheme.Box(Palette.Ok, Palette.Ok, pad: 0);
-        fill.SetContentMarginAll(0);
-        var bg = UiTheme.Box(Palette.Danger with { A = 0.35f }, Palette.Danger with { A = 0.35f }, pad: 0);
-        bg.SetContentMarginAll(0);
-        bar.AddThemeStyleboxOverride("fill", fill);
-        bar.AddThemeStyleboxOverride("background", bg);
-        gauge.AddChild(bar);
+        gauge.AddChild(TrustGauge());
         var trust = Text("", Palette.Muted, 14);
         trust.CustomMinimumSize = new Vector2(150, 0);
         gauge.AddChild(trust);
@@ -433,9 +431,40 @@ public partial class GalaxyHud
         line.GetChild<Label>(1).Text = Quote(Because(r, mood, cause, weight));
         var trust = Galaxies.TrustOf(G, r, Player);
         var gauge = c.GetChild(1);
-        gauge.GetChild<ProgressBar>(0).Value = Math.Clamp((trust + 100) / 200, 0, 1);
+        var bar = gauge.GetChild<Control>(0);
+        if (bar.GetMeta(TrustMeta, 0.0).AsDouble() != trust)
+        {
+            bar.SetMeta(TrustMeta, trust);
+            bar.QueueRedraw();
+        }
         gauge.GetChild<Label>(1).Text = $"Confiance {Signed(trust)}";
     });
+
+    static readonly StringName TrustMeta = "trust";
+
+    /// <summary>
+    /// The trust of an AI, -100 to 100, from the middle: empty at 0, green to the right as it
+    /// grows, red to the left as it falls; a mark at the middle. Its number is beside it.
+    /// </summary>
+    static Control TrustGauge()
+    {
+        var bar = new Control
+        {
+            CustomMinimumSize = new Vector2(0, 8), MouseFilter = Control.MouseFilterEnum.Ignore,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+        };
+        bar.Draw += () =>
+        {
+            var (w, h) = (bar.Size.X, bar.Size.Y);
+            var mid = Mathf.Round(w / 2);
+            bar.DrawRect(new Rect2(0, 0, w, h), Palette.Line);
+            var reach = (float)Math.Clamp(bar.GetMeta(TrustMeta, 0.0).AsDouble() / 100, -1, 1) * mid;
+            if (reach > 0) bar.DrawRect(new Rect2(mid, 0, reach, h), Palette.Ok);
+            else if (reach < 0) bar.DrawRect(new Rect2(mid + reach, 0, -reach, h), Palette.Danger);
+            bar.DrawRect(new Rect2(mid - 1, -3, 2, h + 6), Palette.Muted);
+        };
+        return bar;
+    }
 
     static string MoodWord(Mood m) => m switch
     {
@@ -524,8 +553,12 @@ public partial class GalaxyHud
         switch (i)
         {
             case Intent.Peace:
+                // Signed during the opening peace, a lasting peace holds on once it is over (Galaxies.UpdateDiplomacy).
+                var lasting = Galaxies.TruceOf(g, Player, r) is { Opening: true }
+                    ? $"Une paix sans fin, qui prend la suite de la paix de départ : on la dénonce, et la guerre vient {Minutes(Galaxies.NoticeTime)} après"
+                    : $"Une paix sans fin, qui ne se rompt pas : on la dénonce, et la guerre vient {Minutes(Galaxies.NoticeTime)} après";
                 return [new($"Trêve de {Minutes(Galaxies.TruceTime)}", "Aucun combat entre vous pendant ce temps, ni flotte envoyée chez l'autre", DealKind.Truce),
-                    new("Paix durable", $"Une paix sans fin, qui ne se rompt pas : on la dénonce, et la guerre vient {Minutes(Galaxies.NoticeTime)} après", DealKind.Peace)];
+                    new("Paix durable", lasting, DealKind.Peace)];
             case Intent.Trade:
                 return [new($"Accord commercial, +{N(Math.Round(Galaxies.TradeRate(g, Player, r), 1))}/s chacun", "Des crédits pour vous deux tant que dure la paix", DealKind.Trade),
                     new("Vision partagée", "Chacun voit ce que voit l'autre, sans alliance ; la guerre y met fin", DealKind.Vision)];
@@ -571,15 +604,18 @@ public partial class GalaxyHud
         return GalaxyAi.LeaningOf(G, r, Player, f.Kind, why);
     }
 
-    /// <summary>A leaning in a word and its color; a threat says whether it is feared.</summary>
+    /// <summary>
+    /// A leaning as the answer to expect, in a short sentence, and its color; a threat says
+    /// whether it is feared. "Hostile" stays the mood's word, at the top of the screen.
+    /// </summary>
     static (string Text, Color Color) LeaningWord(Leaning? l, bool threat) => (l, threat) switch
     {
         (null, _) => ("", Palette.Muted),
         (Leaning.Open, true) => ("elle te craint", Palette.Ok),
         (_, true) => ("elle ne te craint pas", Palette.Danger),
-        (Leaning.Open, _) => ("ouverte", Palette.Ok),
-        (Leaning.Reluctant, _) => ("réticente", Palette.Accent),
-        _ => ("hostile", Palette.Danger),
+        (Leaning.Open, _) => ("elle y est ouverte", Palette.Ok),
+        (Leaning.Reluctant, _) => ("elle hésitera", Palette.Accent),
+        _ => ("elle refusera", Palette.Danger),
     };
 
     /// <summary>
@@ -592,7 +628,10 @@ public partial class GalaxyHud
         var forms = FormsOf(r, i);
         var open = diploIntent == i;
         var threat = i == Intent.Demand;
-        var key = $"intent:{r}:{i}:{open}:{(open && swapOpen)}:{string.Join("|", forms.Select(f => f.Label))}";
+        // During the opening peace, making peace is signing the peace that follows it: the row says
+        // what it brings, the answer to expect shows on the lasting peace, and a truce adds nothing.
+        var opening = i == Intent.Peace && Galaxies.TruceOf(G, Player, r) is { Opening: true };
+        var key = $"intent:{r}:{i}:{open}:{(open && swapOpen)}:{opening}:{string.Join("|", forms.Select(f => f.Label))}";
         return new Part(key, () =>
         {
             var col = Column(6);
@@ -641,8 +680,11 @@ public partial class GalaxyHud
         {
             var hint = c.GetChild(0).GetChild<Label>(1);
             var cans = forms.Select(f => CanPropose(r, f)).ToList();
+            string Reason(int k) => opening && forms[k].Kind == DealKind.Truce ? "Déjà en paix" : cans[k].Reason;
             var possible = forms.Where((_, k) => cans[k].Ok).ToList();
-            var (text, color) = possible.Count == 0 ? (forms.Count > 0 ? cans[0].Reason : "", Palette.Muted)
+            var lasting = forms.FindIndex(f => f.Kind == DealKind.Peace);
+            var (text, color) = opening ? (cans[lasting].Ok ? "Une paix qui durera après celle de départ" : cans[lasting].Reason, Palette.Muted)
+                : possible.Count == 0 ? (forms.Count > 0 ? Reason(0) : "", Palette.Muted)
                 : LeaningWord(possible.Select(f => LeaningOf(r, f)).Min(), threat);
             hint.Text = Lower(Lang.T(text));
             Paint(hint, color);
@@ -653,7 +695,7 @@ public partial class GalaxyHud
                 var line = box.GetChild(k);
                 line.GetChild<Button>(0).Disabled = !cans[k].Ok;
                 var l = line.GetChild<Label>(1);
-                var (t, tc) = !cans[k].Ok ? (cans[k].Reason, Palette.Muted) : LeaningWord(LeaningOf(r, forms[k]), threat);
+                var (t, tc) = !cans[k].Ok ? (Reason(k), Palette.Muted) : LeaningWord(LeaningOf(r, forms[k]), threat);
                 l.Text = Lower(Lang.T(t));
                 Paint(l, tc);
             }
@@ -1152,4 +1194,33 @@ static class Remarks
         (_, Remark.Disappointed) => "Nous comptions sur toi.",
         _ => "Nous ne plierons pas devant tes menaces.",
     };
+}
+
+/// <summary>
+/// Gives its children the width it has, up to Max, from its left edge: on a wide screen, what it
+/// holds keeps lines one can follow instead of crossing the whole screen.
+/// </summary>
+public partial class Capped : Container
+{
+    public float Max = float.MaxValue;
+
+    public override Vector2 _GetMinimumSize()
+    {
+        var min = Vector2.Zero;
+        foreach (var child in GetChildren())
+        {
+            if (child is Control { Visible: true } c) min = min.Max(c.GetCombinedMinimumSize());
+        }
+        return min;
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what != NotificationSortChildren) return;
+        var size = new Vector2(Math.Max(Math.Min(Size.X, Max), GetMinimumSize().X), Size.Y);
+        foreach (var child in GetChildren())
+        {
+            if (child is Control { Visible: true } c) FitChildInRect(c, new Rect2(Vector2.Zero, size));
+        }
+    }
 }
