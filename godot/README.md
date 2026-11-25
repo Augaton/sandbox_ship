@@ -40,7 +40,9 @@ Options pour vérifier un écran sans passer par le menu, après `--` :
 niveau de plateforme, en pause ; `jumps` : des vaisseaux de la réserve en hyperespace à chaque stade,
 un qui en sort parmi des chasseurs, un autre en main sous le pointeur ; `campaign-tutorial` : le didacticiel de campagne, que
 `--coach=N` commence à l'étape N : à la 6e et la 7e, la flotte part pour Orin, et avec `--choose=command` la bataille est
-commandée ; à la 10e, la diplomatie s'ouvre ; avec `--start=tutorial`, la carte du didacticiel de bataille commence à l'étape N), `--skip=SECONDES` (partie jouée d'avance par l'IA), `--zoom=Z`,
+commandée ; à la 10e, la diplomatie s'ouvre ; avec `--start=tutorial`, la carte du didacticiel de bataille commence à l'étape N,
+de 1 à 12 : la vue, sélectionner, déplacer, une mine, produire, la réserve, attaquer, postures, ordres, une capacité, un
+groupe, la victoire), `--skip=SECONDES` (partie jouée d'avance par l'IA), `--zoom=Z`,
 `--at=X,Y` (centre la vue de bataille), `--menu=home|new|controls|credits|options|codex|lobby-MODE` (`new` : les
 modes ; `lobby-skirmish`, `lobby-campaign`, `lobby-assault`… : le salon de ce mode, que `--seats=N` remplit
 d'IA et où `--teams=1,2,…` place les équipes dans l'ordre des places),

@@ -28,6 +28,17 @@ public partial class Tutorial : Guide
     static string Key(string action) =>
         Controls.Battle.FirstOrDefault(c => c.Action.StartsWith(action, StringComparison.Ordinal)).Keys ?? "(voir « Commandes »)";
 
+    /// <summary>The two ways of a row of keys, "F puis clic, Ctrl + clic droit": the card joins them with "ou".</summary>
+    static (string First, string Last) Ways(string keys)
+    {
+        var cut = keys.LastIndexOf(", ", StringComparison.Ordinal);
+        return cut < 0 ? (keys, keys) : (keys[..cut], keys[(cut + 2)..]);
+    }
+
+    /// <summary>A step whose holes are keys: the card shows them in amber.</summary>
+    static Step Keyed(string title, FormattableString text, Func<bool> done) =>
+        new(title, text.ToString(), done, [.. text.GetArguments().Select(a => a?.ToString() ?? "")]);
+
     protected override string Ending =>
         "Tu connais l'essentiel. Toutes les commandes sont dans le menu, « Commandes » ; la suite se joue en escarmouche ou en campagne.";
 
@@ -40,13 +51,15 @@ public partial class Tutorial : Guide
         startCenter = scene.Center;
         startZoom = scene.Zoom;
         TutorialBattle.Fleet(scene.World, scene.Opts.Player);
+        var attackMove = Ways(Key("Attaque-mouvement"));
+        var guard = Ways(Key("Garder"));
         Steps.AddRange(
         [
-            new("La vue", $"Déplace la vue ({Key("Déplacer la vue")}) et zoome ({Key("Zoom")}).",
+            Keyed("La vue", $"Déplace la vue ({Key("Déplacer la vue")}) et zoome ({Key("Zoom")}).",
                 () => scene.Center.DistanceTo(startCenter) > 300 && Math.Abs(scene.Zoom - startZoom) > 0.1f),
-            new("Sélectionner", $"{Key("Sélectionner")} sur tes vaisseaux, près de ta station : glisser trace un rectangle autour de plusieurs.",
+            Keyed("Sélectionner", $"{Key("Sélectionner")} sur tes vaisseaux, près de ta station : glisser trace un rectangle autour de plusieurs.",
                 () => scene.Selected.Count > 0),
-            new("Déplacer", $"{Key("Déplacer, ou attaquer")} sur un point libre : les vaisseaux sélectionnés y vont, en formation.",
+            Keyed("Déplacer", $"{Key("Déplacer, ou attaquer")} sur un point libre : les vaisseaux sélectionnés y vont, en formation.",
                 () => Did.Contains("move")),
             new("Une mine", "Les mines rapportent des crédits. Onglet « Bâtiments » en bas, choisis la mine, puis clique sur un champ d'astéroïdes près de ta station.",
                 () => Did.Contains("mine")),
@@ -54,15 +67,18 @@ public partial class Tutorial : Guide
                 () => Did.Contains("frigate")),
             new("La réserve", "Glisse la frégate de la réserve sur la carte, près de ta station ou de tes vaisseaux : elle arrive par l'hyperespace.",
                 () => Did.Contains("deploy")),
-            new("Attaquer", $"Vaisseaux sélectionnés, {Key("Déplacer, ou attaquer")} sur un ennemi l'attaque ; {Key("Attaque-mouvement")} engage tout ce qui croise la route.",
+            // The key first: "Clic droit", as the list writes it, begins the sentence.
+            Keyed("Attaquer", $"{Key("Déplacer, ou attaquer")} sur un ennemi : tes vaisseaux sélectionnés l'attaquent. Attaque-mouvement ({attackMove.First}, ou {attackMove.Last}) : ils engagent tout ce qu'ils croisent.",
                 () => Did.Contains("attack")),
-            new("Postures et ordres", $"{Key("Posture suivante")} change la posture des vaisseaux sélectionnés : agressive, défensive, tenir la position ou passive. "
-                + $"{Key("Patrouille")} les fait patrouiller, {Key("Garder")} garde un allié, {Key("Ordre en file")} met un ordre à la suite des autres. "
-                + "Le panneau de sélection a les mêmes boutons.",
+            Keyed("Postures", $"{Key("Posture suivante")} change la posture des vaisseaux sélectionnés : agressive, défensive, tenir la position ou passive. Le panneau de sélection a un bouton pour chacune.",
+                () => Did.Contains("stance")),
+            Keyed("Ordres", $"{Key("Patrouille")} : ils patrouillent, aller-retour. {guard.First}, ou {guard.Last} : ils le gardent. {Key("Ordre en file")} : l'ordre passe après ceux déjà donnés.",
                 () => Did.Contains("orders")),
-            new("Une capacité", $"Chaque vaisseau a une capacité : sélectionne une frégate et appuie sur {Key("Capacité")}. Le panneau de sélection dit ce qu'elle fait.",
+            // Abilities go off by themselves by default: the frigates' may be recharging from the attack, and the key
+            // pressed then does the step all the same (TutorialBattle.TaughtByKey, seen in _UnhandledInput).
+            Keyed("Une capacité", $"Chaque vaisseau a une capacité, décrite dans le panneau de sélection : sélectionne une frégate et appuie sur {Key("Capacité")}. Tes vaisseaux s'en servent aussi seuls (case « Automatique ») : elle est peut-être déjà en recharge.",
                 () => Did.Contains("ability")),
-            new("Un groupe", $"{Key("Créer un groupe")} garde la sélection sous un chiffre ; {Key("Rappeler un groupe")} la rappelle.",
+            Keyed("Un groupe", $"{Key("Créer un groupe")} garde la sélection sous un chiffre ; {Key("Rappeler un groupe")} la rappelle.",
                 () => scene.Controls.GroupSizes().Count > 0),
             new("La victoire", "Détruis la station ennemie, à l'autre bout de la carte : ses tourelles d'abord, puis sa coque. Produis des renforts au besoin.",
                 () => Worlds.Won(scene.World, scene.Opts.Player)),
@@ -76,5 +92,17 @@ public partial class Tutorial : Guide
     public void Saw(Command c, Result r)
     {
         if (r.Ok && TutorialBattle.Taught(c) is { } done) Did.Add(done);
+    }
+
+    /// <summary>
+    /// The ability key, seen as the battle sees it: with the ships it would fire (the piloted one, or the
+    /// selection), it does the ability's step even when nothing is ready, which sends no command.
+    /// </summary>
+    public override void _UnhandledInput(Godot.InputEvent ev)
+    {
+        if (ev is not Godot.InputEventKey { Pressed: true, Echo: false } key || !Bindings.Pressed(key, Bindings.Ability)) return;
+        var c = scene.Controls;
+        var casters = scene.World.Entities.Get(c.PilotId) is { } piloted ? [piloted] : c.Casters();
+        if (TutorialBattle.TaughtByKey(casters) is { } done) Did.Add(done);
     }
 }

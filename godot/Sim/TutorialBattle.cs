@@ -49,7 +49,8 @@ public static class TutorialBattle
     /// <summary>What a command the simulation took teaches, by the name its step waits for; null for nothing.</summary>
     public static string? Taught(Command c) => c switch
     {
-        Command.SetStance or Command.Patrol or Command.Guard or Command.Move { Queued: true } or Command.Attack { Queued: true } => "orders",
+        Command.SetStance => "stance",
+        Command.Patrol or Command.Guard or Command.Move { Queued: true } or Command.Attack { Queued: true } => "orders",
         Command.Move m => m.AttackMove ? "attack" : "move",
         Command.Attack => "attack",
         Command.PlaceStructure { Type: BuildableType.Mine } => "mine",
@@ -58,4 +59,12 @@ public static class TutorialBattle
         Command.UseAbility => "ability",
         _ => null,
     };
+
+    /// <summary>
+    /// What the ability key teaches, pressed with these ships to fire it: the ability's step when one of
+    /// them has an ability, ready or not. The player's ships use theirs by themselves by default
+    /// (Command.SetAutoAbilities): a frigate's has often gone off in the attack before, and is recharging
+    /// when the step asks for it. The key was the right move; no command goes, nothing being ready.
+    /// </summary>
+    public static string? TaughtByKey(IEnumerable<Entity> casters) => casters.Any(e => e.Abilities.Count > 0) ? "ability" : null;
 }

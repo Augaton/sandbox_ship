@@ -33,6 +33,11 @@ public partial class Hud : CanvasLayer
     ];
     /// <summary>Build buttons are laid out in columns at least this wide (a picture, then room for the name), 6 pixels apart.</summary>
     const int ColumnWidth = 132 + LabelButton.IconRoom, ColumnGap = 6;
+    /// <summary>
+    /// The bottom left column's width (selection, reserve, quick bar): room for the four stances side by side
+    /// in the selection panel, and for patrol, guard and piloting on the line under them.
+    /// </summary>
+    const int SideWidth = 360;
 
     readonly BattleScreen scene;
     readonly bool sandbox;
@@ -222,10 +227,19 @@ public partial class Hud : CanvasLayer
         bar.GrowVertical = Control.GrowDirection.Begin;
         root.AddChild(bar);
 
+        // From the bottom up: the quick bar, the reserve over it, and the selection over them, opening upwards. What stays
+        // put is at the bottom: a selection made or let go moves neither the quick bar nor the reserve under the pointer.
+        // As wide with nothing selected as with a selection: the production beside it never moves either.
         var left = Column(6);
-        left.CustomMinimumSize = new Vector2(260, 0);
+        left.CustomMinimumSize = new Vector2(SideWidth, 0);
         left.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
         bar.AddChild(left);
+        selectionPanel = Panel();
+        selectionPanel.CustomMinimumSize = new Vector2(0, 120);
+        left.AddChild(selectionPanel);
+        selection = Column(0);
+        selectionScroll = Scroll(selection);
+        selectionPanel.AddChild(selectionScroll);
         reservePanel = Panel(8, 6);
         reservePanel.Visible = false;
         var reserveBox = Column(4);
@@ -237,12 +251,6 @@ public partial class Hud : CanvasLayer
         left.AddChild(reservePanel);
         quickbar = Flow(4);
         left.AddChild(quickbar);
-        selectionPanel = Panel();
-        selectionPanel.CustomMinimumSize = new Vector2(0, 120);
-        left.AddChild(selectionPanel);
-        selection = Column(0);
-        selectionScroll = Scroll(selection);
-        selectionPanel.AddChild(selectionScroll);
 
         if (campaign is null) BuildProduction(bar);
         // Room taken by the production when it is open, left to the battle when it is folded.
@@ -603,7 +611,10 @@ public partial class Hud : CanvasLayer
         // The tutorial's card holds the top left corner: the toasts come under it.
         var top = scene.TutorialBottom is float card ? card + 8 : ToastTop;
         if (toasts.Box.Position.Y != top) toasts.Box.Position = new Vector2(8, top);
-        Fit(selectionScroll, h * 0.42);
+        // The selection opens upwards over the reserve and the quick bar: as tall as what it shows, half the screen at
+        // most, and never up into the tutorial's card. Under the panel, its margins (10 each) and the column's gaps (6).
+        var under = quickbar.Size.Y + 6 + (reservePanel.Visible ? reservePanel.Size.Y + 6 : 0) + 20 + 8;
+        Fit(selectionScroll, Math.Min(h * 0.5, h - under - top));
         foreach (var s in buildScrolls) Fit(s, Math.Max(104, h * 0.4 - 112));
         foreach (var g in grids)
         {
@@ -753,14 +764,16 @@ public partial class Hud : CanvasLayer
             {
                 var b = (LabelButton)n;
                 var points = Reserves.Points(ship.Cls);
-                b.Line(1).Text = count > 1 ? $"×{count}" : "prêt";
+                // Greyed for want of room under the fleet cap: waiting, never "ready".
+                var waits = points > room;
+                b.Line(1).Text = count > 1 ? (waits ? $"×{count}, en attente" : $"×{count}") : waits ? "en attente" : "prêt";
                 // Whole texts, each translated as one.
                 b.TooltipText = cap <= 0
                     ? $"{name} : glisse-le sur la carte, ou clique ici puis sur la carte (Maj : plusieurs) ; clic droit : tous au point de ralliement. Il arrive par l'hyperespace près de tes forces, jamais près d'un bâtiment ennemi."
                     : points > room
                     ? $"{name} ({points} points de flotte) : plafond de flotte atteint, il attend qu'une place se libère sur le terrain."
                     : $"{name} ({points} points de flotte sur {cap}) : glisse-le sur la carte, ou clique ici puis sur la carte (Maj : plusieurs) ; clic droit : tous au point de ralliement. Il arrive par l'hyperespace près de tes forces ou à ton bord de la carte.";
-                b.Disabled = points > room;
+                b.Disabled = waits;
                 b.Marked = held;
                 b.Paint();
             }));

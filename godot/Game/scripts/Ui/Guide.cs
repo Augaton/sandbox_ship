@@ -1,6 +1,8 @@
 // A tutorial's card: one thing taught at a time, each step done by doing it (seen in the commands
 // the player sends, or in the game), each one passable, the tutorial left at any moment. The
-// battle's (Tutorial.cs) and the campaign's (CampaignTutorial.cs) fill it with their steps.
+// battle's (Tutorial.cs) and the campaign's (CampaignTutorial.cs) fill it with their steps; the
+// keys a step names stand out in amber.
+using System.Text;
 using Godot;
 using SandboxShip.Core;
 
@@ -8,15 +10,17 @@ namespace SandboxShip.Ui;
 
 public abstract partial class Guide : CanvasLayer
 {
-    /// <summary>What a step asks, and how the tutorial knows it is done.</summary>
-    protected sealed record Step(string Title, string Text, Func<bool> Done);
+    /// <summary>What a step asks, and how the tutorial knows it is done; `Keys`, the keys its text names, as written in it.</summary>
+    protected sealed record Step(string Title, string Text, Func<bool> Done, string[]? Keys = null);
 
     protected readonly List<Step> Steps = [];
     /// <summary>What the player has done, by name, from the commands that went through.</summary>
     protected readonly HashSet<string> Did = [];
     int current;
     protected PanelContainer Card { get; private set; } = null!;
-    Label count = null!, title = null!, text = null!;
+    Label count = null!, title = null!;
+    /// <summary>The step's text, translated here (Shown) rather than by the control: its keys are colored in the language shown.</summary>
+    RichTextLabel text = null!;
     Button pass = null!;
 
     /// <summary>The card's last words, once every step is done.</summary>
@@ -49,8 +53,14 @@ public abstract partial class Guide : CanvasLayer
         column.AddChild(count);
         title = HudKit.Text("", Palette.Accent, 17, bold: true);
         column.AddChild(title);
-        text = HudKit.Text("", wrap: true);
-        text.CustomMinimumSize = new Vector2(width - 32, 0);
+        text = new RichTextLabel
+        {
+            BbcodeEnabled = true, FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            MouseFilter = Control.MouseFilterEnum.Ignore, AutoTranslateMode = AutoTranslateModeEnum.Disabled,
+            CustomMinimumSize = new Vector2(width - 32, 0),
+        };
+        // A label's room between lines, as the card had.
+        text.AddThemeConstantOverride("line_separation", 3);
         column.AddChild(text);
         var buttons = new HBoxContainer();
         buttons.AddThemeConstantOverride("separation", 8);
@@ -88,17 +98,66 @@ public abstract partial class Guide : CanvasLayer
             count.Text = "Didacticiel terminé";
             Finished();
             title.Text = "Bravo";
-            text.Text = Ending;
             pass.Visible = false;
         }
         else
         {
             count.Text = $"Didacticiel, étape {current + 1} sur {Steps.Count}";
             title.Text = Steps[current].Title;
-            text.Text = Steps[current].Text;
         }
+        text.Text = Shown();
         // As tall as this step's text, no taller: the campaign's card stands on the bottom of the screen.
         Card.ResetSize();
         HudKit.FadeIn(Card, 0.2);
     }
+
+    /// <summary>The language changed: the text, translated here, follows it as the labels do.</summary>
+    public override void _Notification(int what)
+    {
+        if (what != NotificationTranslationChanged || text is null) return;
+        text.Text = Shown();
+        Card.ResetSize();
+    }
+
+    /// <summary>
+    /// The step's text in the language shown, its keys in amber. Each key is found in the translated
+    /// text as its own translation (the catalog translates a key alike, alone or inside a sentence):
+    /// a whole word, once, wherever the translation put it.
+    /// </summary>
+    string Shown()
+    {
+        var done = current >= Steps.Count;
+        var shown = Lang.T(done ? Ending : Steps[current].Text);
+        var marks = new List<(int At, int Length)>();
+        foreach (var key in done ? [] : Steps[current].Keys ?? [])
+        {
+            var k = Lang.T(key);
+            for (var at = shown.IndexOf(k, StringComparison.Ordinal); at >= 0 && k.Length > 0; at = shown.IndexOf(k, at + 1, StringComparison.Ordinal))
+            {
+                var end = at + k.Length;
+                var whole = (at == 0 || !char.IsLetterOrDigit(shown[at - 1])) && (end == shown.Length || !char.IsLetterOrDigit(shown[end]));
+                if (!whole || marks.Exists(m => at < m.At + m.Length && m.At < end)) continue;
+                marks.Add((at, k.Length));
+                break;
+            }
+        }
+        marks.Sort();
+        var b = new StringBuilder(shown.Length + marks.Count * 24);
+        var from = 0;
+        foreach (var (at, length) in marks)
+        {
+            b.Append(Escape(shown[from..at])).Append(KeyColor).Append(Escape(Unbroken(shown.Substring(at, length)))).Append("[/color]");
+            from = at + length;
+        }
+        return b.Append(Escape(shown[from..])).ToString();
+    }
+
+    /// <summary>The keys' tag, in the accent's color: a tag, not a text to translate.</summary>
+    static readonly string KeyColor = string.Concat("[color=#", Palette.Accent.ToHtml(false), "]");
+
+    /// <summary>A key kept on one line ("Ctrl + clic droit"); a list of them may still wrap after its commas.</summary>
+    static string Unbroken(string key) => string.Join(", ", key.Split(", ").Select(k => k.Replace(' ', '\u00A0')));
+
+    /// <summary>A text shown as written: its brackets are not tags.</summary>
+    static string Escape(string s) => s.Replace("[", "[lb]");
 }

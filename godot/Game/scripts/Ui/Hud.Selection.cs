@@ -15,6 +15,14 @@ public partial class Hud
     /// <summary>The selected own ships' state for one ability: how many are ready, how long it still runs, the shortest wait.</summary>
     sealed record AbilityGroup(AbilityId Id, int Ready, double Active, double Wait);
 
+    /// <summary>The panel's command buttons (classes of a mixed selection, stances, orders): a line of four fits its width.</summary>
+    const int CommandFont = 13, CommandHeight = 30;
+
+    /// <summary>
+    /// What is selected, from the top: what it is, its hull and shields, its ability (what it does and
+    /// whether it is ready, the "automatic" box under it), its state, then the stances and the orders.
+    /// The ability comes before the buttons that stay the same: it is the line that changes in a fight.
+    /// </summary>
     void RefreshSelection()
     {
         scene.Selected.RemoveWhere(id => !World.Entities.Has(id));
@@ -28,7 +36,7 @@ public partial class Hud
         }
         else if (ents.Count == 1)
         {
-            parts = Describe(ents[0]);
+            parts = Describe(ents[0], AbilityParts(ents));
         }
         else
         {
@@ -39,22 +47,33 @@ public partial class Hud
                 if (i >= 0) counts[i] = counts[i] with { N = counts[i].N + 1 };
                 else counts.Add((e.Type, 1, e));
             }
-            parts = [Title($"{ents.Count} unités"), Chips(counts), States(ents)];
+            parts = [Title($"{ents.Count} unités"), Chips(counts), .. AbilityParts(ents), States(ents)];
         }
         parts.AddRange(OrderParts(ents));
-        parts.AddRange(AbilityParts(ents));
         Sync(selection, parts);
     }
 
+    /// <summary>One of the panel's command buttons: smaller text, sharing its line with the others.</summary>
+    static Button CommandButton(string text, Action act, string tip)
+    {
+        var b = Button(text, act, tip, CommandHeight);
+        b.AddThemeFontSizeOverride("font_size", CommandFont);
+        b.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        return b;
+    }
+
     /// <summary>
-    /// For the selected own ships: their stance, four buttons with the one they all have marked
-    /// (dimly when only some have it), and the patrol and guard orders, a click from their mode.
+    /// For the selected own ships: their stance, four buttons on one line with the one they all have
+    /// marked (dimly when only some have it); under them the patrol and guard orders, a click from their
+    /// mode, and for one ship alone, piloting it.
     /// </summary>
     List<Part> OrderParts(List<Entity> ents)
     {
         var ships = ents.Where(e => e.Side == Player && e.Kind == EntityKind.Ship && !e.Launched).ToList();
         if (ships.Count == 0) return [];
         var c = scene.Controls;
+        // Piloting takes one ship, as its key does (Selection.TogglePilot).
+        var pilot = ents.Count == 1;
         return
         [
             GapPart(6),
@@ -64,7 +83,7 @@ public partial class Hud
                 foreach (var s in Selection.StanceOrder)
                 {
                     var stance = s;
-                    flow.AddChild(Button(Selection.StanceName(s), () => c.SetStance(stance), StanceTip(s), 30));
+                    flow.AddChild(CommandButton(StanceLabel(s), () => c.SetStance(stance), $"{Selection.StanceName(s)} : {StanceTip(s)}"));
                 }
                 return flow;
             }, n =>
@@ -75,11 +94,13 @@ public partial class Hud
                     Outline(n.GetChild<Button>(i), ships.All(e => e.Stance == s) ? Palette.Accent : ships.Any(e => e.Stance == s) ? Palette.Muted : null);
                 }
             }),
-            new Part("orders", () =>
+            GapPart(4),
+            new Part(pilot ? "orders:pilot" : "orders", () =>
             {
                 var flow = Flow(4);
-                flow.AddChild(Button("", c.ArmPatrol, "Clic : où patrouiller ; Maj + clics : plusieurs points", 30));
-                flow.AddChild(Button("", c.ArmGuard, "Clic sur un allié à garder ou escorter", 30));
+                flow.AddChild(CommandButton("", c.ArmPatrol, "Clic : où patrouiller ; Maj + clics : plusieurs points"));
+                flow.AddChild(CommandButton("", c.ArmGuard, "Clic sur un allié à garder ou escorter"));
+                if (pilot) flow.AddChild(CommandButton("", c.TogglePilot, $"Piloter le vaisseau sélectionné : {Bindings.Movement()} ou flèches, clic gauche pour tirer"));
                 return flow;
             }, n =>
             {
@@ -88,9 +109,16 @@ public partial class Hud
                 guard.Text = $"Garder ({Bindings.Label(Bindings.Guard)})";
                 Outline(patrol, c.Mode is PatrolMode ? Palette.Accent : null);
                 Outline(guard, c.Mode is GuardMode ? Palette.Accent : null);
+                if (!pilot) return;
+                var fly = n.GetChild<Button>(2);
+                fly.Text = $"Piloter ({Bindings.Label(Bindings.Pilot)})";
+                Outline(fly, c.PilotId is not null ? Palette.Accent : null);
             }),
         ];
     }
+
+    /// <summary>A stance on its button: "Tenir" for holding the position, the full name in its tip, so that the four share a line.</summary>
+    static string StanceLabel(Stance s) => s == Stance.Hold ? "Tenir" : Selection.StanceName(s);
 
     static string StanceTip(Stance s) => s switch
     {
@@ -114,7 +142,8 @@ public partial class Hud
         var flow = Flow(4);
         foreach (var (type, _, e) in counts)
         {
-            var b = Button("", () => scene.Selected.RemoveWhere(id => World.Entities.Get(id)?.Type != type), $"Garder seulement : {Names.EntityName(e)}", 32);
+            var b = Button("", () => scene.Selected.RemoveWhere(id => World.Entities.Get(id)?.Type != type), $"Garder seulement : {Names.EntityName(e)}", CommandHeight);
+            b.AddThemeFontSizeOverride("font_size", CommandFont);
             flow.AddChild(b);
         }
         return flow;
@@ -162,7 +191,8 @@ public partial class Hud
         b.SizeFlagsHorizontal = wrap ? Control.SizeFlags.Fill : Control.SizeFlags.ShrinkBegin;
     });
 
-    List<Part> Describe(Entity e)
+    /// <summary>One entity: what it is, its hull and shields, then `abilities` (its own, AbilityParts), then the rest of its state.</summary>
+    List<Part> Describe(Entity e, List<Part> abilities)
     {
         var own = e.Side == Player;
         var lines = new List<Part> { Title(Names.EntityName(e)) };
@@ -174,6 +204,11 @@ public partial class Hud
         {
             lines.Add(TextPart($"Bouclier {N(Math.Floor(e.Shield))} / {N(Js.Round(e.MaxShield))}"));
             lines.Add(BarPart(e.Shield / e.MaxShield, Palette.Shield));
+        }
+        lines.AddRange(abilities);
+        if (!own)
+        {
+            foreach (var a in e.Abilities) lines.Add(TextPart($"Capacité : {Abilities.Defs[a.Id].Name}. {Abilities.Defs[a.Id].Description}", Palette.Muted));
         }
         if (e.Build < 1) lines.Add(TextPart($"En construction : {Percent(e.Build)}"));
         if (e.Kind == EntityKind.Ship && (e.Rank > 0 || own && e.Xp > 0))
@@ -223,9 +258,10 @@ public partial class Hud
             var parts = Worlds.ChildrenOf(World, e.Id);
             var turrets = parts.Count(p => p.Weapons.Count > 0);
             var maxTurrets = slots.Count(s => s.Role is HardpointRole.Turret or HardpointRole.HeavyTurret);
-            var status = new List<string> { $"tourelles {turrets} / {maxTurrets}" };
+            // "Tourelles 3 / 3, réacteurs 2 / 2": the panel's width on one line.
+            var status = new List<string> { $"Tourelles {turrets} / {maxTurrets}" };
             if (e.MaxEngines > 0) status.Add($"réacteurs {e.Engines} / {e.MaxEngines}");
-            lines.Add(TextPart($"Pièces : {string.Join(", ", status)}"));
+            lines.Add(TextPart(string.Join(", ", status)));
             if (e.ShieldGens == 0) lines.Add(TextPart("Générateur de bouclier détruit"));
         }
         var fx = e.Effects;
@@ -237,15 +273,8 @@ public partial class Hud
         if (e.ShieldDown > 0) states.Add($"bouclier rompu {N(Math.Ceiling(e.ShieldDown))} s");
         if (e.Expires is double expires) states.Add($"disparaît dans {N(Math.Ceiling(expires))} s");
         if (states.Count > 0) lines.Add(TextPart(string.Join(", ", states), Palette.Danger));
-        if (!own)
-        {
-            foreach (var a in e.Abilities) lines.Add(TextPart($"Capacité : {Abilities.Defs[a.Id].Name}. {Abilities.Defs[a.Id].Description}", Palette.Muted));
-        }
-        if (e.Kind == EntityKind.Ship && own)
-        {
-            lines.Add(TextPart(e.Pilot is not null ? "Piloté" : Doing(e), Palette.Muted));
-            lines.Add(ActionPart("pilot", $"Piloter le vaisseau ({Bindings.Label(Bindings.Pilot)})", scene.Controls.TogglePilot));
-        }
+        // Piloting it is a button of the orders' line (OrderParts).
+        if (e.Kind == EntityKind.Ship && own) lines.Add(TextPart(e.Pilot is not null ? "Piloté" : Doing(e), Palette.Muted));
         return lines;
     }
 
@@ -273,7 +302,7 @@ public partial class Hud
         var key = "abilities:" + string.Join(",", byId.Select(a => a.Id));
         return
         [
-            GapPart(8),
+            GapPart(4),
             new Part(key, () =>
             {
                 var box = Column(4);
@@ -289,11 +318,13 @@ public partial class Hud
                     b.Pressed += () => scene.Controls.UseAbilities(id);
                     box.AddChild(b);
                 }
-                box.AddChild(Check("Automatique", Settings.Current.AutoAbilities, on =>
+                var auto = box.Add(Check("Automatique", Settings.Current.AutoAbilities, on =>
                 {
                     Settings.Current.AutoAbilities = on;
                     Settings.Current.Save();
                 }, "Tes vaisseaux utilisent leurs capacités seuls quand c'est utile", 13, Palette.Muted));
+                // As tall as the command buttons under it: the whole panel fits on a small screen.
+                auto.CustomMinimumSize = new Vector2(0, CommandHeight);
                 return box;
             }, n =>
             {
@@ -317,6 +348,7 @@ public partial class Hud
                 }
                 n.GetChild<CheckBox>(byId.Count).SetPressedNoSignal(World.Factions[Player].AutoAbilities);
             }),
+            GapPart(4),
         ];
     }
 }

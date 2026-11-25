@@ -1778,10 +1778,6 @@ msgid "réacteurs {0} / {1}"
 msgstr "engines {0} / {1}"
 
 #: Game/scripts/Ui/Hud.Selection.cs
-msgid "Pièces : {0}"
-msgstr "Parts: {0}"
-
-#: Game/scripts/Ui/Hud.Selection.cs
 msgid "Générateur de bouclier détruit"
 msgstr "Shield generator destroyed"
 
@@ -2821,16 +2817,8 @@ msgid "Onglet « Vaisseaux » : commande une frégate. Elle sort du chantier de 
 msgstr "\"Ships\" tab: order a frigate. It leaves your station's shipyard as soon as it is ready."
 
 #: Game/scripts/Ui/Tutorial.cs
-msgid "Vaisseaux sélectionnés, {0} sur un ennemi l'attaque ; {1} engage tout ce qui croise la route."
-msgstr "With ships selected, {0} on an enemy attacks it; {1} engages everything on the way."
-
-#: Game/scripts/Ui/Tutorial.cs
 msgid "Une capacité"
 msgstr "An ability"
-
-#: Game/scripts/Ui/Tutorial.cs
-msgid "Chaque vaisseau a une capacité : sélectionne une frégate et appuie sur {0}. Le panneau de sélection dit ce qu'elle fait."
-msgstr "Every ship has an ability: select a frigate and press {0}. The selection panel says what it does."
 
 #: Game/scripts/Ui/Tutorial.cs
 msgid "Un groupe"
@@ -6130,14 +6118,6 @@ msgid "Élite, rang 3"
 msgstr "Elite, rank 3"
 
 #: Game/scripts/Ui/Tutorial.cs
-msgid "Postures et ordres"
-msgstr "Stances and orders"
-
-#: Game/scripts/Ui/Tutorial.cs
-msgid "{0} change la posture des vaisseaux sélectionnés : agressive, défensive, tenir la position ou passive. {1} les fait patrouiller, {2} garde un allié, {3} met un ordre à la suite des autres. Le panneau de sélection a les mêmes boutons."
-msgstr "{0} changes the selected ships' stance: aggressive, defensive, hold position or passive. {1} sends them on patrol, {2} guards an ally, {3} queues an order after the others. The selection panel has the same buttons."
-
-#: Game/scripts/Ui/Tutorial.cs
 msgid "Posture suivante"
 msgstr "Next stance"
 
@@ -6349,10 +6329,6 @@ msgstr "Falling back: {0}"
 #: Game/scripts/Ui/Hud.Selection.cs
 msgid "Inactifs : {0}"
 msgstr "Idle: {0}"
-
-#: Game/scripts/Ui/Hud.Selection.cs
-msgid "Piloter le vaisseau ({0})"
-msgstr "Fly the ship ({0})"
 
 #: Game/scripts/Ui/Hud.Selection.cs
 msgid "prête : {0}, puis clic où viser"
@@ -9148,3 +9124,47 @@ msgstr "Back 30 seconds (the battle replays fast from the start)"
 #: Game/scripts/Ui/ReplayBar.cs
 msgid "La barre du temps : cliquer pour aller à ce moment de la bataille"
 msgstr "The timeline: click to jump to that moment of the battle"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Piloter ({0})"
+msgstr "Fly ({0})"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Tenir"
+msgstr "Hold"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Tourelles {0} / {1}"
+msgstr "Turrets {0} / {1}"
+
+#: Game/scripts/Ui/Hud.cs
+msgid "×{0}, en attente"
+msgstr "×{0}, waiting"
+
+#: Game/scripts/Ui/Tutorial.cs
+msgid "{0} sur un ennemi : tes vaisseaux sélectionnés l'attaquent. Attaque-mouvement ({1}, ou {2}) : ils engagent tout ce qu'ils croisent."
+msgstr "{0} on an enemy: your selected ships attack it. Attack-move ({1}, or {2}): they engage everything they come across."
+
+#: Game/scripts/Ui/Tutorial.cs
+msgid "Postures"
+msgstr "Stances"
+
+#: Game/scripts/Ui/Tutorial.cs
+msgid "{0} change la posture des vaisseaux sélectionnés : agressive, défensive, tenir la position ou passive. Le panneau de sélection a un bouton pour chacune."
+msgstr "{0} changes the selected ships' stance: aggressive, defensive, hold position or passive. The selection panel has a button for each."
+
+#: Game/scripts/Ui/Tutorial.cs
+msgid "Ordres"
+msgstr "Orders"
+
+#: Game/scripts/Ui/Tutorial.cs
+msgid "{0} : ils patrouillent, aller-retour. {1}, ou {2} : ils le gardent. {3} : l'ordre passe après ceux déjà donnés."
+msgstr "{0}: they patrol, back and forth. {1}, or {2}: they guard it. {3}: the order comes after those already given."
+
+#: Game/scripts/Ui/Tutorial.cs
+msgid "Chaque vaisseau a une capacité, décrite dans le panneau de sélection : sélectionne une frégate et appuie sur {0}. Tes vaisseaux s'en servent aussi seuls (case « Automatique ») : elle est peut-être déjà en recharge."
+msgstr "Every ship has an ability, described in the selection panel: select a frigate and press {0}. Your ships also use theirs by themselves (\"Automatic\" box): it may be recharging already."
+
+#. Tutorial.cs, the second of two ways to guard ("G puis clic, ou clic droit sur un allié"): lowercase, lang.py misses it
+msgid "clic droit sur un allié"
+msgstr "right click an ally"

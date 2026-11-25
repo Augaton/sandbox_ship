@@ -61,12 +61,13 @@ public class TutorialBattleTests
         Do(w, new Command.Deploy(ShipClass.Frigate, null, call.X, call.Y), "deploy");
         Steps.Run(w, Reserves.JumpTimeOf(ShipClass.Frigate) + 0.5);
         Assert.Equal(7, ShipsOf(w, Player).Count);
-        // 7, an attack on the enemy station; 8, a stance; 9, a frigate's ability.
+        // 7, an attack on the enemy station; 8, a stance; 9, an order after it; 10, a frigate's ability.
         Do(w, new Command.Attack(Fleet(), foe.Id), "attack");
-        Do(w, new Command.SetStance(Fleet(), Stance.Aggressive), "orders");
+        Do(w, new Command.SetStance(Fleet(), Stance.Aggressive), "stance");
+        Do(w, new Command.Attack(Fleet(), foe.Id, Queued: true), "orders");
         var frigate = ShipsOf(w, Player).First(e => e.Cls == ShipClass.Frigate);
         Do(w, new Command.UseAbility(frigate.Id, frigate.Ability!.Id), "ability");
-        // 10, a group: the screen's. 11, the victory, with what the tutorial gives and nothing more.
+        // 11, a group: the screen's. 12, the victory, with what the tutorial gives and nothing more.
         for (var t = 0.0; t < 12 * 60 && w.Winner is null; t += Steps.Step) Steps.StepWorld(w);
         Assert.True(Worlds.Won(w, Player), $"pas gagnée en 12 min : station ennemie à {foe.Hull:0} de coque, {ShipsOf(w, Player).Count} vaisseaux");
     }
@@ -79,5 +80,30 @@ public class TutorialBattleTests
         Assert.Null(TutorialBattle.Taught(new Command.PlaceStructure(BuildableType.Platform, 0, 0)));
         Assert.Equal("orders", TutorialBattle.Taught(new Command.Move([1], 0, 0, Queued: true)));
         Assert.Equal("attack", TutorialBattle.Taught(new Command.Move([1], 0, 0, AttackMove: true)));
+        // The stances and the orders are two steps.
+        Assert.Equal("stance", TutorialBattle.Taught(new Command.SetStance([1], Stance.Passive)));
+        Assert.Equal("orders", TutorialBattle.Taught(new Command.Patrol([1], [new Point(0, 0)])));
+        Assert.Equal("orders", TutorialBattle.Taught(new Command.Guard([1], 2)));
+    }
+
+    [Fact]
+    public void The_ability_key_does_its_step_while_the_ability_recharges()
+    {
+        var w = TutorialBattle.Create();
+        Assert.True(Commands.Apply(w, Player, new Command.SetAutoAbilities(true)).Ok);
+        var frigate = ShipsOf(w, Player).First(e => e.Cls == ShipClass.Frigate);
+        // Gone off already, as it does by itself in a fight: the command the key would send is refused.
+        Do(w, new Command.UseAbility(frigate.Id, frigate.Ability!.Id), "ability");
+        Steps.Run(w, 1);
+        Assert.True(frigate.Ability.Cooldown > 0);
+        Assert.False(Commands.Apply(w, Player, new Command.UseAbility(frigate.Id, frigate.Ability.Id)).Ok);
+        // The key pressed with it selected is the right move all the same.
+        Assert.Equal("ability", TutorialBattle.TaughtByKey([frigate]));
+        Assert.Equal("ability", TutorialBattle.TaughtByKey(ShipsOf(w, Player)));
+        // Nothing selected, or nothing with an ability (the station): nothing learnt.
+        Assert.Null(TutorialBattle.TaughtByKey([]));
+        var station = Worlds.StationOf(w, Player)!;
+        Assert.Empty(station.Abilities);
+        Assert.Null(TutorialBattle.TaughtByKey([station]));
     }
 }

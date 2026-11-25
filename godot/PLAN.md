@@ -1661,6 +1661,51 @@ tests de `FixtureTests` et `CrossTests` les listent.
     sans effet sur la partie, à chercher si une sauvegarde doit un jour se comparer octet pour octet. Le Léviathan et le
     Colosse (rayon 260 et 310) ont un z de coque (1 520, 1 620) au-dessus de la bande des tirs (1 500) : les tirs passent
     sous eux.
+- Ergonomie de la bataille, six points de la revue (2026-11-25, à la demande de l'utilisateur, d'après la revue
+  d'ergonomie du 2026-11-24 et ses captures ; numéros de la revue entre parenthèses) :
+  - Panneau de sélection (1) : en 1280×800, la capacité, son explication et la case « Automatique » passaient sous le pli ;
+    en 1920×1080 aussi dès trois capacités. Il se lit maintenant ainsi : nom, coque et bouclier, puis la capacité et
+    « Automatique », puis l'état (rang, pièces, ordre en cours), puis les postures et les ordres. La capacité passe avant
+    les boutons qui ne changent pas : c'est la ligne qui bouge pendant un combat. Les quatre postures tiennent sur une
+    ligne (« Tenir » sur son bouton, le nom entier en tête de l'info-bulle) ; patrouille, garde et, pour un vaisseau seul,
+    « Piloter (P) » sur la suivante ; ces boutons et les classes d'une sélection mêlée en 13 px (`CommandFont`).
+    « Pièces : tourelles 3 / 3, réacteurs 2 / 2 » devient « Tourelles 3 / 3, réacteurs 2 / 2 » ; « Automatique » prend
+    30 px de haut, comme les boutons. La colonne de gauche passe de 260 à 360 px (`Hud.SideWidth`), avec ou sans
+    sélection : la production à côté ne bouge pas quand la sélection change. Le panneau monte jusqu'à la moitié de
+    l'écran, jamais dans la carte du didacticiel. Tout tient sans défilement : croiseur seul et six vaisseaux de trois
+    classes (trois capacités) en 1280×800, 1536×864 (la vue de 1920×1080 à l'échelle 125 %, qu'une capture n'applique
+    pas : `Display.Live`) et 1920×1080. Prix : en 1280×800, la production ouverte perd une colonne (4 → 3), comme elle le
+    faisait déjà quand la réserve élargissait la colonne ; les héros ayant leur grille, elle garde ici sa hauteur.
+  - Barre « Inactifs / Alerte » (2) : posée sur le panneau de sélection, elle remontait à mi-écran à chaque sélection. La
+    colonne se lit de bas en haut : la barre (avec les groupes), la réserve au-dessus, la sélection au-dessus de tout,
+    qui s'ouvre vers le haut. Ni la barre ni la réserve ne bougent quand la sélection change ; rien ne se recouvre
+    (réserve, production, minicarte : enfants d'un même conteneur). L'étape 5 du didacticiel (« au-dessus de
+    « Inactifs » ») et le codex (« au-dessus des groupes ») restent justes.
+  - Réserve au plafond (7) : un vaisseau grisé faute de place disait « prêt ». Il dit « en attente » (« ×4, en attente »
+    pour plusieurs), et « prêt » seulement quand il peut partir.
+  - Didacticiel de bataille, douze étapes : l'étape 8, « Postures et ordres » (12), huit lignes en 1280×800, devient
+    « Postures » (V et les boutons du panneau ; `TutorialBattle.Taught` : `stance`) puis « Ordres » (patrouille, garde,
+    ordre en file : `orders`). L'étape 7 (11) est récrite, la touche en tête de phrase pour garder la majuscule de
+    « Clic droit » tel que la liste des commandes l'écrit : « Clic droit sur un ennemi : tes vaisseaux sélectionnés
+    l'attaquent. Attaque-mouvement (F puis clic, ou Ctrl + clic droit) : ils engagent tout ce qu'ils croisent. » ; les
+    deux façons de garder de même (`Tutorial.Ways`, coupées à la dernière virgule de leur ligne de `Controls`). Les
+    touches d'une carte ressortent en ambre et ne se coupent plus en fin de ligne (`Guide.Shown` : le texte traduit
+    d'abord, puis chaque touche retrouvée par sa propre traduction, mot entier, espaces insécables) ; leurs noms viennent
+    toujours de `Key()`, donc des touches réaffectées. La carte du didacticiel de campagne n'en marque aucune : il
+    suffirait de passer ses touches à ses étapes (`CampaignTutorial.cs`, laissé à la session qui le modifie).
+  - Étape « Une capacité » (8), désormais la 10e : les capacités partent seules par défaut, la Surcharge des boucliers
+    des frégates rechargeait souvent pendant l'étape, et E n'affichait que « Capacité en recharge » sans valider. La
+    touche valide l'étape avec un vaisseau qui a une capacité, prête ou non (`TutorialBattle.TaughtByKey`, lu par
+    `Tutorial._UnhandledInput` : aucune commande ne part quand rien n'est prêt). La carte le dit : « Tes vaisseaux s'en
+    servent aussi seuls (case « Automatique ») : elle est peut-être déjà en recharge. »
+  - Tests : `TutorialBattleTests` (chaque étape dans l'ordre, posture et ordre séparés ; la touche valide l'étape pendant
+    la recharge alors que la commande est refusée, rien sans capacité). Textes anglais ajoutés, les six devenus inutiles
+    retirés de `en.po`. README : les douze étapes de `--coach` avec `--start=tutorial`.
+  - Vérification : captures avant et après en 1280×800, 1536×864 et 1920×1080 (`--resolution` avant `--`, sinon la
+    fenêtre reste en 1280×800 ; `--start=tutorial --coach=N`, avec `--veterans` pour la sélection ;
+    `--start=campaign-tutorial --coach=7 --choose=command` pour la réserve au plafond ; `--start=jumps --veterans=one`
+    pour sélection, réserve et barre ensemble), en français et en anglais ; la carte du didacticiel de campagne, passée
+    par le même `Guide`, inchangée. Suite complète, build du jeu, `lang.py --check` à 0.
 
 ## Ce qui change de technique
 
