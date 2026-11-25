@@ -1792,6 +1792,22 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - `--menu=options-display`, `options-sound`, `options-access` : la page des options voulue, pour la capturer. Textes
     anglais ajoutés, `lang.py --check` à 0. Captures : rendu par défaut et `dev` aussi proches que deux lancements de `dev`
     (7,6 % des pixels contre 4,9 à 9,7 %).
+- Passe de sécurité et de performance (2026-11-25, demandée par l'utilisateur) sur tout ce qui a changé depuis la v2.2.0.
+  - Sécurité : trois défauts réels, tous dans la lecture tolérante des sauvegardes de bataille (`StateWire`), atteignables
+    par un `.ssbattle` forgé dont la table des types est réécrite puis rescellée. Une struct de la table qui se contient
+    elle-même faisait déborder la pile (le jeu s'arrêtait net) : les structs comptent désormais dans `MaxDepth`, comme les
+    objets. Une struct sans champ se lisait de zéro octet, donc la borne des comptes ne bornait plus rien (8 Kio d'entrée,
+    225 Mio alloués) : elle est refusée. Une collection d'éléments énormes lus d'un octet chacun (40 Kio d'entrée, 165 Mio) :
+    la place des éléments est comptée avant l'allocation, au plus 64 fois les octets lus, comme `MadeRatio` ; une vraie
+    bataille en prend 0,16 à 0,35 fois. Tests dans `BattleSaveTests`. Vérifiés sains : protocole 18 et salon (`Sane`,
+    `DecodeLanGame`), ordres d'un pair distant (outils du bac à sable refusés par l'hôte, `GrantedMax`), rediffusions
+    (`Sandbox` ne change que le titre, `Scenario.Check`), sauvegarde de campagne (`Talks`, `SaneTalks`), profil, réglages.
+    Reste : `MaxRaw` vaut 512 Mio, donc un fichier d'une dizaine de Mio peut encore réserver beaucoup de mémoire (ordre de
+    grandeur déjà présent en v2.2.0) ; l'écrivain ne compte pas la profondeur des structs (réel : une quinzaine de niveaux).
+  - Performance : rien de notable dans le code ajouté, simulation comme rendu (sonde `--measure`, banc `PERF=1`). Seul
+    changement : `Convoys.Decide` ne crée plus de liste à chaque pas (137 à 160 octets par pas → 0), parties identiques à
+    l'octet sur 12 convois joués jusqu'au bout. Piste plus ancienne que la v2.2.0 : `Hud.RefreshProduction`, environ 1,5 %
+    de l'image de la bataille de mesure (0,16 ms et 2,8 Kio par image).
 
 ## Ce qui change de technique
 
