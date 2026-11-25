@@ -35,10 +35,6 @@ public partial class Tutorial : Guide
         return cut < 0 ? (keys, keys) : (keys[..cut], keys[(cut + 2)..]);
     }
 
-    /// <summary>A step whose holes are keys: the card shows them in amber.</summary>
-    static Step Keyed(string title, FormattableString text, Func<bool> done) =>
-        new(title, text.ToString(), done, [.. text.GetArguments().Select(a => a?.ToString() ?? "")]);
-
     protected override string Ending =>
         "Tu connais l'essentiel. Toutes les commandes sont dans le menu, « Commandes » ; la suite se joue en escarmouche ou en campagne.";
 

@@ -13,6 +13,10 @@ public abstract partial class Guide : CanvasLayer
     /// <summary>What a step asks, and how the tutorial knows it is done; `Keys`, the keys its text names, as written in it.</summary>
     protected sealed record Step(string Title, string Text, Func<bool> Done, string[]? Keys = null);
 
+    /// <summary>A step whose holes are keys: the card shows them in amber.</summary>
+    protected static Step Keyed(string title, FormattableString text, Func<bool> done) =>
+        new(title, text.ToString(), done, [.. text.GetArguments().Select(a => a?.ToString() ?? "")]);
+
     protected readonly List<Step> Steps = [];
     /// <summary>What the player has done, by name, from the commands that went through.</summary>
     protected readonly HashSet<string> Did = [];

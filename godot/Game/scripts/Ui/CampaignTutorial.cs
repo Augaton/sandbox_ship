@@ -42,19 +42,19 @@ public partial class CampaignTutorial : Guide
         var cap = Reserves.CapPoints(g.FleetCap);
         Steps.AddRange(
         [
-            new("La carte galactique", $"Zoome ({Key("Zoom")}), puis déplace la vue ({Key("Déplacer la vue")}). {Bindings.Label(Bindings.Overview)} montre de nouveau toute la galaxie.",
+            Keyed("La carte galactique", $"Zoome ({Key("Zoom")}), puis déplace la vue ({Key("Déplacer la vue")}). {Bindings.Label(Bindings.Overview)} montre de nouveau toute la galaxie.",
                 () => startCenter is { } start && galaxy.ViewZoom > startZoom * 1.2 && Math.Abs(galaxy.ViewCenter.X - start.X) + Math.Abs(galaxy.ViewCenter.Y - start.Y) > 60),
             new("Produire", $"Clique sur ta capitale, {Name(TutorialGalaxy.Capital)}, puis sur l'onglet « Vaisseaux » du panneau de droite : commande un vaisseau. "
                 + "Chaque planète a deux files, ses bâtiments et ses vaisseaux.",
                 () => Did.Contains("build")),
-            new("Le temps", $"La galaxie démarre en pause : {Bindings.Label(Bindings.Pause)} lance le temps, ×1, ×2 et ×4 en haut règlent sa vitesse. Le menu et l'aide l'arrêtent.",
+            Keyed("Le temps", $"La galaxie démarre en pause : {Bindings.Label(Bindings.Pause)} lance le temps, ×1, ×2 et ×4 en haut règlent sa vitesse. Le menu et l'aide l'arrêtent.",
                 () => !galaxy.Paused),
             new("Le ravitaillement", $"À plus de {N(Galaxies.SupplyLanes)} voies de tes stations, une flotte est hors ravitaillement : elle perd {Percent(Galaxies.SupplyWear * 60)} "
                 + $"de son état par minute, jusqu'à {Percent(Galaxies.SupplyFloor)}, et ne se répare plus. Ouvre la liste des flottes ({Bindings.Label(Bindings.Fleets)}) : elle dit l'état de chacune.",
-                FleetsRead),
+                FleetsRead, [Bindings.Label(Bindings.Fleets)]),
             new("Envoyer une flotte", $"Ta capitale sélectionnée, l'onglet « Planète » montre ta flotte et combien en envoyer. Clic droit sur {Name(TutorialGalaxy.Target)}, "
                 + "la planète indépendante voisine : ta flotte part par la voie.",
-                () => Did.Contains("send")),
+                () => Did.Contains("send"), ["Clic droit"]),
             new("L'invite de bataille", "Une rencontre arrête la galaxie : « Commander la bataille » ouvre la vue tactique, « Résolution automatique » la règle sans toi. "
                 + "En bataille, « Laisser l'IA finir », dans le menu, te rend la carte. Commande celle-ci.",
                 () => Did.Contains("battle")),
@@ -66,8 +66,8 @@ public partial class CampaignTutorial : Guide
             new("Les indépendants", $"Une planète indépendante peut te rejoindre sans combat. Sélectionne {Name(TutorialGalaxy.Courted)}, voisine de ta capitale, "
                 + $"puis « Convaincre » dans son panneau : des crédits, et elle est à toi dans {N(Galaxies.CourtTime)} s.",
                 () => Did.Contains("court")),
-            new("La diplomatie", $"{Bindings.Label(Bindings.Diplomacy)} ouvre la diplomatie : l'humeur de chaque camp et cinq intentions, la paix, le commerce, l'alliance, "
-                + "exiger et la guerre. Choisis-en une et propose : l'IA accepte, refuse en disant pourquoi, ou fait une contre-offre.",
+            // One interpolated text: its holes are the keys the card shows in amber (Guide.Keyed).
+            Keyed("La diplomatie", $"{Bindings.Label(Bindings.Diplomacy)} ouvre la diplomatie : l'humeur de chaque camp et cinq intentions, la paix, le commerce, l'alliance, exiger et la guerre. Choisis-en une et propose : l'IA accepte, refuse en disant pourquoi, ou fait une contre-offre.",
                 () => Did.Contains("deal")),
         ]);
         BuildCard(480);

@@ -8745,7 +8745,7 @@ msgstr "Send a fleet"
 
 #: Game/scripts/Ui/CampaignTutorial.cs
 msgid "Ta capitale sélectionnée, l'onglet « Planète » montre ta flotte et combien en envoyer. Clic droit sur {0}, la planète indépendante voisine : ta flotte part par la voie."
-msgstr "With your capital selected, the \"Planet\" tab shows your fleet and how much of it to send. Right-click {0}, the independent planet next door: your fleet leaves along the lane."
+msgstr "With your capital selected, the \"Planet\" tab shows your fleet and how much of it to send. Right click on {0}, the independent planet next door: your fleet leaves along the lane."
 
 #: Game/scripts/Ui/CampaignTutorial.cs
 msgid "L'invite de bataille"
