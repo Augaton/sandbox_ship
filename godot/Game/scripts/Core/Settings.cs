@@ -7,12 +7,28 @@ namespace SandboxShip.Core;
 /// <summary>The sides' colors on screen: the ones chosen, or one per side that color-blind eyes tell apart.</summary>
 public enum SideColors { Standard, Adapted }
 
+/// <summary>Ships' turrets in the battle view: always drawn, or left out while the screen is crowded with ships (Crowd).</summary>
+public enum TurretsShown { Always, NotInCrowds }
+
+/// <summary>
+/// How the fog of war is drawn: a fine mask, or a coarser one redrawn less often. Only its picture
+/// changes: what the player's side does not see stays hidden either way.
+/// </summary>
+public enum FogQuality { Fine, Light }
+
 public sealed class Settings
 {
     /// <summary>Pan the battle view when the pointer touches a screen edge.</summary>
     public bool EdgePan { get; set; } = true;
     /// <summary>Show hull and shield bars on everything, not only on damaged or selected units.</summary>
     public bool AlwaysBars { get; set; }
+    /// <summary>
+    /// Ships' turrets: always drawn, or left out in the big battles, when the screen is crowded with
+    /// ships. Always by default: at the usual zoom, hulls without them show their bare sockets.
+    /// </summary>
+    public TurretsShown Turrets { get; set; } = TurretsShown.Always;
+    /// <summary>The fog of war's picture: fine, or lighter for the graphics chip.</summary>
+    public FogQuality Fog { get; set; } = FogQuality.Fine;
     /// <summary>The player's ships use their abilities by themselves when it is worth it.</summary>
     public bool AutoAbilities { get; set; } = true;
     /// <summary>In the campaign, a battle the player is almost sure to win resolves on its own, without asking.</summary>
@@ -38,8 +54,8 @@ public sealed class Settings
     /// <summary>Whether the player chose UiScale in the options; until then, the scale follows the window's size (Display).</summary>
     public bool UiScaleChosen { get; set; }
     public bool VSync { get; set; } = true;
-    /// <summary>Frames a second at most; 0 for no cap.</summary>
-    public int MaxFps { get; set; }
+    /// <summary>Frames a second at most while the vertical sync is off (with it, the screen sets the pace); 0 for no cap.</summary>
+    public int MaxFps { get; set; } = 60;
     /// <summary>Calmer motion: no growing cards at the start, no sliding menus, no shaking view.</summary>
     public bool ReduceMotion { get; set; }
     /// <summary>"fr" or "en"; empty, the system's language when it is English, French otherwise (Lang).</summary>
@@ -94,6 +110,8 @@ public sealed class Settings
         MusicVolume = double.IsFinite(MusicVolume) ? Math.Clamp(MusicVolume, 0, 1) : d.MusicVolume;
         if (!Enum.IsDefined(Display)) Display = d.Display;
         if (!Enum.IsDefined(Colors)) Colors = d.Colors;
+        if (!Enum.IsDefined(Turrets)) Turrets = d.Turrets;
+        if (!Enum.IsDefined(Fog)) Fog = d.Fog;
         WindowWidth = Math.Clamp(WindowWidth, 640, 7680);
         WindowHeight = Math.Clamp(WindowHeight, 360, 4320);
         // An older file has no UiScaleChosen: a scale other than 100 % was chosen (Sim.InterfaceScale.Read).

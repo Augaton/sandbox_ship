@@ -72,6 +72,18 @@ public static class Options
                 part.AddChild(Volume(s, focus));
                 part.AddChild(Volume(s, focus, "Volume de la musique", x => x.MusicVolume, (x, v) => x.MusicVolume = v));
             }
+            // What the battle view draws, lighter for a modest machine: ships' turrets in a crowd, the fog's picture.
+            if (group == "Vue")
+            {
+                var turrets = Choice("Tourelles de vaisseau", ["Toujours", "Cachées en grande bataille"], (int)s.Turrets, focus, i => s.Turrets = (TurretsShown)i);
+                turrets.GetChild<OptionButton>(1).TooltipText =
+                    $"Au-delà de {Battle.Crowd.Hide} vaisseaux moyens ou grands à l'écran, leurs tourelles ne sont plus dessinées (elles reviennent sous {Battle.Crowd.Show}) : l'image coûte moins cher dans les grandes batailles.";
+                part.AddChild(turrets);
+                var fog = Choice("Qualité du brouillard", ["Fine", "Allégée"], (int)s.Fog, focus, i => s.Fog = (FogQuality)i);
+                fog.GetChild<OptionButton>(1).TooltipText =
+                    "Allégée : le brouillard de guerre est dessiné plus grossièrement et moins souvent, ses bords un peu plus flous, pour soulager le processeur graphique. Ce qui est caché le reste.";
+                part.AddChild(fog);
+            }
             // Colors told apart with any color blindness, and each side's shape beside its bars (Palette).
             if (group == "Accessibilité")
             {
@@ -158,20 +170,26 @@ public static class Options
             (s.UiScaleChosen, s.UiScale) = i == 0 ? (false, 1.0) : (true, scales[i - 1]);
             Display.Scale();
         }));
+        // The cap is for when the sync is off: with it, the screen sets the pace, and the choice waits.
         var fps = Array.IndexOf(Display.FpsLimits, s.MaxFps);
-        part.AddChild(Choice("Images par seconde", Display.FpsLimits.Select(n => n == 0 ? "Sans limite" : n.ToString()), fps < 0 ? Display.FpsLimits.Length - 1 : fps, focus, i =>
+        var fpsRow = Choice("Images par seconde", Display.FpsLimits.Select(n => n == 0 ? "Sans limite" : n.ToString()), fps < 0 ? Display.FpsLimits.Length - 1 : fps, focus, i =>
         {
             s.MaxFps = Display.FpsLimits[i];
             Display.Fps();
-        }));
+        });
+        var fpsChoice = fpsRow.GetChild<OptionButton>(1);
+        fpsChoice.Disabled = s.VSync;
+        fpsChoice.TooltipText = "La limite quand la synchronisation verticale est coupée. Sans effet quand elle est active : l'écran donne alors le rythme.";
         var sync = HudKit.Check("Synchronisation verticale (évite les déchirures de l'image)", s.VSync, on =>
         {
             s.VSync = on;
+            fpsChoice.Disabled = on;
             Display.Sync();
             s.Save();
         });
         sync.FocusMode = focus;
         part.AddChild(sync);
+        part.AddChild(fpsRow);
         return part;
     }
 

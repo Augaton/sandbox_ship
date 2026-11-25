@@ -10,7 +10,7 @@ public enum DisplayMode { Windowed, Fullscreen, Borderless }
 public static class Display
 {
     /// <summary>The frame caps offered; 0 for none.</summary>
-    public static readonly int[] FpsLimits = [30, 60, 120, 0];
+    public static readonly int[] FpsLimits = [30, 60, 120, 144, 0];
     /// <summary>The scales offered for what is drawn: the interface, and the view with it.</summary>
     public static IReadOnlyList<double> Scales => Sim.InterfaceScale.Offered;
     /// <summary>The framed window's sizes offered, those that fit on the screen.</summary>
@@ -39,7 +39,6 @@ public static class Display
         // The automatic scale follows the window: framed or over the whole screen, resized.
         Root.SizeChanged += Scale;
         Sync();
-        Fps();
     }
 
     static Window Root => ((SceneTree)Engine.GetMainLoop()).Root;
@@ -79,17 +78,23 @@ public static class Display
     /// <summary>The scale the window's size calls for while the player has chosen none (Sim.InterfaceScale.Auto).</summary>
     public static double AutoScale() => Sim.InterfaceScale.Auto(Root.Size.X, Root.Size.Y);
 
+    /// <summary>The vertical sync, and the frame cap with it: the cap is for when the sync is off.</summary>
     public static void Sync()
     {
         if (!Live) return;
         DisplayServer.WindowSetVsyncMode(Settings.Current.VSync ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled);
+        Fps();
     }
 
-    /// <summary>The cap chosen; behind other windows, the lower of it and UnfocusedFps.</summary>
+    /// <summary>
+    /// The cap chosen while the vertical sync is off; with it, none, the screen setting the pace.
+    /// Behind other windows, the lower of that and UnfocusedFps.
+    /// </summary>
     public static void Fps()
     {
         if (!Live) return;
-        var cap = Math.Max(0, Settings.Current.MaxFps);
+        var s = Settings.Current;
+        var cap = s.VSync ? 0 : Math.Max(0, s.MaxFps);
         Engine.MaxFps = focused ? cap : cap == 0 ? UnfocusedFps : Math.Min(cap, UnfocusedFps);
     }
 

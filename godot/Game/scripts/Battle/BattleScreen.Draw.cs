@@ -70,6 +70,9 @@ public partial class BattleScreen
     static readonly Color ShadowTint = new(0, 0, 0, 0.42f);
     /// <summary>Counts SyncViews passes (see View.Synced).</summary>
     int syncPass;
+    /// <summary>Medium and large ships seen on screen in the last SyncViews pass, and whether that made a crowd whose turrets are left out (Crowd).</summary>
+    int shipsOnScreen;
+    bool crowded;
 
     /// <summary>Something shown for a moment: drawn every frame with its progress, 0 to 1.</summary>
     sealed record Transient(double Start, double Duration, Action<CanvasItem, double> Paint, Action? Done = null);
@@ -84,6 +87,10 @@ public partial class BattleScreen
     const double ShieldFlashMs = 250;
     /// <summary>World pixels per fog texel: drawn small and stretched with smoothing, its edges blur.</summary>
     const int FogCell = 16;
+    /// <summary>The light fog's (Settings.Fog): fewer texels to draw into the mask, its edges a little softer.</summary>
+    const int LightFogCell = 32;
+    /// <summary>Frames between two drawings of the fog mask, fine and light.</summary>
+    const int FogEvery = 2, LightFogEvery = 4;
 
     /// <summary>Draw order, as the web version's depths, with a band of its own for the craft flying over the ships.</summary>
     static class Depth
@@ -139,6 +146,8 @@ public partial class BattleScreen
     readonly List<(AbilityId Id, double X, double Y, double Time)> recent = [];
     SubViewport fogMask = null!;
     int fogFrame;
+    /// <summary>World pixels per texel of the fog mask as it is now: FogCell, or LightFogCell.</summary>
+    int fogCell = FogCell;
     DrawCanvas fogBrushes = null!;
     Sprite2D fogVeil = null!;
 
@@ -206,11 +215,10 @@ public partial class BattleScreen
         worldRoot.AddChild(smoke);
         // A dark veil over the whole map, with holes where the player's units see: the holes are
         // drawn white into a small mask, which the veil's shader turns into clear spots.
-        var fogW = (int)Math.Ceiling((World.Width + 2 * Margin) / FogCell);
-        var fogH = (int)Math.Ceiling((World.Height + 2 * Margin) / FogCell);
+        fogCell = Settings.Current.Fog == FogQuality.Light ? LightFogCell : FogCell;
         fogMask = new SubViewport
         {
-            Size = new Vector2I(fogW, fogH), TransparentBg = true, Disable3D = true,
+            Size = FogSize(), TransparentBg = true, Disable3D = true,
             RenderTargetUpdateMode = SubViewport.UpdateMode.Always, CanvasItemDefaultTextureFilter = Viewport.DefaultCanvasItemTextureFilter.Linear,
         };
         fogBrushes = new DrawCanvas
@@ -226,11 +234,27 @@ public partial class BattleScreen
         AddChild(fogMask);
         fogVeil = new Sprite2D
         {
-            Texture = fogMask.GetTexture(), Centered = false, Position = new Vector2((float)-Margin, (float)-Margin), Scale = new Vector2(FogCell, FogCell),
+            Texture = fogMask.GetTexture(), Centered = false, Position = new Vector2((float)-Margin, (float)-Margin), Scale = new Vector2(fogCell, fogCell),
             TextureFilter = CanvasItem.TextureFilterEnum.Linear, ZIndex = Depth.Z(Depth.Fog),
             Material = new ShaderMaterial { Shader = new Shader { Code = FogShader } },
         };
         worldRoot.AddChild(fogVeil);
+    }
+
+    /// <summary>The fog mask's size, in texels of fogCell world pixels: the map and its margin.</summary>
+    Vector2I FogSize() => new((int)Math.Ceiling((World.Width + 2 * Margin) / fogCell), (int)Math.Ceiling((World.Height + 2 * Margin) / fogCell));
+
+    /// <summary>
+    /// The fog's quality changed in the middle of a battle: the mask at `cell` world pixels a texel,
+    /// stretched back over the map, and drawn again at once. Resized in the tree, the mask no longer
+    /// reports its GPU time to StressProbe: it is sized at its creation in BuildWorldView for that.
+    /// </summary>
+    void SizeFog(int cell)
+    {
+        fogCell = cell;
+        fogMask.Size = FogSize();
+        fogVeil.Scale = new Vector2(cell, cell);
+        fogFrame = -1;
     }
 
     void RedrawLayers()
@@ -248,9 +272,12 @@ public partial class BattleScreen
         modeMarks?.QueueRedraw();
         RedrawTerrain();
         fogVeil.Visible = World.Fog && !Reveal;
+        // The light fog, chosen in the options even in the middle of a battle.
+        var light = Settings.Current.Fog == FogQuality.Light;
+        if ((light ? LightFogCell : FogCell) != fogCell) SizeFog(light ? LightFogCell : FogCell);
         // Units move a few pixels a frame under 16-pixel fog texels, blurred: redrawing the mask
         // every other frame looks the same and halves its cost. In between it keeps its picture.
-        if (World.Fog && !Reveal && ++fogFrame % 2 == 0)
+        if (World.Fog && !Reveal && ++fogFrame % (light ? LightFogEvery : FogEvery) == 0)
         {
             fogBrushes.QueueRedraw();
             fogMask.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
@@ -426,6 +453,10 @@ public partial class BattleScreen
         var simple = z < LodSimple;
         var icons = z < LodIcons;
         syncPass++;
+        // Ship parts go from afar, and in a crowd if the player wants it so (counted the pass before).
+        crowded = Settings.Current.Turrets == TurretsShown.NotInCrowds && Crowd.Dense(crowded, shipsOnScreen);
+        var noParts = simple || crowded;
+        shipsOnScreen = 0;
         foreach (var e in World.Entities)
         {
             var v = views.TryGetValue(e.Id, out var found) ? found : CreateView(e);
@@ -438,7 +469,7 @@ public partial class BattleScreen
             var r = (float)e.Radius + 40;
             var onScreen = e.X + r > rect.Position.X && e.X - r < rect.End.X && e.Y + r > rect.Position.Y && e.Y - r < rect.End.Y;
             var chevron = icons && e.Kind == EntityKind.Ship && e.Size == SizeClass.Small;
-            if (!onScreen || (simple && v.ShipPart) || chevron)
+            if (!onScreen || (noParts && v.ShipPart) || chevron)
             {
                 Show(v, false);
                 continue;
@@ -494,6 +525,7 @@ public partial class BattleScreen
             }
             // Enemies out of sight are hidden; structures seen before stay, greyed out.
             var seen = CanSee(e);
+            if (seen && e.Kind == EntityKind.Ship && e.Size != SizeClass.Small) shipsOnScreen++;
             var remembered = !seen && e.Kind != EntityKind.Ship && Vision.WasSeen(World, Opts.Player, e);
             Show(v, seen || remembered);
             var cloaked = Vision.Cloaked(e);
@@ -1287,8 +1319,8 @@ public partial class BattleScreen
             if (!Worlds.Allies(World, e.Side, Opts.Player)) continue;
             var r = Vision.VisionOf(e);
             if (r <= 0) continue;
-            var size = (float)(2 * r / FogCell);
-            g.DrawTextureRect(brush, new Rect2((float)((e.X + Margin) / FogCell) - size / 2, (float)((e.Y + Margin) / FogCell) - size / 2, size, size), false);
+            var size = (float)(2 * r / fogCell);
+            g.DrawTextureRect(brush, new Rect2((float)((e.X + Margin) / fogCell) - size / 2, (float)((e.Y + Margin) / fogCell) - size / 2, size, size), false);
         }
     }
 }

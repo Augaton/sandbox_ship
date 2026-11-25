@@ -133,8 +133,11 @@ public partial class Menu : Node
             "codex" => Screen.Codex,
             "skirmish" => Screen.Lobby,
             var m when m.StartsWith("lobby-", StringComparison.Ordinal) => Screen.Lobby,
+            var m when m.StartsWith("options-", StringComparison.Ordinal) => Screen.Options,
             _ => Screen.Home,
         };
+        // A page of the options: options-display, options-sound...
+        if (start == Screen.Options && Enum.TryParse<Options.Page>(Dev.Menu.Replace("options-", ""), true, out var page)) Options.Shown = page;
         if (start is Screen.Modes or Screen.Lobby) opener = "new";
         if (start == Screen.Lobby) DevLobby(Dev.Menu == "skirmish" ? LobbyMode.Skirmish : Enum.Parse<LobbyMode>(Dev.Menu["lobby-".Length..], true));
         start = NetStart(start);

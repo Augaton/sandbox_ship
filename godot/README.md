@@ -45,7 +45,8 @@ de 1 à 12 : la vue, sélectionner, déplacer, une mine, produire, la réserve, 
 groupe, la victoire), `--skip=SECONDES` (partie jouée d'avance par l'IA), `--zoom=Z`,
 `--at=X,Y` (centre la vue de bataille), `--menu=home|new|controls|credits|options|codex|lobby-MODE` (`new` : les
 modes ; `lobby-skirmish`, `lobby-campaign`, `lobby-assault`… : le salon de ce mode, que `--seats=N` remplit
-d'IA et où `--teams=1,2,…` place les équipes dans l'ordre des places),
+d'IA et où `--teams=1,2,…` place les équipes dans l'ordre des places ; `options-display`, `options-sound`,
+`options-access` : cette page des options),
 `--size=small|medium|large|huge|immense` (carte de `--start`, ou galaxie jusqu'à `large`), `--mode=survival|zones|assault|regicide|colossushunt|convoy|attrition`
 (règles de `--start=battle` ; en assaut et en convoi, le joueur défend), `--shot=image.png --frames=N`
 (capture puis quitte ; les images se comptent une fois le chargement fini), `--dump=dossier`

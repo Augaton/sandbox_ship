@@ -15,5 +15,7 @@
     <ProjectReference Include="../Sim/Sim.csproj" />
     <!-- Reference results computed by the TypeScript version (npm run fixtures). -->
     <None Include="Fixtures/*.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Plain C# of the game, without Godot, tested here: when the battle view leaves turrets out. -->
+    <Compile Include="../Game/scripts/Battle/Crowd.cs" Link="Game/Crowd.cs" />
   </ItemGroup>
 </Project>
