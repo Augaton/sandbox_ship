@@ -12,7 +12,8 @@
 // one the save lacks keeps the value it has once its object is made (its constructor's); one whose
 // type changed refuses the save, with its name, never read into the wrong field. Reading never
 // trusts the bytes: only the simulation's own types, strings, numbers and the plain collections
-// holding them are made; every count is bounded by what is left to read; a broken input throws
+// holding them are made; every count is bounded by what is left to read, the room it makes for
+// by the bytes read, and the depth structs and objects nest to; a broken input throws
 // InvalidDataException or EndOfStreamException, nothing else.
 using System.Collections;
 using System.Reflection;
@@ -50,6 +51,8 @@ public static class StateWire
         public bool Lacks;
         public ConstructorInfo? Maker;
         public object?[] Arguments = [];
+        /// <summary>Read, a collection: the room an item takes in it, its key's with it (SizeOf).</summary>
+        public long ItemBytes;
     }
 
     /// <summary>The bytes of everything reachable from `root`; NotSupportedException for a value of a type it cannot write.</summary>
@@ -149,6 +152,11 @@ public static class StateWire
     /// has no business reaching.
     /// </summary>
     static bool Plain(string name) => name.Length is > 0 and <= 256 && name.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '+' or '_');
+
+    /// <summary>The room a value of a type takes in a collection: a reference's, or the struct's own (a nullable's with its flag).</summary>
+    static long SizeOf(Type t) => t.IsValueType ? (int)UnsafeSizeOf.MakeGenericMethod(t).Invoke(null, null)! : IntPtr.Size;
+
+    static readonly MethodInfo UnsafeSizeOf = typeof(Unsafe).GetMethod(nameof(Unsafe.SizeOf))!;
 
     /// <summary>"A,B<C,D>,E" → "A", "B<C,D>", "E".</summary>
     static IEnumerable<string> Split(string list)
@@ -441,6 +449,12 @@ public static class StateWire
                 }
                 var fields = Count();
                 if (fields > 0 && l.Shape is not (Shape.Object or Shape.Struct)) throw Other(type);
+                // A struct the table gives no field would be read from no byte: a count, bounded by
+                // what is left to read, would make as many as it says, collection after collection.
+                // With one field at least, each takes a byte (a struct within it too: see Value).
+                if (fields == 0 && l.Shape == Shape.Struct) throw new InvalidDataException($"Sauvegarde abîmée : {Name(type)} sans champ.");
+                if (l.Shape is Shape.Array or Shape.List or Shape.Set or Shape.Dictionary)
+                    l.ItemBytes = SizeOf(l.Item) + (l.Shape == Shape.Dictionary ? SizeOf(l.Key) : 0);
                 var taken = new bool[l.Fields.Length];
                 l.Wrote = new (FieldInfo?, Type)[fields];
                 for (var f = 0; f < fields; f++)
@@ -530,9 +544,22 @@ public static class StateWire
             return made <= MadeRatio * length ? o : throw new InvalidDataException("Sauvegarde abîmée : trop d'objets à construire.");
         }
 
-        /// <summary>Bytes the constructors of Make have allocated so far, at most MadeRatio times the bytes read.</summary>
-        long made;
+        /// <summary>Bytes the constructors of Make have allocated so far, at most MadeRatio times the bytes read; so is the room of the collections' items (Items).</summary>
+        long made, held;
         const long MadeRatio = 64;
+
+        /// <summary>
+        /// A collection's count, as Count bounds it, its items' room (ItemBytes each) taken with that
+        /// of the collections before: at most MadeRatio times the bytes read. Each item takes a byte
+        /// at least, but may take far more room: a field the game no longer has may be typed as any
+        /// collection, of nullables of a struct of thousands of bytes, each read from one byte.
+        /// </summary>
+        int Items(Layout l)
+        {
+            var n = Count();
+            held += n * l.ItemBytes;
+            return held <= MadeRatio * length ? n : throw new InvalidDataException("Sauvegarde abîmée : collections trop grandes.");
+        }
 
         /// <summary>The fields of an object or a struct, in the order the table gives them: into the game's, or dropped.</summary>
         void Fill(Layout l, object o)
@@ -554,8 +581,13 @@ public static class StateWire
             {
                 // Every struct written is in the table, checked there.
                 if (!structs.TryGetValue(declared, out var l)) throw new InvalidDataException($"Sauvegarde abîmée : {Name(declared)} absent de la table.");
+                // A field the game no longer has may be typed as the struct holding it, or as its
+                // nullable: read within itself, it would recurse until the stack overflows, which no
+                // exception handler catches. Structs count in the depth, as objects do.
+                if (++depth > MaxDepth) throw new InvalidDataException("Sauvegarde abîmée : objets trop imbriqués.");
                 var box = Make(l);
                 Fill(l, box);
+                depth--;
                 return box;
             }
             return Reference(declared);
@@ -637,20 +669,20 @@ public static class StateWire
                     Fill(l, o);
                     break;
                 case Shape.Array:
-                    var array = Array.CreateInstance(l.Item, Count());
+                    var array = Array.CreateInstance(l.Item, Items(l));
                     o = array;
                     objects.Add(o);
                     for (var i = 0; i < array.Length; i++) array.SetValue(Value(l.Item), i);
                     break;
                 case Shape.List:
-                    var n = Count();
+                    var n = Items(l);
                     var list = (IList)Activator.CreateInstance(l.Type, n)!;
                     o = list;
                     objects.Add(o);
                     for (var i = 0; i < n; i++) list.Add(Value(l.Item));
                     break;
                 case Shape.Set:
-                    var count = Count();
+                    var count = Items(l);
                     o = Activator.CreateInstance(l.Type)!;
                     objects.Add(o);
                     var args = new object?[1];
@@ -661,7 +693,7 @@ public static class StateWire
                     }
                     break;
                 default:
-                    var entries = Count();
+                    var entries = Items(l);
                     var d = (IDictionary)Activator.CreateInstance(l.Type)!;
                     o = d;
                     objects.Add(o);

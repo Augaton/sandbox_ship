@@ -292,6 +292,88 @@ public class BattleSaveTests(ITestOutputHelper output)
         Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - allocated, 0, 80L * raw.Length + (8 << 20));
     }
 
+    /// <summary>The bytes of a list of sides, a side as `fields` gives it in the table: `count` items, then `items`.</summary>
+    static byte[] Sides((string Name, string Type)[] fields, int count, byte[] items)
+    {
+        using var ms = new MemoryStream();
+        using (var bw = new BinaryWriter(ms, System.Text.Encoding.UTF8, true))
+        {
+            bw.Write7BitEncodedInt(2);
+            bw.Write("List<SandboxShip.Sim.Side>");
+            bw.Write7BitEncodedInt(0);
+            bw.Write("SandboxShip.Sim.Side");
+            bw.Write7BitEncodedInt(fields.Length);
+            foreach (var (name, type) in fields)
+            {
+                bw.Write(name);
+                bw.Write(type);
+            }
+            bw.Write7BitEncodedInt(1 << 1 | 1);
+            bw.Write7BitEncodedInt(count);
+            bw.Write(items);
+        }
+        return ms.ToArray();
+    }
+
+    [Fact]
+    public void A_struct_the_table_makes_hold_itself_or_read_from_no_byte_is_refused()
+    {
+        const string side = "SandboxShip.Sim.Side", id = "<Id>k__BackingField";
+        // A save whose sides hold one more side, a field since gone, and nothing else: the reading
+        // went down into each side, no byte read, until the stack overflowed, which ended the game
+        // whatever caught what. A file of a few kilobytes did it.
+        var w = Battle(BattleMode.Standard, 9);
+        Run(w, 30);
+        var (table, values) = Apart(StateWire.Write(w));
+        var e = Assert.Throws<InvalidDataException>(() => ReadSealed(w, Together(table, t =>
+        {
+            t[side].Clear();
+            t[side].Add(("Again", side));
+        }, values)));
+        Assert.Contains("trop imbriqués", e.Message);
+        // As written, a side reads as its number.
+        Assert.Equal([new Side(3)], StateWire.Read<List<Side>>(Sides([(id, "System.Int32")], 1, [6])));
+        // A side holding its nullable: a byte each time, and some hundreds of kilobytes overflowed the stack as well.
+        var chain = Enumerable.Repeat(new byte[] { 0, 1 }, 200_000).SelectMany(b => b).ToArray();
+        e = Assert.Throws<InvalidDataException>(() => StateWire.Read<List<Side>>(Sides([(id, "System.Int32"), ("Again", $"Nullable<{side}>")], 1, chain)));
+        Assert.Contains("trop imbriqués", e.Message);
+        // A side the table gives no field, read from no byte: a count as long as what is left made
+        // as many from nothing, and list after list of them, 8 Kio made 225 Mio.
+        e = Assert.Throws<InvalidDataException>(() => StateWire.Read<List<Side>>(Sides([], 1000, new byte[1000])));
+        Assert.Contains("sans champ", e.Message);
+    }
+
+    [Fact]
+    public void A_collection_takes_no_more_room_than_its_bytes_allow_whatever_its_items()
+    {
+        // A struct of 8 Kio, doubles four by four five deep, as a field since gone may be typed:
+        // each item of the list its nullable, none, read from one byte. A file of 40 Kio made
+        // 165 Mio of them, one of a few megabytes all the memory there is.
+        var big = "System.Double";
+        for (var i = 0; i < 5; i++) big = $"ValueTuple`4<{big},{big},{big},{big}>";
+        byte[] Nones(int count)
+        {
+            using var ms = new MemoryStream();
+            using (var bw = new BinaryWriter(ms, System.Text.Encoding.UTF8, true))
+            {
+                bw.Write7BitEncodedInt(1);
+                bw.Write($"List<Nullable<{big}>>");
+                bw.Write7BitEncodedInt(0);
+                bw.Write7BitEncodedInt(1 << 1 | 1);
+                bw.Write7BitEncodedInt(count);
+                bw.Write(new byte[count]);
+            }
+            return ms.ToArray();
+        }
+        var raw = Nones(20_000);
+        var allocated = GC.GetAllocatedBytesForCurrentThread();
+        var e = Assert.Throws<InvalidDataException>(() => StateWire.Read<object>(raw));
+        Assert.Contains("collections trop grandes", e.Message);
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - allocated, 0, 80L * raw.Length + (8 << 20));
+        // As many as its bytes pay for, it reads: a battle's collections take some 0.3 times its bytes (0.16 to 0.35, 2026-11-25).
+        Assert.Equal(100, ((System.Collections.IList)StateWire.Read<object>(Nones(100))).Count);
+    }
+
     [Fact]
     public void A_field_the_save_lacks_keeps_the_value_its_object_is_made_with_and_one_the_game_lacks_is_dropped()
     {
