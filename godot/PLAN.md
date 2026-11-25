@@ -1323,6 +1323,54 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - Vérification : `--panel=QUOI` ouvre un onglet du panneau de planète ou un volet de la galaxie, ou la production en
     bataille. Une capture de l'écran Multijoueur interroge le serveur en ligne des options : la lancer avec
     `--master=127.0.0.1:9`.
+- Ergonomie, revue validée (2026-11-25, à la demande de l'utilisateur) : neuf des changements de conception de la revue
+  ci-dessus (ses n° 3, 4, 5, 6, 9, 10, 13, 14 et 15), validés par l'utilisateur sur captures. Vérifiés par des captures avant
+  et après, en 1280×800 et 1920×1080, et en anglais pour les textes neufs.
+  - Salon (n° 3) : les règles passent dans la colonne de gauche, sous la taille de la carte ; l'aperçu garde la droite, avec
+    sous lui « Plus de réglages » et le résumé de la carte (type, terrain, graine), ou ces réglages dépliés. À deux places, tout
+    tient en 1280×800 sans défiler dans chaque mode (escarmouche, zones, assaut, régicide, survie, chasse au Colosse, convoi,
+    attrition, campagne). Pour y tenir, la case du raid prend une ligne (« Raid : un Colosse neutre (8000 crédits à qui
+    l'abat) »), le coin de la carte et la prime au premier passant en info-bulle ; les deux notes de la campagne aussi
+    (« Aucune attaque entre grands camps pendant ce temps. », « Points par camp en bataille ; le reste attend en réserve. »),
+    leur détail (indépendants et capitales ; points de chaque classe, petite ou grosse machine) en info-bulle et en
+    description accessible de leurs boutons. Avec une troisième place, la campagne défile de nouveau en 1280×800.
+  - Ta place (n° 15) : « × » grisé sur la ligne « Toi », avec la raison en info-bulle. Constat : sans place « Toi », le
+    salon refuse de lancer (« Il faut une place « Toi ». », `Lobby.Problems`, déjà testé), donc pas de bataille entre IA à
+    regarder ; un serveur refusait déjà à tout autre que l'hôte de retirer la sienne. La liste « Place » donne toujours la
+    place à un bot, avec le même refus de lancer.
+  - Nouvelle partie (n° 10) : « Entraînement » (les deux didacticiels, le bac à sable) passe entre « Campagne » et
+    « Bataille », visible sans défiler en 1280×800 comme en 1920×1080, à 100 % ou à l'échelle automatique. Les modes de
+    bataille après l'escarmouche demandent désormais de défiler.
+  - Échelle de l'interface (n° 4) : « Automatique » en tête de la liste, par défaut, qui dit l'échelle qu'il donne. Tant que
+    le joueur n'en choisit pas d'autre, l'échelle suit la fenêtre : la plus grande proposée qui laisse 1280×800 à
+    l'interface, jamais sous 100 % (100 % jusqu'à 800 de haut, 110 % à 900, 125 % à 1080, 150 % dès 1200, sur un écran d'au
+    moins 1920 de large ; 100 % en 1280×1024), recalculée quand la fenêtre change de taille (plein écran, redimensionnement).
+    Une échelle choisie reste, 100 % compris (`Settings.UiScaleChosen`). Un fichier de réglages plus ancien, sans ce champ,
+    garde comme choisie une échelle autre que 100 % ; 100 %, la valeur que tout fichier écrivait par défaut, suit désormais
+    la fenêtre : on ne peut pas savoir si elle avait été choisie. Règle et lecture dans `Sim/InterfaceScale.cs`
+    (`InterfaceScaleTests`). Défaut corrigé au passage : la liste nommait 110, 125 et 150 % « 100 % » (`HudKit.Percent`
+    s'arrête à 100 %). Une capture reste à 100 % ; `--ui-scale` lui fait appliquer l'échelle comme le jeu, et une capture
+    à une autre taille que 1280×800 demande `--resolution` avant `--` (README).
+  - Diplomatie (n° 5) : chaque intention dit la réponse à attendre (« elle y est ouverte », « elle hésitera », « elle
+    refusera » ; « hostile » reste le mot de l'humeur). Pendant la paix de départ, « Faire la paix » dit ce qu'elle apporte,
+    « une paix qui durera après celle de départ » : la règle permet de signer alors une paix durable, qui prend la suite
+    (`Galaxies.UpdateDiplomacy`) ; sa trêve se grise avec « déjà en paix », la paix durable garde sa réponse à attendre. La
+    jauge de confiance part du milieu : vide à 0, verte vers la droite, rouge vers la gauche, un repère au milieu. Le dialogue
+    s'arrête à un fil de 700 px sur un écran large (`Capped`), la jauge avec lui. `--deals=opening` : la diplomatie pendant
+    la paix de départ, « Faire la paix » ouverte.
+  - Un seul nom (n° 6) : « Empire » pour le bouton, le volet, la touche dans les options et la liste des commandes
+    (« Flottes, empire, journal, diplomatie »). Le didacticiel de campagne ne cite que le zoom et le déplacement de la vue.
+  - Didacticiel de campagne, étape 4 (n° 9) : la liste des flottes dit « intacte » comme le panneau de planète, et l'étape
+    est faite une fois la liste refermée, ou ouverte depuis 4 s (`TutorialGalaxy.ListSeen`, testé) : l'ouvrir passait à
+    l'étape 5 avant qu'on la lise. Le temps compte en temps réel, galaxie en pause ou non. Ses cartes montrent aussi leurs
+    touches en ambre, comme celles du didacticiel de bataille (`Guide.Keyed`, remonté de `Tutorial.cs` dans `Guide.cs`).
+  - Capitale fortifiée (n° 13) : un badge à côté du nom de la planète, la règle en info-bulle ; un clic l'affiche sous le
+    nom, un autre la cache. Le panneau de la galaxie ne se parcourt pas au clavier (ses boutons ne prennent pas le focus,
+    Espace et Entrée restent au jeu) : la règle est aussi dans l'aide de la carte, désormais entière (une plateforme toutes
+    les 90 s, jusqu'à 2, tant que le camp tient la capitale avec sa station), et dans la description accessible du badge.
+  - Champs numériques (n° 14) : le nombre de vaisseaux à envoyer, seul champ de ce genre, a un − et un + de 36 px de part et
+    d'autre ; les flèches du `SpinBox`, 10 × 5 px, sont cachées par son thème ; la molette et les flèches du clavier marchent
+    toujours.
 - Corrections après la 2.2.0 (2026-11-24, à la demande de l'utilisateur) : le titre des rediffusions, le fil diplomatique,
   la contre-offre de trêve et les sauvegardes de bataille d'une version à l'autre ; avec deux notes « Ouvert » voisines, le
   jeu tué net et les crédits du bac à sable.
