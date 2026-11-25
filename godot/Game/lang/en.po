@@ -338,10 +338,6 @@ msgid "Volet des flottes"
 msgstr "Fleets panel"
 
 #: Game/scripts/Core/Bindings.cs
-msgid "Vue d'ensemble de l'empire"
-msgstr "Empire overview"
-
-#: Game/scripts/Core/Bindings.cs
 msgid "Retour arrière"
 msgstr "Backspace"
 
@@ -618,10 +614,6 @@ msgstr "With {0}: no fighting here, no fleet sent; your fleets pass through."
 #: Game/scripts/Galaxy/GalaxyHud.Empire.cs
 msgid "Tes flottes"
 msgstr "Your fleets"
-
-#: Game/scripts/Galaxy/GalaxyHud.Empire.cs
-msgid "Vue d'ensemble"
-msgstr "Overview"
 
 #: Game/scripts/Galaxy/GalaxyHud.Empire.cs
 msgid "Fermer (Échap)"
@@ -1553,10 +1545,6 @@ msgid "{0}, Début"
 msgstr "{0}, Home"
 
 #: Game/scripts/Ui/Controls.cs
-msgid "Flottes, vue d'ensemble, journal, diplomatie"
-msgstr "Fleets, overview, log, diplomacy"
-
-#: Game/scripts/Ui/Controls.cs
 #: Game/scripts/Ui/Hud.Dialogs.cs
 msgid "La bataille repart du début, sur la même carte."
 msgstr "The battle starts over, on the same map."
@@ -2355,10 +2343,6 @@ msgstr "New seed"
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Durée de l'assaut"
 msgstr "Assault duration"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Raid : un Colosse neutre garde un coin de la carte ({0} crédits au premier qui l'abat)"
-msgstr "Raid: a neutral Colossus guards a corner of the map ({0} credits to the first who brings it down)"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Spectateurs : on peut entrer sans place pour regarder la bataille"
@@ -7260,13 +7244,6 @@ msgstr "war"
 msgid "paix"
 msgstr "peace"
 
-#. GalaxyHud.DiplomacyScreen.cs, how an intention would be taken: "ouverte", "réticente", "hostile"
-msgid "ouverte"
-msgstr "open"
-
-msgid "hostile"
-msgstr "hostile"
-
 msgid "commerce"
 msgstr "trade"
 
@@ -7592,8 +7569,8 @@ msgid "les indépendants de la planète"
 msgstr "the planet's independents"
 
 #: Game/scripts/Galaxy/GalaxyHud.cs
-msgid "Les planètes libres sont tenues par des indépendants, dont la garnison se défend : plus la planète est riche et loin des capitales, plus elle est forte. On peut aussi les convaincre de te rejoindre sans combat depuis une planète voisine : des crédits et {0} s, garnison comprise, moins cher avec une bonne réputation. La guerre entre grands camps use : pertes, planètes perdues et fronts tenus font monter la lassitude, qui ronge le revenu ; la paix la fait retomber, et une IA lasse cherche la paix. Une paix durable ne finit jamais d'elle-même et ne se rompt pas : on la dénonce, avec un préavis. Le commerce grandit avec la paix, et l'on peut échanger planètes et technologies contre des crédits. Chaque capitale démarre avec une station niveau {1} et relève seule ses plateformes. Au début, une paix de départ (réglée au salon) interdit toute attaque entre grands camps ; elle ne se rompt pas. Une flotte seule prend une planète sans défense en {2} s ({3} s si elle est neutre). Quand deux camps se rencontrent, la bataille se commande dans la vue tactique ou se résout seule. Les flottes traversent les planètes neutres ou alliées et s'arrêtent aux planètes ennemies. Tu perds quand tu n'as plus de planète. Chaque planète a deux files : bâtiments et vaisseaux. Certaines planètes ont un bonus. À plus de {4} voies de tes stations, une flotte est hors ravitaillement : elle s'use de {5} par minute et ne se répare plus. L'écran Diplomatie (T) montre les relations de tous les camps et, avant chaque offre, la réponse d'une IA : trêves, alliances, commerce, vision partagée, guerres communes, tributs et ultimatums ; trahir abîme ta réputation auprès de tous. Toutes les quelques minutes, un événement survient : épave à récupérer, bande errante, tempête ionique, essor commercial. Les Errants, neutres, gardent la planète la plus isolée avec leur Colosse : ils n'en bougent jamais et ne comptent pas pour la victoire. Chaque vaisseau abattu rapporte {6} de sa valeur ; le Colosse, {7} crédits et un niveau de recherche. La campagne se sauvegarde toute seule ; « Continuer la campagne » la reprend depuis le menu."
-msgstr "Free planets are held by independents, whose garrison defends itself: the richer the planet and the farther from the capitals, the stronger it is. You can also convince them to join you without a fight from a neighboring planet: credits and {0} s, garrison and all, cheaper with a good reputation. War between great sides wears you down: losses, planets lost and fronts held raise weariness, which eats into income; peace brings it down, and a weary AI seeks peace. A lasting peace never ends by itself and cannot be broken: it is renounced, with notice. Trade grows with peace, and planets and technologies can be exchanged for credits. Each capital starts with a level {1} station and raises its platforms again on its own. At the start, an opening peace (set in the lobby) forbids any attack between great sides; it cannot be broken. A lone fleet takes an undefended planet in {2} s ({3} s if it is neutral). When two sides meet, the battle is commanded in the tactical view or resolves itself. Fleets pass through neutral or allied planets and stop at enemy planets. You lose when you have no planet left. Each planet has two queues: buildings and ships. Some planets have a bonus. More than {4} lanes from your stations, a fleet is out of supply: it wears down by {5} per minute and is no longer repaired. The Diplomacy screen (T) shows the relations of every side and, before each offer, an AI's answer: truces, alliances, trade, shared vision, joint wars, tributes and ultimatums; betrayal damages your reputation with everyone. Every few minutes, an event happens: a wreck to recover, a wandering band, an ion storm, a trade boom. The Errants, neutral, guard the most isolated planet with their Colossus: they never leave it and do not count for victory. Each ship shot down earns {6} of its value; the Colossus, {7} credits and a research level. The campaign saves itself; \"Continue the campaign\" resumes it from the menu."
+msgid "Les planètes libres sont tenues par des indépendants, dont la garnison se défend : plus la planète est riche et loin des capitales, plus elle est forte. On peut aussi les convaincre de te rejoindre sans combat depuis une planète voisine : des crédits et {0} s, garnison comprise, moins cher avec une bonne réputation. La guerre entre grands camps use : pertes, planètes perdues et fronts tenus font monter la lassitude, qui ronge le revenu ; la paix la fait retomber, et une IA lasse cherche la paix. Une paix durable ne finit jamais d'elle-même et ne se rompt pas : on la dénonce, avec un préavis. Le commerce grandit avec la paix, et l'on peut échanger planètes et technologies contre des crédits. Chaque capitale démarre avec une station niveau {1} ; tant que son camp la tient avec sa station, elle relève seule ses plateformes détruites, une toutes les {2} s, jusqu'à {3}. Au début, une paix de départ (réglée au salon) interdit toute attaque entre grands camps ; elle ne se rompt pas. Une flotte seule prend une planète sans défense en {4} s ({5} s si elle est neutre). Quand deux camps se rencontrent, la bataille se commande dans la vue tactique ou se résout seule. Les flottes traversent les planètes neutres ou alliées et s'arrêtent aux planètes ennemies. Tu perds quand tu n'as plus de planète. Chaque planète a deux files : bâtiments et vaisseaux. Certaines planètes ont un bonus. À plus de {6} voies de tes stations, une flotte est hors ravitaillement : elle s'use de {7} par minute et ne se répare plus. L'écran Diplomatie (T) montre les relations de tous les camps et, avant chaque offre, la réponse d'une IA : trêves, alliances, commerce, vision partagée, guerres communes, tributs et ultimatums ; trahir abîme ta réputation auprès de tous. Toutes les quelques minutes, un événement survient : épave à récupérer, bande errante, tempête ionique, essor commercial. Les Errants, neutres, gardent la planète la plus isolée avec leur Colosse : ils n'en bougent jamais et ne comptent pas pour la victoire. Chaque vaisseau abattu rapporte {8} de sa valeur ; le Colosse, {9} crédits et un niveau de recherche. La campagne se sauvegarde toute seule ; « Continuer la campagne » la reprend depuis le menu."
+msgstr "Free planets are held by independents, whose garrison defends itself: the richer the planet and the farther from the capitals, the stronger it is. You can also convince them to join you without a fight from a neighboring planet: credits and {0} s, garrison and all, cheaper with a good reputation. War between great sides wears you down: losses, planets lost and fronts held raise weariness, which eats into income; peace brings it down, and a weary AI seeks peace. A lasting peace never ends by itself and cannot be broken: it is renounced, with notice. Trade grows with peace, and planets and technologies can be exchanged for credits. Each capital starts with a level {1} station; as long as its side holds it with its station, it raises its destroyed platforms again on its own, one every {2} s, up to {3}. At the start, an opening peace (set in the lobby) forbids any attack between great sides; it cannot be broken. A lone fleet takes an undefended planet in {4} s ({5} s if it is neutral). When two sides meet, the battle is commanded in the tactical view or resolves itself. Fleets pass through neutral or allied planets and stop at enemy planets. You lose when you have no planet left. Each planet has two queues: buildings and ships. Some planets have a bonus. More than {6} lanes from your stations, a fleet is out of supply: it wears down by {7} per minute and is no longer repaired. The Diplomacy screen (T) shows the relations of every side and, before each offer, an AI's answer: truces, alliances, trade, shared vision, joint wars, tributes and ultimatums; betrayal damages your reputation with everyone. Every few minutes, an event happens: a wreck to recover, a wandering band, an ion storm, a trade boom. The Errants, neutral, guard the most isolated planet with their Colossus: they never leave it and do not count for victory. Each ship shot down earns {8} of its value; the Colossus, {9} credits and a research level. The campaign saves itself; \"Continue the campaign\" resumes it from the menu."
 
 #: Game/scripts/Ui/Hud.Dialogs.cs
 msgid "[b]Réserve.[/b] Chaque vaisseau construit attend en réserve, dans le panneau au-dessus des groupes. Glisse-le sur la carte, près de tes bâtiments ou de tes vaisseaux de ligne, loin des bâtiments ennemis : il arrive par l'hyperespace. Une escadrille arrive d'un bloc ; un clic droit sur sa carte les envoie tous au point de ralliement (clic droit sur la carte, station sélectionnée)."
@@ -8188,10 +8165,6 @@ msgid "elle ne te craint pas"
 msgstr "it does not fear you"
 
 #: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
-msgid "réticente"
-msgstr "reluctant"
-
-#: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
 msgid "Échanger une planète ou une technologie"
 msgstr "Exchange a planet or a technology"
 
@@ -8525,10 +8498,6 @@ msgstr "{0} ({1} fleet points of {2}): drag it onto the map, or click here then 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Plafond de flotte"
 msgstr "Fleet cap"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "En bataille, chaque camp a au plus {0} points de flotte sur le terrain (un chasseur 1, une frégate 2, un croiseur 4, un cuirassé 6, un Titan 12) ; le reste attend en réserve et saute dès qu'une place se libère. Faible pour une petite machine, élevé pour une grosse."
-msgstr "In battle, each side fields at most {0} fleet points at once (a fighter 1, a frigate 2, a battlecruiser 4, a dreadnought 6, a Titan 12); the rest waits in reserve and jumps in as soon as there is room. Low for a small computer, high for a powerful one."
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Faible ({0})"
@@ -9168,3 +9137,87 @@ msgstr "Every ship has an ability, described in the selection panel: select a fr
 #. Tutorial.cs, the second of two ways to guard ("G puis clic, ou clic droit sur un allié"): lowercase, lang.py misses it
 msgid "clic droit sur un allié"
 msgstr "right click an ally"
+
+#: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
+msgid "Une paix sans fin, qui prend la suite de la paix de départ : on la dénonce, et la guerre vient {0} après"
+msgstr "A peace without end that takes over from the opening peace: it is renounced, and war comes {0} later"
+
+#: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
+msgid "elle y est ouverte"
+msgstr "it is open to it"
+
+#: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
+msgid "elle hésitera"
+msgstr "it will hesitate"
+
+#: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
+msgid "elle refusera"
+msgstr "it will refuse"
+
+#: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
+msgid "Déjà en paix"
+msgstr "Already at peace"
+
+#: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
+msgid "Une paix qui durera après celle de départ"
+msgstr "A peace that outlasts the opening one"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "{0} Clic : afficher ou cacher cette règle."
+msgstr "{0} Click: show or hide this rule."
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Un vaisseau de moins"
+msgstr "One ship fewer"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Un vaisseau de plus"
+msgstr "One ship more"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "{0} : un de moins"
+msgstr "{0}: one fewer"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "{0} : un de plus"
+msgstr "{0}: one more"
+
+#: Game/scripts/Ui/Controls.cs
+msgid "Flottes, empire, journal, diplomatie"
+msgstr "Fleets, empire, log, diplomacy"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Ta place reste : la partie ne se lance pas sans une place « Toi »."
+msgstr "Your seat stays: the game does not start without a \"You\" seat."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Aucune attaque entre grands camps pendant ce temps."
+msgstr "No attacks between great sides meanwhile."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "En bataille, chaque camp a au plus {0} points de flotte sur le terrain (un chasseur 1, une frégate 2, un croiseur 4, un cuirassé 6, un Titan 12) ; le reste attend en réserve et saute dès qu'une place se libère. {1}"
+msgstr "In battle, each side fields at most {0} fleet points at once (a fighter 1, a frigate 2, a battlecruiser 4, a dreadnought 6, a Titan 12); the rest waits in reserve and jumps in as soon as there is room. {1}"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Pour une petite machine."
+msgstr "For a small computer."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Pour une grosse machine."
+msgstr "For a powerful computer."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Points par camp en bataille ; le reste attend en réserve."
+msgstr "Points per side in battle; the rest waits in reserve."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Raid : un Colosse neutre ({0} crédits à qui l'abat)"
+msgstr "Raid: a neutral Colossus ({0} credits to its slayer)"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Un Colosse neutre garde un coin de la carte : {0} crédits au premier qui l'abat."
+msgstr "A neutral Colossus guards a corner of the map: {0} credits to the first who brings it down."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Automatique ({0})"
+msgstr "Automatic ({0})"
