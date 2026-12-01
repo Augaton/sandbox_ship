@@ -45,6 +45,8 @@ public sealed class BattleSide
     public ResearchLevels? Research;
     /// <summary>Share of their hull the ships come in with, after earlier battles; heroes come in whole.</summary>
     public double Condition = 1;
+    /// <summary>The campaign AI's personality, which its battle AI plays by (Battle.UpdateBattleAI); Balanced for a player.</summary>
+    public Personality Personality;
 }
 
 /// <summary>The attacker took the planet, the defender held it, or the attacker fell back.</summary>
@@ -178,6 +180,7 @@ public static class Battle
         {
             var f = AddSide(w, side.Side, side.Race ?? (Faction)side.Side.Id, 0, color: side.Color);
             f.AutoAbilities = true;
+            f.Personality = side.Personality;
             if (side.Research is not null) f.Research = side.Research.Clone();
         }
         var home = new Point(800, Height / 2);
@@ -464,7 +467,7 @@ public static class Battle
             Reserves.CallAll(world, side);
             var idle = new List<Entity>();
             // Its elites take their doctrine, those promoted or brought back from the campaign since the last second.
-            var personality = world.Factions.TryGetValue(side, out var f) ? f.AI?.Personality ?? Personality.Balanced : Personality.Balanced;
+            var personality = world.Factions.TryGetValue(side, out var f) ? f.AI?.Personality ?? f.Personality : Personality.Balanced;
             foreach (var e in world.Entities)
             {
                 if (e.Kind != EntityKind.Ship || e.Side != side) continue;

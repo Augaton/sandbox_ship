@@ -849,7 +849,7 @@ public static partial class Galaxies
                 Side = side, Race = independent ? IndependentRace(g.Planets[planetId]) : RaceOf(g, side),
                 Color = g.Factions.TryGetValue(side, out var gf) ? gf.Color : independent ? IndependentColor : null,
                 Ships = ships, Ranks = ranks, Heroes = heroes, Research = gf?.Research,
-                Condition = value > 0 ? wear / value : 1,
+                Condition = value > 0 ? wear / value : 1, Personality = gf?.AI?.Personality ?? Personality.Balanced,
             };
         }
         var att = SideOf(attacker, attackers);

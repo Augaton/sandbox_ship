@@ -442,6 +442,11 @@ public sealed class FactionState : IResearcher
     public StationDoctrine Doctrine;
     public double RallyX, RallyY;
     public AIState? AI;
+    /// <summary>
+    /// In a campaign battle: the personality of the campaign AI whose side it is (BattleSide), which
+    /// its battle AI plays by there (Battle.UpdateBattleAI); elsewhere AI holds it.
+    /// </summary>
+    public Personality Personality;
 }
 
 public abstract record SimEvent;

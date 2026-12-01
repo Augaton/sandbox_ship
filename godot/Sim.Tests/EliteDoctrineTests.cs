@@ -111,6 +111,28 @@ public class EliteDoctrineTests
     }
 
     [Fact]
+    public void A_campaign_ai_s_personality_reaches_its_battles()
+    {
+        // A defensive campaign AI attacks a planet: its battle AI takes the defensive doctrine, its foe the offensive one.
+        var g = Galaxies.CreateGalaxy(Faction.Klaed, [Faction.Nairan], false, errants: false, incidents: false);
+        g.Player = Faction.Nautolan;
+        var west = GalaxyMap.Capitals[0];
+        var kaldra = GalaxyMap.Planets.ToList().FindIndex(p => p.Name == "Kaldra");
+        g.Planets[kaldra].Owner = Faction.Nairan;
+        g.Planets[kaldra].Station = 1;
+        Galaxies.SendFleet(g, Galaxies.FleetsAt(g, west, Faction.Klaed)[0].Id, kaldra);
+        g.Factions[Klaed].AI = new GalaxyAIState { Personality = Personality.Defensive };
+        for (var i = 0; i < 12 * 60 && g.Battles.Count == 0; i++) Galaxies.StepGalaxy(g);
+        var w = g.Battles.Single().World;
+        Assert.Equal((Personality.Defensive, Personality.Balanced), (w.Factions[Klaed].Personality, w.Factions[Nairan].Personality));
+        var ours = Elite(w, Klaed, ShipClass.Frigate, 2000, 1300);
+        var theirs = Elite(w, Nairan, ShipClass.Frigate, 2000, 200);
+        Steps.StepWorld(w);
+        Battle.UpdateBattleAI(w, [Klaed, Nairan], 1);
+        Assert.Equal((EliteDoctrine.Plating, EliteDoctrine.Gunner), (ours.Doctrine, theirs.Doctrine));
+    }
+
+    [Fact]
     public void Lines_reach_further_or_take_less_and_an_anchored_bulwark_takes_less_stopped()
     {
         var w = NewWorld();
