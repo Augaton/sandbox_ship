@@ -7060,8 +7060,8 @@ msgstr "intact"
 
 #: Sim/GalaxyAiDiplomacy.cs
 #: Game/scripts/Battle/BattleScreen.Reserve.cs
-msgid "Un {0} ennemi sort de la tempête"
-msgstr "An enemy {0} comes out of the storm"
+msgid "Un {0} ennemi sort d'une faille"
+msgstr "An enemy {0} comes out of a rift"
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "la paix durable"

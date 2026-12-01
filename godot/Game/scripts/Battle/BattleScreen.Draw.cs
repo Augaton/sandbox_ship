@@ -126,7 +126,7 @@ public partial class BattleScreen
     /// <summary>One batch for the shapes of every layer, filled and sent by each in turn.</summary>
     readonly ShapeBatch shapes = new();
     readonly Stack<AnimatedSprite2D> shotPool = [];
-    DrawCanvas overlay = null!, lod = null!, fx = null!, trails = null!, craftTrails = null!, jumps = null!, transientsFx = null!, transientsTop = null!, lamps = null!, partLamps = null!;
+    DrawCanvas overlay = null!, lod = null!, fx = null!, trails = null!, craftTrails = null!, jumps = null!, riftLayer = null!, transientsFx = null!, transientsTop = null!, lamps = null!, partLamps = null!;
     Puffs debris = null!, smoke = null!;
     readonly List<Transient> fxList = [], topList = [];
     int callouts;
@@ -185,6 +185,8 @@ public partial class BattleScreen
         BuildTerrainView();
         viewsRoot = new Node2D();
         worldRoot.AddChild(viewsRoot);
+        // A capital's rift under the ships and their trails, its heat over them.
+        riftLayer = Layer(Depth.Ship - 1.5, "rifts", DrawRifts);
         trails = Layer(Depth.Ship - 1, "trails", g => DrawTrails(g, false));
         jumps = Layer(Depth.Fx - 0.5, "jumps", DrawJumps);
         craftTrails = Layer(Depth.Craft - 0.1, "trails", g => DrawTrails(g, true));
@@ -266,6 +268,7 @@ public partial class BattleScreen
         trails.QueueRedraw();
         craftTrails.QueueRedraw();
         jumps.QueueRedraw();
+        riftLayer.QueueRedraw();
         transientsFx.QueueRedraw();
         transientsTop.QueueRedraw();
         overlay.QueueRedraw();

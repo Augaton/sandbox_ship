@@ -97,11 +97,14 @@ tests de `FixtureTests` et `CrossTests` les listent.
   libre. Le saut dure 1,5 s (petits), 2 s (moyens), 3 s (grands), 6 s (Titan, Léviathan, Colosse),
   son point marqué pour tous (silhouette, tunnel de lumière, hologramme). En sortant, le vaisseau
   jaillit de derrière son point, étiré, freine net et laisse des traînées ; l'onde de choc d'une
-  grande coque écarte les appareils proches. Un capital arrive autrement : une tempête se forme sur
-  son point pendant le saut (nuages sombres qui tournent, éclairs de plus en plus serrés, roulement
-  de tonnerre), puis il en sort lentement, la proue d'abord (4,5 s), des éclairs courant sur sa
-  coque, dans un éclair, le tonnerre et la trompe, l'écran tremblant longuement ; la tempête se
-  dissipe en 6 s. La réserve et les sauts comptent dans les limites (Titans, Léviathan, héros). L'IA
+  grande coque écarte les appareils proches. Un capital arrive autrement (réglé par l'utilisateur
+  dans l'atelier « Entrée des capitaux », le 2026-12-01) : pendant le saut, l'espace s'éteint sur
+  son point (2,2 rayons), des filets de lumière y tombent, roulement de tonnerre ; au dernier
+  vingtième, implosion, et une faille s'ouvre le long de la quille, bord crépitant à la couleur du
+  camp, sous les vaisseaux. Il en sort en 5,4 s, chauffé à blanc, un peu au-delà de son point puis
+  revenu ; 0,35 s après, éclair, trait de lumière en travers, deux ondes (la seconde à la couleur du
+  camp), étincelles, explosion et trompe, secousse qui s'éteint en 1,2 s. La faille claque à 4,5 s.
+  La poussée des appareils (simulation) reste au début de la sortie. La réserve et les sauts comptent dans les limites (Titans, Léviathan, héros). L'IA
   appelle sa réserve à son point de ralliement (`Reserves.CallAll`). Réseau : commande `Deploy`
   (commandes 3). Tests : `ReserveTests`. `--start=jumps` montre des sauts à chaque stade.
 - Quatre classes de plus (instantanés 11, protocole 14), avec des sprites originaux forgés pour

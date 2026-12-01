@@ -55,7 +55,9 @@ public partial class BattleScreen : Node
     public float Zoom = 1;
     Camera2D camera = null!;
     Backdrop backdrop = null!;
-    double shakeUntil, shakeIntensity;
+    double shakeUntil, shakeIntensity, shakeFor;
+    /// <summary>Whether the shake dies down over its time rather than stopping short.</summary>
+    bool shakeFades;
     readonly Random random = new();
 
     public static BattleScreen Create(BattleOptions opts) => new() { Opts = opts };
@@ -450,6 +452,7 @@ public partial class BattleScreen : Node
         t = StressProbe.Start();
         SyncShots();
         StressProbe.Stop("shots", t);
+        TickRifts();
         RedrawLayers();
         backdrop.Sync(Center - ScreenSize / (2 * 1f));
         t = StressProbe.Start();
@@ -533,16 +536,17 @@ public partial class BattleScreen : Node
             Clamp(Center.Y, -Margin, World.Height + 2 * Margin, size.Y));
         camera.Position = Center;
         camera.Zoom = new Vector2(Zoom, Zoom);
-        camera.Offset = Now < shakeUntil
-            ? new Vector2((float)((random.NextDouble() - 0.5) * 2 * shakeIntensity * ScreenSize.X), (float)((random.NextDouble() - 0.5) * 2 * shakeIntensity * ScreenSize.Y)) / Zoom
+        var shake = Now < shakeUntil ? shakeIntensity * (shakeFades ? (shakeUntil - Now) / shakeFor : 1) : 0;
+        camera.Offset = shake > 0
+            ? new Vector2((float)((random.NextDouble() - 0.5) * 2 * shake * ScreenSize.X), (float)((random.NextDouble() - 0.5) * 2 * shake * ScreenSize.Y)) / Zoom
             : Vector2.Zero;
     }
 
-    void Shake(double ms, double intensity)
+    void Shake(double ms, double intensity, bool fades = false)
     {
         if (Settings.Current.ReduceMotion) return;
         shakeUntil = Now + ms;
-        shakeIntensity = intensity;
+        (shakeFor, shakeIntensity, shakeFades) = (ms, intensity, fades);
     }
 
     /// <summary>The world point under a screen point.</summary>
