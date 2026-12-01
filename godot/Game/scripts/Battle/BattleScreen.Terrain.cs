@@ -3,8 +3,9 @@
 // moves is drawn once, on two canvases (the clouds smoothed, the rocks left crisp), again only if
 // the terrain changes (a replica's arrives with its first whole snapshot); the mines and the
 // swirl, on a small layer drawn every frame, only where the view is. All of it lies under the fog
-// of war, dimmed there; thin outlines over the fog keep each piece's shape readable everywhere,
-// as the minimap shows it, at the same width on screen whatever the zoom. Not in the web version.
+// of war, dimmed there; thin outlines over the fog keep the shape of the fields, wells and
+// nebulae readable everywhere, at the same width on screen whatever the zoom (the belts have
+// none: their rocks are enough). Not in the web version.
 using Godot;
 using SandboxShip.Core;
 using SandboxShip.Render;
@@ -186,8 +187,8 @@ public partial class BattleScreen
     }
 
     /// <summary>
-    /// Over the fog: each piece's outline, faint, a pixel and a half wide on screen. A belt's
-    /// band, a field's dashed ring (fainter once cleared), a well's rim, a nebula's edge.
+    /// Over the fog: each piece's outline, faint, a pixel and a half wide on screen. A field's
+    /// dashed ring (fainter once cleared), a well's rim, a nebula's edge; nothing around a belt.
     /// </summary>
     void PaintTerrainMarks(DrawCanvas g)
     {
@@ -197,21 +198,11 @@ public partial class BattleScreen
         var width = 1.5 / z;
         foreach (var p in World.Terrain)
         {
-            var (x0, y0) = (Math.Min(p.X, p.X2) - p.Radius, Math.Min(p.Y, p.Y2) - p.Radius);
-            var box = new Rect2((float)x0, (float)y0, (float)(Math.Max(p.X, p.X2) + p.Radius - x0), (float)(Math.Max(p.Y, p.Y2) + p.Radius - y0));
-            if (!view.Intersects(box)) continue;
+            // Only round pieces are left: a belt has no outline.
+            if (p.Kind == TerrainKind.Belt) continue;
+            if (!view.Intersects(new Rect2((float)(p.X - p.Radius), (float)(p.Y - p.Radius), (float)(2 * p.Radius), (float)(2 * p.Radius)))) continue;
             switch (p.Kind)
             {
-                case TerrainKind.Belt:
-                    var (_, ux, uy) = Spine(p);
-                    var (nx, ny) = (-uy * p.Radius, ux * p.Radius);
-                    var color = RockTint with { A = 0.35f };
-                    Draw.Line(g, p.X + nx, p.Y + ny, p.X2 + nx, p.Y2 + ny, color, width);
-                    Draw.Line(g, p.X - nx, p.Y - ny, p.X2 - nx, p.Y2 - ny, color, width);
-                    var a = Math.Atan2(uy, ux);
-                    Draw.Arc(g, p.X, p.Y, p.Radius, a + Math.PI / 2, a + Math.PI * 1.5, 12, color, width);
-                    Draw.Arc(g, p.X2, p.Y2, p.Radius, a - Math.PI / 2, a + Math.PI / 2, 12, color, width);
-                    break;
                 case TerrainKind.Minefield:
                     const int dashes = 28;
                     var ring = Palette.Danger with { A = p.Armed ? 0.55f : 0.2f };
@@ -224,7 +215,7 @@ public partial class BattleScreen
                 case TerrainKind.Well:
                     Draw.Ring(g, p.X, p.Y, p.Radius, WellTint with { A = 0.35f }, width, z);
                     break;
-                default:
+                case TerrainKind.Nebula:
                     Draw.Ring(g, p.X, p.Y, p.Radius * 0.85, NebulaTint with { A = 0.18f }, width, z);
                     break;
             }

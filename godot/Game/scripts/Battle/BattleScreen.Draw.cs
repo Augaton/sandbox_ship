@@ -302,15 +302,6 @@ public partial class BattleScreen
     void DrawFields()
     {
         var keys = Assets.Asteroids;
-        var rings = new DrawCanvas
-        {
-            ZIndex = Depth.Z(Depth.Field),
-            OnDraw = g =>
-            {
-                foreach (var f in World.Fields) Draw.Ring(g, f.X, f.Y, f.Radius, Palette.Hex(0x8a94a6, 0.15f), 2, 1);
-            },
-        };
-        worldRoot.AddChild(rings);
         long seed = 1;
         double Rnd() => (seed = seed * 16807 % 2147483647) / 2147483647.0;
         foreach (var f in World.Fields)
