@@ -17,7 +17,7 @@ public static partial class ShipForge
 
     static bool Glows(M m) => m >= M.Accent;
 
-    /// <summary>A sculpture, symmetric about its middle column: every shape is drawn on both sides.</summary>
+    /// <summary>A sculpture, symmetric about its middle column: every shape is drawn on both sides, unless Side says otherwise.</summary>
     sealed class Canvas(int w, int h)
     {
         public readonly int W = w, H = h;
@@ -30,6 +30,14 @@ public static partial class ShipForge
 
         public M At(int x, int y) => x < 0 || y < 0 || x >= W || y >= H ? M.None : Mat[y * W + x];
         public float Height(int x, int y) => At(x, y) == M.None ? -2 : Z[y * W + x];
+
+        /// <summary>
+        /// While not 0, shapes fall on one side only, 1 the right (+dx), -1 the left, the middle
+        /// column on both: for what a station has on one flank and not on the other.
+        /// </summary>
+        public int Side;
+
+        bool Kept(int x) => Side == 0 || (Side > 0 ? x >= Cx : x <= Cx);
 
         // Masks: which pixels a shape covers, with its mirror image.
 
@@ -49,7 +57,7 @@ public static partial class ShipForge
                     {
                         if ((p[i].Y > py) != (p[j].Y > py) && px < (p[j].X - p[i].X) * (py - p[i].Y) / (p[j].Y - p[i].Y) + p[i].X) c = !c;
                     }
-                    if (c) mask[y * W + x] = true;
+                    if (c && Kept(x)) mask[y * W + x] = true;
                 }
             }
         }
@@ -111,13 +119,17 @@ public static partial class ShipForge
         public bool[] Oval(double dx, double y, double rx, double ry)
         {
             var m = Empty();
-            for (var yy = 0; yy < H; yy++)
+            // Only the box round the oval and its mirror can be in it.
+            var (ax, ay) = (Math.Abs(rx), Math.Abs(ry));
+            var (y0, y1) = (Math.Max(0, (int)Math.Floor(y - ay - 1)), Math.Min(H - 1, (int)Math.Ceiling(y + ay + 1)));
+            var (x0, x1) = (Math.Max(0, (int)Math.Floor(Cx - dx - ax - 1)), Math.Min(W - 1, (int)Math.Ceiling(Cx + dx + ax + 1)));
+            for (var yy = y0; yy <= y1; yy++)
             {
-                for (var xx = 0; xx < W; xx++)
+                for (var xx = x0; xx <= x1; xx++)
                 {
                     var u = (Math.Abs(xx - Cx) - dx) / rx;
                     var v = (yy + 0.5 - y) / ry;
-                    if (u * u + v * v <= 1) m[yy * W + xx] = true;
+                    if (u * u + v * v <= 1 && Kept(xx)) m[yy * W + xx] = true;
                 }
             }
             return m;
@@ -143,7 +155,7 @@ public static partial class ShipForge
                 {
                     foreach (var x in new[] { (int)Math.Floor(Cx - dx + k - (width - 1) / 2), (int)Math.Floor(Cx + dx + k - (width - 1) / 2 + 0.5) })
                     {
-                        if (x >= 0 && x < W && y >= 0 && y < H) pixels.Add((int)y * W + x);
+                        if (x >= 0 && x < W && y >= 0 && y < H && Kept(x)) pixels.Add((int)y * W + x);
                     }
                 }
             }
@@ -200,27 +212,40 @@ public static partial class ShipForge
         {
             var d = new int[W * H];
             const int Far = 1 << 20;
-            for (var i = 0; i < d.Length; i++) d[i] = mask[i] ? Far : 0;
-            int D(int x, int y) => x < 0 || y < 0 || x >= W || y >= H ? 0 : d[y * W + x];
+            // Worked only in the box round the mask: outside it every distance is 0.
+            var (x0, x1, y0, y1) = (W, -1, H, -1);
             for (var y = 0; y < H; y++)
             {
                 for (var x = 0; x < W; x++)
+                {
+                    if (!mask[y * W + x]) continue;
+                    d[y * W + x] = Far;
+                    (x0, x1, y0, y1) = (Math.Min(x0, x), Math.Max(x1, x), Math.Min(y0, y), Math.Max(y1, y));
+                }
+            }
+            var result = new float[W * H];
+            if (x1 < 0) return result;
+            int D(int x, int y) => x < 0 || y < 0 || x >= W || y >= H ? 0 : d[y * W + x];
+            for (var y = y0; y <= y1; y++)
+            {
+                for (var x = x0; x <= x1; x++)
                 {
                     var i = y * W + x;
                     if (d[i] == 0) continue;
                     d[i] = Math.Min(d[i], Math.Min(Math.Min(D(x - 1, y) + 3, D(x, y - 1) + 3), Math.Min(D(x - 1, y - 1) + 4, D(x + 1, y - 1) + 4)));
                 }
             }
-            for (var y = H - 1; y >= 0; y--)
+            for (var y = y1; y >= y0; y--)
             {
-                for (var x = W - 1; x >= 0; x--)
+                for (var x = x1; x >= x0; x--)
                 {
                     var i = y * W + x;
                     if (d[i] == 0) continue;
                     d[i] = Math.Min(d[i], Math.Min(Math.Min(D(x + 1, y) + 3, D(x, y + 1) + 3), Math.Min(D(x + 1, y + 1) + 4, D(x - 1, y + 1) + 4)));
+                    result[i] = d[i] / 3f;
                 }
             }
-            return [.. d.Select(v => v / 3f)];
+            return result;
         }
 
         // Sculpting.

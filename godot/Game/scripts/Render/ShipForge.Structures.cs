@@ -55,7 +55,7 @@ public static partial class ShipForge
         public readonly Random Rand;
         /// <summary>The middle, in the canvas's coordinates (pixel row y spans y to y + 1).</summary>
         public readonly double Cy;
-        readonly List<(double Dx, int Row, M M, bool Blink)> lamps = [];
+        readonly List<(double Dx, int Row, M M, bool Blink, int Side)> lamps = [];
 
         public Yard(int halfW, int halfH, Faction f, int seed)
         {
@@ -73,12 +73,20 @@ public static partial class ShipForge
             };
         }
 
-        /// <summary>A lit pixel `dx` from the middle (and its mirror) on row `row`, live in battle.</summary>
+        /// <summary>A lit pixel `dx` from the middle (and its mirror, unless the canvas draws one side) on row `row`, live in battle.</summary>
         public void Lamp(double dx, double row, M m = M.Light, bool blink = false)
         {
             var (x, r) = (Math.Round(dx), (int)Math.Floor(row));
             C.Glow(C.Rect(x - 0.5, r, x + 0.5, r + 1), m, 1);
-            lamps.Add((x, r, m, blink));
+            lamps.Add((x, r, m, blink, C.Side));
+        }
+
+        /// <summary>Draws on one side only: 1 the right, -1 the left, 0 both.</summary>
+        public void On(int side, Action draw)
+        {
+            C.Side = side;
+            draw();
+            C.Side = 0;
         }
 
         /// <summary>Lamps round a circle `radius` from (0, cy), `count` of them, starting at `start` radians.</summary>
@@ -99,10 +107,10 @@ public static partial class ShipForge
             var colors = Colors(F);
             var list = new List<Lamp>();
             var halfH = C.H / 2.0;
-            foreach (var (dx, row, m, blink) in lamps)
+            foreach (var (dx, row, m, blink, side) in lamps)
             {
                 var color = colors[m][^1];
-                foreach (var x in dx < 0.25 ? [dx] : new[] { -dx, dx }) list.Add(new Lamp((float)x, (float)(row + 0.5 - halfH), color, (float)Rand.NextDouble(), blink));
+                foreach (var x in dx < 0.25 ? [dx] : side != 0 ? [side * dx] : new[] { -dx, dx }) list.Add(new Lamp((float)x, (float)(row + 0.5 - halfH), color, (float)Rand.NextDouble(), blink));
             }
             return new Built(img, list);
         }
@@ -118,6 +126,8 @@ public static partial class ShipForge
         public abstract void Hub(double cy, double r);
         /// <summary>A ring of hull `r` from the middle, `w` thick.</summary>
         public abstract void Ring(double cy, double r, double w);
+        /// <summary>A ring that closes all the way round, as a station's: the race's own ring, unless it leaves gaps in it.</summary>
+        public virtual void ClosedRing(double cy, double r, double w) => Ring(cy, r, w);
         /// <summary>A strut from one point to another, `w` thick, and its mirror.</summary>
         public abstract void Spar(double dx0, double y0, double dx1, double y1, double w);
         /// <summary>A block `hw` by `hh` (half sizes) centered `dx` from the middle on row `y`, and its mirror.</summary>
@@ -126,6 +136,39 @@ public static partial class ShipForge
         public abstract void Housing(double cy, double r);
         /// <summary>The heart of a station: its eye, lit.</summary>
         public abstract void Core(double cy, double r);
+        /// <summary>A battlement standing out of a rampart at angle `a` (right half), from `r0` out `len`, `half` wide, a lamp at its tip.</summary>
+        public abstract void Merlon(double cy, double a, double r0, double len, double half);
+        /// <summary>Armour plate laid over a shape, finished in the race's hand.</summary>
+        public abstract void Armor(bool[] shape);
+
+        /// <summary>A citadel's rampart: a ring `w` thick, `r` round, and two lit battlements between each two of its eight towers.</summary>
+        public void Rampart(double cy, double r, double w)
+        {
+            ClosedRing(cy, r, w);
+            foreach (var deg in new[] { 15, 30, 60, 75 })
+            {
+                foreach (var s in new[] { -1, 1 }) Merlon(cy, s * deg * Math.PI / 180, r + w / 2 - 1, 7, 4);
+            }
+        }
+
+        /// <summary>An arc of armour `w` thick, `r` round, from angle `a0` to `a1` on the right half (and its mirror).</summary>
+        public void ArmorArc(double cy, double r, double w, double a0, double a1)
+        {
+            var far = (r + w) * 1.5;
+            var wedge = C.Pair([(0, cy), .. Enumerable.Range(0, 9).Select(i => a0 + (a1 - a0) * i / 8).Select(a => (Math.Cos(a) * far, cy + Math.Sin(a) * far))]);
+            Armor(Canvas.And(Annulus(C, cy, r, w), wedge));
+        }
+
+        /// <summary>A four-sided plate along angle `a` from (0, cy), from `r0` (`h0` half wide) out to `r1` (`h1` half wide): a merlon, a spire, a point.</summary>
+        protected bool[] Blade(double cy, double a, double r0, double r1, double h0, double h1) => Blade(0, cy, a, r0, r1, h0, h1);
+
+        /// <summary>The same from (ox, oy).</summary>
+        protected bool[] Blade(double ox, double oy, double a, double r0, double r1, double h0, double h1)
+        {
+            var (c, s) = (Math.Cos(a), Math.Sin(a));
+            (double, double) At(double t, double n) => (ox + c * t - s * n, oy + s * t + c * n);
+            return C.Pair(At(r0, -h0), At(r1, -h1), At(r1, h1), At(r0, h0));
+        }
 
         /// <summary>A solar array: dark cells in a frame of plate.</summary>
         public virtual void Panel(double dx, double y, double hw, double hh)
@@ -261,6 +304,36 @@ public static partial class ShipForge
         }
 
         public override void Core(double cy, double r) => Y.K.Mount(0, cy, r);
+
+        public override void Merlon(double cy, double a, double r0, double len, double half)
+        {
+            // A grey caisson square to the octagon's side, ribbed across, its face dashed yellow.
+            var n = a - Math.IEEERemainder(a, Math.PI / 4);
+            var (c, s) = (Math.Cos(n), Math.Sin(n));
+            var far = r0 / Math.Cos(a - n);
+            var (ox, oy) = (Math.Cos(a) * far - c * r0, cy + Math.Sin(a) * far - s * r0);
+            (double, double) At(double t, double k) => (ox + c * t - s * k, oy + s * t + c * k);
+            var block = Blade(ox, oy, n, r0 - 4, r0 + len, half, half * 0.75);
+            C.Raise(block, M.Plate, 6, 1.5f);
+            C.Inset(block, 1.4f, 0.8f);
+            for (var t = r0; t < r0 + len - 1; t += 2.5)
+            {
+                var (p, q) = (At(t, -half), At(t, half));
+                C.CarveLine(block, p.Item1, p.Item2, q.Item1, q.Item2, 1f);
+            }
+            var tip = r0 + len - 1;
+            var (d0, d1) = (At(tip, -half * 0.6), At(tip, half * 0.6));
+            Dashes(d0.Item1, d0.Item2, d1.Item1, d1.Item2);
+            var lamp = At(tip - 2, 0);
+            Y.Lamp(lamp.Item1, lamp.Item2, M.Light);
+        }
+
+        public override void Armor(bool[] shape)
+        {
+            C.Raise(shape, M.Hull, 5, 1.5f);
+            C.Inset(shape, 1.5f, 0.8f);
+            for (var dx = 1.0; dx < C.Cx; dx += 3) C.CarveLine(shape, dx, 0, dx, C.H, 0.9f);
+        }
     }
 
     /// <summary>Nairan: pointed gothic arches, green hull with panel lines following them, beige ridges, violet slots, a teal heart.</summary>
@@ -350,6 +423,29 @@ public static partial class ShipForge
             C.Glow(C.Oval(0, cy, r * 0.55, r * 0.55), M.Light, 1);
             C.Glow(C.Oval(0, cy, r * 0.25, r * 0.25), M.Light, 2);
         }
+
+        public override void Merlon(double cy, double a, double r0, double len, double half)
+        {
+            // A pointed spire, a pale ridge up it, a violet slot at its foot.
+            var (c, s) = (Math.Cos(a), Math.Sin(a));
+            var spire = Blade(cy, a, r0 - 4, r0 + len + 3, half, 0.4);
+            C.Raise(spire, M.Hull, 5, 2);
+            C.Raise(C.Line(c * (r0 - 2), cy + s * (r0 - 2), c * (r0 + len + 1), cy + s * (r0 + len + 1), 1.2), M.Trim, 7, 1);
+            C.Glow(C.Line(c * r0 + s * half * 0.6, cy + s * r0 - c * half * 0.6, c * r0 - s * half * 0.6, cy + s * r0 + c * half * 0.6, 1), M.Accent, 2);
+            Y.Lamp(c * (r0 + len + 1), cy + s * (r0 + len + 1), M.Light);
+        }
+
+        public override void Armor(bool[] shape)
+        {
+            // Green plate, a pale ridge down its middle.
+            C.Raise(shape, M.Hull, 5, 2.5f);
+            var d = C.Distance(shape);
+            var top = d.Max();
+            var ridge = new bool[shape.Length];
+            for (var i = 0; i < ridge.Length; i++) ridge[i] = shape[i] && d[i] >= top - 0.4f;
+            C.Dye(ridge, M.Trim);
+            C.Lift(ridge, 1f);
+        }
     }
 
     /// <summary>Nautolan: stone grown into lobes and etched with mazes, flesh-colored ridges, green crescents, blue chevrons.</summary>
@@ -420,6 +516,20 @@ public static partial class ShipForge
             }
         }
 
+        public override void ClosedRing(double cy, double r, double w)
+        {
+            // A ring of stone grown shut, swelling into a lobe every eighth of a turn, a flesh
+            // ridge round its middle, lit green where it swells.
+            var ring = Annulus(C, cy, r, w * 0.8);
+            for (var a = -3 * Math.PI / 8; a < Math.PI / 2; a += Math.PI / 4)
+                ring = Canvas.Or(ring, C.Oval(Math.Cos(a) * r, cy + Math.Sin(a) * r, w * 0.72, w * 0.72));
+            C.Raise(ring, M.Hull, 4, 3);
+            Maze(ring);
+            C.Raise(Annulus(C, cy, r, 1.5), M.Trim, 6, 1);
+            for (var a = -3 * Math.PI / 8; a < Math.PI / 2; a += Math.PI / 4)
+                Y.Lamp(Math.Cos(a) * (r + w * 0.4), cy + Math.Sin(a) * (r + w * 0.4), M.Accent, true);
+        }
+
         public override void Spar(double dx0, double y0, double dx1, double y1, double w)
         {
             // A tendril, thicker at its root, curling a little.
@@ -456,6 +566,26 @@ public static partial class ShipForge
             C.Glow(C.Oval(0, cy, r * 0.5, r * 0.42), M.Glass, 1);
             C.Glow(C.Oval(0, cy - r * 0.1, r * 0.22, r * 0.18), M.Light, 2);
             Crescent(0, cy, r * 0.85, Math.PI / 2);
+        }
+
+        public override void Merlon(double cy, double a, double r0, double len, double half)
+        {
+            // A knob of stone grown out of the rampart, a flesh ridge out to it, a green crescent round its crown.
+            var (c, s) = (Math.Cos(a), Math.Sin(a));
+            var at = r0 + len * 0.45;
+            var knob = Canvas.Or(C.Oval(c * at, cy + s * at, half * 1.15, half * 1.15), Blade(cy, a, r0 - 4, at, half * 0.8, half));
+            C.Raise(knob, M.Hull, 5, 2.5f);
+            C.Inset(knob, 1.5f, 0.8f);
+            C.Raise(C.Line(c * (r0 - 2), cy + s * (r0 - 2), c * at, cy + s * at, 1.2), M.Trim, 7, 1);
+            Crescent(c * at, cy + s * at, half * 0.8, a);
+            Y.Lamp(c * at, cy + s * at, M.Glass);
+        }
+
+        public override void Armor(bool[] shape)
+        {
+            C.Raise(shape, M.Hull, 5, 2.5f);
+            C.Inset(shape, 1.5f, 0.8f);
+            Maze(shape);
         }
     }
 
@@ -543,52 +673,109 @@ public static partial class ShipForge
             C.Glow(C.Oval(0, cy, r * 0.55, r * 0.55), M.Core, 1);
             C.Glow(C.Oval(-r * 0.12, cy - r * 0.15, r * 0.18, r * 0.18), M.Core, 2);
         }
+
+        public override void Merlon(double cy, double a, double r0, double len, double half)
+        {
+            // A gold point of the citadel's crown, a turquoise gem at its foot.
+            var (c, s) = (Math.Cos(a), Math.Sin(a));
+            var point = Blade(cy, a, r0 - 4, r0 + len + 2, half, 0.4);
+            C.Raise(point, M.Trim, 6.5f, 1);
+            C.Raise(C.Oval(c * (r0 - 1), cy + s * (r0 - 1), 2.2, 2.2), M.Trim, 7, 1);
+            C.Glow(C.Oval(c * (r0 - 1), cy + s * (r0 - 1), 1.2, 1.2), M.Accent, 1);
+            Y.Lamp(c * (r0 + len), cy + s * (r0 + len), M.Accent);
+        }
+
+        public override void Armor(bool[] shape)
+        {
+            C.Raise(shape, M.Hull, 5, 1.5f);
+            Rim(shape);
+        }
     }
 
     // The station, level by level: the same plan for every race, each building it its own way.
 
     /// <summary>
-    /// A station of `level`: its hub, then (level 2) a ring through its turrets with docks on its
-    /// flanks, (level 3) spars up and down to its heavy turrets, (level 4) the same to the sides.
-    /// Every part's socket lies where the station's data puts it, for the parts drawn over them.
+    /// A station of `level`, one outline per level to read it from afar: (1) its hub and the
+    /// docks and bastions round it, (2) a closed ring round them all and lit docking bays on its
+    /// flank, (3) a spine up and down to its heavy turrets, (4) the same to the sides, a full
+    /// cross, and a crown of beacons round the ring, (5) the citadel: a rampart through the
+    /// cross's ends and four corner towers, battlements lit between them.
+    /// Every part's socket lies where the station's data puts it, on its own side only, for the
+    /// parts drawn over them; the doctrine's corner has one from level 3, when a doctrine may be chosen.
     /// </summary>
     public static Built Station(Faction f, int level)
     {
-        var halfW = level >= 4 ? 122 : 90;
-        var halfH = level >= 3 ? 122 : 90;
+        var halfW = level switch { 1 => 90, 2 or 3 => 98, 4 => 122, _ => 128 };
+        var halfH = level switch { 1 => 90, 2 => 98, 3 or 4 => 122, _ => 128 };
         var y = new Yard(halfW, halfH, f, 100 + level);
         var (h, k) = (y.H, y.K);
         var cy = y.Cy;
-        const double hub = 50, ring = 68.5;
+        // The rampart runs from 86 to 108, through the heavy turrets and the corners, 100 out.
+        const double hub = 50, ring = 84, wall = 97;
+        var corner = P(Sim.Data.Station.DoctrineSlot.X);
+        double[] both = [-1, 1];
         // Arms first, the rest laid over them: up to the shipyard's dock, down to the hangar's.
-        foreach (var s in new[] { -1.0, 1.0 }) h.Spar(0, cy + s * (hub - 6), 0, cy + s * (P(100) - 6), 14);
-        if (level >= 3) foreach (var s in new[] { -1.0, 1.0 }) h.Spar(0, cy + s * P(100), 0, cy + s * P(150), 12);
-        if (level >= 4) h.Spar(hub - 6, cy, P(150), cy, 12);
-        // Out to the bastions that carry the first turrets.
-        foreach (var s in new[] { -1.0, 1.0 }) h.Spar(hub * 0.62, cy + s * hub * 0.62, P(75), cy + s * P(70), 9);
-        if (level >= 3) h.Spar(P(75), cy - P(70), P(108), cy - P(108), 4);
-        if (level >= 4) h.Spar(P(75), cy + P(70), P(108), cy + P(108), 4);
-        if (level >= 2) h.Ring(cy, ring, 10);
-        // Solar arrays beside the docks, and from level 3 beside the heavy bastions.
-        foreach (var s in new[] { -1.0, 1.0 }) h.Panel(31, cy + s * P(100), 11, 7);
-        if (level >= 3) foreach (var s in new[] { -1.0, 1.0 }) h.Panel(32, cy + s * P(150), 12, 7);
-        if (level >= 4) foreach (var s in new[] { -1.0, 1.0 }) h.Panel(P(150), cy + s * 32, 7, 12);
+        foreach (var s in both) h.Spar(0, cy + s * (hub - 6), 0, cy + s * (P(100) - 6), 14);
+        if (level >= 3) foreach (var s in both) h.Spar(0, cy + s * P(100), 0, cy + s * P(150), 12);
+        if (level >= 2) h.Spar(hub - 6, cy, P(105), cy, 10);
+        if (level >= 4) h.Spar(P(105), cy, P(150), cy, 12);
+        // Out to the bastions that carry the first turrets, and from level 3 on to the corners.
+        foreach (var s in both) h.Spar(hub * 0.62, cy + s * hub * 0.62, P(75), cy + s * P(70), 9);
+        if (level >= 3) foreach (var s in both) h.Spar(P(75), cy + s * P(70), corner, cy + s * corner, level >= 5 ? 7 : 4);
+        // The ring, and on the citadel the rampart round it, through the cross's ends and the corners.
+        if (level >= 2) h.ClosedRing(cy, ring, 10);
+        if (level >= 5) h.Rampart(cy, wall, 22);
+        // Solar arrays beside the docks, and at levels 3 and 4 beside the heavy bastions (the rampart then takes their place).
+        foreach (var s in both) h.Panel(31, cy + s * P(100), 11, 7);
+        if (level is 3 or 4) foreach (var s in both) h.Panel(32, cy + s * P(150), 12, 7);
+        if (level == 4) foreach (var s in both) h.Panel(P(150), cy + s * 32, 7, 12);
+        // The crown of beacons, out from the ring between the arms; the rampart's battlements carry them on.
+        if (level == 4)
+        {
+            for (var a = -3 * Math.PI / 8; a < Math.PI / 2; a += Math.PI / 4)
+            {
+                var (c, s) = (Math.Cos(a), Math.Sin(a));
+                const double at = ring + 13;
+                h.Spar(c * (ring + 3), cy + s * (ring + 3), c * (at - 2), cy + s * (at - 2), 4);
+                y.C.Raise(y.C.Oval(c * at, cy + s * at, 3.4, 3.4), M.Trim, 8, 1.2f);
+                y.C.Glow(y.C.Oval(c * at, cy + s * at, 1.8, 1.8), M.Light, 1);
+                y.Lamp(c * at, cy + s * at, M.Light);
+            }
+        }
         // Bastions and docks: the shipyard's above, the hangar's below, on the flanks from level 2.
-        foreach (var s in new[] { -1.0, 1.0 }) h.Module(P(75), cy + s * P(70), 13, 13);
-        foreach (var s in new[] { -1.0, 1.0 }) h.Module(0, cy + s * P(100), 22, 13);
+        foreach (var s in both) h.Module(P(75), cy + s * P(70), 13, 13);
+        foreach (var s in both) h.Module(0, cy + s * P(100), 22, 13);
         if (level >= 2) h.Module(P(105), cy, 13, 18);
-        if (level >= 3) foreach (var s in new[] { -1.0, 1.0 }) h.Module(0, cy + s * P(150), 19, 16);
+        if (level >= 3) foreach (var s in both) h.Module(0, cy + s * P(150), 19, 16);
         if (level >= 4) h.Module(P(150), cy, 16, 19);
+        // Corner pads below from level 3 (the doctrine's part, a dish); towers at all four corners on the rampart.
+        if (level >= 5) foreach (var s in both) h.Module(corner, cy + s * corner, 15, 15);
+        else if (level >= 3) h.Module(corner, cy + corner, 12, 12);
         h.Hub(cy, hub);
-        if (level >= 3) h.Dish(P(108), cy - P(108), 9);
-        if (level >= 4) h.Dish(P(108), cy + P(108), 9);
+        // Docking bays on the flank no part takes: dark mouths, lit.
+        if (level >= 2)
+        {
+            y.On(-1, () =>
+            {
+                k.Bays(P(105), cy - 12, 3, 6, 14);
+                for (var i = 0; i < 3; i++) foreach (var dx in new[] { -5.0, 5.0 }) y.Lamp(P(105) + dx, cy - 12 + i * 9 + 5, M.Light, true);
+            });
+        }
+        // Dishes on the corners no part takes.
+        if (level is 3 or 4) h.Dish(corner, cy - corner, 9);
+        if (level is 3 or 4) y.On(-1, () => h.Dish(corner, cy + corner, 8));
+        if (level >= 5) y.On(-1, () => h.Dish(corner, cy - corner, 10));
         h.Core(cy, 9 + level * 1.5);
-        // The sockets of every part the station has at this level.
+        // The sockets of every part the station has at this level, each on its own side.
+        void Socket(HardpointRole role, double x, double yy, double radius) =>
+            y.On(Math.Sign(x), () => k.Base(role, P(Math.Abs(x)), cy + P(yy), P(radius) * 0.95));
         for (var l = 0; l < level; l++)
         {
-            foreach (var slot in Sim.Data.Station.Levels[l].Hardpoints)
-                k.Base(slot.Role, P(Math.Abs(slot.X)), cy + P(slot.Y), P(Hardpoints.Defs[slot.Role].Radius) * 0.95);
+            foreach (var slot in Sim.Data.Station.Levels[l].Hardpoints) Socket(slot.Role, slot.X, slot.Y, Hardpoints.Defs[slot.Role].Radius);
         }
+        // The doctrine's part may be a shield, a shipyard or docks: a plain socket under the smallest of them.
+        var doctrine = Sim.Data.Station.DoctrineSlot;
+        if (level >= 3) Socket(HardpointRole.Market, doctrine.X, doctrine.Y, Hardpoints.Defs[HardpointRole.Shield].Radius);
         return y.Paint();
     }
 
@@ -636,6 +823,28 @@ public static partial class ShipForge
                 y.Lamp(r * 0.7, cy - r * 0.7, M.Accent, true);
                 y.Lamp(r * 0.7, cy + r * 0.7, M.Accent, true);
                 break;
+            case HardpointRole.Market:
+                // Trade docks: containers stacked in the race's two colors under a crane, two piers
+                // reaching astern past the collar round a lit berth, beacons at their ends.
+                k.Base(HardpointRole.Turret, 0, cy, r);
+                c.Raise(c.Rect(r * 0.62 - 1.5, cy, r * 0.62 + 1.5, cy + r * 1.12), M.Trim, 6, 1);
+                c.Raise(c.Rect(-r * 0.8, cy - r * 0.72, r * 0.8, cy + r * 0.3), M.Plate, 7, 1.5f);
+                c.Carve(c.Rect(-r * 0.4, cy + r * 0.38, r * 0.4, cy + r * 0.9), 2.5f);
+                c.Glow(c.Rect(-r * 0.32, cy + r * 0.62, r * 0.32, cy + r * 0.62 + 1), M.Light, 1);
+                for (var row = 0; row < 2; row++)
+                {
+                    var top = cy - r * 0.48 + row * 5;
+                    foreach (var (x0, x1, m) in new[] { (-1.5, 1.5, row == 0 ? M.Trim : M.Hull), (2.5, 7.5, row == 0 ? M.Hull : M.Trim) })
+                    {
+                        var box = c.Rect(x0, top, x1, top + 4);
+                        c.Raise(box, m, 9, 0.8f);
+                        for (var x = x0 + 1.5; x < x1 - 0.5; x += 2) c.Carve(c.Rect(x - 0.5, top + 1, x + 0.5, top + 3), 0.7f);
+                    }
+                }
+                c.Raise(c.Rect(-r * 0.8, cy - r * 0.78, r * 0.8, cy - r * 0.64), M.Trim, 11, 1);
+                y.Lamp(r * 0.62, cy + r * 1.05, M.Accent, true);
+                y.Lamp(r * 0.8, cy - r * 0.71, M.Light);
+                break;
             default:
                 // An engine: a block of plate, its nozzle lit.
                 c.Raise(c.Rect(-r * 0.75, cy - r, r * 0.75, cy + r * 0.6), M.Plate, 5, 1.5f);
@@ -646,8 +855,11 @@ public static partial class ShipForge
         return y.Paint();
     }
 
-    /// <summary>A gun's housing and barrels, pointing up from (0, cy), `r` round; `heavy` for the heavy turrets' bigger guns.</summary>
-    static void Weapon(Yard y, Gun gun, double cy, double r, bool heavy)
+    /// <summary>
+    /// A gun's housing and barrels, pointing up from (0, cy), `r` round; `heavy` for the heavy
+    /// turrets' bigger guns; `reach` holds an ion projector that much farther out, in capacitor rings.
+    /// </summary>
+    static void Weapon(Yard y, Gun gun, double cy, double r, bool heavy, double reach = 1)
     {
         var (c, h) = (y.C, y.H);
         var hr = r * 0.78;
@@ -709,10 +921,16 @@ public static partial class ShipForge
             case Gun.Ion:
                 // A ring projector held out on two arms, its eye blue-white.
                 h.Housing(cy, hr);
-                c.Raise(c.Line(r * 0.45, cy - r * 0.3, r * 0.5, cy - r * 1.35, 2), M.Plate, 9, 1);
-                c.Raise(Annulus(c, cy - r * 1.7, r * 0.55, 2.2), M.Trim, 10, 1);
-                c.Glow(c.Oval(0, cy - r * 1.7, r * 0.36, r * 0.36), M.Glass, 1);
-                c.Glow(c.Oval(0, cy - r * 1.7, r * 0.15, r * 0.15), M.Light, 2);
+                var eye = r * 1.7 * reach;
+                c.Raise(c.Line(r * 0.45, cy - r * 0.3, r * 0.5, cy - eye + r * 0.35, 2), M.Plate, 9, 1);
+                for (var t = r * 0.95; reach > 1 && t < eye - r * 0.6; t += r * 0.38)
+                {
+                    c.Raise(Annulus(c, cy - t, r * 0.48, 1.4), M.Trim, 10, 0.8f);
+                    c.Glow(c.Rect(-r * 0.3, cy - t - 0.5, r * 0.3, cy - t + 0.5), M.Glass, 1);
+                }
+                c.Raise(Annulus(c, cy - eye, r * 0.55, 2.2), M.Trim, 10, 1);
+                c.Glow(c.Oval(0, cy - eye, r * 0.36, r * 0.36), M.Glass, 1);
+                c.Glow(c.Oval(0, cy - eye, r * 0.15, r * 0.15), M.Light, 2);
                 break;
             default:
                 // A torpedo tube, wide and short, its mouth dark, lit round its lip.
@@ -742,6 +960,12 @@ public static partial class ShipForge
                     h.Spar(Math.Abs(Math.Cos(a)) * r * 0.4, cy + Math.Sin(a) * r * 0.4, Math.Abs(Math.Cos(a)) * r * 1.1, cy + Math.Sin(a) * r * 1.1, level >= 2 ? 4 : 3);
                 foreach (var a in new[] { -Math.PI / 2, Math.PI / 6 })
                     h.Module(Math.Abs(Math.Cos(a)) * r * 1.05, cy + Math.Sin(a) * r * 1.05, 3 + level * 0.5, 3 + level * 0.5);
+                // Levels 2 and 3: armour plates round the deck between its legs.
+                if (level is 2 or 3)
+                {
+                    h.ArmorArc(cy, r * 0.9, 5, -Math.PI / 2 + 0.38, Math.PI / 6 - 0.38);
+                    h.ArmorArc(cy, r * 0.9, 5, Math.PI / 6 + 0.38, Math.PI / 2);
+                }
                 // The bastion: an armored rim round its deck, a socket under each of its four turrets
                 // (fore and aft, abeam: the platform's own parts, as on a station).
                 if (level >= 4) h.Ring(cy, r * 1.02, 4);
@@ -755,15 +979,33 @@ public static partial class ShipForge
                 }
                 break;
             case BuildableType.Mine:
-                // A drilling rig clamped on its rock: three legs, a hopper, a lit head where the drill turns.
+                // A drilling rig clamped on its rock: three legs, hoppers, a lit head where the drill
+                // turns; longer legs and a second pair of hoppers at level 2, a flak gun on its
+                // fore leg at level 3, where it gets one.
+                var reach = r * (0.95 + (level - 1) * 0.06);
                 foreach (var a in new[] { -Math.PI / 2, Math.PI / 6 })
-                    h.Spar(Math.Abs(Math.Cos(a)) * r * 0.25, cy + Math.Sin(a) * r * 0.25, Math.Abs(Math.Cos(a)) * r * 0.95, cy + Math.Sin(a) * r * 0.95, 3);
-                foreach (var a in new[] { -Math.PI / 2, Math.PI / 6 })
-                    c.Raise(c.Oval(Math.Abs(Math.Cos(a)) * r * 0.95, cy + Math.Sin(a) * r * 0.95, 2.5, 2.5), M.Plate, 6, 1);
+                    h.Spar(Math.Abs(Math.Cos(a)) * r * 0.25, cy + Math.Sin(a) * r * 0.25, Math.Abs(Math.Cos(a)) * reach, cy + Math.Sin(a) * reach, level >= 2 ? 4 : 3);
+                foreach (var a in level >= 3 ? [Math.PI / 6] : new[] { -Math.PI / 2, Math.PI / 6 })
+                    c.Raise(c.Oval(Math.Abs(Math.Cos(a)) * reach, cy + Math.Sin(a) * reach, 2 + level * 0.5, 2 + level * 0.5), M.Plate, 6, 1);
                 h.Module(r * 0.42, cy + r * 0.38, r * 0.2, r * 0.16);
-                c.Raise(c.Oval(0, cy, r * 0.42, r * 0.42), M.Plate, 7, 1.5f);
+                if (level >= 2)
+                {
+                    // Chutes from the well up to the second hoppers.
+                    c.Raise(c.Line(r * 0.3, cy - r * 0.2, r * 0.6, cy - r * 0.45, 2), M.Plate, 5, 1);
+                    h.Module(r * 0.66, cy - r * 0.5, r * 0.22, r * 0.18);
+                    y.Lamp(r * 0.66, cy - r * 0.32, M.Accent, true);
+                }
+                c.Raise(c.Oval(0, cy, r * (0.42 + (level - 1) * 0.04), r * (0.42 + (level - 1) * 0.04)), M.Plate, 7, 1.5f);
                 c.Carve(c.Oval(0, cy, r * 0.3, r * 0.3), 2f);
                 y.Lamp(r * 0.42, cy + r * 0.38, M.Accent, true);
+                if (level >= 3)
+                {
+                    // The flak gun in place of the fore leg's clamp: its housing, two barrels, lit at their muzzles.
+                    var gy = cy - reach + 2;
+                    h.Housing(gy, 4.5);
+                    foreach (var dx in new[] { 1.0, 2.5 }) c.Raise(c.Rect(dx - 0.5, gy - 6, dx + 0.5, gy - 1), M.Plate, 9, 1);
+                    c.Glow(c.Rect(0.5, gy - 6, 3, gy - 5), M.Accent, 1);
+                }
                 break;
             case BuildableType.Outpost:
                 // A small station: a hub, docks either side, an aerial; a ring from level 2, solar wings at 3.
@@ -775,39 +1017,74 @@ public static partial class ShipForge
                 h.Dish(0, cy - r * 0.72, r * 0.22);
                 break;
             case BuildableType.RepairDock:
-                // A cradle: two arms round an open berth, mending arms lit green, a crane across.
-                h.Spar(r * 0.8, cy - r * 0.85, r * 0.8, cy + r * 0.7, 8);
-                h.Spar(r * 0.8, cy + r * 0.75, 0, cy + r * 0.75, 8);
-                foreach (var t0 in new[] { -0.3, 0.25 })
+                // A cradle: two arms round an open berth, mending arms lit green, a crane across;
+                // at level 2 wider, three mending arms a side and a second crane.
+                var arm = level >= 2 ? r * 0.98 : r * 0.8;
+                h.Spar(arm, cy - r * 0.85, arm, cy + r * 0.7, 8);
+                h.Spar(arm, cy + r * 0.75, 0, cy + r * 0.75, 8);
+                foreach (var t0 in level >= 2 ? new[] { -0.38, -0.05, 0.28 } : [-0.3, 0.25])
                 {
-                    c.Raise(c.Line(r * 0.72, cy + r * t0, r * 0.38, cy + r * (t0 + 0.12), 2), M.Plate, 6, 1);
+                    c.Raise(c.Line(arm - r * 0.08, cy + r * t0, r * 0.38, cy + r * (t0 + 0.12), 2), M.Plate, 6, 1);
                     c.Glow(c.Rect(r * 0.36 - 0.5, cy + r * (t0 + 0.12), r * 0.36 + 0.5, cy + r * (t0 + 0.12) + 1), M.Light, 2);
+                    y.Lamp(r * 0.36, cy + r * (t0 + 0.12), M.Light, true);
                 }
-                h.Module(r * 0.8, cy - r * 0.85, r * 0.2, r * 0.18);
-                h.Module(0, cy + r * 0.82, r * 0.3, r * 0.18);
-                c.Raise(c.Rect(-r * 0.8, cy - r * 0.62, r * 0.8, cy - r * 0.5), M.Trim, 7, 1);
-                y.Lamp(r * 0.36, cy + r * -0.18, M.Light, true);
-                y.Lamp(r * 0.36, cy + r * 0.37, M.Light, true);
+                h.Module(arm, cy - r * 0.85, r * 0.2, r * 0.18);
+                h.Module(0, cy + r * 0.82, r * (level >= 2 ? 0.42 : 0.3), r * 0.18);
+                c.Raise(c.Rect(-arm, cy - r * 0.62, arm, cy - r * 0.5), M.Trim, 7, 1);
                 y.Lamp(0, cy - r * 0.56, M.Accent, false);
+                if (level >= 2)
+                {
+                    c.Raise(c.Rect(-arm, cy + r * 0.48, arm, cy + r * 0.58), M.Trim, 7, 1);
+                    h.Module(arm, cy + r * 0.12, r * 0.14, r * 0.2);
+                    y.Lamp(0, cy + r * 0.53, M.Accent, false);
+                }
                 break;
             case BuildableType.IonCannon:
-                // A heavy foundation, four capacitors humming at its corners.
+                // A heavy foundation, four capacitors humming at its corners; at level 2 each in a
+                // glowing coil, and banks along its flanks feeding them.
+                if (level >= 2)
+                {
+                    c.Raise(c.Rect(r * 0.84, cy - r * 0.62, r * 1.06, cy + r * 0.62), M.Plate, 5, 1.2f);
+                    for (var t = -0.5; t <= 0.51; t += 0.25) c.Carve(c.Rect(r * 0.84, cy + r * t - 0.5, r * 1.06, cy + r * t + 0.5), 1f);
+                    c.Glow(c.Rect(r * 0.95 - 0.5, cy - r * 0.55, r * 0.95 + 0.5, cy + r * 0.55), M.Glass, 1);
+                }
                 foreach (var s in new[] { -1.0, 1.0 })
                 {
-                    c.Raise(c.Oval(r * 0.72, cy + s * r * 0.72, r * 0.24, r * 0.24), M.Plate, 6, 1.5f);
-                    c.Glow(c.Oval(r * 0.72, cy + s * r * 0.72, r * 0.11, r * 0.11), M.Glass, 1);
+                    var cap = level >= 2 ? r * 0.29 : r * 0.24;
+                    c.Raise(c.Oval(r * 0.72, cy + s * r * 0.72, cap, cap), M.Plate, 6, 1.5f);
+                    if (level >= 2) c.Glow(Canvas.Minus(c.Oval(r * 0.72, cy + s * r * 0.72, cap - 0.6, cap - 0.6), c.Oval(r * 0.72, cy + s * r * 0.72, cap - 1.8, cap - 1.8)), M.Glass, 1);
+                    c.Glow(c.Oval(r * 0.72, cy + s * r * 0.72, r * 0.11, r * 0.11), M.Glass, level >= 2 ? 2 : 1);
                     y.Lamp(r * 0.72, cy + s * r * 0.72, M.Glass, false);
                 }
                 h.Hub(cy, r * 0.78);
                 break;
             default:
-                // The lab: a hub under a glass dome, modules either side, a dish.
+                // The lab: a hub under a glass dome, modules either side, dishes; at level 2 two
+                // smaller domes and masts on its modules, at level 3 a wing of domes more and
+                // a great array astern.
+                if (level >= 3)
+                {
+                    h.Spar(r * 0.3, cy + r * 0.3, r * 0.82, cy + r * 0.82, 4);
+                    h.Spar(0, cy + r * 0.5, 0, cy + r * 0.95, 4);
+                    h.Dish(0, cy + r * 1.0, r * 0.26);
+                }
                 h.Spar(r * 0.95, cy, 0, cy, 4);
                 h.Module(r * 0.95, cy, r * 0.2, r * 0.32);
+                if (level >= 2)
+                {
+                    c.Raise(c.Line(r * 0.95, cy - r * 0.3, r * 0.95, cy - r * 0.82, 1.5), M.Trim, 8, 1);
+                    y.Lamp(r * 0.95, cy - r * 0.84, M.Light, true);
+                }
                 h.Hub(cy, r * 0.66);
-                c.Raise(c.Oval(0, cy, r * 0.36, r * 0.36), M.Plate, 8, 1.5f);
-                c.Glow(c.Oval(0, cy, r * 0.28, r * 0.28), M.Glass, 1);
-                c.Glow(c.Oval(-r * 0.08, cy - r * 0.1, r * 0.1, r * 0.1), M.Glass, 2);
+                void Dome(double dx, double dy, double rr)
+                {
+                    c.Raise(c.Oval(dx, dy, rr, rr), M.Plate, 8, 1.5f);
+                    c.Glow(c.Oval(dx, dy, rr * 0.78, rr * 0.78), M.Glass, 1);
+                    c.Glow(c.Oval(dx - rr * 0.22, dy - rr * 0.28, rr * 0.28, rr * 0.28), M.Glass, 2);
+                }
+                Dome(0, cy, r * 0.36);
+                if (level >= 2) Dome(r * 0.4, cy + r * 0.42, r * 0.18);
+                if (level >= 3) Dome(r * 0.82, cy + r * 0.82, r * 0.2);
                 h.Dish(r * 0.42, cy - r * 0.48, r * 0.2);
                 break;
         }
@@ -835,12 +1112,12 @@ public static partial class ShipForge
         var r = P(Buildables.Defs[type].Radius);
         if (type == BuildableType.Mine)
         {
-            // The drill head: a toothed wheel round a hub, lit at its middle.
-            var y = new Yard((int)Math.Ceiling(r * 0.42) + 1, (int)Math.Ceiling(r * 0.42) + 1, f, 900 + level);
+            // The drill head: a toothed wheel round a hub, lit at its middle; bigger and with more teeth at each level.
+            var rr = r * (0.4 + (level - 1) * 0.05);
+            var y = new Yard((int)Math.Ceiling(rr * 1.05) + 1, (int)Math.Ceiling(rr * 1.05) + 1, f, 900 + level);
             var (c, cy) = (y.C, y.Cy);
-            var rr = r * 0.4;
             c.Raise(c.Oval(0, cy, rr * 0.8, rr * 0.8), M.Plate, 6, 1.5f);
-            for (var a = 0.0; a < Math.Tau; a += Math.Tau / 6)
+            for (var a = 0.0; a < Math.Tau; a += Math.Tau / (4 + 2 * level))
             {
                 if (Math.Cos(a) < -1e-6) continue;
                 c.Raise(c.Line(Math.Cos(a) * rr * 0.5, cy + Math.Sin(a) * rr * 0.5, Math.Cos(a + 0.4) * rr, cy + Math.Sin(a + 0.4) * rr, 2), M.Trim, 8, 1);
@@ -850,9 +1127,26 @@ public static partial class ShipForge
         }
         if (gun is not Gun g) return null;
         var size = type == BuildableType.IonCannon ? r * 0.75 : r * (0.45 + level * 0.06);
-        var yard = new Yard((int)Math.Ceiling(size * 1.1) + 1, (int)Math.Ceiling(size * 2.2) + 1, f, 950 + (int)type * 5 + level);
-        Weapon(yard, g, yard.Cy, size, type == BuildableType.IonCannon || level >= 3);
-        if (type == BuildableType.Platform && level >= 3) yard.C.Dye(yard.C.Rect(-0.5, yard.Cy - size * 0.2, 0.5, yard.Cy + size * 0.5), M.Trim);
+        // The ion cannon's second level holds its projector farther out, in capacitor rings.
+        var reach = type == BuildableType.IonCannon && level >= 2 ? 1.3 : 1;
+        var yard = new Yard((int)Math.Ceiling(size * 1.1) + 1, (int)Math.Ceiling(size * (reach > 1 ? 2.8 : 2.2)) + 1, f, 950 + (int)type * 5 + level);
+        if (type == BuildableType.Platform && level == 3) Twin(yard, yard.Cy, size);
+        else Weapon(yard, g, yard.Cy, size, type == BuildableType.IonCannon || level >= 3, reach);
+        if (type == BuildableType.Platform && level >= 4) yard.C.Dye(yard.C.Rect(-0.5, yard.Cy - size * 0.2, 0.5, yard.Cy + size * 0.5), M.Trim);
         return yard.Paint();
+    }
+
+    /// <summary>The third platform's guns: two heavy barrels side by side in one cradle, banded, pointing up from (0, cy), `r` round.</summary>
+    static void Twin(Yard y, double cy, double r)
+    {
+        var (c, h) = (y.C, y.H);
+        h.Housing(cy, r * 0.85);
+        c.Raise(c.Rect(-r * 0.75, cy - r * 0.6, r * 0.75, cy - r * 0.15), M.Plate, 8, 1);
+        var dx = r * 0.42;
+        c.Raise(c.Rect(dx - 1.5, cy - r * 2.25, dx + 1.5, cy - r * 0.3), M.Plate, 9, 1);
+        for (var t = r * 0.85; t < r * 1.9; t += 4) c.Raise(c.Rect(dx - 2.5, cy - t - 1, dx + 2.5, cy - t), M.Trim, 10, 0.8f);
+        c.Raise(c.Rect(dx - 2.5, cy - r * 2.3, dx + 2.5, cy - r * 2.3 + 2), M.Trim, 10, 0.8f);
+        c.Carve(c.Rect(dx - 0.5, cy - r * 2.3, dx + 0.5, cy - r * 2.3 + 1), 1.5f);
+        c.Glow(c.Rect(dx - 1.5, cy - r * 2.3, dx + 1.5, cy - r * 2.3 + 1), M.Light, 1);
     }
 }
