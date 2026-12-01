@@ -302,8 +302,8 @@ public partial class Hud
     static List<Part> RankParts(Entity e, bool own)
     {
         var next = own && e.Rank < Veterans.MaxRank ? e.Rank + 1 : 0;
-        var from = e.Rank > 0 ? Veterans.Needed(e.Rank) : 0;
-        var done = next > 0 ? Math.Clamp((e.Xp - from) / (Veterans.Needed(next) - from), 0, 1) : 1;
+        var from = e.Rank > 0 ? Veterans.Needed(e.Size, e.Rank) : 0;
+        var done = next > 0 ? Math.Clamp((e.Xp - from) / (Veterans.Needed(e.Size, next) - from), 0, 1) : 1;
         var parts = new List<Part> { GapPart(4), RankLine(RankName(e.Rank), next > 0 ? $"{Percent(done)} vers {StepName(next)}" : "") };
         if (next > 0) parts.Add(RankSteps(e.Rank, done));
         if (e.Rank > 0) parts.Add(GainsPart(e.Rank, next));

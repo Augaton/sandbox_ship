@@ -295,7 +295,7 @@ public partial class BattleScreen : Node
         }
         if (ships.Count == 0) return;
         for (var i = 0; i < Math.Min(3, ships.Count); i++) Veterans.Promote(World, ships[i], 3 - i, news: i == 1);
-        if (ships.Count > 1) ships[1].Xp += (Veterans.Needed(3) - Veterans.Needed(2)) / 3;
+        if (ships.Count > 1) ships[1].Xp += (Veterans.Needed(ships[1].Size, 3) - Veterans.Needed(ships[1].Size, 2)) / 3;
         var pick = which switch
         {
             "one" => ships.Take(1).ToList(),

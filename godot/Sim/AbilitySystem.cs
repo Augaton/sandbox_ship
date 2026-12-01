@@ -78,7 +78,10 @@ public static class AbilitySystem
             var shooter = by is null ? null : Veterans.Shooter(world, by);
             t.ShooterId = shooter?.Id;
             if (parent is not null) parent.ShooterId = shooter?.Id;
-            if (shooter is not null) Veterans.Credit(world, shooter, t, shield - shieldOf.Shield + hull - Math.Max(0, t.Hull), t.Hull <= 0);
+            var taken = shield - shieldOf.Shield + hull - Math.Max(0, t.Hull);
+            if (shooter is not null) Veterans.Credit(world, by!, shooter, t, taken, t.Hull <= 0);
+            // A bulwark learns from what it draws (Veterans.cs).
+            if (shieldOf.Kind == EntityKind.Ship && world.Factions.ContainsKey(from)) Veterans.Drew(world, shieldOf, taken);
         }
         t.LastHitBy = from;
         t.HitAt = world.Time;
@@ -140,8 +143,10 @@ public static class AbilitySystem
             case AbilityId.Repair:
                 foreach (var t in world.Entities)
                 {
-                    if (t.Kind == EntityKind.Ship && t.Hull > 0 && Allies(world, t.Side, e.Side) && Dist(t, e) <= def.Radius!.Value)
-                        t.Hull = Math.Min(t.MaxHull, t.Hull + t.MaxHull * 0.25);
+                    if (t.Kind != EntityKind.Ship || t.Hull <= 0 || !Allies(world, t.Side, e.Side) || Dist(t, e) > def.Radius!.Value) continue;
+                    var before = t.Hull;
+                    t.Hull = Math.Min(t.MaxHull, t.Hull + t.MaxHull * 0.25);
+                    if (t != e) Veterans.Mended(world, e, t.Hull - before);
                 }
                 break;
             case AbilityId.Overcharge:
@@ -198,6 +203,7 @@ public static class AbilitySystem
                 {
                     if (t.Kind == EntityKind.Hardpoint || Gap(t, p.X, p.Y) > def.Radius!.Value || !Foes(world, t.Side, e.Side)) continue;
                     t.Effects.Jammed = Abilities.Jammed;
+                    Veterans.Jammed(world, e, t);
                 }
                 break;
             case AbilityId.Taunt:

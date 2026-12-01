@@ -658,7 +658,10 @@ public static class Combat
                     best = t;
                 }
             }
-            if (best is not null) best.Hull = Math.Min(best.MaxHull, best.Hull + repair.Rate * RepairBoost(world, e) * dt);
+            if (best is null) continue;
+            var before = best.Hull;
+            best.Hull = Math.Min(best.MaxHull, best.Hull + repair.Rate * RepairBoost(world, e) * dt);
+            Veterans.Mended(world, e, best.Hull - before);
         }
     }
 

@@ -253,7 +253,33 @@ public partial class Codex : VBoxContainer
     string ShortPrice(ShipClass c) => $"{N(Ships.Cost(c, race))} cr, {N(Ships.Defs[c].BuildTime)} s";
 
     /// <summary>A multiplier as the language writes it: "×2,5" in French.</summary>
-    static string Times(double m) => "×" + m.ToString("0.##", Lang.Current == Lang.French ? CultureInfo.GetCultureInfo("fr-FR") : CultureInfo.InvariantCulture);
+    static string Times(double m) => "×" + Number(m);
+
+    /// <summary>A number as the language writes it: "1,5" in French.</summary>
+    static string Number(double v) => v.ToString("0.##", Lang.Current == Lang.French ? CultureInfo.GetCultureInfo("fr-FR") : CultureInfo.InvariantCulture);
+
+    /// <summary>A share in whole percents: "50 %".</summary>
+    static string Share(double v) => $"{N(Js.Round(v * 100))} %";
+
+    /// <summary>
+    /// How a class grows a veteran (Veterans.cs): what teaches it, past the damage it deals for every
+    /// class; the experience each rank takes for its size; what each rank gives.
+    /// </summary>
+    static Control[] VeteranLines(ShipClass c)
+    {
+        var learns = c switch
+        {
+            ShipClass.Support => $"Apprend des dégâts qu'il inflige et de ses réparations : {Share(Veterans.MendShare)} de la coque rendue aux alliés.",
+            ShipClass.Bulwark => $"Apprend des dégâts qu'il inflige et, pendant sa Provocation, de ceux qu'il encaisse, comptés {Times(Veterans.TauntShare)}.",
+            ShipClass.Jammer => $"Apprend des dégâts qu'il inflige et de chaque Brouillage : {Share(Veterans.JamShare)} de la robustesse de chaque ennemi pris dedans.",
+            ShipClass.Carrier => $"Apprend des dégâts qu'il inflige, et de {Share(Veterans.CraftShare)} de ceux de ses appareils.",
+            _ => "Apprend des dégâts qu'il inflige, et d'une demi-robustesse de la cible pour le coup de grâce.",
+        };
+        var size = Ships.Defs[c].Size;
+        var steps = $"Rangs à {Number(Veterans.Needed(size, 1))}, {Number(Veterans.Needed(size, 2))} et {Number(Veterans.Needed(size, 3))} fois sa robustesse "
+            + $"(coque et bouclier). Par rang : {Hud.GainsLine(1)}.";
+        return [Para(learns, Palette.Muted), Para(steps, Palette.Muted)];
+    }
 
     static Label Heading(string text) => Text(text, Palette.Text, 15, bold: true);
 
@@ -378,6 +404,7 @@ public partial class Codex : VBoxContainer
         Section("Armes", Para(Names.Armament(c)));
         IEnumerable<AbilityId> abilities = def.Ability is AbilityId a ? [a, .. def.Extra ?? []] : [];
         if (abilities.Any()) Section(abilities.Count() > 1 ? "Capacités" : "Capacité", [.. abilities.Select(AbilityLine)]);
+        if (c != ShipClass.Colossus) Section("Vétéran", VeteranLines(c));
         Counters(c);
         foreach (var note in Notes(c)) detail.AddChild(Para(note, Palette.Muted));
     }

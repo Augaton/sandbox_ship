@@ -1,7 +1,10 @@
 // Veterans (not in the web version): a ship earns experience by hurting foes and more by
 // finishing them, measured against its own toughness, so that a frigate that downs a cruiser
-// learns more than a cruiser that downs a frigate. Each rank makes it a little deadlier, tougher
-// and quicker to mend. Mines teach nothing, nor do foes of no faction.
+// learns more than a cruiser that downs a frigate. Each role learns from its own trade too: a
+// support from the hulls it mends, a bulwark from the blows it draws under its taunt, a jammer
+// from the foes it jams; a carrier only from a quarter of what its craft do. Large hulls need
+// less of it than small ones: they deal and take their blows less often. Each rank makes a ship a
+// little deadlier, tougher and quicker to mend. Mines teach nothing, nor do foes of no faction.
 using SandboxShip.Sim.Data;
 
 namespace SandboxShip.Sim;
@@ -10,8 +13,8 @@ public static class Veterans
 {
     public const int MaxRank = 3;
 
-    /// <summary>Experience each rank takes, in the ship's own toughness destroyed.</summary>
-    static readonly double[] Thresholds = [3, 8, 16];
+    /// <summary>Experience each rank takes, in the ship's own toughness, by size: small, medium, large.</summary>
+    static readonly double[] SmallSteps = [3, 8, 16], MediumSteps = [2, 6, 12], LargeSteps = [1.5, 4, 8];
 
     /// <summary>Per rank: more damage dealt (aim and rate of fire), more hull, faster shields and self-repair.</summary>
     public const double DamagePerRank = 0.05, HullPerRank = 0.05, RegenPerRank = 0.10;
@@ -19,14 +22,28 @@ public static class Veterans
     /// <summary>Share of a foe's toughness earned for the blow that finishes it, on top of the damage.</summary>
     const double KillShare = 0.5;
 
+    /// <summary>
+    /// What the trades teach, past the damage dealt: shares of the hull mended for an ally (a support),
+    /// of the hull and shield taken while its taunt holds (a bulwark), of each foe's toughness jammed
+    /// (a jammer); and the share of what its craft do that a carrier learns.
+    /// </summary>
+    public const double MendShare = 0.5, TauntShare = 3, JamShare = 0.05, CraftShare = 0.25;
+
     public static double DamageMult(Entity e) => 1 + DamagePerRank * e.Rank;
 
     public static double RegenMult(Entity e) => 1 + RegenPerRank * e.Rank;
 
     static double HullMult(int rank) => 1 + HullPerRank * rank;
 
-    /// <summary>Experience rank `rank` takes (1 to MaxRank), for the selection panel's bar.</summary>
-    public static double Needed(int rank) => Thresholds[Math.Clamp(rank, 1, MaxRank) - 1];
+    static double[] Steps(SizeClass size) => size switch
+    {
+        SizeClass.Small => SmallSteps,
+        SizeClass.Medium => MediumSteps,
+        _ => LargeSteps,
+    };
+
+    /// <summary>Experience rank `rank` takes (1 to MaxRank) for a ship of this size: the selection panel's bar, the codex.</summary>
+    public static double Needed(SizeClass size, int rank) => Steps(size)[Math.Clamp(rank, 1, MaxRank) - 1];
 
     static double Toughness(Entity e) => e.MaxHull + e.MaxShield;
 
@@ -41,15 +58,42 @@ public static class Veterans
         return ship.Kind == EntityKind.Ship && !ship.Launched ? ship : null;
     }
 
-    /// <summary>What a blow of `ship` earns it: `taken`, the hull and shield points it took off `t`, with `killed` when it finished it.</summary>
-    public static void Credit(World world, Entity ship, Entity t, double taken, bool killed)
+    /// <summary>
+    /// What a blow of `ship` earns it, `by` having fired it (the ship, a turret, a craft): `taken`, the hull and
+    /// shield points it took off `t`, with `killed` when it finished it. A craft's earns its carrier a share.
+    /// </summary>
+    public static void Credit(World world, Entity by, Entity ship, Entity t, double taken, bool killed)
     {
-        if (taken <= 0 || ship.Rank >= MaxRank || !world.Factions.ContainsKey(t.Side)) return;
+        if (taken <= 0 || !world.Factions.ContainsKey(t.Side)) return;
+        var share = AbilitySystem.OwnerOf(world, by).Launched ? CraftShare : 1;
+        Learn(world, ship, share * (taken + (killed ? KillShare * Toughness(t) : 0)));
+    }
+
+    /// <summary>A ship's repairs (a support's): `points` of hull brought back to an ally.</summary>
+    public static void Mended(World world, Entity ship, double points) => Learn(world, ship, MendShare * points);
+
+    /// <summary>A blow a ship took from a foe of a faction, `points` of hull and shield: it teaches a bulwark while its taunt holds.</summary>
+    public static void Drew(World world, Entity ship, double points)
+    {
+        if (AbilitySystem.IsActive(world, ship, AbilityId.Taunt)) Learn(world, ship, TauntShare * points);
+    }
+
+    /// <summary>A jammer's blow: `foe` (a ship or a building of a faction) jammed by `ship`.</summary>
+    public static void Jammed(World world, Entity ship, Entity foe)
+    {
+        if (world.Factions.ContainsKey(foe.Side)) Learn(world, ship, JamShare * Toughness(foe));
+    }
+
+    /// <summary>Experience worth `points` of hull and shield, against the ship's own toughness: as many ranks as it reaches.</summary>
+    static void Learn(World world, Entity ship, double points)
+    {
+        if (points <= 0 || ship.Kind != EntityKind.Ship || ship.Rank >= MaxRank) return;
         var own = Toughness(ship);
         if (own <= 0) return;
-        ship.Xp += (taken + (killed ? KillShare * Toughness(t) : 0)) / own;
+        ship.Xp += points / own;
+        var steps = Steps(ship.Size);
         var rank = ship.Rank;
-        while (rank < MaxRank && ship.Xp >= Thresholds[rank]) rank++;
+        while (rank < MaxRank && ship.Xp >= steps[rank]) rank++;
         if (rank > ship.Rank) Promote(world, ship, rank);
     }
 
@@ -65,7 +109,7 @@ public static class Veterans
         ship.Hull *= ratio;
         ship.MaxHull *= ratio;
         // At least the rank's experience: what is earned from there counts towards the next.
-        if (rank > 0) ship.Xp = Math.Max(ship.Xp, Thresholds[rank - 1]);
+        if (rank > 0) ship.Xp = Math.Max(ship.Xp, Needed(ship.Size, rank));
         ship.Rank = rank;
         if (news && rank > 0) world.Events.Add(new Promoted(ship.Id, ship.Side, rank));
     }

@@ -1,6 +1,7 @@
 // Veterans, a rule of this version only: experience from the damage a ship deals and the foes it
-// finishes, measured against its own toughness, ranks that make it a little better, and what
-// teaches nothing (mines, foes of no faction, structures' guns).
+// finishes, measured against its own toughness, and from each role's trade (mending, drawing fire
+// under a taunt, jamming; a carrier learns a share of what its craft do); ranks by size that make a
+// ship a little better; and what teaches nothing (mines, foes of no faction, structures).
 using SandboxShip.Sim.Data;
 using Xunit;
 using static SandboxShip.Sim.AbilitySystem;
@@ -131,5 +132,106 @@ public class VeteransTests
         Expect.Greater(hunter.Xp, 0);
         var ace = Assert.Single(w.History!.Aces[Klaed]);
         Assert.Equal((hunter.Id, 1), (ace.Id, ace.Kills));
+    }
+
+    [Fact]
+    public void Large_hulls_rise_sooner_than_medium_ones_and_medium_than_small()
+    {
+        Assert.Equal([3.0, 8, 16], Enumerable.Range(1, 3).Select(r => Veterans.Needed(SizeClass.Small, r)));
+        Assert.Equal([2.0, 6, 12], Enumerable.Range(1, 3).Select(r => Veterans.Needed(SizeClass.Medium, r)));
+        Assert.Equal([1.5, 4, 8], Enumerable.Range(1, 3).Select(r => Veterans.Needed(SizeClass.Large, r)));
+        var w = NewWorld();
+        var ships = new[] { ShipClass.Scout, ShipClass.Frigate, ShipClass.Battlecruiser }.Select(c => SpawnShip(w, Klaed, c, 500, 500)).ToList();
+        foreach (var ship in ships)
+        {
+            // Just short of its first rank, then just past it.
+            var foe = SpawnShip(w, Nairan, ShipClass.Dreadnought, 900, 500);
+            foe.Shield = 0;
+            var first = Veterans.Needed(ship.Size, 1) * Toughness(ship);
+            Hurt(w, foe, first * 0.99, Klaed, by: ship);
+            Assert.Equal(0, ship.Rank);
+            Hurt(w, foe, first * 0.02, Klaed, by: ship);
+            Assert.Equal(1, ship.Rank);
+        }
+    }
+
+    [Fact]
+    public void A_support_learns_half_the_hull_it_mends_for_an_ally_and_a_dock_nothing()
+    {
+        var w = NewWorld();
+        var support = SpawnShip(w, Klaed, ShipClass.Support, 500, 500);
+        var ally = SpawnShip(w, Klaed, ShipClass.Frigate, 600, 500);
+        ally.Hull = ally.MaxHull / 2;
+        var hull = ally.Hull;
+        w.Grid.Rebuild(w.Entities);
+        Combat.UpdateRepair(w, 1);
+        Expect.Greater(ally.Hull, hull);
+        Expect.Close(Veterans.MendShare * (ally.Hull - hull) / Toughness(support), support.Xp, 9);
+        // Its emergency repair too, for the others round it, not for itself.
+        var xp = support.Xp;
+        support.Hull = support.MaxHull / 2;
+        hull = ally.Hull;
+        Assert.True(UseAbility(w, support, AbilityId.Repair, null).Ok);
+        Expect.Close(xp + Veterans.MendShare * (ally.Hull - hull) / Toughness(support), support.Xp, 9);
+        // A full hull teaches nothing, nor does a dock's mending teach the dock.
+        ally.Hull = ally.MaxHull;
+        xp = support.Xp;
+        Combat.UpdateRepair(w, 1);
+        Assert.Equal(xp, support.Xp);
+        var dock = SpawnStructure(w, Klaed, BuildableType.RepairDock, 2000, 2000);
+        dock.Build = 1;
+        var worn = SpawnShip(w, Klaed, ShipClass.Frigate, 2100, 2000);
+        worn.Hull = worn.MaxHull / 2;
+        w.Grid.Rebuild(w.Entities);
+        Combat.UpdateRepair(w, 1);
+        Expect.Greater(worn.Hull, worn.MaxHull / 2);
+        Assert.Equal(0, dock.Xp);
+    }
+
+    [Fact]
+    public void A_bulwark_learns_half_of_what_it_takes_while_its_taunt_holds()
+    {
+        var w = NewWorld();
+        var bulwark = SpawnShip(w, Klaed, ShipClass.Bulwark, 500, 500);
+        var foe = SpawnShip(w, Nairan, ShipClass.Frigate, 900, 500);
+        Hurt(w, bulwark, 100, Nairan, by: foe);
+        Assert.Equal(0, bulwark.Xp);
+        Assert.True(UseAbility(w, bulwark, AbilityId.Taunt, null).Ok);
+        var (hull, shield) = (bulwark.Hull, bulwark.Shield);
+        Hurt(w, bulwark, 100, Nairan, by: foe);
+        var taken = hull - bulwark.Hull + shield - bulwark.Shield;
+        Expect.Greater(taken, 0);
+        Expect.Close(Veterans.TauntShare * taken / Toughness(bulwark), bulwark.Xp, 9);
+        // A mine's blast, out of any faction, teaches nothing.
+        var xp = bulwark.Xp;
+        Hurt(w, bulwark, 100, Terrains.Neutral);
+        Assert.Equal(xp, bulwark.Xp);
+    }
+
+    [Fact]
+    public void A_jammer_learns_a_share_of_the_toughness_of_each_foe_it_jams()
+    {
+        var w = NewWorld();
+        var jammer = SpawnShip(w, Klaed, ShipClass.Jammer, 500, 500);
+        var foes = new[] { SpawnShip(w, Nairan, ShipClass.Frigate, 1000, 500), SpawnShip(w, Nairan, ShipClass.Scout, 1050, 560) };
+        SpawnShip(w, Nairan, ShipClass.Frigate, 2500, 2500);
+        SpawnShip(w, Klaed, ShipClass.Frigate, 1000, 600);
+        w.Grid.Rebuild(w.Entities);
+        Assert.True(UseAbility(w, jammer, AbilityId.Jam, new Aim(1020, 520)).Ok);
+        Expect.Close(Veterans.JamShare * foes.Sum(Toughness) / Toughness(jammer), jammer.Xp, 9);
+    }
+
+    [Fact]
+    public void A_carrier_learns_a_quarter_of_what_its_craft_do()
+    {
+        var w = NewWorld();
+        var carrier = SpawnShip(w, Klaed, ShipClass.Carrier, 500, 500);
+        var craft = SpawnShip(w, Klaed, ShipClass.Fighter, 520, 520);
+        craft.Launched = true;
+        Movement.Assign(craft, carrier, craft.X, craft.Y);
+        var foe = SpawnShip(w, Nairan, ShipClass.Frigate, 900, 500);
+        var shield = foe.Shield;
+        Hurt(w, foe, 30, Klaed, by: craft);
+        Expect.Close(Veterans.CraftShare * (shield - foe.Shield) / Toughness(carrier), carrier.Xp, 9);
     }
 }
