@@ -47,8 +47,9 @@ public static partial class Snapshot
     /// stealth cruiser) and the jammer's ability, the platform's fourth level and its turrets.
     /// 12: a campaign battle's fleet cap and the viewer's arrival point; the reserve in runs of a kind,
     /// for a campaign fleet may keep thousands of ships waiting. 13: the convoy's and attrition's states.
+    /// 14: the veterans of the viewer's reserve.
     /// </summary>
-    public const ushort Version = 13;
+    public const ushort Version = 14;
     /// <summary>In a stance's byte: the ship is falling back to be repaired (Mending). The flags have no bit left, and few ships are.</summary>
     const byte MendingBit = 0x80;
     const uint Magic = 0x504E5353;
@@ -372,6 +373,13 @@ public static partial class Snapshot
             WriteHeroOrNone(w, s.Hero);
             w.Write7BitEncodedInt(n);
             i += n;
+        }
+        // A campaign fleet's veterans waiting among them: their insignia on the reserve's buttons.
+        w.Write7BitEncodedInt(f.ReserveRanks.Count);
+        foreach (var cls in f.ReserveRanks.Keys)
+        {
+            w.Write((byte)cls);
+            for (var rank = 1; rank <= Veterans.MaxRank; rank++) w.Write7BitEncodedInt(f.ReserveRanks.Of(cls, rank));
         }
         w.Write(f.Arrival is not null);
         if (f.Arrival is Point arrival)
@@ -808,7 +816,8 @@ public static partial class Snapshot
         // The battle modes' news: waves, beacons, flagships and the assault's clock are everyone's.
         WaveIncoming or WaveCleared or BeaconTaken or BeaconLost or FlagshipLost or ClockWarning => true,
         Rebuilt r => Allies(world, r.Side, viewer),
-        Promoted p => Allies(world, p.Side, viewer),
+        // Its team hears of it; others see its ring where they see the ship.
+        Promoted p => Allies(world, p.Side, viewer) || shown.Contains(p.Id),
         _ => false,
     };
 

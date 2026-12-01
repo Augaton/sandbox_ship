@@ -288,16 +288,22 @@ public static class HudKit
         var m = Ignore(new MarginContainer());
         m.AddThemeConstantOverride("margin_top", 4);
         m.AddThemeConstantOverride("margin_bottom", 8);
-        var bar = new ProgressBar { ShowPercentage = false, MaxValue = 1, Step = 0, CustomMinimumSize = new Vector2(0, 8), MouseFilter = Control.MouseFilterEnum.Ignore };
+        m.AddChild(Bar(color, 8));
+        return m;
+    }, n => n.GetChild<ProgressBar>(0).Value = Math.Clamp(ratio, 0, 1));
+
+    /// <summary>A flat bar `height` pixels high, from 0 to 1, in `color` over the darkest of the panels.</summary>
+    public static ProgressBar Bar(Color color, int height)
+    {
+        var bar = new ProgressBar { ShowPercentage = false, MaxValue = 1, Step = 0, CustomMinimumSize = new Vector2(0, height), MouseFilter = Control.MouseFilterEnum.Ignore };
         var fill = UiTheme.Box(color, color, pad: 0);
         fill.SetContentMarginAll(0);
         var bg = UiTheme.Box(Palette.Bg, Palette.Bg, pad: 0);
         bg.SetContentMarginAll(0);
         bar.AddThemeStyleboxOverride("fill", fill);
         bar.AddThemeStyleboxOverride("background", bg);
-        m.AddChild(bar);
-        return m;
-    }, n => n.GetChild<ProgressBar>(0).Value = Math.Clamp(ratio, 0, 1));
+        return bar;
+    }
 
     public static Part GapPart(int px) => new($"gap:{px}", () => Ignore(new Control { CustomMinimumSize = new Vector2(0, px) }));
 }
@@ -347,6 +353,16 @@ public partial class LabelButton : Button
     }
 
     public Label Line(int i) => box.GetChild<Label>(i);
+
+    /// <summary>A control after the lines, in their box: an insignia beside a name.</summary>
+    public void Append(Control c)
+    {
+        box.AddChild(c);
+        Fit();
+    }
+
+    /// <summary>The `i`-th thing in the box, a line or what Append put there.</summary>
+    public T Item<T>(int i) where T : Control => box.GetChild<T>(i);
 
     TextureRect? icon;
 

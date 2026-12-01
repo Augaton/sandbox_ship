@@ -243,6 +243,17 @@ public static partial class Snapshot
             if (n < 1 || n > Reserves.MaxReserve - f.Reserve.Count) throw new InvalidDataException($"Réserve de {f.Reserve.Count} + {n} vaisseaux");
             for (; n > 0; n--) f.Reserve.Add(ship);
         }
+        f.ReserveRanks = [];
+        for (var classes = Count(r); classes > 0; classes--)
+        {
+            var cls = r.ReadEnum<ShipClass>();
+            for (var rank = 1; rank <= Veterans.MaxRank; rank++)
+            {
+                var n = r.ReadVarint();
+                if (n < 0 || n > Reserves.MaxReserve) throw new InvalidDataException($"{n} vétérans de rang {rank} en réserve");
+                f.ReserveRanks.Add(cls, rank, n);
+            }
+        }
         f.Arrival = null;
         if (r.ReadBoolean())
         {

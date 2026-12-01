@@ -611,10 +611,11 @@ public partial class Hud : CanvasLayer
         // The tutorial's card holds the top left corner: the toasts come under it.
         var top = scene.TutorialBottom is float card ? card + 8 : ToastTop;
         if (toasts.Box.Position.Y != top) toasts.Box.Position = new Vector2(8, top);
-        // The selection opens upwards over the reserve and the quick bar: as tall as what it shows, half the screen at
-        // most, and never up into the tutorial's card. Under the panel, its margins (10 each) and the column's gaps (6).
+        // The selection opens upwards over the reserve and the quick bar: as tall as what it shows, 56 % of the screen at
+        // most (a veteran's rank with an ability, the stances and the orders, in 1280 × 800), and never up into the
+        // tutorial's card. Under the panel, its margins (10 each) and the column's gaps (6).
         var under = quickbar.Size.Y + 6 + (reservePanel.Visible ? reservePanel.Size.Y + 6 : 0) + 20 + 8;
-        Fit(selectionScroll, Math.Min(h * 0.5, h - under - top));
+        Fit(selectionScroll, Math.Min(h * 0.56, h - under - top));
         foreach (var s in buildScrolls) Fit(s, Math.Max(104, h * 0.4 - 112));
         foreach (var g in grids)
         {
@@ -657,7 +658,7 @@ public partial class Hud : CanvasLayer
             TextPart($"Coque {N(Math.Ceiling(e.Hull))} / {N(Js.Round(e.MaxHull))}" + (e.MaxShield > 0 ? $", bouclier {N(Math.Ceiling(e.Shield))} / {N(Js.Round(e.MaxShield))}" : ""), size: size, wrap: false),
         };
         if (e.Build < 1) lines.Add(TextPart($"En construction : {Percent(e.Build)}", size: size, wrap: false));
-        if (e.Rank > 0) lines.Add(TextPart(RankName(e.Rank), Palette.Accent, size, wrap: false));
+        if (e.Rank > 0) lines.Add(RankTip(e.Rank, size));
         foreach (var a in e.Abilities)
         {
             var state = a.Active > 0 ? "active" : a.Cooldown > 0 ? $"recharge {N(Math.Ceiling(a.Cooldown))} s" : "prête";
@@ -681,13 +682,41 @@ public partial class Hud : CanvasLayer
         _ => "Attaque",
     };
 
-    /// <summary>A veteran's rank, as the selection panel and the tooltip name it.</summary>
+    /// <summary>A ship's rank, as the selection panel and the tooltip name it.</summary>
     static string RankName(int rank) => rank switch
     {
-        1 => "Vétéran, rang 1",
-        2 => "Vétéran, rang 2",
-        _ => "Élite, rang 3",
+        <= 0 => "Recrue",
+        1 => "Vétéran · rang 1",
+        2 => "Vétéran · rang 2",
+        _ => "Élite · rang 3",
     };
+
+    /// <summary>A step of the experience bar: "Rang 1", "Rang 2", "Élite".</summary>
+    static string StepName(int rank) => rank >= Veterans.MaxRank ? "Élite" : $"Rang {rank}";
+
+    /// <summary>What rank `rank` adds (Veterans.cs), in whole percents: damage, hull, shields and repair.</summary>
+    static (double Damage, double Hull, double Regen) Gains(int rank) =>
+        (Js.Round(Veterans.DamagePerRank * rank * 100), Js.Round(Veterans.HullPerRank * rank * 100), Js.Round(Veterans.RegenPerRank * rank * 100));
+
+    /// <summary>A rank's gains on one line, for the promotion's news: "dégâts +10 %, coque +10 %, boucliers et réparation +20 %".</summary>
+    public static string GainsLine(int rank)
+    {
+        var (damage, hull, regen) = Gains(rank);
+        return $"dégâts +{N(damage)} %, coque +{N(hull)} %, boucliers et réparation +{N(regen)} %";
+    }
+
+    /// <summary>The rank as a line with its insignia before it, for the tooltip.</summary>
+    static Part RankTip(int rank, int size) => new($"rank:{size}", () =>
+    {
+        var row = Row(6);
+        row.AddChild(new InsigniaIcon(0, size + 2));
+        row.AddChild(Text("", Palette.Accent, size));
+        return row;
+    }, n =>
+    {
+        n.GetChild<InsigniaIcon>(0).Rank = rank;
+        n.GetChild<Label>(1).Text = RankName(rank);
+    });
 
     /// <summary>Control groups, idle ships and the last alert, one click away.</summary>
     void RefreshQuickbar()
@@ -751,6 +780,8 @@ public partial class Hud : CanvasLayer
                 b.Add(name, Palette.Text, 13);
                 b.Add("", Palette.Accent, 12);
                 b.SetIcon(Assets.ShipIcon(Race, ship.Cls));
+                // A campaign fleet's veterans: the insignia of the next to come, on the corner of the ship's picture.
+                b.AddChild(new InsigniaIcon(0, 14) { Position = new Vector2(6 + Assets.IconSize - 10, 1), Size = new Vector2(14, 14) });
                 b.ButtonDown += () => c.ArmDeploy(ship);
                 // Right click: all of this kind to the rally point.
                 b.GuiInput += ev =>
@@ -768,11 +799,14 @@ public partial class Hud : CanvasLayer
                 var waits = points > room;
                 b.Line(1).Text = count > 1 ? (waits ? $"×{count}, en attente" : $"×{count}") : waits ? "en attente" : "prêt";
                 // Whole texts, each translated as one.
-                b.TooltipText = cap <= 0
+                var tip = cap <= 0
                     ? $"{name} : glisse-le sur la carte, ou clique ici puis sur la carte (Maj : plusieurs) ; clic droit : tous au point de ralliement. Il arrive par l'hyperespace près de tes forces, jamais près d'un bâtiment ennemi."
                     : points > room
                     ? $"{name} ({points} points de flotte) : plafond de flotte atteint, il attend qu'une place se libère sur le terrain."
                     : $"{name} ({points} points de flotte sur {cap}) : glisse-le sur la carte, ou clique ici puis sur la carte (Maj : plusieurs) ; clic droit : tous au point de ralliement. Il arrive par l'hyperespace près de tes forces ou à ton bord de la carte.";
+                var veterans = ship.Hero is null ? ReserveVeterans(f, ship.Cls, count) : [];
+                b.TooltipText = veterans.Count > 0 ? $"{tip}\nVétérans, les meilleurs d'abord : {string.Join(", ", veterans)}." : tip;
+                n.GetChild<InsigniaIcon>(n.GetChildCount() - 1).Rank = ship.Hero is null ? f.ReserveRanks.RankOf(ship.Cls, Jumping(ship.Cls)) : 0;
                 b.Disabled = waits;
                 b.Marked = held;
                 b.Paint();
@@ -782,6 +816,29 @@ public partial class Hud : CanvasLayer
     }
 
     static string ReserveName(ReserveShip s) => s.Hero is HeroId h ? Heroes.Defs[h].Name : Ships.Defs[s.Cls].Name;
+
+    /// <summary>The player's ships of a class on their way out of hyperspace: they take the best ranks of the reserve's (Reserves.Update).</summary>
+    int Jumping(ShipClass cls) => World.Jumps.Count(j => j.Side == Player && j.Cls == cls && j.Hero is null);
+
+    /// <summary>
+    /// The veterans among the `count` ships of a class waiting in the reserve, best first ("élite ×1",
+    /// "rang 2 ×3"): a campaign fleet's (FactionState.ReserveRanks), less those taken by the jumps under way.
+    /// </summary>
+    List<string> ReserveVeterans(FactionState f, ShipClass cls, int count)
+    {
+        var list = new List<string>();
+        var skip = Jumping(cls);
+        for (var rank = Veterans.MaxRank; rank >= 1 && count > 0; rank--)
+        {
+            var n = f.ReserveRanks.Of(cls, rank);
+            var gone = Math.Min(skip, n);
+            (n, skip) = (Math.Min(n - gone, count), skip - gone);
+            if (n <= 0) continue;
+            list.Add(rank == Veterans.MaxRank ? $"élite ×{n}" : $"rang {rank} ×{n}");
+            count -= n;
+        }
+        return list;
+    }
 
     /// <summary>
     /// Calls every ship of this kind in round the rally point, a squadron at a time, each on a spot

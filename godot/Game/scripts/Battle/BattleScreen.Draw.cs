@@ -834,6 +834,35 @@ public partial class BattleScreen
         if (def.Target == AbilityTarget.Self && def.Radius is double radius && def.Duration == 0) Ripple(e.X, e.Y, radius, Palette.Hex(def.Color));
     }
 
+    /// <summary>
+    /// A promotion (Veterans.cs): a gold ring opening out round the hull for a second, for whoever
+    /// sees the ship; over the player's own, "RANG 2" or "ÉLITE" rising for two seconds. Both follow it.
+    /// </summary>
+    void PromotionShown(Entity e, int rank)
+    {
+        var id = e.Id;
+        Add(fxList, 1000, (g, k) =>
+        {
+            if (World.Entities.Get(id) is not { } s || !CanSee(s)) return;
+            var z = Zoom;
+            var c = EaseOutCubic(k);
+            var a = (float)(1 - k);
+            HullRing(g, s, (6 + 34 * c) / z, Insignia.Gold with { A = 0.9f * a }, (3 - 1.5 * k) / z, z);
+            HullRing(g, s, (14 + 50 * c) / z, Insignia.Gold with { A = 0.35f * a }, 1.5 / z, z);
+        });
+        if (e.Side != Opts.Player) return;
+        // Drawn on the battlefield, not by a control: translated here.
+        var label = Lang.T(rank >= Veterans.MaxRank ? "ÉLITE" : $"RANG {rank}");
+        var (x, y) = (e.X, e.Y - Above(e));
+        Add(topList, 2000, (g, k) =>
+        {
+            if (World.Entities.Get(id) is { } s) (x, y) = (s.X, s.Y - Above(s));
+            var z = Zoom;
+            var a = (float)(1 - EaseInCubic(k));
+            Draw.Text(g, HudKit.Bold, label, x, y - (24 + 36 * EaseOutCubic(k)) / z, 14, Insignia.Gold with { A = a }, z, Palette.Bg with { A = a });
+        });
+    }
+
     /// <summary>A jammer's blow: a ring of static thrown over its zone, crackling a moment, then gone.</summary>
     void JamShown(double x, double y, double radius)
     {
@@ -1161,7 +1190,7 @@ public partial class BattleScreen
             if (fixedPart) Draw.Ring(g, e.X, e.Y, e.Radius + 2 / z, Palette.Of(World, e.Side, 0.45f), 1.5 / z, z);
             if (sel) HullRing(g, e, 5 / z, Whose(e) with { A = 0.9f }, 2 / z, z);
             if (sel && e.Order is not null) DrawPlan(g, e, z, green, red, amber);
-            if (e.Rank > 0 && e.Kind == EntityKind.Ship) Chevrons(g, e, z);
+            if (e.Rank > 0 && e.Kind == EntityKind.Ship) RankMark(g, e, z);
             if (e.Mending && e.Side == player) MendMark(g, e, z);
             var damaged = e.Hull < e.MaxHull || e.Shield < e.MaxShield;
             if (!sel && !damaged && e.Build >= 1 && !Settings.Current.AlwaysBars) continue;
@@ -1301,20 +1330,15 @@ public partial class BattleScreen
         foreach (var q in e.Queue ?? []) Leg(q, 0.3f);
     }
 
-    /// <summary>A veteran's rank (Veterans.cs): one chevron a rank, beside its bars, seen by all.</summary>
-    static void Chevrons(CanvasItem g, Entity e, double z)
+    /// <summary>A veteran's insignia on the field, in screen pixels: as large at every zoom.</summary>
+    const double InsigniaPixels = 17;
+
+    /// <summary>A veteran's rank (Veterans.cs): its insignia right of its bars, seen by all.</summary>
+    static void RankMark(CanvasItem g, Entity e, double z)
     {
-        var gold = Palette.Hex(0xe8c14a);
         var w = Math.Max(28 / z, e.Radius * 1.6);
-        var x = e.X + w / 2 + 9 / z;
-        var y = e.Y - Above(e) - 4 / z;
-        var (half, rise) = (5 / z, 3.5 / z);
-        for (var i = 0; i < e.Rank; i++)
-        {
-            var cy = y - i * 4.5 / z;
-            Draw.Line(g, x - half, cy, x, cy - rise, gold, 2 / z);
-            Draw.Line(g, x, cy - rise, x + half, cy, gold, 2 / z);
-        }
+        var size = InsigniaPixels / z;
+        Insignia.Draw(g, e.Rank, e.X + w / 2 + 5 / z + size / 2, e.Y - Above(e) - 10 / z, size);
     }
 
     /// <summary>A ship falling back by itself to be repaired (Movement.Mend): a light cross left of its bars, further with adapted colors, whose mark is there.</summary>

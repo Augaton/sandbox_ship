@@ -186,7 +186,7 @@ public partial class BattleScreen : Node
             StressProbe.Attach(this, GetViewport(), fogMask);
         }
         if (Dev.At is Vector2 at) CenterOn(at.X, at.Y);
-        if (Dev.Veterans is { } which && own is not null && o.Net is null) ShowVeterans(own, which == "one");
+        if (Dev.Veterans is { } which && own is not null && o.Net is null) ShowVeterans(own, which);
         // Checking the codex over a battle (--codex): from the pause menu, as a player opens it.
         if (Dev.Codex is { } codex && Dev.Start != "menu") Callable.From(() =>
         {
@@ -268,17 +268,41 @@ public partial class BattleScreen : Node
     }
 
     /// <summary>
-    /// --veterans: the player's first three warships promoted to ranks 3, 2 and 1, then the fleet
-    /// (with "one", only the first) selected, holding, on a patrol with a move queued after it.
-    /// A dev run's look at what the selection panel and the field show of them.
+    /// --veterans: a fleet for the player beside their station, as the reserve would bring it (a skirmish
+    /// begins with none), its first three promoted to ranks 3, 2 and 1, the second with the news of it
+    /// (ring, label, toast) and a third of the way to the next; three frigates wait in the reserve, two of
+    /// them veterans, as a campaign fleet's would. Then the fleet selected ("one": the elite alone; "1",
+    /// "2", "3": the ship of that rank), holding, on a patrol with a move queued after it. A dev run's
+    /// look at what the selection panel, the field and the reserve show of veterans.
     /// </summary>
-    void ShowVeterans(FactionState own, bool one)
+    void ShowVeterans(FactionState own, string which)
     {
         own.AI = null;
         var ships = World.Entities.Where(e => e.Side == Opts.Player && e.Kind == EntityKind.Ship && !e.Launched).ToList();
+        if (ships.Count == 0 && Worlds.StationOf(World, Opts.Player) is { } station)
+        {
+            var toward = Math.Atan2(World.Height / 2 - station.Y, World.Width / 2 - station.X);
+            ShipClass[] fleet = [ShipClass.Frigate, ShipClass.Battlecruiser, ShipClass.Frigate, ShipClass.Bulwark, ShipClass.Support];
+            var offsets = Movement.FormationOffsets(fleet.Length, 150);
+            for (var i = 0; i < fleet.Length; i++)
+            {
+                var (x, y) = (station.X + Math.Cos(toward) * 650 + offsets[i].X, station.Y + Math.Sin(toward) * 650 + offsets[i].Y);
+                ships.Add(Worlds.SpawnShip(World, Opts.Player, fleet[i], x, y, toward));
+            }
+            for (var i = 0; i < 3; i++) own.Reserve.Add(new ReserveShip(ShipClass.Frigate));
+            own.ReserveRanks.Add(ShipClass.Frigate, 2);
+            own.ReserveRanks.Add(ShipClass.Frigate, 1);
+        }
         if (ships.Count == 0) return;
-        for (var i = 0; i < Math.Min(3, ships.Count); i++) Veterans.Promote(World, ships[i], 3 - i, news: false);
-        var pick = one ? ships.Take(1).ToList() : ships;
+        for (var i = 0; i < Math.Min(3, ships.Count); i++) Veterans.Promote(World, ships[i], 3 - i, news: i == 1);
+        if (ships.Count > 1) ships[1].Xp += (Veterans.Needed(3) - Veterans.Needed(2)) / 3;
+        var pick = which switch
+        {
+            "one" => ships.Take(1).ToList(),
+            "1" or "2" or "3" => ships.Where(s => s.Rank == which[0] - '0').Take(1).ToList(),
+            _ => ships,
+        };
+        if (pick.Count == 0) return;
         Selected.Clear();
         foreach (var s in pick) Selected.Add(s.Id);
         var ids = pick.Select(s => s.Id).ToArray();
@@ -287,7 +311,7 @@ public partial class BattleScreen : Node
         Sink.Send(new Command.SetStance(ids, Stance.Hold));
         Sink.Send(new Command.Patrol(ids, [new Point(c.X + ahead, c.Y), new Point(c.X + ahead, c.Y + 450)]));
         Sink.Send(new Command.Move(ids, c.X, c.Y - 350, Queued: true));
-        CenterOn(c.X + ahead / 2.0, c.Y + 100);
+        CenterOn(c.X + ahead / 4.0, c.Y + 100);
     }
 
     public override void _ExitTree()
@@ -780,7 +804,11 @@ public partial class BattleScreen : Node
                     if (r.Side == Opts.Player) Hud.Toast($"{Names.TypeName(r.Role)} reconstruit");
                     break;
                 case Promoted p:
-                    if (p.Side == Opts.Player && w.Entities.Get(p.Id) is { } veteran) Hud.Toast($"{Names.EntityName(veteran)} promu : rang {p.Rank}");
+                    if (w.Entities.Get(p.Id) is not { } veteran) break;
+                    if (CanSee(veteran)) PromotionShown(veteran, p.Rank);
+                    if (p.Side != Opts.Player) break;
+                    var step = p.Rank >= Veterans.MaxRank ? "élite" : $"rang {p.Rank}";
+                    Hud.Toast($"Promotion : {Names.EntityName(veteran)}, {step} · {Ui.Hud.GainsLine(p.Rank)}");
                     break;
                 case AbilityUsed { Id: AbilityId.StarLance } lance when !Opts.Demo:
                     Hud.Toast(lance.Side == Opts.Player ? "Frappe stellaire lancée" : "Frappe stellaire en approche : fuyez la zone !");

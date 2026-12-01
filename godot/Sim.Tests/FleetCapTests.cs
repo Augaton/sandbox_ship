@@ -299,11 +299,11 @@ public class FleetCapTests(ITestOutputHelper output)
 
     /// <summary>
     /// Where the count of a reserve's only run sits in a snapshot: one run, a stealth cruiser, no
-    /// hero, one of it, then the arrival point.
+    /// hero, one of it, no veterans, then the arrival point.
     /// </summary>
     static int RunCount(byte[] data, Point arrival)
     {
-        byte[] run = [1, (byte)ShipClass.Stealth, 0, 1, 1, .. BitConverter.GetBytes((float)arrival.X), .. BitConverter.GetBytes((float)arrival.Y)];
+        byte[] run = [1, (byte)ShipClass.Stealth, 0, 1, 0, 1, .. BitConverter.GetBytes((float)arrival.X), .. BitConverter.GetBytes((float)arrival.Y)];
         for (var i = 0; i + run.Length <= data.Length; i++)
         {
             if (data.AsSpan(i, run.Length).SequenceEqual(run)) return i + 3;

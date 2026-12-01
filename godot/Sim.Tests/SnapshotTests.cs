@@ -98,6 +98,8 @@ public class SnapshotTests(ITestOutputHelper output)
         Assert.Equal(hf.Repeat, rf.Repeat);
         Assert.Equal(hf.HeroCooldowns.Keys.Order(), rf.HeroCooldowns.Keys.Order());
         Assert.Equal(hf.Reserve, rf.Reserve);
+        Assert.Equal(Ships.All.Select(c => (hf.ReserveRanks.Of(c, 1), hf.ReserveRanks.Of(c, 2), hf.ReserveRanks.Of(c, 3))),
+            Ships.All.Select(c => (rf.ReserveRanks.Of(c, 1), rf.ReserveRanks.Of(c, 2), rf.ReserveRanks.Of(c, 3))));
         Assert.Equal(host.Jumps.Select(j => (j.Id, j.Side, j.Cls, j.Hero, (float)j.X, (float)j.Y)), replica.Jumps.Select(j => (j.Id, j.Side, j.Cls, j.Hero, (float)j.X, (float)j.Y)));
         return (foes, remembered);
     }
@@ -163,6 +165,42 @@ public class SnapshotTests(ITestOutputHelper output)
         Read(Write(w, Klaed), replica);
         Assert.Equal(3, replica.Factions.Count);
         Assert.Equal(0, replica.Factions[Nairan].Credits);
+    }
+
+    [Fact]
+    public void The_reserve_s_veterans_reach_its_viewer_and_a_promotion_whoever_sees_the_ship()
+    {
+        var w = CreateWorld(6000, 4000);
+        w.Fog = true;
+        foreach (var f in new[] { Faction.Klaed, Faction.Nairan, Faction.Nautolan }) AddFaction(w, f, 0);
+        SpawnStation(w, Klaed, 800, 2000);
+        SpawnStation(w, Nairan, 5300, 900);
+        SpawnStation(w, Nautolan, 5300, 3100);
+        SpawnShip(w, Klaed, ShipClass.Frigate, 1000, 2000);
+        var seen = SpawnShip(w, Nairan, ShipClass.Frigate, 1400, 2000, Math.PI);
+        var far = SpawnShip(w, Nautolan, ShipClass.Frigate, 5000, 2800);
+        var reserve = w.Factions[Klaed];
+        for (var i = 0; i < 4; i++) reserve.Reserve.Add(new ReserveShip(ShipClass.Frigate));
+        reserve.ReserveRanks.Add(ShipClass.Frigate, 3);
+        reserve.ReserveRanks.Add(ShipClass.Frigate, 1, 2);
+        // A step for the sides to see.
+        Steps.StepWorld(w);
+        w.Events.Clear();
+        Veterans.Promote(w, seen, 1);
+        Veterans.Promote(w, far, 2);
+        var replica = new World();
+        var bytes = Write(w, Klaed, w.Events);
+        Read(bytes, replica);
+        var ranks = replica.Factions[Klaed].ReserveRanks;
+        Assert.Equal((2, 0, 1), (ranks.Of(ShipClass.Frigate, 1), ranks.Of(ShipClass.Frigate, 2), ranks.Of(ShipClass.Frigate, 3)));
+        Assert.Equal(bytes, Write(replica, Klaed, replica.Events));
+        // A foe's promotion shows where its ship is seen (its ring), never out of sight.
+        Assert.Contains(replica.Events, e => e is Promoted { Rank: 1 } p && p.Id == seen.Id);
+        Assert.DoesNotContain(replica.Events, e => e is Promoted p && p.Id == far.Id);
+        // Another side's reserve is its own business.
+        var other = new World();
+        Read(Write(w, Nairan), other);
+        Assert.Empty(other.Factions[Klaed].ReserveRanks);
     }
 
     /// <summary>

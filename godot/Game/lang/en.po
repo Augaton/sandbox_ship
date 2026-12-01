@@ -5801,9 +5801,6 @@ msgstr "Samples"
 msgid "Camps"
 msgstr "Sides"
 
-#: Game/scripts/Battle/BattleScreen.cs
-msgid "{0} promu : rang {1}"
-msgstr "{0} promoted: rank {1}"
 
 #: Game/scripts/Battle/Selection.cs, Sim/Commands.cs
 msgid "Choisis un allié"
@@ -5901,17 +5898,8 @@ msgstr "Patrolling"
 msgid "En escorte"
 msgstr "Escorting"
 
-#: Game/scripts/Ui/Hud.cs
-msgid "Vétéran, rang 1"
-msgstr "Veteran, rank 1"
 
-#: Game/scripts/Ui/Hud.cs
-msgid "Vétéran, rang 2"
-msgstr "Veteran, rank 2"
 
-#: Game/scripts/Ui/Hud.cs
-msgid "Élite, rang 3"
-msgstr "Elite, rank 3"
 
 #: Game/scripts/Ui/Tutorial.cs
 msgid "Posture suivante"
@@ -9041,3 +9029,75 @@ msgstr "Light: the fog of war is drawn coarser and less often, its edges a littl
 #: Game/scripts/Ui/Options.cs
 msgid "La limite quand la synchronisation verticale est coupée. Sans effet quand elle est active : l'écran donne alors le rythme."
 msgstr "The cap while vertical sync is off. No effect while it is on: the screen sets the pace then."
+
+#: Game/scripts/Battle/BattleScreen.Draw.cs
+msgid "ÉLITE"
+msgstr "ELITE"
+
+#: Game/scripts/Battle/BattleScreen.Draw.cs
+msgid "RANG {0}"
+msgstr "RANK {0}"
+
+#: Game/scripts/Battle/BattleScreen.cs
+msgid "élite"
+msgstr "elite"
+
+#: Game/scripts/Battle/BattleScreen.cs
+msgid "rang {0}"
+msgstr "rank {0}"
+
+#: Game/scripts/Battle/BattleScreen.cs
+msgid "Promotion : {0}, {1} · {2}"
+msgstr "Promotion: {0}, {1} · {2}"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "{0} vers {1}"
+msgstr "{0} to {1}"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Ce que lui donne son rang"
+msgstr "What its rank gives it"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "{0} : +{1} %, +{2} % et +{3} %"
+msgstr "{0}: +{1}%, +{2}% and +{3}%"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Boucliers et réparation"
+msgstr "Shields and repair"
+
+#: Game/scripts/Ui/Hud.cs
+msgid "Vétéran · rang 1"
+msgstr "Veteran · rank 1"
+
+#: Game/scripts/Ui/Hud.cs
+msgid "Vétéran · rang 2"
+msgstr "Veteran · rank 2"
+
+#: Game/scripts/Ui/Hud.cs
+msgid "Élite · rang 3"
+msgstr "Elite · rank 3"
+
+#: Game/scripts/Ui/Hud.cs
+msgid "Élite"
+msgstr "Elite"
+
+#: Game/scripts/Ui/Hud.cs
+msgid "Rang {0}"
+msgstr "Rank {0}"
+
+#: Game/scripts/Ui/Hud.cs
+msgid "dégâts +{0} %, coque +{1} %, boucliers et réparation +{2} %"
+msgstr "damage +{0}%, hull +{1}%, shields and repair +{2}%"
+
+#: Game/scripts/Ui/Hud.cs
+msgid "{0}\nVétérans, les meilleurs d'abord : {1}."
+msgstr "{0}\nVeterans, the best first: {1}."
+
+#: Game/scripts/Ui/Hud.cs
+msgid "élite ×{0}"
+msgstr "elite ×{0}"
+
+#: Game/scripts/Ui/Hud.cs
+msgid "rang {0} ×{1}"
+msgstr "rank {0} ×{1}"

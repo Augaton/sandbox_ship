@@ -44,7 +44,8 @@ public partial class Hud
             foreach (var e in ents)
             {
                 var i = counts.FindIndex(c => c.Type == e.Type);
-                if (i >= 0) counts[i] = counts[i] with { N = counts[i].N + 1 };
+                // Each class shown by its best veteran: its chip wears that insignia.
+                if (i >= 0) counts[i] = counts[i] with { N = counts[i].N + 1, E = e.Rank > counts[i].E.Rank ? e : counts[i].E };
                 else counts.Add((e.Type, 1, e));
             }
             parts = [Title($"{ents.Count} unités"), Chips(counts), .. AbilityParts(ents), States(ents)];
@@ -128,28 +129,51 @@ public partial class Hud
         _ => "Riposte, puis revient à son poste. Part se faire réparer sous 30 % de coque",
     };
 
-    static Part Title(string text) => new("title", () =>
+    /// <summary>The panel's title, a veteran's insignia right after it (none below rank 1).</summary>
+    Part Title(string text, int rank = 0) => new("title", () =>
     {
         var m = Ignore(new MarginContainer());
         m.AddThemeConstantOverride("margin_bottom", 6);
-        m.AddChild(Text("", bold: true, wrap: true));
+        var row = Row(8);
+        row.AddChild(Text("", bold: true, wrap: true));
+        row.AddChild(new InsigniaIcon(0, 20));
+        m.AddChild(row);
         return m;
-    }, n => n.GetChild<Label>(0).Text = text);
+    }, n =>
+    {
+        var row = n.GetChild(0);
+        var label = row.GetChild<Label>(0);
+        label.Text = text;
+        // As wide as its text, wrapped past the panel's width less the insignia's: the insignia stays beside it.
+        var width = Bold.GetStringSize(label.Tr(text), HorizontalAlignment.Left, -1, UiTheme.FontSize).X + 2;
+        var room = (selection.Size.X > 0 ? selection.Size.X : SideWidth - 20) - 28;
+        label.CustomMinimumSize = new Vector2(Math.Min(width, room), 0);
+        row.GetChild<InsigniaIcon>(1).Rank = rank;
+    });
 
-    /// <summary>One button per class in a mixed selection: a click keeps only that class.</summary>
+    /// <summary>One button per class in a mixed selection, the insignia of its best veteran in its corner: a click keeps only that class.</summary>
     Part Chips(List<(string Type, int N, Entity E)> counts) => new("chips:" + string.Join(",", counts.Select(c => c.Type)), () =>
     {
         var flow = Flow(4);
         foreach (var (type, _, e) in counts)
         {
-            var b = Button("", () => scene.Selected.RemoveWhere(id => World.Entities.Get(id)?.Type != type), $"Garder seulement : {Names.EntityName(e)}", CommandHeight);
-            b.AddThemeFontSizeOverride("font_size", CommandFont);
+            var b = new LabelButton(false, 10, 0) { MinSize = new Vector2(0, CommandHeight), TooltipText = $"Garder seulement : {Names.EntityName(e)}" };
+            b.Add("", Palette.Text, CommandFont);
+            b.Append(new InsigniaIcon(0, 14));
+            b.Pressed += () => scene.Selected.RemoveWhere(id => World.Entities.Get(id)?.Type != type);
             flow.AddChild(b);
         }
         return flow;
     }, n =>
     {
-        for (var i = 0; i < counts.Count; i++) n.GetChild<Button>(i).Text = $"{counts[i].N}× {Names.EntityName(counts[i].E)}";
+        for (var i = 0; i < counts.Count; i++)
+        {
+            var b = n.GetChild<LabelButton>(i);
+            b.Line(0).Text = $"{counts[i].N}× {Names.EntityName(counts[i].E)}";
+            var insignia = b.Item<InsigniaIcon>(1);
+            insignia.Rank = counts[i].E.Kind == EntityKind.Ship ? counts[i].E.Rank : 0;
+            insignia.Visible = insignia.Rank > 0;
+        }
     });
 
     /// <summary>What an own ship is doing, in its panel and its tip: falling back to be repaired comes first, whatever its order.</summary>
@@ -195,7 +219,7 @@ public partial class Hud
     List<Part> Describe(Entity e, List<Part> abilities)
     {
         var own = e.Side == Player;
-        var lines = new List<Part> { Title(Names.EntityName(e)) };
+        var lines = new List<Part> { Title(Names.EntityName(e), e.Kind == EntityKind.Ship ? e.Rank : 0) };
         if (e.Hero is HeroId hero) lines.Add(TextPart($"{Heroes.Defs[hero].Title}, {Heroes.Defs[hero].Description}", Palette.Muted));
         lines.Add(TextPart(Factions.Defs[e.Race].Name + (own ? "" : $" ({Relation(e)})"), Palette.Muted));
         lines.Add(TextPart($"Coque {N(Math.Ceiling(e.Hull))} / {N(Js.Round(e.MaxHull))}"));
@@ -211,16 +235,7 @@ public partial class Hud
             foreach (var a in e.Abilities) lines.Add(TextPart($"Capacité : {Abilities.Defs[a.Id].Name}. {Abilities.Defs[a.Id].Description}", Palette.Muted));
         }
         if (e.Build < 1) lines.Add(TextPart($"En construction : {Percent(e.Build)}"));
-        if (e.Kind == EntityKind.Ship && (e.Rank > 0 || own && e.Xp > 0))
-        {
-            lines.Add(TextPart(e.Rank > 0 ? RankName(e.Rank) : "Recrue", Palette.Accent));
-            // Towards the next rank, for the player's own: experience is theirs to know.
-            if (own && e.Rank < Veterans.MaxRank)
-            {
-                var from = e.Rank > 0 ? Veterans.Needed(e.Rank) : 0;
-                lines.Add(BarPart((e.Xp - from) / (Veterans.Needed(e.Rank + 1) - from), Palette.Accent));
-            }
-        }
+        if (e.Kind == EntityKind.Ship && (e.Rank > 0 || own && e.Xp > 0)) lines.AddRange(RankParts(e, own));
         if (e.Type == "station")
         {
             lines.Add(TextPart($"Niveau {e.Level}, {Worlds.ChildrenOf(World, e.Id).Count} points d'attache"));
@@ -277,6 +292,96 @@ public partial class Hud
         if (e.Kind == EntityKind.Ship && own) lines.Add(TextPart(e.Pilot is not null ? "Piloté" : Doing(e), Palette.Muted));
         return lines;
     }
+
+    /// <summary>
+    /// A ship's rank (Veterans.cs): its name; for the player's own, how far it is towards the next on a bar
+    /// of three steps, experience being theirs to know; what its rank gives it, seen by all as the rank
+    /// is, and for its own, beside it, what the next step would. Small type: the panel must still fit
+    /// in half a 1280 × 800 screen with an ability, the stances and the orders.
+    /// </summary>
+    static List<Part> RankParts(Entity e, bool own)
+    {
+        var next = own && e.Rank < Veterans.MaxRank ? e.Rank + 1 : 0;
+        var from = e.Rank > 0 ? Veterans.Needed(e.Rank) : 0;
+        var done = next > 0 ? Math.Clamp((e.Xp - from) / (Veterans.Needed(next) - from), 0, 1) : 1;
+        var parts = new List<Part> { GapPart(4), RankLine(RankName(e.Rank), next > 0 ? $"{Percent(done)} vers {StepName(next)}" : "") };
+        if (next > 0) parts.Add(RankSteps(e.Rank, done));
+        if (e.Rank > 0) parts.Add(GainsPart(e.Rank, next));
+        else if (next > 0)
+        {
+            var (damage, hull, regen) = Gains(next);
+            parts.Add(TextPart($"{StepName(next)} : +{N(damage)} %, +{N(hull)} % et +{N(regen)} %", Palette.Muted, 12));
+        }
+        return parts;
+    }
+
+    /// <summary>The rank's name, in amber, and how far towards the next at the other end of the line.</summary>
+    static Part RankLine(string name, string towards) => new("rank-line", () =>
+    {
+        var row = Row(8);
+        var left = row.Add(Text("", Palette.Accent, bold: true));
+        left.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        row.AddChild(Text("", Palette.Muted, 12));
+        return row;
+    }, n =>
+    {
+        n.GetChild<Label>(0).Text = name;
+        n.GetChild<Label>(1).Text = towards;
+    });
+
+    /// <summary>The experience bar in three steps (Rang 1, Rang 2, Élite): those reached full, the next as far as it is.</summary>
+    static Part RankSteps(int rank, double done) => new("rank-steps", () =>
+    {
+        var col = Column(1);
+        var bars = col.Add(Row(3));
+        var names = col.Add(Row(3));
+        for (var step = 1; step <= Veterans.MaxRank; step++)
+        {
+            bars.Add(Bar(Palette.Accent, 7)).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            var name = names.Add(Text(StepName(step), Palette.Muted, 11));
+            name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            name.CustomMinimumSize = new Vector2(1, 0);
+        }
+        return col;
+    }, n =>
+    {
+        var bars = n.GetChild(0);
+        for (var step = 1; step <= Veterans.MaxRank; step++)
+            bars.GetChild<ProgressBar>(step - 1).Value = step <= rank ? 1 : step == rank + 1 ? done : 0;
+    });
+
+    /// <summary>
+    /// "Ce que lui donne son rang", then a line each: damage, hull, shields and repair; with `next`
+    /// (a step to come, 0 for none), a column of what that step gives, headed by its name.
+    /// </summary>
+    static Part GainsPart(int rank, int next) => new($"gains:{next > 0}", () =>
+    {
+        var grid = Ignore(new GridContainer { Columns = next > 0 ? 3 : 2 });
+        grid.AddThemeConstantOverride("h_separation", 12);
+        grid.AddThemeConstantOverride("v_separation", 0);
+        string[] lines = ["Ce que lui donne son rang", "Dégâts", "Coque", "Boucliers et réparation"];
+        foreach (var what in lines)
+        {
+            var head = what == lines[0];
+            grid.Add(Text(what, head ? Palette.Muted : Palette.Text, 12)).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            grid.Add(Text("", Palette.Accent, 12)).HorizontalAlignment = HorizontalAlignment.Right;
+            if (next > 0) grid.Add(Text("", Palette.Muted, 12)).HorizontalAlignment = HorizontalAlignment.Right;
+        }
+        return grid;
+    }, n =>
+    {
+        var cols = next > 0 ? 3 : 2;
+        var (damage, hull, regen) = Gains(rank);
+        double[] now = [damage, hull, regen];
+        var (d2, h2, r2) = Gains(next);
+        double[] then = [d2, h2, r2];
+        if (next > 0) n.GetChild<Label>(2).Text = StepName(next);
+        for (var i = 0; i < 3; i++)
+        {
+            n.GetChild<Label>((i + 1) * cols + 1).Text = $"+{N(now[i])} %";
+            if (next > 0) n.GetChild<Label>((i + 1) * cols + 2).Text = $"+{N(then[i])} %";
+        }
+    });
 
     /// <summary>
     /// One button per ability among the selected own ships: what it does, and whether it is
