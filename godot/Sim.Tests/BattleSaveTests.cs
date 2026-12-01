@@ -259,6 +259,14 @@ public class BattleSaveTests(ITestOutputHelper output)
         read = ReadSealed(w, Together(table, t => Rename(t[entity], nameof(Entity.ShieldRegen), to: "ShieldRecharge"), values)).World;
         Assert.All(read.Entities, e => Assert.Equal(0, e.ShieldRegen));
         Run(read, 10);
+        // Saved before elite doctrines (the field under another name, dropped): every ship reads without one, and plays on.
+        var elite = w.Entities.First(e => e.Kind == EntityKind.Ship && e.Hero is null && EliteDoctrines.Of(e.Cls) is not null);
+        Veterans.Promote(w, elite, Veterans.MaxRank, news: false);
+        Veterans.Doctrine(w, elite, EliteDoctrines.Of(elite.Cls)!.Value.Offense);
+        (table, values) = Apart(StateWire.Write(w));
+        read = ReadSealed(w, Together(table, t => Rename(t[entity], nameof(Entity.Doctrine), to: "Bygone"), values)).World;
+        Assert.All(read.Entities, e => Assert.Equal(EliteDoctrine.None, e.Doctrine));
+        Run(read, 10);
         // Retyped: refused, saying which field, rather than read into it.
         var e = Assert.Throws<InvalidDataException>(() => ReadSealed(w, Together(table, t => Rename(t[entity], nameof(Entity.ShieldRegen), type: "System.Single"), values)));
         Assert.Equal("Sauvegarde d'une autre version du jeu : le champ SandboxShip.Sim.Entity.ShieldRegen a changé de type.", e.Message);

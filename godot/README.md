@@ -54,8 +54,8 @@ d'IA et où `--teams=1,2,…` place les équipes dans l'ordre des places ; `opti
 l'écran de démarrage), `--no-hud` (la bataille sans son interface, pour capturer le terrain ;
 `--start=gallery` montre chaque vaisseau, puis pour chaque race ses stations des niveaux 1 à 4 et
 chacun de ses bâtiments à chacun de ses niveaux), `--veterans[=one|1|2|3]` (bataille locale : une flotte
-pour le joueur près de sa station, ses trois premiers vaisseaux promus aux rangs 3, 2 et 1, le deuxième avec l'annonce
-de sa promotion, trois frégates en réserve dont deux vétérans ; la flotte, ou avec `one` l'élite, avec `1`, `2` ou `3`
+pour le joueur près de sa station, ses trois premiers vaisseaux promus aux rangs 3, 2 et 1, l'élite et le deuxième avec l'annonce
+de leur promotion, trois frégates en réserve dont deux vétérans ; la flotte, ou avec `one` l'élite, avec `1`, `2` ou `3`
 le vaisseau de ce rang, sélectionnée, en position tenue, sur une patrouille suivie d'un déplacement en file), `--fleet-cap=low|normal|high|none`
 (plafond de flotte des batailles de `--start=campaign` ; avec `--start=stress`, la scène devient une bataille de campagne de
 plus de mille vaisseaux au-dessus d'une planète fortifiée, sous ce plafond, les deux camps à l'IA de bataille de la campagne :

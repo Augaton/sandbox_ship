@@ -107,11 +107,15 @@ public static class Combat
     }
 
     /// <summary>How far from `t` a ship stops to fight it. Not to chase small craft: they come to it, and circle.</summary>
-    public static double StopRange(Entity e, Entity t) =>
-        (t.Size == SizeClass.Small ? e.Range * 0.85 : StopRanges[(int)e.Cls][(int)t.Size]) * (e.Effects.Jammed > 0 ? Abilities.JamReach : 1);
+    public static double StopRange(Entity e, Entity t) => t.Size == SizeClass.Small ? e.Range * 0.85 * (e.Effects.Jammed > 0 ? Abilities.JamReach : 1)
+        : StopRanges[(int)e.Cls][(int)t.Size] * ReachOf(e);
 
-    /// <summary>Share of their reach its weapons have: less while it, or the ship or building it is on, is jammed.</summary>
-    static double JamOf(World world, Entity e) => OwnerOf(world, e).Effects.Jammed > 0 ? Abilities.JamReach : 1;
+    /// <summary>
+    /// Share of their reach the weapons of a ship or building have, `owner` being it: less while it is
+    /// jammed, more for a gunner (EliteDoctrines.cs).
+    /// </summary>
+    static double ReachOf(Entity owner) =>
+        (owner.Effects.Jammed > 0 ? Abilities.JamReach : 1) * (owner.Doctrine == EliteDoctrine.Gunner ? EliteDoctrines.GunnerReach : 1);
 
     /// <summary>
     /// How much `t` is worth shooting for `e`, `d` away out of `range` (not in the web version,
@@ -281,9 +285,17 @@ public static class Combat
         return m;
     }
 
+    /// <summary>What an elite's doctrine adds to the damage of what is on it against `t`: a duelist's against small ships, a volleying beam's.</summary>
+    static double DoctrineMult(World world, Entity e, Entity t, bool beam)
+    {
+        var d = OwnerOf(world, e).Doctrine;
+        return d == EliteDoctrine.Duelist && t.Size == SizeClass.Small ? EliteDoctrines.DuelistSmall : beam && d == EliteDoctrine.Volleys ? EliteDoctrines.VolleysPace : 1;
+    }
+
     static double Reload(World world, Entity e, WeaponDef w) =>
         // A little jitter keeps identical ships from firing in lockstep.
-        w.Cooldown * (0.9 + Rand(world) * 0.2) * (IsActive(world, e, AbilityId.Salvo) ? 1.0 / 3 : 1);
+        w.Cooldown * (0.9 + Rand(world) * 0.2) * (IsActive(world, e, AbilityId.Salvo) ? 1.0 / 3 : 1)
+        / (OwnerOf(world, e).Doctrine == EliteDoctrine.Volleys ? EliteDoctrines.VolleysPace : 1);
 
     /// <summary>After a shot: the next round of the burst, or the reload once the burst is spent.</summary>
     static void Fired(World world, Entity e, WeaponState w)
@@ -333,8 +345,8 @@ public static class Combat
             Id = world.NextId++, Side = e.Side, Kind = w.Kind, From = e.Id,
             X = e.X - ay / len * lane, Y = e.Y + ax / len * lane,
             Vx = ax / len * w.ProjectileSpeed, Vy = ay / len * w.ProjectileSpeed,
-            Speed = w.ProjectileSpeed, Damage = w.Damage * DamageMult(world, e), Mult = w.Multipliers,
-            TargetId = t.Id, Homing = w.Homing, Ttl = w.Range * 1.3 / w.ProjectileSpeed,
+            Speed = w.ProjectileSpeed, Damage = w.Damage * DamageMult(world, e) * DoctrineMult(world, e, t, false), Mult = w.Multipliers,
+            TargetId = t.Id, Homing = w.Homing, Ttl = w.Range * ReachOf(OwnerOf(world, e)) * 1.3 / w.ProjectileSpeed,
             ShieldMult = w.ShieldMult, HullMult = w.HullMult, Hp = Toughness(w.Kind),
         });
     }
@@ -346,7 +358,7 @@ public static class Combat
     static void HoldBeam(World world, Entity e, WeaponState w, Entity t, double dt)
     {
         var d = w.Def;
-        Hurt(world, t, d.Damage * DamageMult(world, e) * d.Multipliers.Of(t.Size) * dt, e.Side, d.ShieldMult, d.HullMult, e);
+        Hurt(world, t, d.Damage * DamageMult(world, e) * DoctrineMult(world, e, t, true) * d.Multipliers.Of(t.Size) * dt, e.Side, d.ShieldMult, d.HullMult, e);
         world.Beams.Add(new BeamLine(e.Id, t.Id, e.Side));
         w.Cooldown -= dt;
         if (w.Cooldown > 0) return;
@@ -444,7 +456,7 @@ public static class Combat
         {
             if (e.Weapons.Count == 0 || !Operational(e) || IsStunned(world, e)) continue;
             var pilot = PilotOf(world, e);
-            var jam = JamOf(world, e);
+            var jam = ReachOf(OwnerOf(world, e));
             if (pilot is not null)
             {
                 foreach (var w in e.Weapons)
@@ -660,7 +672,7 @@ public static class Combat
             }
             if (best is null) continue;
             var before = best.Hull;
-            best.Hull = Math.Min(best.MaxHull, best.Hull + repair.Rate * RepairBoost(world, e) * dt);
+            best.Hull = Math.Min(best.MaxHull, best.Hull + repair.Rate * RepairBoost(world, e) * MendMult(e) * dt);
             Veterans.Mended(world, e, best.Hull - before);
         }
     }
@@ -677,4 +689,7 @@ public static class Combat
     }
 
     static double RepairBoost(World world, Entity e) => 1 + Techs.RepairBonus * ResearchLevel(world, e.Side, TechId.Repair);
+
+    /// <summary>A mechanic support's repairs go faster (EliteDoctrines.cs).</summary>
+    internal static double MendMult(Entity e) => e.Doctrine == EliteDoctrine.Mechanics ? EliteDoctrines.MechanicsRepair : 1;
 }

@@ -9125,3 +9125,139 @@ msgstr "Learns from the damage it deals, and from half the target's toughness fo
 #: Game/scripts/Ui/Codex.cs
 msgid "Rangs à {0}, {1} et {2} fois sa robustesse (coque et bouclier). Par rang : {3}."
 msgstr "Ranks at {0}, {1} and {2} times its toughness (hull and shield). Per rank: {3}."
+
+#: Game/scripts/Battle/BattleScreen.cs
+msgid "Promotion : {0}, élite · choisis sa doctrine dans le panneau de sélection"
+msgstr "Promotion: {0}, elite · choose its doctrine in the selection panel"
+
+#: Game/scripts/Ui/Codex.cs
+msgid "Doctrine d'élite, une seule et pour de bon : {0} ({1}) ou {2} ({3})."
+msgstr "Elite doctrine, only one and for good: {0} ({1}) or {2} ({3})."
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Dégâts +{0} %, coque +{1} %, boucliers et réparation +{2} %"
+msgstr "Damage +{0}%, hull +{1}%, shields and repair +{2}%"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Doctrine : {0} · {1}"
+msgstr "Doctrine: {0} · {1}"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Doctrine d'élite"
+msgstr "Elite doctrine"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "pour les {0}, un seul choix"
+msgstr "for all {0}, a single choice"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "un seul choix"
+msgstr "a single choice"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Sans choix, il reste élite sans doctrine."
+msgstr "Without a choice, it stays an elite without a doctrine."
+
+#: Sim/Data/EliteDoctrines.cs
+msgid "Canonnier"
+msgstr "Gunner"
+
+#: Sim/Data/EliteDoctrines.cs
+msgid "Portée {0}"
+msgstr "Range {0}"
+
+#: Sim/Data/EliteDoctrines.cs
+msgid "Cuirasse"
+msgstr "Plating"
+
+#: Sim/Data/EliteDoctrines.cs
+msgid "Dégâts reçus {0}"
+msgstr "Damage taken {0}"
+
+#: Sim/Data/EliteDoctrines.cs
+msgid "Traqueur"
+msgstr "Tracker"
+
+#: Sim/Data/EliteDoctrines.cs
+msgid "Vitesse {0}"
+msgstr "Speed {0}"
+
+#: Sim/Data/EliteDoctrines.cs
+msgid "Duelliste"
+msgstr "Duelist"
+
+#: Sim/Data/EliteDoctrines.cs
+msgid "Dégâts contre les petits {0}"
+msgstr "Damage against small ships {0}"
+
+#: Sim/Data/EliteDoctrines.cs
+msgid "Salves"
+msgstr "Volleys"
+
+#: Sim/Data/EliteDoctrines.cs
+msgid "Cadence {0}"
+msgstr "Rate of fire {0}"
+
+#: Sim/Data/EliteDoctrines.cs
+msgid "Longue-vue"
+msgstr "Spyglass"
+
+#: Sim/Data/EliteDoctrines.cs
+msgid "Vision {0}"
+msgstr "Sight {0}"
+
+#: Sim/Data/EliteDoctrines.cs
+msgid "Mécanos"
+msgstr "Mechanics"
+
+#: Sim/Data/EliteDoctrines.cs
+msgid "Réparation {0}"
+msgstr "Repairs {0}"
+
+#: Sim/Data/EliteDoctrines.cs
+msgid "Blindés"
+msgstr "Armored"
+
+#: Sim/Data/EliteDoctrines.cs
+msgid "Bouclier {0}"
+msgstr "Shield {0}"
+
+#: Sim/Data/EliteDoctrines.cs
+msgid "Bastion"
+msgstr "Bastion"
+
+#: Sim/Data/EliteDoctrines.cs
+msgid "Provocation +{0} s"
+msgstr "Taunt +{0} s"
+
+#: Sim/Data/EliteDoctrines.cs
+msgid "Ancré"
+msgstr "Anchored"
+
+#: Sim/Data/EliteDoctrines.cs
+msgid "Dégâts reçus {0} à l'arrêt"
+msgstr "Damage taken {0} when stopped"
+
+#: Sim/Data/EliteDoctrines.cs
+msgid "Pont d'envol"
+msgstr "Flight deck"
+
+#: Sim/Data/EliteDoctrines.cs
+msgid "Appareils lancés {0} % plus vite"
+msgstr "Craft launched {0}% faster"
+
+#: Sim/Data/EliteDoctrines.cs
+msgid "Appareils {0} de coque"
+msgstr "Craft {0} hull"
+
+#: Sim/Veterans.cs
+msgid "Seul un élite prend une doctrine"
+msgstr "Only an elite takes a doctrine"
+
+#: Sim/Veterans.cs
+msgid "Doctrine déjà choisie"
+msgstr "Doctrine already chosen"
+
+#: Sim/Veterans.cs
+msgid "Pas une doctrine de sa famille"
+msgstr "Not a doctrine of its family"

@@ -198,6 +198,8 @@ public sealed class Entity : IPoint
     /// <summary>A veteran's experience, in its own worth of foes destroyed, and the rank it gave (Veterans.cs).</summary>
     public double Xp;
     public int Rank;
+    /// <summary>An elite's doctrine, taken once and for good (EliteDoctrines.cs); none below rank 3.</summary>
+    public EliteDoctrine Doctrine;
     /// <summary>0..1; a structure only works once fully built.</summary>
     public double Build = 1;
     public double BuildTime;

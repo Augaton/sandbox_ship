@@ -37,7 +37,7 @@ public static class Vision
     /// <summary>How far an entity sees; hardpoints see through their parent.</summary>
     public static double VisionOf(Entity e) => e.Kind switch
     {
-        EntityKind.Ship => ShipVision[e.Type] + (e.Hero is not null ? 200 : 0),
+        EntityKind.Ship => (ShipVision[e.Type] + (e.Hero is not null ? 200 : 0)) * (e.Doctrine == EliteDoctrine.Spyglass ? EliteDoctrines.SpyglassSight : 1),
         EntityKind.Structure => e.Build < 1 ? 300 : StructureVision.GetValueOrDefault(e.Type, 500),
         _ => 0,
     };

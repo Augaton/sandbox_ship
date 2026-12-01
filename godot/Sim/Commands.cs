@@ -42,6 +42,8 @@ public abstract record Command
     public sealed record CancelResearch(int Index) : Command;
     /// <summary>Where new ships gather once out of the shipyard.</summary>
     public sealed record SetRally(double X, double Y) : Command;
+    /// <summary>The issuer's elites without a doctrine take this one, of their family, for good (EliteDoctrines.cs).</summary>
+    public sealed record ChooseEliteDoctrine(int[] Ships, EliteDoctrine Doctrine) : Command;
     /// <summary>A ship of the reserve (its class, and its hero if one) called in by hyperspace at a point (Reserves.cs).</summary>
     public sealed record Deploy(ShipClass Cls, HeroId? Hero, double X, double Y) : Command;
     /// <summary>Keeps a ship class in production, or stops it.</summary>
@@ -216,6 +218,25 @@ public static partial class Commands
             case Command.CancelResearch cr:
                 Structures.CancelResearch(world, issuer, cr.Index);
                 return Result.OK;
+            case Command.ChooseEliteDoctrine cd:
+            {
+                if (!Defined(cd.Doctrine) || cd.Doctrine == EliteDoctrine.None) return Invalid;
+                if (Own(world, issuer, cd.Ships) is { Ok: false } refused) return refused;
+                // Those that may take it do; the result says why the first that may not.
+                string? why = null;
+                var taken = false;
+                foreach (var id in cd.Ships)
+                {
+                    if (world.Entities.Get(id) is not { } s) continue;
+                    if (Veterans.DoctrineRefused(issuer, s, cd.Doctrine) is { } no) why ??= no;
+                    else
+                    {
+                        Veterans.Doctrine(world, s, cd.Doctrine);
+                        taken = true;
+                    }
+                }
+                return taken ? Result.OK : Result.Fail(why ?? "Unité détruite");
+            }
             case Command.Deploy d:
                 if (!Defined(d.Cls) || !Finite(d.X, d.Y) || d.Hero is HeroId called && (!Hero(called) || Heroes.Defs[called].Base != d.Cls)) return Invalid;
                 return Reserves.Deploy(world, issuer, new ReserveShip(d.Cls, d.Hero), d.X, d.Y);

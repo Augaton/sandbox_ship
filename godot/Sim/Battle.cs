@@ -455,9 +455,13 @@ public static class Battle
             if (world.FleetCap > 0) RallyAtFleet(world, side);
             Reserves.CallAll(world, side);
             var idle = new List<Entity>();
+            // Its elites take their doctrine, those promoted or brought back from the campaign since the last second.
+            var personality = world.Factions.TryGetValue(side, out var f) ? f.AI?.Personality ?? Personality.Balanced : Personality.Balanced;
             foreach (var e in world.Entities)
             {
-                if (e.Kind == EntityKind.Ship && e.Side == side && e.Order is null && !e.Launched) idle.Add(e);
+                if (e.Kind != EntityKind.Ship || e.Side != side) continue;
+                if (e.Rank == Veterans.MaxRank && e.Doctrine == EliteDoctrine.None) Veterans.AiDoctrine(world, e, personality);
+                if (e.Order is null && !e.Launched) idle.Add(e);
             }
             if (idle.Count == 0) continue;
             var c = new Point(idle.Sum(e => e.X) / idle.Count, idle.Sum(e => e.Y) / idle.Count);

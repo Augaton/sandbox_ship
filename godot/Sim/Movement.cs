@@ -142,10 +142,10 @@ public static class Movement
 
     static double EngineShare(Entity e) => e.Engines is null || e.MaxEngines == 0 ? 1 : Math.Max(0.15, (double)e.Engines.Value / e.MaxEngines);
 
-    /// <summary>Speed multiplier that lasts: race trait, engine research, hero, the mode's pace (a convoy's transport).</summary>
+    /// <summary>Speed multiplier that lasts: race trait, engine research, hero, the mode's pace (a convoy's transport), a tracker's doctrine.</summary>
     static double LastingBoost(World world, Entity e) =>
         Factions.Trait(e.Race).Speed * (1 + Techs.EnginesBonus * ResearchLevel(world, e.Side, TechId.Engines))
-        * (e.Hero is HeroId h ? Heroes.Defs[h].Speed : 1) * Modes.Pace(world, e);
+        * (e.Hero is HeroId h ? Heroes.Defs[h].Speed : 1) * Modes.Pace(world, e) * (e.Doctrine == EliteDoctrine.Tracker ? EliteDoctrines.TrackerSpeed : 1);
 
     /// <summary>Top speed of a ship with no ability running: what a fleet's pace is made of.</summary>
     public static double CruiseSpeed(World world, Entity e) => Base[e.Cls].Speed * EngineShare(e) * LastingBoost(world, e);

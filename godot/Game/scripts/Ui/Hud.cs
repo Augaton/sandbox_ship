@@ -659,6 +659,7 @@ public partial class Hud : CanvasLayer
         };
         if (e.Build < 1) lines.Add(TextPart($"En construction : {Percent(e.Build)}", size: size, wrap: false));
         if (e.Rank > 0) lines.Add(RankTip(e.Rank, size));
+        if (e.Doctrine != EliteDoctrine.None) lines.Add(TextPart(DoctrineLine(e.Doctrine), Palette.Muted, size, wrap: false));
         foreach (var a in e.Abilities)
         {
             var state = a.Active > 0 ? "active" : a.Cooldown > 0 ? $"recharge {N(Math.Ceiling(a.Cooldown))} s" : "prête";

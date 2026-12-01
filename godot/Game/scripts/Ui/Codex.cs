@@ -278,7 +278,11 @@ public partial class Codex : VBoxContainer
         var size = Ships.Defs[c].Size;
         var steps = $"Rangs à {Number(Veterans.Needed(size, 1))}, {Number(Veterans.Needed(size, 2))} et {Number(Veterans.Needed(size, 3))} fois sa robustesse "
             + $"(coque et bouclier). Par rang : {Hud.GainsLine(1)}.";
-        return [Para(learns, Palette.Muted), Para(steps, Palette.Muted)];
+        if (EliteDoctrines.Of(c) is not { } pair) return [Para(learns, Palette.Muted), Para(steps, Palette.Muted)];
+        // An elite's doctrines, one to take for good.
+        var (a, b) = (EliteDoctrines.Defs[pair.Offense], EliteDoctrines.Defs[pair.Defense]);
+        return [Para(learns, Palette.Muted), Para(steps, Palette.Muted),
+            Para($"Doctrine d'élite, une seule et pour de bon : {a.Name} ({a.Effect}) ou {b.Name} ({b.Effect}).", Palette.Muted)];
     }
 
     static Label Heading(string text) => Text(text, Palette.Text, 15, bold: true);

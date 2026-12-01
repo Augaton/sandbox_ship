@@ -47,9 +47,9 @@ public static partial class Snapshot
     /// stealth cruiser) and the jammer's ability, the platform's fourth level and its turrets.
     /// 12: a campaign battle's fleet cap and the viewer's arrival point; the reserve in runs of a kind,
     /// for a campaign fleet may keep thousands of ships waiting. 13: the convoy's and attrition's states.
-    /// 14: the veterans of the viewer's reserve.
+    /// 14: the veterans of the viewer's reserve. 15: an elite's doctrine.
     /// </summary>
-    public const ushort Version = 14;
+    public const ushort Version = 15;
     /// <summary>In a stance's byte: the ship is falling back to be repaired (Mending). The flags have no bit left, and few ships are.</summary>
     const byte MendingBit = 0x80;
     const uint Magic = 0x504E5353;
@@ -646,6 +646,7 @@ public static partial class Snapshot
         {
             w.Write((byte)e.Rank);
             if (own) w.Write((float)e.Xp);
+            if (e.Rank >= Veterans.MaxRank) w.Write((byte)e.Doctrine);
         }
         if ((has & Has.Stance) != 0) w.Write((byte)((byte)e.Stance | (e.Mending ? MendingBit : 0)));
         if ((has & Has.Plan) != 0)

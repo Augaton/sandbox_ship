@@ -594,8 +594,10 @@ public static partial class Snapshot
             var rank = r.ReadByte();
             e.Rank = rank <= Veterans.MaxRank ? rank : throw new InvalidDataException($"Rang {rank}");
             e.Xp = (has & Has.Range) != 0 ? Finite(r) : 0;
+            // The replica draws it, never plays it: the field alone, none of what it changes.
+            e.Doctrine = rank >= Veterans.MaxRank ? r.ReadEnum<EliteDoctrine>() : EliteDoctrine.None;
         }
-        else (e.Rank, e.Xp) = (0, 0);
+        else (e.Rank, e.Xp, e.Doctrine) = (0, 0, EliteDoctrine.None);
         if ((has & Has.Stance) != 0)
         {
             var stance = r.ReadByte();

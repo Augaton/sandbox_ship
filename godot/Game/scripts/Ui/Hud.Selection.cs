@@ -48,7 +48,7 @@ public partial class Hud
                 if (i >= 0) counts[i] = counts[i] with { N = counts[i].N + 1, E = e.Rank > counts[i].E.Rank ? e : counts[i].E };
                 else counts.Add((e.Type, 1, e));
             }
-            parts = [Title($"{ents.Count} unités"), Chips(counts), .. AbilityParts(ents), States(ents)];
+            parts = [Title($"{ents.Count} unités"), Chips(counts), .. DoctrineParts(ents), .. AbilityParts(ents), States(ents)];
         }
         parts.AddRange(OrderParts(ents));
         Sync(selection, parts);
@@ -236,6 +236,7 @@ public partial class Hud
         }
         if (e.Build < 1) lines.Add(TextPart($"En construction : {Percent(e.Build)}"));
         if (e.Kind == EntityKind.Ship && (e.Rank > 0 || own && e.Xp > 0)) lines.AddRange(RankParts(e, own));
+        lines.AddRange(DoctrineParts([e]));
         if (e.Type == "station")
         {
             lines.Add(TextPart($"Niveau {e.Level}, {Worlds.ChildrenOf(World, e.Id).Count} points d'attache"));
@@ -299,20 +300,78 @@ public partial class Hud
     /// is, and for its own, beside it, what the next step would. Small type: the panel must still fit
     /// in half a 1280 × 800 screen with an ability, the stances and the orders.
     /// </summary>
-    static List<Part> RankParts(Entity e, bool own)
+    List<Part> RankParts(Entity e, bool own)
     {
         var next = own && e.Rank < Veterans.MaxRank ? e.Rank + 1 : 0;
         var from = e.Rank > 0 ? Veterans.Needed(e.Size, e.Rank) : 0;
         var done = next > 0 ? Math.Clamp((e.Xp - from) / (Veterans.Needed(e.Size, next) - from), 0, 1) : 1;
         var parts = new List<Part> { GapPart(4), RankLine(RankName(e.Rank), next > 0 ? $"{Percent(done)} vers {StepName(next)}" : "") };
+        if (e.Doctrine != EliteDoctrine.None) parts.Add(TextPart(DoctrineLine(e.Doctrine), Palette.Accent, 12));
         if (next > 0) parts.Add(RankSteps(e.Rank, done));
-        if (e.Rank > 0) parts.Add(GainsPart(e.Rank, next));
+        if (own && Undecided([e]).Count > 0)
+        {
+            var (damage, hull, regen) = Gains(e.Rank);
+            parts.Add(TextPart($"Dégâts +{N(damage)} %, coque +{N(hull)} %, boucliers et réparation +{N(regen)} %", Palette.Muted, 12));
+        }
+        else if (e.Rank > 0) parts.Add(GainsPart(e.Rank, next));
         else if (next > 0)
         {
             var (damage, hull, regen) = Gains(next);
             parts.Add(TextPart($"{StepName(next)} : +{N(damage)} %, +{N(hull)} % et +{N(regen)} %", Palette.Muted, 12));
         }
         return parts;
+    }
+
+    /// <summary>An elite's doctrine, under its rank: "Doctrine : Canonnier · Portée +10 %".</summary>
+    static string DoctrineLine(EliteDoctrine d) => $"Doctrine : {EliteDoctrines.Defs[d].Name} · {EliteDoctrines.Defs[d].Effect}";
+
+    /// <summary>
+    /// The selected own elites without a doctrine, if they are all of one family (EliteDoctrines.Of): a
+    /// choice made for one is made for them all. None otherwise.
+    /// </summary>
+    List<Entity> Undecided(List<Entity> ents)
+    {
+        var elites = ents.Where(e => e.Side == Player && e.Kind == EntityKind.Ship && e.Hero is null && e.Rank >= Veterans.MaxRank
+            && e.Doctrine == EliteDoctrine.None && EliteDoctrines.Of(e.Cls) is not null).ToList();
+        return elites.Count > 0 && elites.All(e => EliteDoctrines.Of(e.Cls) == EliteDoctrines.Of(elites[0].Cls)) ? elites : [];
+    }
+
+    /// <summary>
+    /// "Doctrine d'élite": for the selected own elites still to choose, one button for each of their
+    /// family's two, its name over what it does; pressed, it is theirs for good (Command.ChooseEliteDoctrine).
+    /// </summary>
+    List<Part> DoctrineParts(List<Entity> ents)
+    {
+        var elites = Undecided(ents);
+        if (elites.Count == 0) return [];
+        var (offense, defense) = EliteDoctrines.Of(elites[0].Cls)!.Value;
+        var ids = elites.Select(e => e.Id).ToArray();
+        return
+        [
+            GapPart(6),
+            new Part($"doctrine:{string.Join(",", ids)}", () =>
+            {
+                var box = Panel(10, 8, Palette.Accent);
+                var col = box.Add(Column(6));
+                var head = col.Add(Row(8));
+                head.Add(Text("Doctrine d'élite", bold: true)).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                head.AddChild(Text(ids.Length > 1 ? $"pour les {ids.Length}, un seul choix" : "un seul choix", Palette.Muted, 12));
+                foreach (var d in new[] { offense, defense })
+                {
+                    var def = EliteDoctrines.Defs[d];
+                    var b = new LabelButton(true, 10, 4) { MinSize = new Vector2(0, 42) };
+                    b.Add(def.Name, Palette.Text).AddThemeFontOverride("font", Bold);
+                    b.Add(def.Effect, Palette.Muted, 12, wrap: true);
+                    b.Paint();
+                    var doctrine = d;
+                    b.Pressed += () => Report(scene.Sink.Send(new Command.ChooseEliteDoctrine(ids, doctrine)));
+                    col.AddChild(b);
+                }
+                col.AddChild(Text("Sans choix, il reste élite sans doctrine.", Palette.Muted, 12, wrap: true));
+                return box;
+            }),
+            GapPart(4),
+        ];
     }
 
     /// <summary>The rank's name, in amber, and how far towards the next at the other end of the line.</summary>

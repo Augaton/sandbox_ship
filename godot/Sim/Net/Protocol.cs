@@ -126,8 +126,9 @@ public static class Protocol
     /// 17: the campaign's fleet cap (Settings), battle snapshots 12 (the cap, the viewer's arrival point, the reserve in runs).
     /// 18: the colossus hunt, convoy and attrition battle modes (BattleMode, LobbyMode), battle snapshots 13.
     /// 19: battle snapshots 14 (the veterans of the viewer's reserve).
+    /// 20: commands 4 (ChooseEliteDoctrine), battle snapshots 15 (an elite's doctrine).
     /// </summary>
-    public const int Version = 19;
+    public const int Version = 20;
     /// <summary>Where a host listens for players, unless told otherwise.</summary>
     public const int DefaultPort = 24680;
     /// <summary>Where hosts call out to the local network, and the join screen listens.</summary>

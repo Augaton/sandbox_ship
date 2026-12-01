@@ -8,8 +8,8 @@ namespace SandboxShip.Sim;
 
 public static partial class Commands
 {
-    /// <summary>Layout of commands below: client and host compare it when they connect. Bumped with any change. 3: Deploy.</summary>
-    public const int WireVersion = 3;
+    /// <summary>Layout of commands below: client and host compare it when they connect. Bumped with any change. 3: Deploy. 4: ChooseEliteDoctrine.</summary>
+    public const int WireVersion = 4;
 
     /// <summary>Most ids a list may carry: a whole battle's.</summary>
     const int MaxList = 1 << 16;
@@ -49,6 +49,7 @@ public static partial class Commands
                 if (d.Hero is HeroId hero) HeroOf(w, hero);
                 w.Write(d.X); w.Write(d.Y);
                 break;
+            case Command.ChooseEliteDoctrine cd: Tag(w, 31); WriteIds(w, cd.Ships); w.Write((byte)cd.Doctrine); break;
             case Command.SetLoop l: Tag(w, 15); w.Write((byte)l.Cls); w.Write(l.On); break;
             case Command.SetAutoAbilities a: Tag(w, 16); w.Write(a.On); break;
             case Command.StartPilot p: Tag(w, 17); w.Write7BitEncodedInt(p.Ship); break;
@@ -97,6 +98,7 @@ public static partial class Commands
         28 => new Command.Guard(ReadIds(r), r.ReadVarint(), r.ReadBoolean()),
         29 => new Command.SetStance(ReadIds(r), r.ReadEnum<Stance>()),
         30 => new Command.Deploy(r.ReadEnum<ShipClass>(), r.ReadBoolean() ? HeroOf(r) : null, r.ReadDouble(), r.ReadDouble()),
+        31 => new Command.ChooseEliteDoctrine(ReadIds(r), r.ReadEnum<EliteDoctrine>()),
         var tag => throw new InvalidDataException($"Commande inconnue : {tag}"),
     };
 

@@ -111,7 +111,58 @@ public static class Veterans
         // At least the rank's experience: what is earned from there counts towards the next.
         if (rank > 0) ship.Xp = Math.Max(ship.Xp, Needed(ship.Size, rank));
         ship.Rank = rank;
+        // Brought down again (a measure taking ranks away), it loses its doctrine with what it gave.
+        if (rank < MaxRank && ship.Doctrine != EliteDoctrine.None) Doctrine(world, ship, EliteDoctrine.None);
         if (news && rank > 0) world.Events.Add(new Promoted(ship.Id, ship.Side, rank));
+        if (rank == MaxRank && world.Factions.TryGetValue(ship.Side, out var f) && f.AI is { } ai) AiDoctrine(world, ship, ai.Personality);
+    }
+
+    /// <summary>
+    /// Why `side` may not give `ship` doctrine `d`, or null: an elite of its own, neither a hero nor the
+    /// colossus, without a doctrine yet, and one of its family's two (EliteDoctrines.Of).
+    /// </summary>
+    public static string? DoctrineRefused(Side side, Entity ship, EliteDoctrine d) =>
+        ship.Kind != EntityKind.Ship || ship.Side != side ? "Pas sous tes ordres"
+        : ship.Rank < MaxRank ? "Seul un élite prend une doctrine"
+        : ship.Doctrine != EliteDoctrine.None ? "Doctrine déjà choisie"
+        : ship.Hero is not null || EliteDoctrines.Of(ship.Cls) is not { } pair || (d != pair.Offense && d != pair.Defense) ? "Pas une doctrine de sa famille"
+        : null;
+
+    /// <summary>
+    /// Gives a ship doctrine `d`, or takes its own away (None): what a doctrine changes once, the
+    /// shield and the reach, changes here; the rest where it applies (EliteDoctrines.cs).
+    /// </summary>
+    public static void Doctrine(World world, Entity ship, EliteDoctrine d)
+    {
+        if (d == ship.Doctrine) return;
+        Gives(world, ship, ship.Doctrine, false);
+        ship.Doctrine = d;
+        Gives(world, ship, d, true);
+    }
+
+    static void Gives(World world, Entity ship, EliteDoctrine d, bool on)
+    {
+        if (d == EliteDoctrine.Armored)
+        {
+            var k = on ? EliteDoctrines.ArmoredShield : 1 / EliteDoctrines.ArmoredShield;
+            ship.MaxShield *= k;
+            ship.Shield *= k;
+        }
+        if (d != EliteDoctrine.Gunner) return;
+        // The ship engages from further, and each of its turrets reaches further (Combat.ReachOf).
+        var reach = on ? EliteDoctrines.GunnerReach : 1 / EliteDoctrines.GunnerReach;
+        foreach (var part in Worlds.ChildrenOf(world, ship.Id).Prepend(ship)) part.Range *= reach;
+    }
+
+    /// <summary>
+    /// An AI's elite takes its doctrine at once, without chance: the offensive one, unless the AI is
+    /// defensive or economic. Nothing for a ship that may not take one.
+    /// </summary>
+    public static void AiDoctrine(World world, Entity ship, Personality personality)
+    {
+        if (EliteDoctrines.Of(ship.Cls) is not { } pair) return;
+        var d = personality is Personality.Defensive or Personality.Economic ? pair.Defense : pair.Offense;
+        if (DoctrineRefused(ship.Side, ship, d) is null) Doctrine(world, ship, d);
     }
 
     /// <summary>The ranks of the ships a battle leaves to a side: those that go back to the galaxy map, as Battle.Survivors counts them.</summary>

@@ -62,11 +62,15 @@ tests de `FixtureTests` et `CrossTests` les listent.
   d'un allié (vaisseau ou bâtiment, place derrière lui) ; file d'ordres avec Maj (32 au plus). L'IA
   envoie ses vagues en agressive, sa flotte de garde en défensive, l'escorte d'une mine en tenue.
 - Vétérans (`Veterans.cs`) : expérience des points de coque et de bouclier ôtés à l'ennemi et d'une
-  demi-robustesse de plus pour le coup de grâce, rapportés à la robustesse du tireur (tourelle et
-  appareil comptent pour leur vaisseau) ; ni les mines ni les camps sans faction n'en donnent. Rangs à
-  3, 8 et 16 : par rang +5 % de dégâts, +5 % de coque, +10 % de régénération. Le vrai tireur sert aussi
-  aux meilleurs vaisseaux de fin de partie. En campagne, chaque flotte garde ses rangs (`RankCounts`) :
-  les recrues tombent d'abord, les vaisseaux qui partent emportent les meilleurs.
+  demi-robustesse de plus pour le coup de grâce, rapportés à la robustesse du tireur (une tourelle compte
+  pour son vaisseau, un appareil pour le quart à son transporteur) ; chaque rôle apprend aussi de son
+  métier : le soutien de la moitié de la coque qu'il rend, le rempart de ce qu'il encaisse pendant sa
+  Provocation (×3), le brouilleur de 5 % de la robustesse de chaque ennemi brouillé ; ni les mines ni les
+  camps sans faction n'en donnent. Rangs à 3, 8 et 16 (petits), 2, 6 et 12 (moyens), 1,5, 4 et 8
+  (grands) : par rang +5 % de dégâts, +5 % de coque, +10 % de régénération. Au rang 3, une doctrine
+  d'élite de sa famille, une fois et pour de bon (`EliteDoctrines.cs`). Le vrai tireur sert aussi aux
+  meilleurs vaisseaux de fin de partie. En campagne, chaque flotte garde ses rangs (`RankCounts`), pas
+  ses doctrines : les recrues tombent d'abord, les vaisseaux qui partent emportent les meilleurs.
 - Nouvelles classes : Rempart (tank, « Provocation »), Transporteur (deux grands hangars,
   « Catapultes »), Léviathan (au-dessus du Titan, station niveau 4, un seul).
 - Vaisseaux capitaux longs (coque en capsule le long du cap : `ShipDef.Beam`, `Worlds.Keel` et
@@ -1811,6 +1815,93 @@ tests de `FixtureTests` et `CrossTests` les listent.
     changement : `Convoys.Decide` ne crée plus de liste à chaque pas (137 à 160 octets par pas → 0), parties identiques à
     l'octet sur 12 convois joués jusqu'au bout. Piste plus ancienne que la v2.2.0 : `Hud.RefreshProduction`, environ 1,5 %
     de l'image de la bataille de mesure (0,16 ms et 2,8 Kio par image).
+- Rangs de bataille (2026-12-01, validés par l'utilisateur sur maquette ; branche `rangs-bataille`) : des rangs qui se
+  lisent, un métier pour chaque rôle, une doctrine pour l'élite. La campagne (D) se fait à part.
+  - Rangs lisibles (interface) : sur le terrain, l'insigne commun (`Ui/Insignia.cs` : chevron, deux chevrons, étoile sur
+    plaque) remplace les chevrons, à 17 px à l'écran quel que soit le zoom, à droite des barres, vu de tous sous le
+    brouillard. Une promotion se voit : anneau doré qui s'ouvre et s'efface en une seconde autour de tout vaisseau vu
+    (`Promoted` part aussi vers qui voit le vaisseau, plus seulement vers son équipe), « RANG 2 » ou « ÉLITE » qui monte
+    deux secondes au-dessus des siens, et le toast « Promotion : Croiseur, rang 2 · dégâts +10 %, coque +10 %, boucliers
+    et réparation +20 % » (valeurs des constantes de `Veterans`, plus de « Frégate promu »). Panneau d'un vaisseau :
+    l'insigne à côté du titre, « Recrue », « Vétéran · rang N » ou « Élite · rang 3 » ; pour les siens, la barre en trois
+    paliers (Rang 1, Rang 2, Élite) et « 33 % vers Élite » ; « Ce que lui donne son rang » (dégâts, coque, boucliers et
+    réparation), vu aussi de l'ennemi, avec pour les siens la colonne du palier suivant. Pour que le croiseur vétéran,
+    sa capacité, ses postures et ses ordres tiennent sans défilement en 1280 × 800, le panneau monte jusqu'à 56 % de
+    l'écran (la moitié avant) et le bloc de rang est en petit corps. L'insigne du meilleur vétéran de chaque classe sur
+    les boutons de la sélection multiple, dans l'infobulle, et sur les cartes de la réserve (celui qui arrivera le
+    prochain ; l'infobulle compte les vétérans, « élite ×1, rang 2 ×3 », moins ceux des sauts en cours). Les vétérans de
+    la réserve vont au joueur dans l'instantané (instantanés 14, protocole 19). Le codex n'avait pas d'entrée sur les
+    vétérans : chaque classe y gagne une section « Vétéran » (ce qui l'instruit, ses seuils, ses doctrines).
+  - `--veterans` ne sélectionnait plus rien (une escarmouche commence sans vaisseau, tous passent par la réserve) : il
+    pose une flotte près de la station (frégate, croiseur, frégate, rempart, soutien), promeut les trois premiers aux
+    rangs 3, 2 et 1 en annonçant les deux premiers, met trois frégates en réserve dont deux vétérans ; `=1`, `=2`, `=3`
+    sélectionne le vaisseau de ce rang.
+  - Chaque rôle apprend de son métier (simulation), toujours rapporté à la robustesse propre : soutien, la moitié de la
+    coque rendue (réparation continue et d'urgence ; stations et docks rien) ; rempart, ce qu'il encaisse d'un camp
+    pendant sa Provocation, ×3 (0,5 au départ : aucun rang ; 2 : 9 %) ; brouilleur, 5 % de la robustesse de chaque ennemi
+    pris dans un Brouillage, bâtiments compris ; transporteur, le quart de ce que font ses appareils (avant : tout).
+    Seuils par taille : petits 3/8/16, moyens 2/6/12, grands 1,5/4/8 (`Veterans.Needed(size, rank)` pour le panneau).
+    Mesure (`VETERANS=1`, qui donne maintenant la répartition par classe ; 18 escarmouches, 3 graines × 6 duels de
+    races ; part des construits qui atteignent le rang 1 ou plus, et l'élite), avant → après :
+
+    | Classe | Construits | Rang 1+ | Élite | XP médiane |
+    |---|---|---|---|---|
+    | Éclaireur | 584 → 638 | 23 → 25 % | 1,5 → 1,3 % | 1 → 1,09 |
+    | Chasseur | 300 → 212 | 33 → 47 % | 1,3 → 3,8 % | 1,94 → 2,84 |
+    | Bombardier | 771 → 750 | 30 → 31 % | 2,7 → 3,2 % | 1,35 → 1,48 |
+    | Soutien | 123 → 114 | 0 → 24 % | 0 → 0 | 0,22 → 0,72 |
+    | Torpilleur | 107 → 105 | 31 → 46 % | 0 → 2,9 % | 1,17 → 1,67 |
+    | Frégate | 418 → 385 | 8 → 17 % (rang 2 : 0 → 2) | 0 → 0 | 0,9 → 0,86 |
+    | Croiseur | 148 → 153 | 18 → 40 % (rang 2 : 0 → 8) | 0 → 1,3 % | 1,38 → 1,14 |
+    | Rempart | 52 → 52 | 0 → 38 % | 0 → 0 | 0,1 → 1,33 |
+    | Transporteur | 48 → 43 | 90 → 51 % | 21 → 0 % | 8,66 → 1,61 |
+    | Cuirassé | 29 → 15 | 34 → 47 % (rang 2 : 1 → 1) | 0 → 0 | 2,05 → 1,11 |
+    | Titan | 6 → 3 | 50 → 33 % | 0 → 0 | 3,01 → 0,71 |
+    | Artillerie | 420 → 380 | 41 → 48 % | 7,4 → 11,1 % | 2,19 → 1,93 |
+    | Corvette | 288 → 234 | 19 → 20 % | 0 → 0 | 1,2 → 1,2 |
+    | Brouilleur | 37 → 28 | 0 → 29 % | 0 → 0 | 0,2 → 1,28 |
+    | Croiseur furtif | 47 → 28 | 19 → 50 % | 0 → 0 | 1,49 → 2,25 |
+    | Total | 3 378 → 3 140 | 25 → 32 % | 2,2 → 2,8 % | |
+
+    Essais des facteurs du rempart et du transporteur (même série) : rempart 0,5 / 2 / 3 → 0 / 9 / 32-38 % ; transporteur
+    0,25 / 0,35 → 50 / 71 %, aucun élite. L'élite reste sous la cible de 3 % (2,4 à 2,9 % selon les essais) : elle vient des
+    bombardiers, de l'artillerie et des chasseurs, que ces facteurs ne touchent pas. Équilibre (`BALANCE=1`, 36 parties),
+    avant → après : Kla'ed 46 → 63 %, Nairan 54 → 42 %, Nautolan 38 → 42 %, nuls 3 → 1, médiane 39 → 41 min.
+  - Doctrine d'élite (`Sim/Data/EliteDoctrines.cs`) : au rang 3, une parmi deux, une fois et pour de bon. Lignes (frégate à
+    léviathan) : Canonnier, portée +10 % (le vaisseau et ses tourelles, `Combat.ReachOf`), ou Cuirasse, dégâts reçus
+    −15 %. Légers (éclaireur, chasseur, bombardier, corvette) : Traqueur, vitesse +15 %, ou Duelliste, dégâts contre les
+    petits +20 %. Appui (torpilleur, artillerie, furtif, brouilleur) : Salves, cadence +15 % (un rayon fait autant de plus),
+    ou Longue-vue, vision +25 %. Soutien : Mécanos, réparation +30 % (continue et d'urgence), ou Blindés, bouclier +25 %.
+    Rempart : Bastion, Provocation +3 s, ou Ancré, dégâts reçus −25 % sous 5 de vitesse. Transporteur : Pont d'envol,
+    appareils lancés 30 % plus vite, ou Escorte, appareils +20 % de coque. Ni le Colosse ni les héros. Ce qu'une doctrine
+    change une fois (bouclier, portée) est fait au choix et défait si le vaisseau perd son rang (la mesure sans vétérans).
+    Le joueur choisit dans le panneau de sélection (« Doctrine d'élite », deux boutons, nom et effet) ; plusieurs élites
+    sans doctrine d'une même famille sélectionnés : le choix vaut pour tous. Ordre `ChooseEliteDoctrine` (identifiants,
+    doctrine ; commandes 4, protocole 20, rediffusions des commandes 3 encore lues), vérifié par l'hôte : vaisseau à soi,
+    rang 3, sans doctrine, doctrine de sa famille ; les autres de la liste sont laissés, la raison du premier revient. Le
+    toast d'élite dit « choisis sa doctrine dans le panneau de sélection » ; un élite qui a la sienne l'affiche sous son
+    rang, panneau et infobulle. L'IA choisit dès la promotion, sans hasard : l'offensive pour Aggressive, Technological et
+    Balanced, la défensive pour Defensive et Economic ; en bataille de campagne, `Battle.UpdateBattleAI` le fait chaque
+    seconde pour les camps qu'il joue. En campagne, la doctrine n'est pas gardée entre les batailles (`RankCounts` ne
+    compte que les rangs) : un élite enrôlé (`Battle.Enlist`) choisit de nouveau, l'IA dans la seconde.
+    Technique : `Entity.Doctrine`, instantanés 15 (un octet après le rang d'un élite, vu de tous), condensat de rediffusion
+    (nul sans doctrine : les anciennes rediffusions gardent le leur), sauvegardes de bataille : une sauvegarde d'avant
+    se lit sans doctrine (`BattleSaveTests`). Équilibre après C : Kla'ed 46 %, Nairan 42 %, Nautolan 54 %, nuls 2,
+    médiane 40 min : l'écart des Kla'ed après B (63 %) ne tient pas, 24 parties par race laissent ±10 points. Mesure
+    des vétérans après C (les élites de l'IA ont leur doctrine, les parties changent) : élites 3,2 % (103 sur 3 269),
+    Artillerie 11 % au plus ; rang 1 ou plus : soutien 17 %, rempart 40 %, brouilleur 25 %, transporteur 55 %, frégate
+    17 % (4 rangs 2), croiseur 47 % (15), cuirassé 67 % (2).
+  - Tests : `VeteransTests` (seuils par taille, soutien, dock, rempart, mine, brouilleur, transporteur), `EliteDoctrineTests`
+    (familles, ordre et refus, choix de l'IA par personnalité, élite enrôlé en campagne, chaque effet), `SnapshotTests`
+    (vétérans de la réserve, promotion vue d'un ennemi, doctrine relue et refusée hors des valeurs), `BattleSaveTests`
+    (sauvegarde sans doctrine), `CommandsTests` et `FuzzTests` (le nouvel ordre). Captures en 1280 × 800, en français et
+    en anglais (panneau d'un vétéran de rang 2, anneau et étiquette, sélection multiple, réserve, choix de doctrine, élite
+    qui l'a, codex).
+  - Ouvert : l'élite reste au bord de la cible (2,4 à 3,2 % selon les essais, 3 à 6 % voulus) ; la tenir sûrement
+    demanderait de toucher aux seuils (par exemple l'élite des petits à 14), décision laissée à l'utilisateur ; la personnalité d'une IA de campagne n'arrive pas dans ses
+    batailles (`Battle.UpdateBattleAI` prend « Balanced », donc l'offensive) : il faudrait la passer par `BattleSide`
+    depuis `Galaxy.SideOf`, laissé à la fusion avec D ; un élite qui attend sa doctrine allonge le panneau, qui défile
+    en 1280 × 800 tant que le choix n'est pas fait.
 
 ## Ce qui change de technique
 

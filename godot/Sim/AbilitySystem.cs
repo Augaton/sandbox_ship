@@ -52,11 +52,17 @@ public static class AbilitySystem
 
     public static bool InCommandAura(World world, Entity e) => InZone(world, OwnerOf(world, e), ZoneKind.Command);
 
-    /// <summary>Damage taken multiplier: worse when marked, halved under a shield dome.</summary>
+    /// <summary>Damage taken multiplier: worse when marked, halved under a shield dome, less for a plated elite or an anchored one stopped.</summary>
     public static double DamageTaken(World world, Entity t)
     {
         var owner = OwnerOf(world, t);
-        return (owner.Effects.Marked > 0 ? 1.5 : 1) * (InZone(world, owner, ZoneKind.Dome) ? 0.5 : 1);
+        var m = (owner.Effects.Marked > 0 ? 1.5 : 1) * (InZone(world, owner, ZoneKind.Dome) ? 0.5 : 1);
+        return owner.Doctrine switch
+        {
+            EliteDoctrine.Plating => m * EliteDoctrines.PlatingTaken,
+            EliteDoctrine.Anchored when owner.Speed < EliteDoctrines.AnchoredSpeed => m * EliteDoctrines.AnchoredTaken,
+            _ => m,
+        };
     }
 
     /// <summary>
@@ -129,11 +135,14 @@ public static class AbilitySystem
         }
         // Research speeds up what ships do, not the star lance, whose pace is what makes it bearable.
         a.Cooldown = e.Kind == EntityKind.Ship ? def.Cooldown * (1 - Techs.EnergyBonus * ResearchLevel(world, e.Side, TechId.Energy)) : def.Cooldown;
-        a.Active = def.Duration;
+        a.Active = def.Duration + Bastion(e, a.Id);
         Apply(world, e, def, point, target);
         world.Events.Add(new AbilityUsed(a.Id, e.Side, e.Id, e.X, e.Y, point.X, point.Y));
         return Result.OK;
     }
+
+    /// <summary>Seconds more a bastion's taunt holds (EliteDoctrines.cs).</summary>
+    static double Bastion(Entity e, AbilityId id) => id == AbilityId.Taunt && e.Doctrine == EliteDoctrine.Bastion ? EliteDoctrines.BastionTaunt : 0;
 
     /// <summary>Instant effects; timed ones (sprint, salvo, dome...) only need `Active`.</summary>
     static void Apply(World world, Entity e, AbilityDef def, Point p, Entity? target)
@@ -145,7 +154,7 @@ public static class AbilitySystem
                 {
                     if (t.Kind != EntityKind.Ship || t.Hull <= 0 || !Allies(world, t.Side, e.Side) || Dist(t, e) > def.Radius!.Value) continue;
                     var before = t.Hull;
-                    t.Hull = Math.Min(t.MaxHull, t.Hull + t.MaxHull * 0.25);
+                    t.Hull = Math.Min(t.MaxHull, t.Hull + t.MaxHull * 0.25 * Combat.MendMult(e));
                     if (t != e) Veterans.Mended(world, e, t.Hull - before);
                 }
                 break;
@@ -210,7 +219,7 @@ public static class AbilitySystem
                 foreach (var t in world.Entities)
                 {
                     if (t.Kind == EntityKind.Hardpoint || Gap(t, e.X, e.Y) > def.Radius!.Value || !Foes(world, t.Side, e.Side)) continue;
-                    t.Effects.Taunted = Abilities.Taunted;
+                    t.Effects.Taunted = Abilities.Taunted + Bastion(e, AbilityId.Taunt);
                     t.Effects.TauntedBy = e.Id;
                     t.TargetId = e.Id;
                 }

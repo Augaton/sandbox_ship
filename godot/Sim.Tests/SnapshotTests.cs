@@ -203,6 +203,34 @@ public class SnapshotTests(ITestOutputHelper output)
         Assert.Empty(other.Factions[Klaed].ReserveRanks);
     }
 
+    [Fact]
+    public void An_elite_s_doctrine_shows_to_whoever_sees_it_and_a_doctrine_out_of_range_is_refused()
+    {
+        var w = CreateWorld(6000, 4000);
+        foreach (var f in new[] { Faction.Klaed, Faction.Nairan }) AddFaction(w, f, 0);
+        SpawnStation(w, Klaed, 800, 2000);
+        SpawnStation(w, Nairan, 5300, 2000);
+        var mine = SpawnShip(w, Klaed, ShipClass.Support, 1000, 2000);
+        var foe = SpawnShip(w, Nairan, ShipClass.Frigate, 1400, 2000, Math.PI);
+        foreach (var s in new[] { mine, foe }) Veterans.Promote(w, s, Veterans.MaxRank, news: false);
+        Veterans.Doctrine(w, mine, EliteDoctrine.Armored);
+        Veterans.Doctrine(w, foe, EliteDoctrine.Plating);
+        Steps.StepWorld(w);
+        var bytes = Write(w, Klaed);
+        var replica = new World();
+        Read(bytes, replica);
+        Assert.Equal(EliteDoctrine.Armored, replica.Entities.Get(mine.Id)!.Doctrine);
+        Assert.Equal(EliteDoctrine.Plating, replica.Entities.Get(foe.Id)!.Doctrine);
+        // The shield it gave comes as the shield, never applied twice.
+        Assert.Equal((float)mine.MaxShield, (float)replica.Entities.Get(mine.Id)!.MaxShield);
+        Assert.Equal(bytes, Write(replica, Klaed));
+        // A doctrine number this version does not know: refused, the replica as it was.
+        var at = Array.LastIndexOf(bytes, (byte)EliteDoctrine.Plating);
+        var forged = (byte[])bytes.Clone();
+        forged[at] = 200;
+        Assert.ThrowsAny<Exception>(() => Read(forged, new World()));
+    }
+
     /// <summary>
     /// A small skirmish of AIs, Kla'ed and Nairan, with fleets that meet at once between their
     /// stations; a Kla'ed scout starts by the Nairan station, to see it before it is brought home.

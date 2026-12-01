@@ -269,8 +269,8 @@ public partial class BattleScreen : Node
 
     /// <summary>
     /// --veterans: a fleet for the player beside their station, as the reserve would bring it (a skirmish
-    /// begins with none), its first three promoted to ranks 3, 2 and 1, the second with the news of it
-    /// (ring, label, toast) and a third of the way to the next; three frigates wait in the reserve, two of
+    /// begins with none), its first three promoted to ranks 3, 2 and 1, the first two with the news of it
+    /// (ring, label, toast), the second a third of the way to the next; three frigates wait in the reserve, two of
     /// them veterans, as a campaign fleet's would. Then the fleet selected ("one": the elite alone; "1",
     /// "2", "3": the ship of that rank), holding, on a patrol with a move queued after it. A dev run's
     /// look at what the selection panel, the field and the reserve show of veterans.
@@ -294,7 +294,7 @@ public partial class BattleScreen : Node
             own.ReserveRanks.Add(ShipClass.Frigate, 1);
         }
         if (ships.Count == 0) return;
-        for (var i = 0; i < Math.Min(3, ships.Count); i++) Veterans.Promote(World, ships[i], 3 - i, news: i == 1);
+        for (var i = 0; i < Math.Min(3, ships.Count); i++) Veterans.Promote(World, ships[i], 3 - i, news: i < 2);
         if (ships.Count > 1) ships[1].Xp += (Veterans.Needed(ships[1].Size, 3) - Veterans.Needed(ships[1].Size, 2)) / 3;
         var pick = which switch
         {
@@ -808,7 +808,10 @@ public partial class BattleScreen : Node
                     if (CanSee(veteran)) PromotionShown(veteran, p.Rank);
                     if (p.Side != Opts.Player) break;
                     var step = p.Rank >= Veterans.MaxRank ? "élite" : $"rang {p.Rank}";
-                    Hud.Toast($"Promotion : {Names.EntityName(veteran)}, {step} · {Ui.Hud.GainsLine(p.Rank)}");
+                    // An elite to choose for: it says so, its gains are in the panel with the choice.
+                    var choose = p.Rank >= Veterans.MaxRank && veteran.Doctrine == EliteDoctrine.None && veteran.Hero is null && EliteDoctrines.Of(veteran.Cls) is not null;
+                    Hud.Toast(choose ? $"Promotion : {Names.EntityName(veteran)}, élite · choisis sa doctrine dans le panneau de sélection"
+                        : $"Promotion : {Names.EntityName(veteran)}, {step} · {Ui.Hud.GainsLine(p.Rank)}");
                     break;
                 case AbilityUsed { Id: AbilityId.StarLance } lance when !Opts.Demo:
                     Hud.Toast(lance.Side == Opts.Player ? "Frappe stellaire lancée" : "Frappe stellaire en approche : fuyez la zone !");

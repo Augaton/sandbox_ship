@@ -43,6 +43,8 @@ public static class Structures
             // They keep that place beside what launched them, and follow it if it moves.
             Movement.Assign(s, from, gx + (i - (count - 1) / 2.0) * 24, gy);
             s.Launched = true;
+            // An escort carrier's craft are tougher (EliteDoctrines.cs).
+            if (parent?.Doctrine == EliteDoctrine.Escort) s.Hull = s.MaxHull *= EliteDoctrines.EscortHull;
             hangar.Hangar!.Launched.Add(s.Id);
         }
     }
@@ -70,7 +72,8 @@ public static class Structures
             }
             h.Launched.RemoveRange(n, h.Launched.Count - n);
             // A carrier's catapults: three times the pace (not in the web version).
-            h.Timer -= dt * (AbilitySystem.IsActive(world, e, AbilityId.Launch) ? 3 : 1);
+            h.Timer -= dt * (AbilitySystem.IsActive(world, e, AbilityId.Launch) ? 3 : 1)
+                * (AbilitySystem.OwnerOf(world, e).Doctrine == EliteDoctrine.FlightDeck ? EliteDoctrines.FlightDeckPace : 1);
             if (h.Timer > 0) continue;
             var sq = h.Def.Squadrons[h.Next % h.Def.Squadrons.Count];
             var limits = HangarLimits(world, e);
