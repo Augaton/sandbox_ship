@@ -65,8 +65,8 @@ tests de `FixtureTests` et `CrossTests` les listent.
   demi-robustesse de plus pour le coup de grâce, rapportés à la robustesse du tireur (une tourelle compte
   pour son vaisseau, un appareil pour le quart à son transporteur) ; chaque rôle apprend aussi de son
   métier : le soutien de la moitié de la coque qu'il rend, le rempart de ce qu'il encaisse pendant sa
-  Provocation (×3), le brouilleur de 5 % de la robustesse de chaque ennemi brouillé ; ni les mines ni les
-  camps sans faction n'en donnent. Rangs à 3, 8 et 16 (petits), 2, 6 et 12 (moyens), 1,5, 4 et 8
+  Provocation (×3), le brouilleur de 5 % de la robustesse de chaque ennemi brouillé ; les camps sans
+  faction n'en donnent pas. Rangs à 3, 8 et 16 (petits), 2, 6 et 12 (moyens), 1,5, 4 et 8
   (grands) : par rang +5 % de dégâts, +5 % de coque, +10 % de régénération. Au rang 3, une doctrine
   d'élite de sa famille, une fois et pour de bon (`EliteDoctrines.cs`). Le vrai tireur sert aussi aux
   meilleurs vaisseaux de fin de partie. En campagne, chaque flotte garde ses rangs (`RankCounts`), pas
@@ -1955,6 +1955,28 @@ tests de `FixtureTests` et `CrossTests` les listent.
     l'invite (`--raid=1 --speed=8 --choose=auto --answer=no --snap=…`).
   - Ouvert : les estimations de l'IA de campagne (`FleetStrength`, menaces, parts à envoyer) ne comptent pas les rangs ;
     les garnisons des indépendants n'en ont pas. Pas de mesure `BALANCE=1` refaite : seulement les huit parties ci-dessus.
+- Terrain sans champs de mines (2026-12-01, à la demande de l'utilisateur) : le champ de mines n'est plus une pièce du
+  terrain de bataille. Un puits gravitationnel de même taille prend sa place autour de chaque joueur, choix de
+  l'utilisateur : sans rien à la place, 10 petites cartes sur 50 n'avaient plus de terrain léger, car le champ était
+  souvent la seule pièce à y trouver place. Une nébuleuse peut contenir un puits, comme elle contenait des mines : les
+  250 cartes mesurées (5 modes, 5 tailles, graines 1 à 10) ont autant de pièces qu'avant, aux mêmes places.
+  - Correctif au passage : un puits retenait pour de bon un vaisseau passé par son centre (une frégate y allait à 45 et
+    y était attirée à 49) ; l'attraction ne dépasse plus les trois quarts de la vitesse du vaisseau à cet endroit
+    (`Terrains.WellHold`). Le puits central avait déjà ce défaut ; les puits latéraux le rendaient visible.
+  - Les frappes ne font plus rien au terrain ; `MineBlast` et `Terrains.Neutral` disparaissent. Instantanés de
+    bataille 16, protocole 22. `TerrainKind.Well` garde la valeur 3 : une sauvegarde de bataille d'avant qui contient
+    un champ de mines est refusée comme illisible, les autres se lisent. Les rediffusions d'avant ne rejouent pas la
+    même bataille, ce que leur barre signale déjà pour une autre version.
+  - Performance : une carte peut maintenant avoir une douzaine de puits ; chaque tir n'est lu qu'une fois pour tous les
+    puits du pas (`Terrains.Update`, liste des puits par fil, hors de l'état de la bataille), parties identiques à
+    l'octet. Nouveau cas du banc, `PERF=dense` (bataille de mesure en terrain dense) : les puits y coûtent environ
+    0,02 ms d'un pas de 4 à 6 ms, sous le bruit de la mesure. Les instantanés ne portent plus les mines restantes.
+  - Sécurité : une sauvegarde de bataille a au plus 256 pièces de terrain (`Terrains.MaxPieces`, la borne déjà
+    appliquée aux instantanés) ; sans elle, une sauvegarde forgée de milliers de pièces aurait figé le jeu dans ses pas
+    d'essai, chaque tir étant confronté à chaque puits. Lecture des instantanés relue : type de pièce, nombres finis,
+    rayon positif, compte borné ; la valeur 2 (l'ancien champ de mines) est refusée.
+  - Tests : `TerrainTests` (un puits ne retient jamais un vaisseau, même parti de son centre), `BattleSaveTests`
+    (une sauvegarde de 257 pièces est refusée, une de 256 se lit).
 
 ## Ce qui change de technique
 

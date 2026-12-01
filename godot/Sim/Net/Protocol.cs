@@ -128,8 +128,9 @@ public static class Protocol
     /// 19: battle snapshots 14 (the veterans of the viewer's reserve).
     /// 20: commands 4 (ChooseEliteDoctrine), battle snapshots 15 (an elite's doctrine).
     /// 21: commands 5 (a galaxy fleet sent with its rookies first), galaxy snapshots 8 (veterans, the military academy).
+    /// 22: battle snapshots 16 (no more minefields).
     /// </summary>
-    public const int Version = 21;
+    public const int Version = 22;
     /// <summary>Where a host listens for players, unless told otherwise.</summary>
     public const int DefaultPort = 24680;
     /// <summary>Where hosts call out to the local network, and the join screen listens.</summary>

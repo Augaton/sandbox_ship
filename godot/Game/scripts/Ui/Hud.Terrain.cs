@@ -12,7 +12,6 @@ public partial class Hud
     {
         TerrainKind.Nebula => "Nébuleuse",
         TerrainKind.Belt => "Ceinture d'astéroïdes",
-        TerrainKind.Minefield => "Champ de mines",
         _ => "Puits gravitationnel",
     };
 
@@ -28,12 +27,6 @@ public partial class Hud
                 $"Boucliers et coques s'y régénèrent à {Percent(Terrains.NebulaRepair)} de leur rythme",
             ],
             TerrainKind.Belt => ["Infranchissable : les vaisseaux la contournent", "Arrête les tirs, sauf les rayons lourds et les faisceaux"],
-            TerrainKind.Minefield =>
-            [
-                p.Armed ? $"{N(p.Mines)} mines sur {N(p.MaxMines)}" : "Déminé",
-                "Chaque seconde, une mine saute sous chaque vaisseau dedans",
-                "Il se vide quand on le traverse, ou sous une frappe",
-            ],
             _ => [$"Au cœur, les vaisseaux vont à {Percent(Terrains.WellSlow)} de leur vitesse", "Attire les vaisseaux et dévie les tirs qui passent"],
         };
         foreach (var line in effects) lines.Add(TextPart(line, Palette.Muted, size, wrap: false));

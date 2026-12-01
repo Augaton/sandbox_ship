@@ -5687,10 +5687,6 @@ msgid "Ceinture d'astéroïdes"
 msgstr "Asteroid belt"
 
 #: Game/scripts/Ui/Hud.Terrain.cs
-msgid "Champ de mines"
-msgstr "Minefield"
-
-#: Game/scripts/Ui/Hud.Terrain.cs
 msgid "Puits gravitationnel"
 msgstr "Gravity well"
 
@@ -5705,22 +5701,6 @@ msgstr "Impassable: ships go around it"
 #: Game/scripts/Ui/Hud.Terrain.cs
 msgid "Arrête les tirs, sauf les rayons lourds et les faisceaux"
 msgstr "Stops shots, except heavy rays and beams"
-
-#: Game/scripts/Ui/Hud.Terrain.cs
-msgid "{0} mines sur {1}"
-msgstr "{0} mines of {1}"
-
-#: Game/scripts/Ui/Hud.Terrain.cs
-msgid "Déminé"
-msgstr "Cleared"
-
-#: Game/scripts/Ui/Hud.Terrain.cs
-msgid "Chaque seconde, une mine saute sous chaque vaisseau dedans"
-msgstr "Every second, a mine goes off under each ship inside"
-
-#: Game/scripts/Ui/Hud.Terrain.cs
-msgid "Il se vide quand on le traverse, ou sous une frappe"
-msgstr "It empties as ships cross it, or under a strike"
 
 #: Game/scripts/Ui/Hud.Terrain.cs
 msgid "Au cœur, les vaisseaux vont à {0} de leur vitesse"

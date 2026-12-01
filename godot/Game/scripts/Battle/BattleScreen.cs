@@ -760,11 +760,6 @@ public partial class BattleScreen : Node
                     Spark(i.X, i.Y);
                     Play(Sound.Intercept, i.X, i.Y, 0.5);
                     break;
-                case MineBlast mb:
-                    DebrisAt(mb.X, mb.Y, 14);
-                    Boom(mb.X, mb.Y, 1.1, 1.6, 420);
-                    Play(Sound.Explosion, mb.X, mb.Y, 0.55);
-                    break;
                 case RaidWon rw:
                     var tech = rw.Tech is TechId t ? $", {Techs.Defs[t].Name} niveau {World.Factions[rw.Side].Research[t]}" : "";
                     if (rw.Side == Opts.Player)

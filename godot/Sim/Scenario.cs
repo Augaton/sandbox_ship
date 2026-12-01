@@ -54,7 +54,7 @@ public sealed class SkirmishOptions
     public Difficulty Difficulty = Difficulty.Normal;
     /// <summary>A neutral colossus guards the far side of the map (not in the web version).</summary>
     public bool Raid;
-    /// <summary>Nebulae, asteroid belts, minefields and gravity wells (Terrain.cs, not in the web version).</summary>
+    /// <summary>Nebulae, asteroid belts and gravity wells (Terrain.cs, not in the web version).</summary>
     public TerrainDensity Terrain = TerrainDensity.None;
 }
 

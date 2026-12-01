@@ -83,12 +83,12 @@ public class VeteransTests
     }
 
     [Fact]
-    public void Mines_foes_of_no_faction_and_structures_teach_nothing()
+    public void Shots_whose_ship_is_gone_foes_of_no_faction_and_structures_teach_nothing()
     {
         var w = NewWorld();
         var ship = SpawnShip(w, Klaed, ShipClass.Frigate, 500, 500);
         var foe = SpawnShip(w, Nairan, ShipClass.Frigate, 900, 500);
-        Hurt(w, foe, 50, Terrains.Neutral);
+        Hurt(w, foe, 50, Klaed);
         Assert.Null(foe.ShooterId);
         var stray = SpawnShip(w, new Side(9), ShipClass.Frigate, 900, 900);
         Hurt(w, stray, 50, Klaed, by: ship);
@@ -202,9 +202,9 @@ public class VeteransTests
         var taken = hull - bulwark.Hull + shield - bulwark.Shield;
         Expect.Greater(taken, 0);
         Expect.Close(Veterans.TauntShare * taken / Toughness(bulwark), bulwark.Xp, 9);
-        // A mine's blast, out of any faction, teaches nothing.
+        // A blow from out of any faction teaches nothing.
         var xp = bulwark.Xp;
-        Hurt(w, bulwark, 100, Terrains.Neutral);
+        Hurt(w, bulwark, 100, new Side(9));
         Assert.Equal(xp, bulwark.Xp);
     }
 

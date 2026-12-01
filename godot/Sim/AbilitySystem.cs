@@ -68,7 +68,7 @@ public static class AbilitySystem
     /// <summary>
     /// Deals damage from a side, through the shields of the ship a part belongs to. Allies are
     /// never hurt. `shieldMult` and `hullMult`: how hard it hits each (an ion bolt's, see ApplyDamage).
-    /// `by`: what fired, if anything did (not a mine): its ship learns from it (Veterans.cs).
+    /// `by`: what fired, if it is still there: its ship learns from it (Veterans.cs).
     /// </summary>
     public static void Hurt(World world, Entity t, double amount, Side from, double shieldMult = 1, double hullMult = 1, Entity? by = null)
     {
@@ -275,7 +275,6 @@ public static class AbilitySystem
             }
             Hurt(world, t, s.Damage * Abilities.PartShare, s.Side, by: by);
         }
-        if (s.Kind != StrikeKind.Beam && world.Terrain.Count > 0) Terrains.Blast(world, s.X, s.Y, s.Radius);
         world.Events.Add(new StrikeLanded(s));
     }
 

@@ -1,11 +1,11 @@
 // The battle's terrain on screen (Sim/Terrain.cs): nebulae as drifts of cloud, belts as packed
-// rocks, minefields as blinking mines, gravity wells as a dark heart and a swirl. What never
-// moves is drawn once, on two canvases (the clouds smoothed, the rocks left crisp), again only if
-// the terrain changes (a replica's arrives with its first whole snapshot); the mines and the
-// swirl, on a small layer drawn every frame, only where the view is. All of it lies under the fog
-// of war, dimmed there; thin outlines over the fog keep the shape of the fields, wells and
-// nebulae readable everywhere, at the same width on screen whatever the zoom (the belts have
-// none: their rocks are enough). Not in the web version.
+// rocks, gravity wells as a dark heart and a swirl. What never moves is drawn once, on two
+// canvases (the clouds smoothed, the rocks left crisp), again only if the terrain changes (a
+// replica's arrives with its first whole snapshot); the swirl, on a small layer drawn every
+// frame, only where the view is. All of it lies under the fog of war, dimmed there; thin
+// outlines over the fog keep the shape of the wells and nebulae readable everywhere, at the same
+// width on screen whatever the zoom (the belts have none: their rocks are enough). Not in the
+// web version.
 using Godot;
 using SandboxShip.Core;
 using SandboxShip.Render;
@@ -133,17 +133,6 @@ public partial class BattleScreen
         return len > 0 ? (len, (p.X2 - p.X) / len, (p.Y2 - p.Y) / len) : (0, 1, 0);
     }
 
-    /// <summary>
-    /// Where the i-th mine of a field lies, spread evenly from the middle out: those still armed
-    /// are the first ones, so a field is cleared from its rim in.
-    /// </summary>
-    public static (double X, double Y) MineAt(TerrainPatch p, int i)
-    {
-        var r = p.Radius * 0.88 * Math.Sqrt((i + 0.5) / Math.Max(1, p.MaxMines));
-        var a = i * 2.39996 + p.Id;
-        return (p.X + Math.Cos(a) * r, p.Y + Math.Sin(a) * r);
-    }
-
     void PaintTerrainLive(DrawCanvas g)
     {
         if (World.Terrain.Count == 0) return;
@@ -152,43 +141,23 @@ public partial class BattleScreen
         var z = Zoom;
         foreach (var p in World.Terrain)
         {
-            if (p.Kind is not (TerrainKind.Minefield or TerrainKind.Well)) continue;
+            if (p.Kind != TerrainKind.Well) continue;
             if (!view.Intersects(new Rect2((float)(p.X - p.Radius), (float)(p.Y - p.Radius), (float)(2 * p.Radius), (float)(2 * p.Radius)))) continue;
-            if (p.Kind == TerrainKind.Minefield)
+            // Arms of the swirl, faster toward the heart.
+            for (var k = 0; k < 6; k++)
             {
-                // A red wash while it is armed.
-                if (p.Armed) Draw.Disc(g, p.X, p.Y, p.Radius, Palette.Danger with { A = 0.05f }, z);
-                for (var i = 0; i < p.Mines; i++)
-                {
-                    var (x, y) = MineAt(p, i);
-                    // Two pixels on screen at least: a field zoomed out still shows its mines.
-                    var r = Math.Max(11, 2 / z);
-                    // Each blinks on its own beat, a red glow around it while lit.
-                    var blink = 0.5 + 0.5 * Math.Sin(now * 3.2 + i * 1.7);
-                    if (blink > 0.55) Draw.Disc(g, x, y, r * 2.2, Palette.Danger with { A = (float)(0.22 * blink) }, z);
-                    Draw.Disc(g, x, y, r, Palette.Hex(0x262b36), z);
-                    Draw.Ring(g, x, y, r, Palette.Hex(0x6b7486), 2 / Math.Min(1, z), z);
-                    if (blink > 0.55) Draw.Disc(g, x, y, r * 0.45, Palette.Danger with { A = (float)blink }, z);
-                }
-            }
-            else if (p.Kind == TerrainKind.Well)
-            {
-                // Arms of the swirl, faster toward the heart.
-                for (var k = 0; k < 6; k++)
-                {
-                    var r = p.Radius * (0.24 + 0.13 * k);
-                    var from = -now * (1.5 / (0.5 + 0.35 * k)) + k * 1.1;
-                    var color = WellTint with { A = 0.55f - 0.07f * k };
-                    Draw.Arc(g, p.X, p.Y, r, from, from + 1.3, 14, color, 2.5 / z);
-                    Draw.Arc(g, p.X, p.Y, r, from + Math.PI, from + Math.PI + 1.3, 14, color, 2.5 / z);
-                }
+                var r = p.Radius * (0.24 + 0.13 * k);
+                var from = -now * (1.5 / (0.5 + 0.35 * k)) + k * 1.1;
+                var color = WellTint with { A = 0.55f - 0.07f * k };
+                Draw.Arc(g, p.X, p.Y, r, from, from + 1.3, 14, color, 2.5 / z);
+                Draw.Arc(g, p.X, p.Y, r, from + Math.PI, from + Math.PI + 1.3, 14, color, 2.5 / z);
             }
         }
     }
 
     /// <summary>
-    /// Over the fog: each piece's outline, faint, a pixel and a half wide on screen. A field's
-    /// dashed ring (fainter once cleared), a well's rim, a nebula's edge; nothing around a belt.
+    /// Over the fog: each piece's outline, faint, a pixel and a half wide on screen. A well's rim,
+    /// a nebula's edge; nothing around a belt.
     /// </summary>
     void PaintTerrainMarks(DrawCanvas g)
     {
@@ -203,15 +172,6 @@ public partial class BattleScreen
             if (!view.Intersects(new Rect2((float)(p.X - p.Radius), (float)(p.Y - p.Radius), (float)(2 * p.Radius), (float)(2 * p.Radius)))) continue;
             switch (p.Kind)
             {
-                case TerrainKind.Minefield:
-                    const int dashes = 28;
-                    var ring = Palette.Danger with { A = p.Armed ? 0.55f : 0.2f };
-                    for (var i = 0; i < dashes; i++)
-                    {
-                        var from = i * Math.Tau / dashes;
-                        Draw.Arc(g, p.X, p.Y, p.Radius, from, from + Math.Tau / dashes * 0.55, 4, ring, width);
-                    }
-                    break;
                 case TerrainKind.Well:
                     Draw.Ring(g, p.X, p.Y, p.Radius, WellTint with { A = 0.35f }, width, z);
                     break;
@@ -243,11 +203,6 @@ public partial class BattleScreen
                     g.DrawLine(at, to, RockTint with { A = 0.85f }, width, true);
                     g.DrawCircle(at, width / 2, RockTint with { A = 0.85f }, true, -1, true);
                     g.DrawCircle(to, width / 2, RockTint with { A = 0.85f }, true, -1, true);
-                    break;
-                case TerrainKind.Minefield:
-                    var mines = p.Armed ? 0.8f : 0.3f;
-                    g.DrawArc(at, r, 0, Mathf.Tau, 24, Palette.Danger with { A = mines }, 1, true);
-                    g.DrawCircle(at, 1.5f, Palette.Danger with { A = mines }, true, -1, true);
                     break;
                 case TerrainKind.Well:
                     g.DrawArc(at, r, 0, Mathf.Tau, 24, WellTint with { A = 0.6f }, 1, true);

@@ -1,20 +1,24 @@
 // Battle terrain (not in the web version): nebulae that hide the ships inside them and slow
-// their shields, asteroid belts that block ships and light shots, neutral minefields, gravity
-// wells that slow down and bend whatever comes near. Drawn from the seed on a stream of its own
+// their shields, asteroid belts that block ships and light shots, gravity wells that slow down
+// and bend whatever comes near. Drawn from the seed on a stream of its own
 // (the map itself stays the web version's), the same around every seat; sent once to players.
 using SandboxShip.Sim.Data;
 using static SandboxShip.Sim.Worlds;
 
 namespace SandboxShip.Sim;
 
-public enum TerrainKind { Nebula, Belt, Minefield, Well }
+/// <summary>
+/// A well keeps the number it had beside the minefields, now gone: a battle save from before
+/// still reads its wells as wells, and one holding a minefield is refused, never read as a well.
+/// </summary>
+public enum TerrainKind { Nebula, Belt, Well = 3 }
 
 /// <summary>How much terrain a generated battle map gets: none, a little, or a lot.</summary>
 public enum TerrainDensity { None, Light, Dense }
 
 /// <summary>
 /// A piece of terrain. A circle (X, Y, Radius), save a belt: a band of rocks from (X, Y) to
-/// (X2, Y2), Radius wide on each side. A minefield's mines go one by one.
+/// (X2, Y2), Radius wide on each side.
 /// </summary>
 public sealed class TerrainPatch(int id, TerrainKind kind, double x, double y, double radius) : IPoint
 {
@@ -24,7 +28,6 @@ public sealed class TerrainPatch(int id, TerrainKind kind, double x, double y, d
     public double Y { get; set; } = y;
     public double X2 = x, Y2 = y;
     public double Radius = radius;
-    public int Mines, MaxMines;
 
     /// <summary>How far (x, y) lies from the patch's core: its center, or a belt's spine.</summary>
     public double Distance(double x, double y)
@@ -38,13 +41,7 @@ public sealed class TerrainPatch(int id, TerrainKind kind, double x, double y, d
 
     /// <summary>Whether (x, y) lies within `pad` of the patch.</summary>
     public bool Holds(double x, double y, double pad = 0) => Distance(x, y) < Radius + pad;
-
-    /// <summary>A minefield still armed.</summary>
-    public bool Armed => Kind == TerrainKind.Minefield && Mines > 0;
 }
-
-/// <summary>A mine went off at (X, Y).</summary>
-public sealed record MineBlast(double X, double Y) : SimEvent;
 
 public static class Terrains
 {
@@ -54,23 +51,25 @@ public static class Terrains
     /// lasting is hampered alike.
     /// </summary>
     public const double NebulaSight = 320, NebulaRepair = 0.5;
-    /// <summary>Seconds between two blasts of a minefield on each ship inside it; a blast's damage, plus a share of the hull.</summary>
-    public const double MineEvery = 1.0, MineDamage = 70, MineHullShare = 0.04;
     /// <summary>
     /// A gravity well: a ship at its center goes at this share of its speed, and is pulled in at
     /// up to this many pixels a second (less the heavier it is); a shot passing by is bent by up to
     /// this much a second.
     /// </summary>
     public const double WellSlow = 0.5, WellPull = 70, WellBend = 320;
-    /// <summary>Room a ship keeps from a belt or an armed minefield when it goes around.</summary>
+    /// <summary>
+    /// The pull never passes this share of the ship's own speed where it is: a well slows a ship
+    /// down, never holds it for good (a frigate at a well's center went at 45 and was pulled at 49).
+    /// </summary>
+    const double WellHold = 0.75;
+    /// <summary>Room a ship keeps from a belt when it goes around.</summary>
     const double Clearance = 30;
-
-    /// <summary>The side the terrain hurts with: no one's, so everyone's foe, and no one is paid for its kills.</summary>
-    public static readonly Side Neutral = new(-1);
+    /// <summary>The most pieces a battle may have, read from a snapshot or a save: far more than any map has.</summary>
+    public const int MaxPieces = 256;
 
     // Effects.
 
-    /// <summary>The piece of terrain at (x, y), for the view: a belt, a minefield or a well before the nebula it lies in.</summary>
+    /// <summary>The piece of terrain at (x, y), for the view: a belt or a well before the nebula it lies in.</summary>
     public static TerrainPatch? At(World world, double x, double y)
     {
         TerrainPatch? found = null;
@@ -124,29 +123,41 @@ public static class Terrains
         return false;
     }
 
-    /// <summary>Whether a structure of this radius may stand at (x, y): not on rocks, mines or in a well.</summary>
+    /// <summary>Whether a structure of this radius may stand at (x, y): not on rocks or in a well.</summary>
     public static bool Clear(World world, double x, double y, double radius)
     {
         foreach (var p in world.Terrain)
         {
-            if (p.Kind != TerrainKind.Nebula && (p.Kind != TerrainKind.Minefield || p.Armed) && p.Holds(x, y, radius)) return false;
+            if (p.Kind != TerrainKind.Nebula && p.Holds(x, y, radius)) return false;
         }
         return true;
     }
 
+    /// <summary>The wells of the step: per thread, out of the battle state, as Movement's scratch.</summary>
+    [ThreadStatic] static List<TerrainPatch>? wells;
+
     /// <summary>
-    /// Every step, after the ships moved: wells pull ships in and bend shots, minefields blow up
-    /// under the ships in them, once a second each.
+    /// Every step, after the ships moved: wells pull ships in and bend shots. Each shot is read
+    /// once for all the wells, not once a well: a map may have a dozen wells and thousands of shots.
     /// </summary>
     public static void Update(World world, double dt)
     {
-        if (world.Terrain.Count == 0) return;
-        var blast = Math.Floor(world.Time / MineEvery) != Math.Floor((world.Time - dt) / MineEvery);
+        var found = wells ??= [];
+        found.Clear();
         foreach (var p in world.Terrain)
         {
-            if (p.Kind == TerrainKind.Well) Pull(world, p, dt);
-            else if (blast && p.Armed) Blow(world, p);
+            if (p.Kind != TerrainKind.Well) continue;
+            Pull(world, p, dt);
+            found.Add(p);
         }
+        if (found.Count == 0) return;
+        foreach (var s in world.Projectiles)
+        {
+            if (s.Homing || s.Ttl <= 0) continue;
+            foreach (var p in found) Bend(p, s, dt);
+        }
+        // Holds no battle's pieces past its step.
+        found.Clear();
     }
 
     static void Pull(World world, TerrainPatch p, double dt)
@@ -158,50 +169,26 @@ public static class Terrains
             var d = Hypot(dx, dy);
             if (d >= p.Radius || d < 1) continue;
             var heft = e.Size switch { SizeClass.Small => 1.0, SizeClass.Medium => 0.7, _ => 0.45 };
-            var pull = WellPull * heft * (1 - d / p.Radius) * dt;
+            var free = WellHold * Movement.CruiseSpeed(world, e) * (WellSlow + (1 - WellSlow) * d / p.Radius);
+            var pull = Math.Min(WellPull * heft * (1 - d / p.Radius), free) * dt;
             e.X += dx / d * Math.Min(pull, d);
             e.Y += dy / d * Math.Min(pull, d);
         }
-        foreach (var s in world.Projectiles)
-        {
-            if (s.Homing || s.Ttl <= 0) continue;
-            var (dx, dy) = (p.X - s.X, p.Y - s.Y);
-            var d = Hypot(dx, dy);
-            if (d >= p.Radius || d < 1) continue;
-            // Turned toward the center, its speed kept.
-            var bend = WellBend * (1 - d / p.Radius) * dt;
-            var (vx, vy) = (s.Vx + dx / d * bend, s.Vy + dy / d * bend);
-            var v = Hypot(vx, vy);
-            if (v <= 0) continue;
-            (s.Vx, s.Vy) = (vx / v * s.Speed, vy / v * s.Speed);
-        }
     }
 
-    /// <summary>One mine goes off under each ship in the field, while it has some; a light craft rarely lives through one.</summary>
-    static void Blow(World world, TerrainPatch p)
+    /// <summary>A shot passing by a well, turned toward its center, its speed kept.</summary>
+    static void Bend(TerrainPatch p, Projectile s, double dt)
     {
-        foreach (var e in world.Grid.Near(p.X, p.Y, p.Radius))
-        {
-            if (p.Mines <= 0) break;
-            if (e.Kind != EntityKind.Ship || e.Hull <= 0 || !p.Holds(e.X, e.Y)) continue;
-            p.Mines--;
-            AbilitySystem.Hurt(world, e, MineDamage + MineHullShare * e.MaxHull, Neutral);
-            world.Events.Add(new MineBlast(e.X, e.Y));
-        }
-    }
-
-    /// <summary>A blow landing (an orbital strike, the star lance) sets off the mines under it.</summary>
-    public static void Blast(World world, double x, double y, double radius)
-    {
-        foreach (var p in world.Terrain)
-        {
-            if (!p.Armed || Hypot(p.X - x, p.Y - y) > p.Radius + radius) continue;
-            // As many mines as the blow covers of the field, at least one.
-            var share = Math.Min(1, radius * radius / (p.Radius * p.Radius));
-            var gone = Math.Max(1, (int)Math.Ceiling(p.MaxMines * share));
-            p.Mines = Math.Max(0, p.Mines - gone);
-            world.Events.Add(new MineBlast((p.X + x) / 2, (p.Y + y) / 2));
-        }
+        var (dx, dy) = (p.X - s.X, p.Y - s.Y);
+        // Out of the well's square, at a glance: no root to take.
+        if (Math.Abs(dx) >= p.Radius || Math.Abs(dy) >= p.Radius) return;
+        var d = Hypot(dx, dy);
+        if (d >= p.Radius || d < 1) return;
+        var bend = WellBend * (1 - d / p.Radius) * dt;
+        var (vx, vy) = (s.Vx + dx / d * bend, s.Vy + dy / d * bend);
+        var v = Hypot(vx, vy);
+        if (v <= 0) return;
+        (s.Vx, s.Vy) = (vx / v * s.Speed, vy / v * s.Speed);
     }
 
     /// <summary>Pushes a ship out of the rocks it ran into: they do not move.</summary>
@@ -251,12 +238,10 @@ public static class Terrains
 
     /// <summary>
     /// Where a ship heading for (x, y) should steer instead, to go around what is in its way: the
-    /// nearest belt or armed minefield across its path. Around a belt, by the end that makes the
-    /// shorter way: the farthest point it can see on an arc around that end, so that it rounds
-    /// the end as a string pulled tight would. A belt with the ship and the point on the same side
-    /// of it is not in the way: the ship slides along. Around a field, by the side away from its
-    /// center. A field the ship heads into, or is in already, is not avoided: it was sent there,
-    /// or must get out. (x, y) itself when nothing is in the way. No path search: a fleet never
+    /// nearest belt across its path, by the end that makes the shorter way: the farthest point it
+    /// can see on an arc around that end, so that it rounds the end as a string pulled tight
+    /// would. A belt with the ship and the point on the same side of it is not in the way: the
+    /// ship slides along. (x, y) itself when nothing is in the way. No path search: a fleet never
     /// gets stuck, it slides along.
     /// </summary>
     public static Point Around(World world, Entity e, double x, double y)
@@ -272,13 +257,11 @@ public static class Terrains
         var (minX, maxX, minY, maxY) = (Math.Min(e.X, x) - pad, Math.Max(e.X, x) + pad, Math.Min(e.Y, y) - pad, Math.Max(e.Y, y) + pad);
         foreach (var p in world.Terrain)
         {
-            var mines = p.Armed;
-            if (p.Kind != TerrainKind.Belt && !mines) continue;
+            if (p.Kind != TerrainKind.Belt) continue;
             // Far from the way, at a glance: most pieces, for most ships.
             if (Math.Min(p.X, p.X2) - p.Radius > maxX || Math.Max(p.X, p.X2) + p.Radius < minX
                 || Math.Min(p.Y, p.Y2) - p.Radius > maxY || Math.Max(p.Y, p.Y2) + p.Radius < minY) continue;
-            if (mines && (p.Holds(x, y, e.Radius) || p.Holds(e.X, e.Y))) continue;
-            if (!mines && SameSide(p, e.X, e.Y, x, y)) continue;
+            if (SameSide(p, e.X, e.Y, x, y)) continue;
             var at = Crossing(p, e.X, e.Y, ux, uy, len, pad);
             if (at < firstAt)
             {
@@ -287,31 +270,7 @@ public static class Terrains
             }
         }
         if (first is null) return new Point(x, y);
-        var room = first.Radius + e.Radius + Clearance;
-        if (first.Kind == TerrainKind.Belt) return RoundEnd(first, e, x, y, room);
-        return RoundField(first, e, ux, uy, room);
-    }
-
-    /// <summary>
-    /// The way around a field, on the side of the path away from its center: along the tangent
-    /// to a ring `room` out from it, or once on that ring, along it and back out to it.
-    /// </summary>
-    static Point RoundField(TerrainPatch p, Entity e, double ux, double uy, double room)
-    {
-        var (cx, cy) = (p.X - e.X, p.Y - e.Y);
-        var d = Math.Max(1, Hypot(cx, cy));
-        // The center on the path's left: the ship passes on its right, turning about it the other way.
-        var turn = cx * -uy + cy * ux >= 0 ? -1 : 1;
-        if (d > room)
-        {
-            var a = turn * Math.Asin(room / d);
-            var (tx, ty) = ((cx * Math.Cos(a) - cy * Math.Sin(a)) / d, (cx * Math.Sin(a) + cy * Math.Cos(a)) / d);
-            var along = Math.Sqrt(d * d - room * room) + room;
-            return new Point(e.X + tx * along, e.Y + ty * along);
-        }
-        var (ox, oy) = (-cx / d, -cy / d);
-        var (mx, my) = (turn * oy, -turn * ox);
-        return new Point(e.X + mx * room + ox * (room - d), e.Y + my * room + oy * (room - d));
+        return RoundEnd(first, e, x, y, first.Radius + e.Radius + Clearance);
     }
 
     /// <summary>
@@ -376,11 +335,10 @@ public static class Terrains
         return Hypot(x - ax - vx * k, y - ay - vy * k);
     }
 
-    /// <summary>How far along a path (from (x, y), along (ux, uy), `len` long) it first comes within `pad` of the patch; infinity if never.</summary>
+    /// <summary>How far along a path (from (x, y), along (ux, uy), `len` long) it first comes within `pad` of a belt; infinity if never.</summary>
     static double Crossing(TerrainPatch p, double x, double y, double ux, double uy, double len, double pad)
     {
         var reach = p.Radius + pad;
-        if (p.Kind != TerrainKind.Belt) return CircleHit(p.X - x, p.Y - y, ux, uy, len, reach);
         // A path that never comes near the band needs no closer look.
         if (SpineDistance(p, x, y, x + ux * len, y + uy * len) >= reach) return double.PositiveInfinity;
         // A band: the nearest of its spine's points to the path, sampled along the spine; a band is short.
@@ -436,16 +394,18 @@ public static class Terrains
         double Jitter(double amount) => (Draw() * 2 - 1) * amount;
         // Sizes to the map: a small one has less room.
         var k = Math.Clamp(Math.Min(world.Width, world.Height) / 4000, 0.75, 1.2);
+        // Around each seat, a band and, on the other flank, a small well: on a small map, often the
+        // only piece with room.
         Piece[] light =
         [
             new(TerrainKind.Belt, 0.5 + Jitter(0.05), flip * (0.45 + Jitter(0.05)), 70, (600 + Jitter(100)) * k, 1.2 + Jitter(0.2)),
-            new(TerrainKind.Minefield, 0.55 + Jitter(0.05), -flip * (0.42 + Jitter(0.05)), (200 + Jitter(25)) * k, 0, 0),
+            new(TerrainKind.Well, 0.55 + Jitter(0.05), -flip * (0.42 + Jitter(0.05)), (200 + Jitter(25)) * k, 0, 0),
         ];
         Piece[] dense =
         [
             new(TerrainKind.Nebula, 0.25 + Jitter(0.05), flip * (0.9 + Jitter(0.08)), (340 + Jitter(40)) * k, 0, 0),
             new(TerrainKind.Belt, 0.9 + Jitter(0.04), -flip * (0.75 + Jitter(0.05)), 70, (480 + Jitter(80)) * k, 1.8 + Jitter(0.2)),
-            new(TerrainKind.Minefield, 0.35 + Jitter(0.05), -flip * (1.0 + Jitter(0.08)), (170 + Jitter(25)) * k, 0, 0),
+            new(TerrainKind.Well, 0.35 + Jitter(0.05), -flip * (1.0 + Jitter(0.08)), (170 + Jitter(25)) * k, 0, 0),
         ];
         // The middle: a well or a nebula.
         var middle = Draw() < 0.5 ? TerrainKind.Well : TerrainKind.Nebula;
@@ -548,12 +508,7 @@ public static class Terrains
         return out_;
     }
 
-    static TerrainPatch Make(TerrainKind kind, double x, double y, double radius)
-    {
-        var p = new TerrainPatch(0, kind, x, y, radius);
-        if (kind == TerrainKind.Minefield) p.Mines = p.MaxMines = (int)Math.Round(radius / 16);
-        return p;
-    }
+    static TerrainPatch Make(TerrainKind kind, double x, double y, double radius) => new(0, kind, x, y, radius);
 
     /// <summary>Adds the pieces, all or none: each must fit the map and keep clear of everything that matters.</summary>
     static bool TryAdd(World world, IReadOnlyList<Point> spots, List<TerrainPatch> made)
@@ -606,9 +561,8 @@ public static class Terrains
         return true;
     }
 
-    /// <summary>Whether two pieces must keep apart: a nebula may hold rocks or mines, not another cloud or a well.</summary>
-    static bool Apart(TerrainPatch a, TerrainPatch b) =>
-        (a.Kind != TerrainKind.Nebula && b.Kind != TerrainKind.Nebula) || a.Kind is TerrainKind.Nebula or TerrainKind.Well && b.Kind is TerrainKind.Nebula or TerrainKind.Well;
+    /// <summary>Whether two pieces must keep apart: a nebula may hold rocks or a well, not another cloud.</summary>
+    static bool Apart(TerrainPatch a, TerrainPatch b) => (a.Kind == TerrainKind.Nebula) == (b.Kind == TerrainKind.Nebula);
 
     static IEnumerable<(double X, double Y)> Ends(TerrainPatch p)
     {

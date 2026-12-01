@@ -127,9 +127,7 @@ public class BattleHistoryTests
         AbilitySystem.Hurt(w, victim, 1, klaed, by: turret);
         h.Credit(w, victim, klaed);
         Assert.Equal(1, carrier.Kills);
-        // A mine's is nobody's, nor is a shot's once its ship is gone.
-        AbilitySystem.Hurt(w, victim, 1, Terrains.Neutral);
-        h.Credit(w, victim, klaed);
+        // A shot's is nobody's once its ship is gone.
         AbilitySystem.Hurt(w, victim, 1, klaed, by: aiming);
         w.Entities.Remove(aiming.Id);
         h.Credit(w, victim, klaed);

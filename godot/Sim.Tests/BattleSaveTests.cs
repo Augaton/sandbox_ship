@@ -162,6 +162,21 @@ public class BattleSaveTests(ITestOutputHelper output)
         Assert.Throws<InvalidDataException>(() => BattleSaves.ReadInfo(new MemoryStream(other)));
     }
 
+    [Fact]
+    public void A_save_with_more_terrain_than_any_map_has_is_refused()
+    {
+        // Every shot is checked against each well every step: a forged save with thousands of
+        // pieces would hold the game in its trial steps.
+        var w = Battle(BattleMode.Standard, 9);
+        w.Terrain.Clear();
+        for (var i = 0; i < Terrains.MaxPieces; i++)
+            w.Terrain.Add(new TerrainPatch(i + 1, TerrainKind.Well, 500 + i % 16 * 10, 500 + i / 16 * 10, 50));
+        BattleSaves.Read(new MemoryStream(File(w)));
+        w.Terrain.Add(new TerrainPatch(Terrains.MaxPieces + 1, TerrainKind.Well, 500, 500, 50));
+        var e = Record.Exception(() => BattleSaves.Read(new MemoryStream(File(w))));
+        Assert.Equal(BattleSaves.Damaged, Assert.IsType<InvalidDataException>(e).Message);
+    }
+
     /// <summary>A world's bytes taken apart: its table (each type's name and fields, name and type), then the values.</summary>
     static (List<(string Type, List<(string Name, string Type)> Fields)> Table, byte[] Values) Apart(byte[] raw)
     {

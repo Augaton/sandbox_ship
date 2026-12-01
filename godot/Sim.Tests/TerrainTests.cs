@@ -24,9 +24,9 @@ public class TerrainTests(ITestOutputHelper output)
         return w;
     }
 
-    static TerrainPatch Piece(World w, TerrainKind kind, double x, double y, double radius, double? x2 = null, double? y2 = null, int mines = 0)
+    static TerrainPatch Piece(World w, TerrainKind kind, double x, double y, double radius, double? x2 = null, double? y2 = null)
     {
-        var p = new TerrainPatch(w.Terrain.Count + 1, kind, x, y, radius) { X2 = x2 ?? x, Y2 = y2 ?? y, Mines = mines, MaxMines = mines };
+        var p = new TerrainPatch(w.Terrain.Count + 1, kind, x, y, radius) { X2 = x2 ?? x, Y2 = y2 ?? y };
         w.Terrain.Add(p);
         return p;
     }
@@ -115,54 +115,6 @@ public class TerrainTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void A_minefield_blows_under_whoever_enters_until_it_is_empty_and_pays_no_one()
-    {
-        var w = NewWorld();
-        var field = Piece(w, TerrainKind.Minefield, 2000, 2000, 200, mines: 3);
-        var s = SpawnShip(w, Klaed, ShipClass.Battlecruiser, 2000, 2000);
-        s.Shield = s.MaxShield = 0;
-        var away = SpawnShip(w, Klaed, ShipClass.Frigate, 3000, 3000);
-        var hull = s.Hull;
-        var blasts = 0;
-        void Steps_(double seconds)
-        {
-            for (var i = Js.Round(seconds / Steps.Step); i > 0; i--)
-            {
-                Steps.StepWorld(w);
-                blasts += w.Events.Count(e => e is MineBlast);
-                w.Events.Clear();
-            }
-        }
-        Steps_(1.05);
-        Assert.Equal((2, 1), (field.Mines, blasts));
-        Expect.Close(hull - Terrains.MineDamage - Terrains.MineHullShare * s.MaxHull, s.Hull, 6);
-        Assert.Equal(away.MaxHull, away.Hull);
-        Steps_(3);
-        Assert.Equal((0, 3), (field.Mines, blasts));
-        Assert.False(field.Armed);
-        var after = s.Hull;
-        Steps_(3);
-        Assert.Equal(after, s.Hull);
-        Assert.All(w.Factions.Values, f => Assert.Equal(0.0, f.Stats.Damage));
-    }
-
-    [Fact]
-    public void A_strike_sets_off_the_mines_it_lands_on()
-    {
-        var w = NewWorld();
-        var field = Piece(w, TerrainKind.Minefield, 2000, 2000, 200, mines: 12);
-        Assert.False(Terrains.Clear(w, 2000, 2000, 60));
-        Terrains.Blast(w, 2000, 2000, 100);
-        Assert.Equal(9, field.Mines);
-        Terrains.Blast(w, 2600, 2000, 100);
-        Assert.Equal(9, field.Mines);
-        Terrains.Blast(w, 1900, 2000, 400);
-        Assert.Equal(0, field.Mines);
-        // Cleared, it is open ground again.
-        Assert.True(Terrains.Clear(w, 2000, 2000, 60));
-    }
-
-    [Fact]
     public void A_well_slows_and_draws_in_ships_and_bends_shots_at_their_speed()
     {
         var w = NewWorld();
@@ -184,7 +136,20 @@ public class TerrainTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void No_structure_goes_up_on_rocks_mines_or_in_a_well()
+    public void A_well_never_holds_a_ship_for_good_even_from_its_center()
+    {
+        var w = NewWorld();
+        Piece(w, TerrainKind.Well, 2000, 2000, 220);
+        // At the center a frigate goes at 45 and was pulled at 49: it never came out.
+        var s = SpawnShip(w, Klaed, ShipClass.Frigate, 2000, 2000);
+        Movement.IssueMove(w, [s.Id], 2600, 2000);
+        Until(w, [s], 30);
+        Assert.Null(s.Order);
+        Expect.Less(Hypot(s.X - 2600, s.Y - 2000), 40);
+    }
+
+    [Fact]
+    public void No_structure_goes_up_on_rocks_or_in_a_well()
     {
         var w = NewWorld();
         Wall(w);
@@ -231,29 +196,6 @@ public class TerrainTests(ITestOutputHelper output)
         Assert.Null(s.Order);
         var want = Terrains.OffRocks(w, tx, ty, s.Radius);
         Expect.Less(Hypot(s.X - want.X, s.Y - want.Y), 40);
-    }
-
-    [Fact]
-    public void Ships_go_around_an_armed_minefield_and_through_a_cleared_one()
-    {
-        var w = NewWorld();
-        var field = Piece(w, TerrainKind.Minefield, 2000, 2000, 220, mines: 14);
-        var fleet = Movement.FormationOffsets(8, 60).Select(o => SpawnShip(w, Klaed, ShipClass.Frigate, 1300 + o.X, 2000 + o.Y)).ToList();
-        Movement.IssueMove(w, fleet.Select(s => s.Id), 2700, 2000);
-        Until(w, fleet, 90);
-        Assert.All(fleet, s => Assert.Null(s.Order));
-        Assert.Equal(14, field.Mines);
-        // Sent into it, a ship goes: and the field empties under it.
-        var s = fleet[0];
-        Movement.IssueMove(w, [s.Id], 2000, 2000);
-        Until(w, [s], 60);
-        Assert.Null(s.Order);
-        Expect.Less(field.Mines, 14);
-        field.Mines = 0;
-        var closest = double.PositiveInfinity;
-        Movement.IssueMove(w, [s.Id], 1300, 2000);
-        Until(w, [s], 60, () => closest = Math.Min(closest, Dist(s, field)));
-        Expect.Less(closest, 60);
     }
 
     [Fact]
@@ -312,8 +254,8 @@ public class TerrainTests(ITestOutputHelper output)
 
     // The map.
 
-    static List<(TerrainKind, double, double, double, double, double, int)> Shape(World w) =>
-        [.. w.Terrain.Select(p => (p.Kind, p.X, p.Y, p.X2, p.Y2, p.Radius, p.MaxMines))];
+    static List<(TerrainKind, double, double, double, double, double)> Shape(World w) =>
+        [.. w.Terrain.Select(p => (p.Kind, p.X, p.Y, p.X2, p.Y2, p.Radius))];
 
     [Fact]
     public void The_same_seed_and_settings_give_the_same_terrain_and_none_leaves_the_map_as_it_was()
@@ -453,10 +395,10 @@ public class TerrainTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void The_terrain_comes_once_with_a_whole_snapshot_and_its_mines_with_every_one()
+    public void The_terrain_comes_once_with_a_whole_snapshot()
     {
-        var host = Enumerable.Range(1, 20).Select(seed => Scenario.CreateSkirmish(Options(LobbyMode.Skirmish, 3, MapSize.Medium, TerrainDensity.Dense, seed)))
-            .First(w => w.Terrain.Exists(p => p.Kind == TerrainKind.Minefield));
+        var host = Scenario.CreateSkirmish(Options(LobbyMode.Skirmish, 3, MapSize.Medium, TerrainDensity.Dense, 1));
+        Assert.NotEmpty(host.Terrain);
         var viewer = host.Factions.Keys.First();
         var sent = new SnapshotFrames();
         var read = new SnapshotFrames();
@@ -464,40 +406,16 @@ public class TerrainTests(ITestOutputHelper output)
         var first = Whole(host, viewer, sent);
         Assert.True(Snapshot.Read(new BinaryReader(new MemoryStream(first)), replica, read));
         sent.Ack(read.Latest);
-        Assert.Equal(host.Terrain.Select(p => (p.Id, p.Kind, (float)p.X, (float)p.Y, (float)p.X2, (float)p.Y2, (float)p.Radius, p.Mines, p.MaxMines)),
-            replica.Terrain.Select(p => (p.Id, p.Kind, (float)p.X, (float)p.Y, (float)p.X2, (float)p.Y2, (float)p.Radius, p.Mines, p.MaxMines)));
-        // Then only what changes: fewer mines.
-        var field = host.Terrain.First(p => p.Kind == TerrainKind.Minefield);
-        field.Mines -= 2;
+        static IEnumerable<(int, TerrainKind, float, float, float, float, float)> Pieces(World w) =>
+            w.Terrain.Select(p => (p.Id, p.Kind, (float)p.X, (float)p.Y, (float)p.X2, (float)p.Y2, (float)p.Radius));
+        Assert.Equal(Pieces(host), Pieces(replica));
+        // Then the pieces stay out of the snapshots, and the replica keeps its own.
         Steps.StepWorld(host);
         host.Events.Clear();
         var next = Whole(host, viewer, sent);
         Expect.Less(next.Length, first.Length);
         Assert.True(Snapshot.Read(new BinaryReader(new MemoryStream(next)), replica, read));
-        Assert.Equal(field.Mines, replica.Terrain.Single(p => p.Id == field.Id).Mines);
-        Assert.Equal(host.Terrain.Count, replica.Terrain.Count);
-    }
-
-    [Fact]
-    public void A_mine_going_off_is_told_to_whoever_sees_there()
-    {
-        var w = NewWorld(fog: true);
-        Piece(w, TerrainKind.Minefield, 1000, 1000, 200, mines: 5);
-        SpawnShip(w, Klaed, ShipClass.Frigate, 1000, 1000);
-        SpawnShip(w, Nairan, ShipClass.Frigate, 3500, 3500);
-        for (var i = 0; i < 65; i++) Steps.StepWorld(w);
-        var blast = Assert.Single(w.Events.OfType<MineBlast>());
-        World Replica(Side viewer)
-        {
-            var r = new World();
-            using var ms = new MemoryStream();
-            using (var bw = new BinaryWriter(ms, System.Text.Encoding.UTF8, true)) Snapshot.Write(w, viewer, bw, w.Events);
-            ms.Position = 0;
-            Snapshot.Read(new BinaryReader(ms), r);
-            return r;
-        }
-        Assert.Contains(Replica(Klaed).Events, e => e is MineBlast m && Math.Abs(m.X - blast.X) < 0.01);
-        Assert.DoesNotContain(Replica(Nairan).Events, e => e is MineBlast);
+        Assert.Equal(Pieces(host), Pieces(replica));
     }
 
     [Fact]
@@ -590,7 +508,6 @@ public class TerrainTests(ITestOutputHelper output)
         var w = NewWorld();
         SpawnShip(w, Klaed, ShipClass.Frigate, 500, 500);
         Piece(w, TerrainKind.Belt, 2000, 1300, 70.125, 2000, 2700);
-        Piece(w, TerrainKind.Minefield, 1000, 3000, 200, mines: 12);
         Piece(w, TerrainKind.Nebula, 3000, 1000, 300);
         Piece(w, TerrainKind.Well, 3000, 3000, 300);
         var bytes = Whole(w, Klaed);
@@ -612,7 +529,7 @@ public class TerrainTests(ITestOutputHelper output)
         var kind = radius - 17;
         var count = kind - 2;
         Assert.Equal((byte)TerrainKind.Belt, bytes[kind]);
-        Assert.Equal(4, bytes[count]);
+        Assert.Equal(3, bytes[count]);
         var forged = (byte[])bytes.Clone();
         forged[kind] = 9;
         Assert.IsType<InvalidDataException>(Record.Exception(() => Snapshot.Read(new BinaryReader(new MemoryStream(forged)), new World())));
@@ -629,7 +546,7 @@ public class TerrainTests(ITestOutputHelper output)
         Expect.Less(GC.GetAllocatedBytesForCurrentThread() - allocated, 1 << 20);
         var replica = new World();
         Assert.True(Snapshot.Read(new BinaryReader(new MemoryStream(bytes)), replica));
-        Assert.Equal(4, replica.Terrain.Count);
+        Assert.Equal(3, replica.Terrain.Count);
     }
 
     [Fact]
@@ -640,7 +557,7 @@ public class TerrainTests(ITestOutputHelper output)
         for (var i = 0; i < 600; i++)
         {
             var b = bytes.ToList();
-            // Around the terrain: from the count of pieces to the mine counts after them.
+            // Around the terrain: from the count of pieces to past the last one.
             var at = Math.Clamp(radius - 20 + rng.Next(110), 0, b.Count - 1);
             switch (i % 4)
             {

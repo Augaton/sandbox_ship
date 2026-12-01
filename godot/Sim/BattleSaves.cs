@@ -212,7 +212,7 @@ public static class BattleSaves
             && w.Projectiles.TrueForAll(p => OnMap(p.X, p.Y) && Finite(p.Vx) && Finite(p.Vy) && Finite(p.Speed))
             && w.Jumps.TrueForAll(j => OnMap(j.X, j.Y) && w.Factions.ContainsKey(j.Side))
             && w.Fields.TrueForAll(f => OnMap(f.X, f.Y) && f.Radius is > 0 and <= 5000)
-            && w.Terrain.TrueForAll(t => OnMap(t.X, t.Y) && OnMap(t.X2, t.Y2) && t.Radius is > 0 and <= 5000);
+            && w.Terrain.Count <= Terrains.MaxPieces && w.Terrain.TrueForAll(t => OnMap(t.X, t.Y) && OnMap(t.X2, t.Y2) && t.Radius is > 0 and <= 5000);
         if (!sane) throw new InvalidDataException(Damaged);
     }
 

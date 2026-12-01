@@ -118,8 +118,8 @@ public sealed class BattleHistory
     /// <summary>
     /// A ship or structure of the other side down: the ship of side `by` that dealt the last blow
     /// (Entity.ShooterId: a turret's or a craft's own ship) is credited with it, and its side's best
-    /// ships are kept up. A mine's blow, a structure's, or a shot that lands after its ship is
-    /// gone, is no ship's.
+    /// ships are kept up. A structure's blow, or a shot that lands after its ship is gone, is no
+    /// ship's.
     /// </summary>
     public void Credit(World world, Entity victim, Side by)
     {

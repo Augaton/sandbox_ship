@@ -2,7 +2,7 @@
 // milliseconds and bytes allocated a step, part by part, on worlds made the same way every run.
 // A measure, not a check, run when asked:
 //   PERF=1 dotnet test godot/Sim.Tests -c Release --filter Measures_the_simulation --logger "console;verbosity=detailed"
-// PERF=six,sandbox,... measures only those worlds (stress, high, none, six, sandbox); PERF_SECONDS=60 the
+// PERF=six,sandbox,... measures only those worlds (stress, dense, high, none, six, sandbox); PERF_SECONDS=60 the
 // time measured in each. PERF_SAVES=DIR also writes the skirmish worlds there as battle saves, as they stand
 // when the measure starts, for the game's own measure (--load=FILE --measure). Each world's digest at
 // the end (Replays.Digest, then the whole state's) says whether a change kept the battles the same; the
@@ -68,6 +68,7 @@ public class PerfTests(ITestOutputHelper output)
     static IEnumerable<Case> Cases() =>
     [
         new("stress", "bataille de mesure (--start=stress)", () => Stress.Create(7), []),
+        new("dense", "bataille de mesure en terrain dense", () => Stress.Create(7, TerrainDensity.Dense), []),
         new("high", "bataille de campagne, plafond Élevé", () => Stress.Planet(7, Reserves.CapPoints(FleetCap.High)), [A, D]),
         new("none", "bataille de campagne, sans plafond", () => Stress.Planet(7, 0), [A, D]),
         new("six", "escarmouche à six camps, carte immense, 30 min jouées", () => SixSides(30), []),
