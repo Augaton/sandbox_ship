@@ -2,7 +2,6 @@
 // src/scenes/BattleScene.ts; drawing is in BattleScreen.Draw.cs.
 using Godot;
 using SandboxShip.Core;
-using SandboxShip.Render;
 using SandboxShip.Sim;
 using SandboxShip.Sim.Data;
 using SandboxShip.Ui;

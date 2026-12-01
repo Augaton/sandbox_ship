@@ -1,7 +1,6 @@
 // Supply (not in the web version): a fleet too far from a station of its side or its allies wears
 // out slowly and mends no more, at home neither: an offensive that outruns its stations pays for
 // it, until one stands nearer. The Errants live off their own.
-using SandboxShip.Sim.Data;
 
 namespace SandboxShip.Sim;
 

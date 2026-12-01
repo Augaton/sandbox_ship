@@ -557,7 +557,7 @@ public static partial class ShipForge
         var halfW = level >= 4 ? 122 : 90;
         var halfH = level >= 3 ? 122 : 90;
         var y = new Yard(halfW, halfH, f, 100 + level);
-        var (c, h, k) = (y.C, y.H, y.K);
+        var (h, k) = (y.H, y.K);
         var cy = y.Cy;
         const double hub = 50, ring = 68.5;
         // Arms first, the rest laid over them: up to the shipyard's dock, down to the hangar's.

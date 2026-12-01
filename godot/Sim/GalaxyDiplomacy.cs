@@ -6,7 +6,6 @@
 // peace holds; a tribute buys it, paid once or by the minute. Never with the Errants, nor between
 // the members of a team, who need none of it. An AI keeps count of what each faction did to it
 // (Trust), and bears a grudge against one that betrayed it.
-using System.Text.Json.Serialization;
 using SandboxShip.Sim.Data;
 
 namespace SandboxShip.Sim;

@@ -1,5 +1,4 @@
 // The main menu's backdrop fight: random sides that meet and fight it out to the end.
-using SandboxShip.Sim.Data;
 using Xunit;
 
 namespace SandboxShip.Sim.Tests;

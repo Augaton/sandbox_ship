@@ -2,7 +2,6 @@
 using Godot;
 using SandboxShip.Core;
 using SandboxShip.Sim;
-using SandboxShip.Sim.Data;
 using SandboxShip.Ui;
 
 namespace SandboxShip.Campaign;

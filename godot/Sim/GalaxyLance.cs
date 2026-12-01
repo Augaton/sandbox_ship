@@ -2,7 +2,6 @@
 // fleet, one per faction, on a level 4 station. Every four minutes it can strike an enemy
 // planet up to three lanes away: its platforms, ion cannon and repair dock go, its station
 // loses a level, a mine is lost, and the fleets docked there lose half their ships.
-using SandboxShip.Sim.Data;
 
 namespace SandboxShip.Sim;
 

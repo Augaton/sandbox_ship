@@ -1,6 +1,5 @@
 // Player preferences, kept in user://settings.json between sessions. Port of src/ui/settings.ts.
 using System.Text.Json;
-using Godot;
 
 namespace SandboxShip.Core;
 

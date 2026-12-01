@@ -4,7 +4,6 @@
 using SandboxShip.Sim.Data;
 using Xunit;
 using Xunit.Abstractions;
-using static SandboxShip.Sim.Worlds;
 
 namespace SandboxShip.Sim.Tests;
 

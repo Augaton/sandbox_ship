@@ -555,7 +555,7 @@ public partial class BattleScreen
                 (v.Grow, v.Roll, v.Stretch) = (grow, roll, stretch);
                 v.Root.Scale = new Vector2(grow * roll / MathF.Sqrt(stretch), grow * stretch);
             }
-            if (v.Shadow is not null) PlaceShadow(e, v, lift, simple);
+            if (v.Shadow is not null) PlaceShadow(v, lift, simple);
             if ((float)alpha != v.Alpha)
             {
                 v.Alpha = (float)alpha;
@@ -595,7 +595,7 @@ public partial class BattleScreen
     /// rotation and stretched against its scale, since it hangs from the ship. It only moves when
     /// the ship turns, rolls or climbs. Not drawn from afar.
     /// </summary>
-    void PlaceShadow(Entity e, View v, double lift, bool simple)
+    void PlaceShadow(View v, double lift, bool simple)
     {
         var on = !simple;
         if (on != v.ShadowOn)

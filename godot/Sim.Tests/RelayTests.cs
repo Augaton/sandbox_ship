@@ -3,7 +3,6 @@
 // messages between its host and its players only, on their channel and with their reliability,
 // tells each end when the other goes, refuses other versions, keeps to its limits and waits no
 // longer than it should.
-using SandboxShip.Sim.Data;
 using SandboxShip.Sim.Net;
 using Xunit;
 

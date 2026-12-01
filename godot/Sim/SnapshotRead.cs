@@ -49,14 +49,14 @@ public static partial class Snapshot
     static void ReadAll(BinaryReader r, World replica, Side viewer, SnapshotFrames.Frame frame, SnapshotFrames.Frame? baseline, SnapshotFrames? frames)
     {
         replica.Time = r.ReadDouble();
-        ReadWorld(r, replica, viewer);
+        ReadWorld(r, replica);
         ReadEntities(r, replica, viewer, frame, baseline, frames);
         ReadShots(r, replica, frame, baseline, frames);
         ReadTail(r, replica);
     }
 
     /// <summary>The world, after its time (see WriteWorld): its size and flags, the mode's state, the sides, the fields.</summary>
-    static void ReadWorld(BinaryReader r, World replica, Side viewer)
+    static void ReadWorld(BinaryReader r, World replica)
     {
         replica.Width = r.ReadDouble();
         replica.Height = r.ReadDouble();
@@ -68,7 +68,7 @@ public static partial class Snapshot
         var cap = r.ReadVarint();
         replica.FleetCap = cap is >= 0 and <= Reserves.MaxCap ? cap : throw new InvalidDataException($"Plafond de flotte de {cap}");
         ReadMode(r, replica.Mode);
-        ReadSides(r, replica, viewer);
+        ReadSides(r, replica);
         ReadFields(r, replica);
         ReadTerrain(r, replica);
     }
@@ -188,7 +188,7 @@ public static partial class Snapshot
         if (m.BaseStream.Position != length) throw new InvalidDataException("État du mode mal formé");
     }
 
-    static void ReadSides(BinaryReader r, World replica, Side viewer)
+    static void ReadSides(BinaryReader r, World replica)
     {
         var listed = new HashSet<Side>();
         for (var n = Count(r); n > 0; n--)

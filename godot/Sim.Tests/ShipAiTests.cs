@@ -74,7 +74,7 @@ public class ShipAiTests
     [Fact]
     public void A_ship_finishes_off_the_damaged_one_of_two_alike()
     {
-        var (w, frigate, a, b) = Between();
+        var (w, frigate, _, b) = Between();
         b.Hull = b.MaxHull * 0.2;
         Run(w, 0.6);
         Assert.Equal(b.Id, frigate.TargetId);
@@ -98,7 +98,7 @@ public class ShipAiTests
     [Fact]
     public void A_ship_joins_its_neighbours_on_their_target()
     {
-        var (w, frigate, a, b) = Between();
+        var (w, frigate, _, b) = Between();
         // Three others fight the scout further in the list, the one a tie would not give.
         foreach (var x in new[] { 1300.0, 1360, 1420 })
         {

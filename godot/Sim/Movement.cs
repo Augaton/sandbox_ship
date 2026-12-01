@@ -894,16 +894,6 @@ public static class Movement
     }
 
     /// <summary>
-    /// A new ship's way to the rally point: a spot it can reach, clear of what stands there, and it
-    /// need not reach it exactly: where ships gather, another one may well sit on it.
-    /// </summary>
-    public static Order RallyOrder(World world, Entity s, double x, double y)
-    {
-        var p = Reachable(world, Structures(world), s, x, y);
-        return Order.Move(p.X, p.Y) with { Slack = s.Radius * 2 + 40 };
-    }
-
-    /// <summary>
     /// Clamps a destination to the map and moves it out of structures: ships are pushed
     /// out of them, so a point inside one could never be reached.
     /// </summary>

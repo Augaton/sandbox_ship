@@ -451,13 +451,13 @@ public static class Terrains
         var middle = Draw() < 0.5 ? TerrainKind.Well : TerrainKind.Nebula;
         var middleRadius = (middle == TerrainKind.Well ? 340 + Jitter(30) : 460 + Jitter(50)) * k;
         foreach (var piece in light) Place(world, spots, c, piece, Draw);
-        TryAdd(world, spots, [Make(world, middle, c.X, c.Y, middleRadius)]);
+        TryAdd(world, spots, [Make(middle, c.X, c.Y, middleRadius)]);
         if (density == TerrainDensity.Dense)
         {
             foreach (var piece in dense) Place(world, spots, c, piece, Draw);
             // Nebulae between the seats as well.
-            var between = Between(world, spots, c, 0.55);
-            TryAdd(world, spots, [.. between.Select(p => Make(world, TerrainKind.Nebula, p.X, p.Y, 320 * k))]);
+            var between = Between(spots, c, 0.55);
+            TryAdd(world, spots, [.. between.Select(p => Make(TerrainKind.Nebula, p.X, p.Y, 320 * k))]);
         }
         Number(world);
     }
@@ -478,7 +478,7 @@ public static class Terrains
     /// </summary>
     public static void PlanetNebula(World world, Point home, Point away)
     {
-        world.Terrain.Add(Make(world, TerrainKind.Nebula, (home.X + away.X) / 2, (home.Y + away.Y) / 2, 560));
+        world.Terrain.Add(Make(TerrainKind.Nebula, (home.X + away.X) / 2, (home.Y + away.Y) / 2, 560));
         Number(world);
     }
 
@@ -503,12 +503,12 @@ public static class Terrains
                 Across = Math.Clamp(piece.Across * Math.Max(0.4, 1 - 0.02 * t) + (draw() * 2 - 1) * spread, -1.2, 1.2),
                 Turn = piece.Turn + (draw() * 2 - 1) * spread * 3,
             };
-            if (TryAdd(world, spots, Lay(world, spots, c, at))) return;
+            if (TryAdd(world, spots, Lay(spots, c, at))) return;
         }
     }
 
     /// <summary>The piece around every seat, in its frame.</summary>
-    static List<TerrainPatch> Lay(World world, IReadOnlyList<Point> spots, Point c, Piece piece)
+    static List<TerrainPatch> Lay(IReadOnlyList<Point> spots, Point c, Piece piece)
     {
         var made = new List<TerrainPatch>();
         foreach (var s in spots)
@@ -519,7 +519,7 @@ public static class Terrains
             var (ux, uy) = (fx / reach, fy / reach);
             var (vx, vy) = (-uy, ux);
             var (px, py) = (s.X + ux * reach * piece.Ahead + vx * reach * piece.Across, s.Y + uy * reach * piece.Ahead + vy * reach * piece.Across);
-            var p = Make(world, piece.Kind, px, py, piece.Radius);
+            var p = Make(piece.Kind, px, py, piece.Radius);
             if (piece.Kind == TerrainKind.Belt)
             {
                 // A band turned from the seat's axis, centered on its place.
@@ -533,7 +533,7 @@ public static class Terrains
     }
 
     /// <summary>Points between neighbouring seats, around the center, `share` of the way out toward them.</summary>
-    static List<Point> Between(World world, IReadOnlyList<Point> spots, Point c, double share)
+    static List<Point> Between(IReadOnlyList<Point> spots, Point c, double share)
     {
         var angles = spots.Select(s => Math.Atan2(s.Y - c.Y, s.X - c.X)).OrderBy(a => a).ToList();
         var reach = spots.Average(s => Hypot(s.X - c.X, s.Y - c.Y)) * share;
@@ -548,7 +548,7 @@ public static class Terrains
         return out_;
     }
 
-    static TerrainPatch Make(World world, TerrainKind kind, double x, double y, double radius)
+    static TerrainPatch Make(TerrainKind kind, double x, double y, double radius)
     {
         var p = new TerrainPatch(0, kind, x, y, radius);
         if (kind == TerrainKind.Minefield) p.Mines = p.MaxMines = (int)Math.Round(radius / 16);

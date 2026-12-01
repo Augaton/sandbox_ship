@@ -11,7 +11,6 @@
 // is told why and let go. One address holds a few connections and games at most, and every
 // connection a number of frames a second: one machine cannot fill the server. Nobody is ever
 // told where another is unless both ends accepted the direct link (Introduce).
-using SandboxShip.Sim.Data;
 
 namespace SandboxShip.Sim.Net;
 
@@ -100,7 +99,6 @@ public sealed class RelayHub
     public long BytesIn { get; private set; }
     public long BytesOut { get; private set; }
     public long Dropped { get; private set; }
-    public RelayLimits Limits => limits;
 
     /// <summary>
     /// `send(connection, bytes, channel, flags)` and `drop(connection)` (once what was sent to it

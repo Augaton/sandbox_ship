@@ -10,7 +10,7 @@ namespace SandboxShip.Sim.Tests;
 
 public class CampaignComfortTests
 {
-    static readonly Side Klaed = Faction.Klaed, Nairan = Faction.Nairan, Nautolan = Faction.Nautolan;
+    static readonly Side Klaed = Faction.Klaed, Nairan = Faction.Nairan;
 
     static int Id(string name) => GalaxyMap.Planets.ToList().FindIndex(p => p.Name == name);
 

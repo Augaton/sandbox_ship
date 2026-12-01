@@ -25,8 +25,6 @@
 // then go that way; the relay stays, for when it does not get through. Each then knows the other's
 // address: without both consents the server tells nobody where anybody is, and everything stays
 // relayed. A machine of an older format is never introduced.
-using System.Text;
-using SandboxShip.Sim.Data;
 
 namespace SandboxShip.Sim.Net;
 

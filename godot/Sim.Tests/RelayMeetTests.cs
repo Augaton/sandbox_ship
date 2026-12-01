@@ -3,7 +3,6 @@
 // where the other is, with the same token. Without both consents, nothing the server sends to
 // anyone holds another's address; a machine of an older format is still served, never introduced.
 using System.Text;
-using SandboxShip.Sim.Data;
 using SandboxShip.Sim.Net;
 using Xunit;
 

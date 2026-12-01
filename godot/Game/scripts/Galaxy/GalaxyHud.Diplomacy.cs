@@ -26,12 +26,6 @@ public partial class GalaxyHud
     /// <summary>", hors ravitaillement" for a fleet too far from its stations; nothing otherwise.</summary>
     string Supply(Fleet f) => Galaxies.Supplied(G, f) ? "" : ", hors ravitaillement";
 
-    /// <summary>Every other side but the player's teammates, who need no deal.</summary>
-    IEnumerable<Side> Rivals() => G.Factions.Keys.Where(f => !Galaxies.Teammates(G, f, Player));
-
-    /// <summary>The offers a rival made the player, waiting for an answer.</summary>
-    List<DealOffer> OffersFrom(Side rival) => G.Offers.FindAll(o => o.From == rival && o.To == Player);
-
     double Grudge(Side rival) => G.Factions[rival].AI?.Grudges.GetValueOrDefault(Player) ?? 0;
 
     /// <summary>"60 crédits par minute", "500 crédits".</summary>
@@ -56,8 +50,6 @@ public partial class GalaxyHud
     };
 
     /// <summary>What an offer is, as a rival makes it: "Bob propose une alliance".</summary>
-    string OfferTitle(DealOffer o) => OfferTitle(o.From, o.Kind, o.Amount, o.PerMinute, o.Target, o.Planet, o.Terms, o.Tech);
-
     string OfferTitle(DealOffered o) => OfferTitle(o.From, o.Kind, o.Amount, o.PerMinute, o.Target, o.Planet, o.Terms, o.Tech);
 
     string OfferTitle(Side from, DealKind kind, double amount, bool perMinute, Side? target = null, int? planet = null, DealTerms terms = DealTerms.None,
@@ -95,8 +87,6 @@ public partial class GalaxyHud
     static string For(double amount, bool theyPay = false) => amount <= 0 ? " en cadeau" : $" {(theyPay ? "contre" : "pour")} {Credits(amount, false)}";
 
     /// <summary>What accepting an offer would mean.</summary>
-    string OfferText(DealOffer o) => OfferText(o.From, o.Kind, o.Amount, o.PerMinute, o.Target, o.Planet);
-
     string OfferText(DealOffered o) => OfferText(o.From, o.Kind, o.Amount, o.PerMinute, o.Target, o.Planet);
 
     string OfferText(Side from, DealKind kind, double amount, bool perMinute, Side? target = null, int? planet = null) => kind switch

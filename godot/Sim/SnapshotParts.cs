@@ -58,9 +58,9 @@ public static partial class Snapshot
         Diff(frame, baseline, entityMasks, entityRemoved);
         var bodies = new List<(byte Kind, byte[] Body)>();
         Ranges(frame.Ids.Count, entityRemoved, i => frame.Ids[i], i => entityMasks[i] == 0 ? 0 : 4 + Changed(frame, i, entityMasks[i]), budget,
-            (first, end, from, to, gone) => bodies.Add((EntityPart, EntityRange(frame, entityMasks, entityRemoved, first, end, from, to, gone))));
+            (first, end, from, to, gone) => bodies.Add((EntityPart, EntityRange(frame, entityMasks, first, end, from, to, gone))));
         Ranges(frame.Shots.Count, frames.ShotRemoved, i => frame.Shots[i].Id, i => frames.ShotMasks[i] == 0 ? 0 : 24, budget,
-            (first, end, from, to, gone) => bodies.Add((ShotPart, ShotRange(frame, frames.ShotMasks, frames.ShotRemoved, first, end, from, to, gone))));
+            (first, end, from, to, gone) => bodies.Add((ShotPart, ShotRange(frame, frames.ShotMasks, first, end, from, to, gone))));
         var parts = new List<byte[]>(bodies.Count + 1);
         var count = bodies.Count + 1;
         using (var ms = new MemoryStream())
@@ -132,7 +132,7 @@ public static partial class Snapshot
         emit(first, 0, from, i, gone);
     }
 
-    static byte[] EntityRange(SnapshotFrames.Frame frame, List<byte> masks, List<int> removed, int first, int end, int from, int to, List<int> gone)
+    static byte[] EntityRange(SnapshotFrames.Frame frame, List<byte> masks, int first, int end, int from, int to, List<int> gone)
     {
         using var ms = new MemoryStream();
         using var w = new BinaryWriter(ms);
@@ -155,7 +155,7 @@ public static partial class Snapshot
         return ms.ToArray();
     }
 
-    static byte[] ShotRange(SnapshotFrames.Frame frame, List<byte> masks, List<int> removed, int first, int end, int from, int to, List<int> gone)
+    static byte[] ShotRange(SnapshotFrames.Frame frame, List<byte> masks, int first, int end, int from, int to, List<int> gone)
     {
         using var ms = new MemoryStream();
         using var w = new BinaryWriter(ms);
@@ -231,7 +231,7 @@ public static partial class Snapshot
             switch (kind)
             {
                 case HeadPart:
-                    ReadWorld(r, replica, viewer);
+                    ReadWorld(r, replica);
                     ReadTail(r, replica);
                     break;
                 case EntityPart:

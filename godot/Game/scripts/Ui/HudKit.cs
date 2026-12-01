@@ -399,6 +399,4 @@ public partial class LabelButton : Button
         var size = new Vector2(Math.Max(MinSize.X, m.X + 2 * padX), Math.Max(MinSize.Y, m.Y + 2 * padY));
         if (CustomMinimumSize != size) CustomMinimumSize = size;
     }
-
-    public void Refit() => Fit();
 }

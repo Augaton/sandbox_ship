@@ -121,17 +121,9 @@ msgstr "Search"
 msgid "{0} en service"
 msgstr "{0} in service"
 
-#: Game/scripts/Battle/BattleScreen.Draw.cs
-msgid "Un {0} ennemi est apparu"
-msgstr "An enemy {0} has appeared"
-
 #: Game/scripts/Battle/BattleScreen.Modes.cs
 msgid ", avec un {0}"
 msgstr ", with a {0}"
-
-#: Game/scripts/Battle/BattleScreen.Modes.cs
-msgid "Vague {0} : les Errants arrivent{1}"
-msgstr "Wave {0}: the Errants are coming{1}"
 
 #: Game/scripts/Battle/BattleScreen.Modes.cs
 msgid "Vague {0} repoussée"
@@ -414,29 +406,13 @@ msgid "Trêve : encore {0}"
 msgstr "Truce: {0} left"
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Propose une trêve : réponse sous {0}"
-msgstr "Offers a truce: answer within {0}"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "En guerre ; trêve rompue, refuse toute trêve encore {0}"
-msgstr "At war; truce broken, refuses any truce for {0}"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "En guerre"
 msgstr "At war"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Une trêve dure {0} : aucun combat entre vous, ni sur les planètes ni en chemin, et aucune flotte envoyée chez l'autre. Une faction l'accepte quand elle se sent la plus faible, ou qu'elle se bat déjà ailleurs ; un joueur répond lui-même. Rompue, elle refuse toute trêve pendant {1}. Jamais de trêve avec les Errants."
-msgstr "A truce lasts {0}: no fighting between you, neither on planets nor on the way, and no fleet sent to the other. A faction accepts when it feels the weaker, or is already fighting elsewhere; a player answers for themselves. Broken, it refuses any truce for {1}. Never a truce with the Errants."
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Proposer {0} de trêve"
 msgstr "Offer a {0} truce"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Trêves entre les autres : {0}"
-msgstr "Truces between the others: {0}"
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "{0} et {1} ({2})"
@@ -453,10 +429,6 @@ msgstr "Break the truce"
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "{0} refuse la trêve : {1}"
 msgstr "{0} refuses the truce: {1}"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Trêve proposée à {0} : réponse sous {1}"
-msgstr "Truce offered to {0}: answer within {1}"
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "L'offre de {0} n'est plus valable"
@@ -477,10 +449,6 @@ msgstr "Your fleets will be able to fight again, on planets as on the way. {0} w
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "{0} propose une trêve"
 msgstr "{0} offers a truce"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "{0} sans aucun combat entre vous, ni sur les planètes ni en chemin, et aucune flotte envoyée chez l'autre. L'offre tient {1} ; la liste Diplomatie (T) la garde jusque-là."
-msgstr "{0} without any fighting between you, neither on planets nor on the way, and no fleet sent to the other. The offer stands for {1}; the Diplomacy list (T) keeps it until then."
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Plus tard"
@@ -556,10 +524,6 @@ msgid "Une bande errante pille {0} ({1})"
 msgstr "A roaming band raids {0} ({1})"
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "La tempête ionique entre {0} et {1} se dissipe"
-msgstr "The ion storm between {0} and {1} clears"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "L'essor commercial de {0} retombe"
 msgstr "The trade boom at {0} fades"
 
@@ -590,10 +554,6 @@ msgstr "It gathers at {0}: without defenses, the planet will lose its mines."
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Tempête ionique"
 msgstr "Ion storm"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Vers {0} : vitesse divisée par deux."
-msgstr "Toward {0}: speed halved."
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Essor commercial"
@@ -1108,10 +1068,6 @@ msgstr "You have no planets left."
 msgid "Retourner au menu termine la partie pour tous les joueurs."
 msgstr "Going back to the menu ends the game for every player."
 
-#: Game/scripts/Galaxy/GalaxyHud.cs
-msgid "Une flotte seule prend une planète sans défense en {0} s ({1} s si elle est neutre). Quand deux camps se rencontrent, la bataille se commande dans la vue tactique ou se résout seule. Les flottes traversent les planètes neutres ou alliées et s'arrêtent aux planètes ennemies. Tu perds quand tu n'as plus de planète. Chaque planète a deux files : bâtiments et vaisseaux. Certaines planètes ont un bonus. À plus d'une voie de tes planètes, une flotte est hors ravitaillement : elle s'use de {2} par minute. La liste Diplomatie (T) propose et rompt les trêves. Toutes les quelques minutes, un événement survient : épave à récupérer, bande errante, tempête ionique, essor commercial. Les Errants, neutres, gardent la planète la plus isolée avec leur Colosse : ils n'en bougent jamais et ne comptent pas pour la victoire. Chaque vaisseau abattu rapporte {3} de sa valeur ; le Colosse, {4} crédits et un niveau de recherche. La campagne se sauvegarde toute seule ; « Continuer la campagne » la reprend depuis le menu."
-msgstr "A fleet alone takes an undefended planet in {0} s ({1} s if it is neutral). When two sides meet, the battle is commanded in the tactical view or resolves on its own. Fleets pass through neutral or allied planets and stop at enemy ones. You lose when you have no planet left. Each planet has two queues: buildings and ships. Some planets have a bonus. More than one lane away from your planets, a fleet is out of supply: it wears down by {2} a minute. The Diplomacy list (T) offers and breaks truces. Every few minutes, something happens: a wreck to recover, a roaming band, an ion storm, a trade boom. The Errants, neutral, guard the most isolated planet with their Colossus: they never leave it and do not count toward victory. Each ship destroyed earns {3} of its value; the Colossus, {4} credits and a research level. The campaign saves by itself; \"Continue the campaign\" resumes it from the menu."
-
 #: Game/scripts/Galaxy/GalaxyScreen.Lance.cs
 msgid "Clique sur une planète ennemie à portée (Échap : annuler)"
 msgstr "Click an enemy planet in range (Esc: cancel)"
@@ -1409,10 +1365,6 @@ msgid "Clic droit"
 msgstr "Right click"
 
 #: Game/scripts/Ui/Controls.cs
-msgid "Déplacer, ou attaquer la cible visée"
-msgstr "Move, or attack the target under the pointer"
-
-#: Game/scripts/Ui/Controls.cs
 msgid "{0} puis clic, Ctrl + clic droit"
 msgstr "{0} then click, Ctrl + right click"
 
@@ -1473,10 +1425,6 @@ msgid "Clic droit sur la minicarte"
 msgstr "Right click on the minimap"
 
 #: Game/scripts/Ui/Controls.cs
-msgid "Envoyer la sélection (Ctrl : attaque-mouvement)"
-msgstr "Send the selection (Ctrl: attack-move)"
-
-#: Game/scripts/Ui/Controls.cs
 msgid "Maj + clic sur un vaisseau à produire"
 msgstr "Shift + click on a ship to build"
 
@@ -1499,10 +1447,6 @@ msgstr "Shift + click when placing"
 #: Game/scripts/Ui/Controls.cs
 msgid "Poser plusieurs bâtiments de suite"
 msgstr "Place several buildings in a row"
-
-#: Game/scripts/Ui/Controls.cs
-msgid "Annuler le mode en cours, puis la sélection"
-msgstr "Cancel the current mode, then the selection"
 
 #: Game/scripts/Ui/Controls.cs
 msgid "Sélectionner une planète ou ta flotte en route"
@@ -1608,10 +1552,6 @@ msgstr "{0} The survivors return to the galaxy map."
 #: Game/scripts/Ui/Hud.Dialogs.cs
 msgid "[b]Capacités.[/b] Chaque classe de vaisseau et chaque héros en a une. Le panneau de sélection dit ce qu'elle fait et si elle est prête, active ou en recharge. E (ou son bouton) la déclenche ; certaines se visent d'un clic. Case « Automatique » : tes vaisseaux s'en servent seuls quand c'est utile. Sur le champ de bataille, un anneau coloré montre une capacité active, et son nom s'affiche quand elle part."
 msgstr "[b]Abilities.[/b] Every ship class and every hero has one. The selection panel says what it does and whether it is ready, active or recharging. E (or its button) triggers it; some are aimed with a click. \"Automatic\" box: your ships use them by themselves when it helps. On the battlefield, a colored ring shows an active ability, and its name appears when it goes off."
-
-#: Game/scripts/Ui/Hud.Dialogs.cs
-msgid "[b]Construction.[/b] Autour de la station et des avant-postes. Un avant-poste se pose loin de la base, là où un de tes vaisseaux tient la position, hors combat ; il ouvre une nouvelle zone de construction. Plateformes et docks se construisent aussi près de tes mines. Sélectionne une plateforme ou un avant-poste pour l'améliorer."
-msgstr "[b]Building.[/b] Around the station and the outposts. An outpost goes far from the base, where one of your ships holds the position, out of combat; it opens a new building area. Platforms and docks can also be built near your mines. Select a platform or an outpost to upgrade it."
 
 #: Game/scripts/Ui/Hud.Dialogs.cs
 msgid "Détruire les points d'attache d'une station la désarme : chantier naval, hangar, générateur de bouclier, tourelles. Le brouillard de guerre cache ce que tes unités ne voient pas, l'IA comprise. Les héros et le Titan sont uniques ; un héros détruit se reconstruit après un délai."
@@ -1722,10 +1662,6 @@ msgid "Aucune sélection"
 msgstr "No selection"
 
 #: Game/scripts/Ui/Hud.Selection.cs
-msgid "Clic gauche ou rectangle : sélectionner.\nClic droit : déplacer ou attaquer.\nAide : toutes les commandes."
-msgstr "Left click or box: select.\nRight click: move or attack.\nHelp: all the controls."
-
-#: Game/scripts/Ui/Hud.Selection.cs
 msgid "{0} unités"
 msgstr "{0} units"
 
@@ -1805,14 +1741,6 @@ msgstr "Hand-flown"
 #: Game/scripts/Ui/Hud.Selection.cs
 msgid "Tes vaisseaux utilisent leurs capacités seuls quand c'est utile"
 msgstr "Your ships use their abilities by themselves when it helps"
-
-#: Game/scripts/Ui/Hud.Selection.cs
-msgid ", puis clic où viser"
-msgstr ", then click where to aim"
-
-#: Game/scripts/Ui/Hud.Selection.cs
-msgid ", puis clic sur un ennemi"
-msgstr ", then click on an enemy"
 
 #: Game/scripts/Ui/Hud.Selection.cs
 msgid "active encore {0} s"
@@ -1979,10 +1907,6 @@ msgstr "Liberation Mono"
 #: Game/scripts/Ui/HudKit.cs
 msgid "Trop cher"
 msgstr "Too dear"
-
-#: Game/scripts/Ui/HudKit.cs
-msgid "^Station niveau (\\d) requise$"
-msgstr "^Station niveau (\\\\d) requise$"
 
 #: Game/scripts/Ui/Intro.cs
 msgid "présente"
@@ -2561,10 +2485,6 @@ msgid "Supprimer cette rediffusion"
 msgstr "Delete this replay"
 
 #: Game/scripts/Ui/Menu.cs
-msgid "Les changements s'appliquent tout de suite."
-msgstr "Changes apply at once."
-
-#: Game/scripts/Ui/Menu.cs
 msgid "Clique une touche, puis appuie sur la nouvelle. Échap : retour"
 msgstr "Click a command, then press the new key. Esc: back"
 
@@ -2579,10 +2499,6 @@ msgstr "Mouse and fixed keys, on the galaxy map"
 #: Game/scripts/Ui/Menu.cs
 msgid "Sprites : packs Void (flottes, environnement, vaisseau principal) de Foozle, et Space Breaker de zintoki, tous en CC0. Merci à eux."
 msgstr "Sprites: the Void packs (fleets, environment, main ship) by Foozle, and Space Breaker by zintoki, all under CC0. Our thanks to them."
-
-#: Game/scripts/Ui/Menu.cs
-msgid "Vaisseaux des Errants, Rempart, Transporteur, Titan, Léviathan et Colosse : dessinés par le jeu dans la manière de ces packs."
-msgstr "Errant ships, Bulwark, Carrier, Titan, Leviathan and Colossus: drawn by the game in the manner of those packs."
 
 #: Game/scripts/Ui/Menu.cs
 msgid "Emblèmes, logo et jeu : Sandbox Ship."
@@ -2619,10 +2535,6 @@ msgstr "{0}, {1} planet{2:s}, {3}"
 #: Game/scripts/Ui/Menu.cs
 msgid "La plus récente en premier. Échap : retour"
 msgstr "The most recent first. Esc: back"
-
-#: Game/scripts/Ui/Menu.cs
-msgid "Aucune sauvegarde. Une campagne se sauvegarde seule en cours de partie ; « Sauvegarder », dans son menu, en garde une de plus."
-msgstr "No saves. A campaign saves itself during play; \"Save\", in its menu, keeps one more."
 
 #: Game/scripts/Ui/Menu.cs
 msgid "Sauvegarde automatique"
@@ -2795,10 +2707,6 @@ msgstr "A mine"
 #: Game/scripts/Ui/Tutorial.cs
 msgid "Les mines rapportent des crédits. Onglet « Bâtiments » en bas, choisis la mine, puis clique sur un champ d'astéroïdes près de ta station."
 msgstr "Mines bring in credits. \"Buildings\" tab at the bottom, pick the mine, then click an asteroid field near your station."
-
-#: Game/scripts/Ui/Tutorial.cs
-msgid "Onglet « Vaisseaux » : commande une frégate. Elle sort du chantier de ta station dès qu'elle est prête."
-msgstr "\"Ships\" tab: order a frigate. It leaves your station's shipyard as soon as it is ready."
 
 #: Game/scripts/Ui/Tutorial.cs
 msgid "Une capacité"
@@ -3212,10 +3120,6 @@ msgstr "+10% damage from stations and platforms per level"
 msgid "Énergie"
 msgstr "Energy"
 
-#: Sim/Data/Research.cs
-msgid "Capacités rechargées 6 % plus vite par niveau"
-msgstr "Abilities recharge 6% faster per level"
-
 #: Sim/Data/Structures.cs
 msgid "Tourelle lourde"
 msgstr "Heavy turret"
@@ -3395,11 +3299,6 @@ msgstr "Unknown faction"
 #: Sim/Galaxy.cs
 msgid "Laboratoire requis"
 msgstr "Lab required"
-
-#: Sim/GalaxyAi.cs
-#: Sim/GalaxyDiplomacy.cs
-msgid "Aucune trêve possible"
-msgstr "No truce possible"
 
 #: Sim/GalaxyDiplomacy.cs
 msgid "Faction éliminée"
@@ -5621,14 +5520,6 @@ msgid "Tu lui paierais {0} contre une trêve de {1}. Refuser, c'est rester en gu
 msgstr "You would pay it {0} for a truce of {1}. Refusing means staying at war."
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Alliée : vision partagée, aucun combat, victoire commune"
-msgstr "Allied: shared vision, no fighting, shared victory"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "En guerre ; trahie, elle refuse trêve et alliance encore {0}"
-msgstr "At war; betrayed, it refuses any truce or alliance for {0} more"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Commerce : +{0}/s chacun"
 msgstr "Trade: +{0}/s each"
 
@@ -5641,63 +5532,24 @@ msgid "Elle te paie {0}, encore {1}"
 msgstr "It pays you {0}, {1} left"
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Son offre ({0}) : réponse sous {1}"
-msgstr "Its offer ({0}): answer within {1}"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Trêve : {0} sans combat. Alliance : vision partagée, aucun combat, victoire commune ; la rompre est une trahison. Commerce : des crédits pour les deux tant que dure la paix, plus encore entre planètes voisines. Tribut : des crédits contre une trêve, une fois ou par minute. Une IA répond selon sa force, sa personnalité et sa confiance en toi ; elle n'oublie pas une trahison. Jamais d'accord avec les Errants."
-msgstr "Truce: {0} without fighting. Alliance: shared vision, no fighting, shared victory; breaking it is a betrayal. Trade: credits for both while peace lasts, more between neighbouring planets. Tribute: credits for a truce, once or per minute. An AI answers by its strength, its personality and its trust in you; it does not forget a betrayal. Never a deal with the Errants."
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "{0} et {1}"
 msgstr "{0} and {1}"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Alliances entre les autres : {0}"
-msgstr "Alliances between the others: {0}"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Proposer {0} sans combat"
-msgstr "Offer {0} without fighting"
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Alliance"
 msgstr "Alliance"
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Proposer une alliance : vision partagée, aucun combat, victoire commune"
-msgstr "Offer an alliance: shared vision, no fighting, shared victory"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Proposer un accord commercial : +{0}/s chacun tant que dure la paix"
-msgstr "Offer a trade agreement: +{0}/s each while peace lasts"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Payer un tribut"
 msgstr "Pay a tribute"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Offrir des crédits contre une trêve"
-msgstr "Offer credits for a truce"
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Exiger un tribut"
 msgstr "Demand a tribute"
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Exiger des crédits contre une trêve"
-msgstr "Demand credits for a truce"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Arrêter le commerce"
 msgstr "Stop trading"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Mettre fin à l'accord commercial"
-msgstr "End the trade agreement"
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Cesser de payer"
@@ -5754,18 +5606,6 @@ msgid "Exiger un tribut de {0}"
 msgstr "Demand a tribute from {0}"
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Des crédits contre une trêve de {0}. Plus une faction se sent forte, plus elle demande ; par minute, tu paies tant que dure la trêve, et cesser de payer la rompt."
-msgstr "Credits for a truce of {0}. The stronger a faction feels, the more it asks; per minute, you pay while the truce lasts, and stopping breaks it."
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Elle paie si elle te craint et en a les moyens, contre une trêve de {0}. Elle te le reprochera."
-msgstr "It pays if it fears you and can afford it, for a truce of {0}. It will hold it against you."
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "L'offre tient {0} ; la liste Diplomatie (T) la garde jusque-là."
-msgstr "The offer stands for {0}; the Diplomacy list (T) keeps it until then."
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "{0} refuse {1}"
 msgstr "{0} refuses {1}"
@@ -5781,10 +5621,6 @@ msgstr "Trade agreement with {0}: +{1}/s each"
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Alliance entre {0} et {1}"
 msgstr "Alliance between {0} and {1}"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Accord commercial entre {0} et {1}"
-msgstr "Trade agreement between {0} and {1}"
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Alliance rompue avec {0} : {1} de trêve pour retirer vos flottes"
@@ -5809,10 +5645,6 @@ msgstr "{0} stops trading"
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Fin de l'alliance entre {0} et {1}"
 msgstr "End of the alliance between {0} and {1}"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Fin de l'accord commercial entre {0} et {1}"
-msgstr "End of the trade agreement between {0} and {1}"
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
@@ -6037,10 +5869,6 @@ msgstr "Guard or escort an allied ship or structure"
 msgid "Clic droit sur un allié"
 msgstr "Right click an ally"
 
-#: Game/scripts/Ui/Controls.cs
-msgid "Posture suivante : agressive (poursuit loin), défensive (riposte et revient), tenir la position, passive (ne tire pas)"
-msgstr "Next stance: aggressive (chases far), defensive (fights back and returns), hold position, passive (holds fire)"
-
 #: Game/scripts/Ui/Hud.Selection.cs
 msgid "Clic : où patrouiller ; Maj + clics : plusieurs points"
 msgstr "Click: where to patrol; Shift + clicks: several points"
@@ -6056,22 +5884,6 @@ msgstr "Patrol ({0})"
 #: Game/scripts/Ui/Hud.Selection.cs
 msgid "Garder ({0})"
 msgstr "Guard ({0})"
-
-#: Game/scripts/Ui/Hud.Selection.cs
-msgid "Va chercher l'ennemi de loin et le poursuit"
-msgstr "Seeks the enemy from afar and chases it"
-
-#: Game/scripts/Ui/Hud.Selection.cs
-msgid "Ne bouge pas : tire sur ce qui passe à portée"
-msgstr "Does not move: fires at what comes within range"
-
-#: Game/scripts/Ui/Hud.Selection.cs
-msgid "Ne tire pas, sauf ordre d'attaque : pour les éclaireurs"
-msgstr "Holds fire unless ordered to attack: for scouts"
-
-#: Game/scripts/Ui/Hud.Selection.cs
-msgid "Riposte, puis revient à son poste"
-msgstr "Fights back, then returns to its post"
 
 #: Game/scripts/Ui/Hud.Selection.cs
 msgid "Recrue"
@@ -6448,26 +6260,6 @@ msgid "retraite"
 msgstr "retreat"
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "La trêve a déjà été prolongée : un tribut n'achète plus qu'un peu de confiance."
-msgstr "The truce has already been extended: a tribute now buys only a little trust."
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Un tribut d'au moins {0} prolonge la trêve, une seule fois ; plus petit, il n'achète qu'un peu de confiance."
-msgstr "A tribute of at least {0} extends the truce, once only; a smaller one buys only a little trust."
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Un tribut, même petit, prolonge la trêve, une seule fois."
-msgstr "A tribute, even a small one, extends the truce, once only."
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Elle demande {0}, ou {1} en une fois."
-msgstr "It asks {0}, or {1} at once."
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Elle signerait une trêve sans tribut : un don ne ferait que la réchauffer."
-msgstr "It would sign a truce without a tribute: a gift would only warm it to you."
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "{0} rompt la trêve !"
 msgstr "{0} breaks the truce!"
 
@@ -6494,10 +6286,6 @@ msgstr "It comes by the lane from {0}: undefended, the planet will lose its mine
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Aucune flotte n'y entre ni n'en sort encore {0} : les routes la contournent."
 msgstr "No fleet goes in or out for another {0}: routes go around it."
-
-#: Game/scripts/Galaxy/GalaxyHud.cs
-msgid "Une flotte seule prend une planète sans défense en {0} s ({1} s si elle est neutre). Quand deux camps se rencontrent, la bataille se commande dans la vue tactique ou se résout seule. Les flottes traversent les planètes neutres ou alliées et s'arrêtent aux planètes ennemies. Tu perds quand tu n'as plus de planète. Chaque planète a deux files : bâtiments et vaisseaux. Certaines planètes ont un bonus. À plus de {2} voies de tes stations, une flotte est hors ravitaillement : elle s'use de {3} par minute et ne se répare plus. La liste Diplomatie (T) propose et rompt les trêves. Toutes les quelques minutes, un événement survient : épave à récupérer, bande errante, tempête ionique, essor commercial. Les Errants, neutres, gardent la planète la plus isolée avec leur Colosse : ils n'en bougent jamais et ne comptent pas pour la victoire. Chaque vaisseau abattu rapporte {4} de sa valeur ; le Colosse, {5} crédits et un niveau de recherche. La campagne se sauvegarde toute seule ; « Continuer la campagne » la reprend depuis le menu."
-msgstr "A fleet alone takes an undefended planet in {0} s ({1} s if it is neutral). When two sides meet, the battle is commanded in the tactical view or resolves on its own. Fleets pass through neutral or allied planets and stop at enemy ones. You lose when you have no planet left. Each planet has two queues: buildings and ships. Some planets have a bonus. More than {2} lanes away from your stations, a fleet is out of supply: it wears down by {3} a minute and no longer mends. The Diplomacy list (T) offers and breaks truces. Every few minutes, something happens: a wreck to recover, a roaming band, an ion storm, a trade boom. The Errants, neutral, guard the most isolated planet with their Colossus: they never leave it and do not count toward victory. Each ship destroyed earns {4} of its value; the Colossus, {5} credits and a research level. The campaign saves by itself; \"Continue the campaign\" resumes it from the menu."
 
 #: Sim/Galaxy.cs
 msgid "Tempête ionique : voie fermée"
@@ -7232,10 +7020,6 @@ msgstr " · one offer"
 #: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
 msgid "Trêve : encore {0}, déjà prolongée"
 msgstr "Truce: {0} left, already extended"
-
-#: Game/scripts/Galaxy/GalaxyHud.cs
-msgid "Une flotte seule prend une planète sans défense en {0} s ({1} s si elle est neutre). Quand deux camps se rencontrent, la bataille se commande dans la vue tactique ou se résout seule. Les flottes traversent les planètes neutres ou alliées et s'arrêtent aux planètes ennemies. Tu perds quand tu n'as plus de planète. Chaque planète a deux files : bâtiments et vaisseaux. Certaines planètes ont un bonus. À plus de {2} voies de tes stations, une flotte est hors ravitaillement : elle s'use de {3} par minute et ne se répare plus. L'écran Diplomatie (T) montre les relations de tous les camps et, avant chaque offre, la réponse d'une IA : trêves, alliances, commerce, vision partagée, guerres communes, tributs et ultimatums ; trahir abîme ta réputation auprès de tous. Toutes les quelques minutes, un événement survient : épave à récupérer, bande errante, tempête ionique, essor commercial. Les Errants, neutres, gardent la planète la plus isolée avec leur Colosse : ils n'en bougent jamais et ne comptent pas pour la victoire. Chaque vaisseau abattu rapporte {4} de sa valeur ; le Colosse, {5} crédits et un niveau de recherche. La campagne se sauvegarde toute seule ; « Continuer la campagne » la reprend depuis le menu."
-msgstr "A fleet alone takes an undefended planet in {0} s ({1} s if it is neutral). When two sides meet, the battle is commanded in the tactical view or resolves on its own. Fleets pass through neutral or allied planets and stop at enemy ones. You lose when you have no planet left. Each planet has two queues: buildings and ships. Some planets have a bonus. More than {2} lanes away from your stations, a fleet is out of supply: it wears down by {3} a minute and no longer mends. The Diplomacy screen (T) shows the relations of every side and, before each offer, an AI's answer: truces, alliances, trade, shared vision, joint wars, tributes and ultimatums; betraying damages your reputation with all. Every few minutes, something happens: a wreck to recover, a roaming band, an ion storm, a trade boom. The Errants, neutral, guard the most isolated planet with their Colossus: they never leave it and do not count toward victory. Each ship destroyed earns {4} of its value; the Colossus, {5} credits and a research level. The campaign saves by itself; \"Continue the campaign\" resumes it from the menu."
 
 msgid "guerre"
 msgstr "war"

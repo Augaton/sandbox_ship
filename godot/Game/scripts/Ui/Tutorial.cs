@@ -5,7 +5,6 @@
 using SandboxShip.Battle;
 using SandboxShip.Core;
 using SandboxShip.Sim;
-using SandboxShip.Sim.Data;
 
 namespace SandboxShip.Ui;
 

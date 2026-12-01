@@ -4,7 +4,6 @@
 using Godot;
 using SandboxShip.Core;
 using SandboxShip.Sim;
-using SandboxShip.Sim.Data;
 using static SandboxShip.Ui.HudKit;
 
 namespace SandboxShip.Ui;
