@@ -683,8 +683,8 @@ public partial class Hud : CanvasLayer
         _ => "Attaque",
     };
 
-    /// <summary>A ship's rank, as the selection panel and the tooltip name it.</summary>
-    static string RankName(int rank) => rank switch
+    /// <summary>A veteran's rank, as the selection panel and the tooltip name it; the campaign's panels too.</summary>
+    public static string RankName(int rank) => rank switch
     {
         <= 0 => "Recrue",
         1 => "Vétéran · rang 1",

@@ -185,7 +185,9 @@ public partial class GalaxyHud
             var id = f.Id;
             var (where, what) = FleetLines(f);
             var chosen = scene.SelectedFleet == id || (f.At is int at && scene.Selected == at);
-            parts.Add(new Part($"fleet:{id}", () => Entry(2, () => scene.ShowFleet(id)), n => SetEntry((LabelButton)n, chosen, (where, Palette.Text), (what, Palette.Muted))));
+            var veterans = DescribeVeterans(f.Ranks);
+            parts.Add(new Part($"fleet:{id}", () => Entry(3, () => scene.ShowFleet(id)),
+                n => SetEntry((LabelButton)n, chosen, (where, Palette.Text), (what, Palette.Muted), (veterans, Palette.Accent))));
         }
         return parts;
     }
@@ -315,6 +317,8 @@ public partial class GalaxyHud
         condition = Text("", Palette.Muted, 12);
         body.AddChild(H3("Vaisseaux", condition));
         body.AddChild(Text(DescribeShips(f.Ships, f.Heroes), wrap: true));
+        var veterans = DescribeVeterans(f.Ranks);
+        if (veterans.Length > 0) body.AddChild(Text(veterans, Palette.Accent, wrap: true));
         body.AddChild(H3("Route"));
         body.AddChild(Text(string.Join(" → ", new[] { f.From, f.To!.Value }.Concat(f.Path).Select(id => g.Planets[id].Name)), wrap: true));
         eta = Text("", wrap: true);

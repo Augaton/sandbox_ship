@@ -129,7 +129,8 @@ public static class Dev
     public static bool NoHud;
     /// <summary>
     /// --veterans[=one|1|2|3]: a dev battle shows veterans and fleet orders: a fleet for the player, its first
-    /// warships promoted, the fleet (or the best of it, or the ship of that rank) selected on a patrol.
+    /// warships promoted, the fleet (or the best of it, or the ship of that rank) selected on a patrol. A new
+    /// campaign's: veterans in the player's capital fleet and the Errants' guard, the capital an academy (GalaxyScreen.DevVeterans).
     /// </summary>
     public static string? Veterans;
     /// <summary>--lang=fr|en: the language of this run. --lang-report=FILE: the texts shown with no English, for the catalog (Lang).</summary>

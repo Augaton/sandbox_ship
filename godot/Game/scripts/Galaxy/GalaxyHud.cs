@@ -87,6 +87,46 @@ public partial class GalaxyHud : CanvasLayer
         return parts.Count > 0 ? string.Join(", ", parts) : "aucun vaisseau";
     }
 
+    /// <summary>"8 vétérans, dont 1 élite"; nothing without veterans.</summary>
+    public static string DescribeVeterans(RankCounts ranks)
+    {
+        var all = ranks.Total();
+        var elite = ranks.Total(Veterans.MaxRank);
+        if (all == 0) return "";
+        return elite > 0 ? $"{all} vétéran{(all > 1 ? "s" : "")}, dont {elite} élite{(elite > 1 ? "s" : "")}" : $"{all} vétéran{(all > 1 ? "s" : "")}";
+    }
+
+    /// <summary>
+    /// The veterans of each rank, the best first: its insignia, then how many (`count`, by rank);
+    /// a rank with none is left out. Each names its rank in its tooltip.
+    /// </summary>
+    static HBoxContainer RankIcons(Func<int, int> count)
+    {
+        var row = HudKit.Row(10);
+        for (var rank = Veterans.MaxRank; rank >= 1; rank--)
+        {
+            var n = count(rank);
+            if (n <= 0) continue;
+            var item = HudKit.Row(3);
+            item.MouseFilter = Control.MouseFilterEnum.Pass;
+            item.TooltipText = $"{Hud.RankName(rank)} : {n}";
+            item.AddChild(new InsigniaIcon(rank));
+            item.AddChild(Text(N(n), size: 14));
+            row.AddChild(item);
+        }
+        return row;
+    }
+
+    /// <summary>A fleet's veterans, for the panel's Signature: a promotion rebuilds the panel as a loss does.</summary>
+    static string RanksSignature(RankCounts ranks) =>
+        string.Join(",", Ships.All.Where(c => ranks.Of(c) > 0).Select(c => $"{c}{ranks.Of(c, 1)}.{ranks.Of(c, 2)}.{ranks.Of(c, 3)}"));
+
+    /// <summary>
+    /// Who leaves first when ships are sent away from a fleet: its best veterans (true, as the AI
+    /// does), or its rookies. Kept for the whole session, whatever planet is shown.
+    /// </summary>
+    public bool VeteransFirst { get; private set; } = true;
+
     /// <summary>", état 64 %" for a damaged fleet; nothing for a whole one.</summary>
     string Condition(Fleet f) => (f.Condition < 1 ? $", état {HudKit.Percent(f.Condition)}" : "") + Supply(f);
 
@@ -509,7 +549,7 @@ public partial class GalaxyHud : CanvasLayer
         var f = g.Factions[Player];
         var research = $"{string.Concat(Techs.All.Select(t => f.Research[t]))}:{string.Join(",", ResearchQueue.Jobs(f).Select(j => j.Tech))}";
         if (p is null) return $"{tab}|none|{research}|{TransitSignature(Transit())}";
-        var fleets = string.Join(";", Galaxies.FleetsAt(g, p.Id).Select(fl => $"{fl.Side}:{DescribeShips(fl.Ships, fl.Heroes)}"));
+        var fleets = string.Join(";", Galaxies.FleetsAt(g, p.Id).Select(fl => $"{fl.Side}:{DescribeShips(fl.Ships, fl.Heroes)}:{RanksSignature(fl.Ranks)}"));
         var battle = Galaxies.BattleAt(g, p.Id);
         var visible = Galaxies.Known(g, Player, p);
         // Several planets selected: which, how many of them are the player's, and their fleets.
@@ -666,6 +706,8 @@ public partial class GalaxyHud : CanvasLayer
         {
             body.AddChild(H3($"Flotte {NameOf(f.Side)}"));
             body.AddChild(Text($"{DescribeShips(f.Ships, f.Heroes)}{Condition(f)}", wrap: true));
+            var veterans = DescribeVeterans(f.Ranks);
+            if (veterans.Length > 0) body.AddChild(Text(veterans, Palette.Accent, wrap: true));
         }
     }
 
@@ -734,12 +776,20 @@ public partial class GalaxyHud : CanvasLayer
         {
             condition = Text("", Palette.Muted, 12);
             body.AddChild(H3("Ta flotte", condition));
+            var veterans = DescribeVeterans(own.Ranks);
+            if (veterans.Length > 0) body.AddChild(Text(veterans, Palette.Accent, wrap: true));
             foreach (var c in ShipyardClasses)
             {
                 var n = own.Ships.Of(c);
                 if (n == 0) continue;
                 var row = HudKit.Row(8);
-                row.AddChild(Text($"{Ships.Defs[c].Name} ({n})", wrap: true));
+                // Its name, and under it its veterans by rank; rookies alone have nothing more.
+                var named = HudKit.Column(2);
+                named.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                named.AddChild(Text($"{Ships.Defs[c].Name} ({n})", wrap: true));
+                var ranks = own.Ranks;
+                if (ranks.Of(c) > 0) named.AddChild(RankIcons(rank => ranks.Of(c, rank)));
+                row.AddChild(named);
                 var box = new SpinBox
                 {
                     MinValue = 0, MaxValue = n, Step = 1, Rounded = true, UpdateOnTextChanged = true,
@@ -763,9 +813,44 @@ public partial class GalaxyHud : CanvasLayer
                 body.AddChild(row);
                 sendHeroes.Add((h, box));
             }
+            if (own.Ranks.Total() > 0) body.AddChild(Detachment());
             body.AddChild(Text("Clic droit sur une planète : envoyer ces vaisseaux.", Palette.Muted, wrap: true));
             body.AddChild(Text($"{Bindings.Label(Bindings.SendOne)} + clic droit : un seul vaisseau.", Palette.Muted, wrap: true));
         }
+    }
+
+    /// <summary>Who leaves first when only some ships are sent: two buttons side by side, the chosen one in amber.</summary>
+    Control Detachment()
+    {
+        var box = HudKit.Column(4);
+        box.AddChild(Text("Qui part quand on détache ?", Palette.Muted, 13));
+        var pair = HudKit.Ignore(new GridContainer { Columns = 2 });
+        pair.AddThemeConstantOverride("h_separation", 4);
+        var buttons = new List<(bool Best, Button Button)>();
+        void Paint()
+        {
+            foreach (var (best, b) in buttons) HudKit.Outline(b, best == VeteransFirst ? Palette.Accent : null);
+        }
+        foreach (var (best, label, tip) in new[]
+        {
+            (true, "Vétérans d'abord", "Les vaisseaux envoyés emmènent les meilleurs vétérans de la flotte ; les recrues restent."),
+            (false, "Recrues d'abord", "Les vaisseaux envoyés sont d'abord les recrues ; les vétérans restent avec la flotte."),
+        })
+        {
+            var b = HudKit.Button(label, () =>
+            {
+                VeteransFirst = best;
+                Paint();
+            }, tip, 36);
+            b.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            b.ClipText = true;
+            b.AccessibilityName = label;
+            pair.AddChild(b);
+            buttons.Add((best, b));
+        }
+        Paint();
+        box.AddChild(pair);
+        return box;
     }
 
     /// <summary>
@@ -1346,6 +1431,13 @@ public partial class GalaxyHud : CanvasLayer
             dl.AddChild(HudKit.Para(value, color, max: 340));
         }
         Item("Tes forces", DescribeShips(mine.Ships, mine.Heroes));
+        if (mine.Ranks.Total() > 0)
+        {
+            dl.AddChild(Text("Dont vétérans", Palette.Accent));
+            dl.AddChild(RankIcons(mine.Ranks.Total));
+        }
+        // Their veterans show as their ships do: the prompt tells their whole fleet.
+        if (foe.Ranks.Total() is var seasoned and > 0) theirs.Add($"dont {seasoned} vétéran{(seasoned > 1 ? "s" : "")}");
         Item("En face", string.Join(", ", theirs));
         var (word, hue) = OutlookWord(Galaxies.OutlookOf(b, player));
         Item("Issue probable", word, hue);
@@ -1439,6 +1531,7 @@ public partial class GalaxyHud : CanvasLayer
             + "Au début, une paix de départ (réglée au salon) interdit toute attaque entre grands camps ; elle ne se rompt pas. "
             + $"Une flotte seule prend une planète sans défense en {N(GalaxyRules.CaptureTime)} s ({N(GalaxyRules.NeutralCaptureTime)} s si elle est neutre). "
             + "Quand deux camps se rencontrent, la bataille se commande dans la vue tactique ou se résout seule. "
+            + "Tes vaisseaux gardent leurs rangs de vétéran d'une bataille à l'autre. "
             + "Les flottes traversent les planètes neutres ou alliées et s'arrêtent aux planètes ennemies. Tu perds quand tu n'as plus de planète. "
             + "Chaque planète a deux files : bâtiments et vaisseaux. Certaines planètes ont un bonus. "
             + $"À plus de {N(Galaxies.SupplyLanes)} voies de tes stations, une flotte est hors ravitaillement : elle s'use de {HudKit.Percent(Galaxies.SupplyWear * 60)} par minute et ne se répare plus. "

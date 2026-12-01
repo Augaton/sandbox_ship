@@ -98,14 +98,33 @@ public sealed partial class Lang : Translation
         {
             foreach (var t in started)
             {
-                if (Fits(t, text) is { } holes) return Fill(t, holes, depth);
+                if (Fits(t, text) is { } holes && Endings(t, holes)) return Fill(t, holes, depth);
             }
         }
         foreach (var t in loose)
         {
-            if (Fits(t, text) is { } holes) return Fill(t, holes, depth);
+            if (Fits(t, text) is { } holes && Endings(t, holes)) return Fill(t, holes, depth);
         }
         return null;
+    }
+
+    /// <summary>
+    /// Whether the holes the English takes as a plural mark ({n:s}, {n:one|many}) hold a French
+    /// ending ("s", "x"), never words: "{0} plateforme{1}" took all of "1 plateforme, 1× Frégate"
+    /// and said "1 platforms".
+    /// </summary>
+    static bool Endings(Template t, string[] holes)
+    {
+        var s = t.English;
+        for (var open = s.IndexOf('{'); open >= 0; open = s.IndexOf('{', open + 1))
+        {
+            var close = s.IndexOf('}', open);
+            if (close < 0) break;
+            var inner = s[(open + 1)..close];
+            var colon = inner.IndexOf(':');
+            if (colon > 0 && int.TryParse(inner[..colon], out var n) && n >= 0 && n < holes.Length && holes[n].AsSpan().IndexOfAny(' ', ',') >= 0) return false;
+        }
+        return true;
     }
 
     /// <summary>The values in the holes, if the text fits the template: each hole as short as it can be.</summary>
@@ -221,7 +240,7 @@ public sealed partial class Lang : Translation
     static bool IsCount(char c) => char.IsDigit(c) || c is ' ' or '×' or '/' or '+' or '-' or '.' or '(' or ')' or '%' or ' ';
 
     /// <summary>French small words, which no English text has: what a partial translation lets through.</summary>
-    static readonly System.Text.RegularExpressions.Regex FrenchLeft = new(@"\b(de|la|le|les|des|du|une|sur|avec|pour|et|aux|au|est|dans|sans|tu|ta|ton|tes)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    static readonly System.Text.RegularExpressions.Regex FrenchLeft = new(@"\b(de|la|le|les|des|du|une|sur|avec|pour|et|aux|au|est|dans|sans|tu|ta|ton|tes|dont)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     static bool HasLetters(string s)
     {

@@ -70,7 +70,8 @@ tests de `FixtureTests` et `CrossTests` les listent.
   (grands) : par rang +5 % de dégâts, +5 % de coque, +10 % de régénération. Au rang 3, une doctrine
   d'élite de sa famille, une fois et pour de bon (`EliteDoctrines.cs`). Le vrai tireur sert aussi aux
   meilleurs vaisseaux de fin de partie. En campagne, chaque flotte garde ses rangs (`RankCounts`), pas
-  ses doctrines : les recrues tombent d'abord, les vaisseaux qui partent emportent les meilleurs.
+  ses doctrines : les recrues tombent d'abord, les vaisseaux qui partent emportent les meilleurs, ou les
+  recrues d'abord au choix du joueur (« Vétérans en campagne », 2026-12-01).
 - Nouvelles classes : Rempart (tank, « Provocation »), Transporteur (deux grands hangars,
   « Catapultes »), Léviathan (au-dessus du Titan, station niveau 4, un seul).
 - Vaisseaux capitaux longs (coque en capsule le long du cap : `ShipDef.Beam`, `Worlds.Keel` et
@@ -204,7 +205,8 @@ tests de `FixtureTests` et `CrossTests` les listent.
 - Campagne, spécialités nouvelles sur les galaxies générées (jamais la classique) : Nébuleuse (les
   flottes y sont invisibles à l'ennemi), Relais hyperspatial (flottes du propriétaire ×1,5 sur les
   voies qui en partent), Ruines anciennes (1 500 cr et un niveau de recherche au premier
-  propriétaire). Tirées à part : la génération de la galaxie reste celle de la version web.
+  propriétaire), Académie militaire (les vaisseaux qui y sont construits sortent au rang 1). Tirées à
+  part : la génération de la galaxie reste celle de la version web.
 - Campagne, événements toutes les 3 à 5 min (le premier vers 4-6 min) : flotte abandonnée à
   récupérer, bande errante qui frappe une planète frontalière (détruit ses mines sans la prendre),
   tempête ionique (une voie à ×0,5 pendant 3 min), essor commercial (revenu ×2 pendant 4 min).
@@ -1902,6 +1904,57 @@ tests de `FixtureTests` et `CrossTests` les listent.
     batailles (`Battle.UpdateBattleAI` prend « Balanced », donc l'offensive) : il faudrait la passer par `BattleSide`
     depuis `Galaxy.SideOf`, laissé à la fusion avec D ; un élite qui attend sa doctrine allonge le panneau, qui défile
     en 1280 × 800 tant que le choix n'est pas fait.
+- Vétérans en campagne (2026-12-01, maquette « D · Vétérans en campagne » validée par l'utilisateur) : les flottes
+  gardaient leurs rangs d'une bataille à l'autre (`Fleet.Ranks`), mais rien ne les montrait sur la carte.
+  - Panneau de la planète, « Ta flotte » : une ligne ambre « 7 vétérans, dont 1 élite », puis sous chaque classe ses
+    vétérans par rang, le meilleur d'abord (l'insigne commun, `InsigniaIcon`, et leur nombre ; l'info-bulle nomme le
+    rang comme en bataille, `Hud.RankName`) ; les recrues seules n'ont rien de plus. La même ligne ambre sous une flotte
+    ennemie visible, dans le volet des flottes et dans le panneau d'une flotte en route. Sur la carte, la marque d'une
+    flotte qui a un élite porte l'insigne d'élite (12 px) à côté de son nombre, du côté opposé à la planète. Une
+    promotion reconstruit le panneau (sa signature compte les rangs).
+  - Détachement : « Qui part quand on détache ? », deux boutons, « Vétérans d'abord » (par défaut, le comportement
+    d'avant) ou « Recrues d'abord », affichés quand la flotte a des vétérans ; le choix tient tant que la galaxie est
+    ouverte, et vaut aussi pour l'envoi d'un seul vaisseau. Il part avec l'ordre (`GalaxyCommand.SendFleet.BestFirst`) :
+    `RankCounts.Take(ships, bestFirst, fleet)` fait partir les recrues de la flotte, puis les rangs les plus bas ; il lui
+    faut les vaisseaux de la flotte pour compter ses recrues. Sur le fil, une étiquette à part (22) : l'ordre habituel
+    garde les octets d'avant et se lit « vétérans d'abord ». Les ordres de galaxie ne sont ni sauvegardés ni dans les
+    rediffusions ; celles-ci lisent toujours les commandes 3. L'IA garde « vétérans d'abord ».
+  - Invite de bataille : « Dont vétérans » sous « Tes forces » (insignes et nombres), « dont N vétérans » au bout de
+    « En face », dont l'invite montre toujours toute la flotte (`BattleForce.Ranks`, de `Veterans.Survivors`).
+  - Résolution automatique : elle jouait déjà les rangs (la vraie simulation, vaisseaux enrôlés avec leur rang).
+    L'issue probable (`Battle.Power`) les comptait sur le terrain, mais ceux qui attendaient en réserve ou en
+    hyperespace comptaient comme des recrues : sous un plafond de flotte, donc dans toute bataille de campagne,
+    l'attaquant arrive tout entier par l'hyperespace et ses vétérans ne comptaient pas. `Battle.Pending` les range
+    maintenant par rang (`ReserveRanks.RankOf`, les meilleurs d'abord, comme ils entrent). Mesure (20 frégates et 4
+    croiseurs, tous élites, contre 20 frégates et une station) : puissance ×1,24 contre des recrues, avec ou sans
+    plafond ; avant, ×1 sous le plafond. Le bouclier et la coque des tourelles ne grandissent pas avec le rang.
+  - Académie militaire (`PlanetSpecial.Academy`, à la fin de l'énumération) : les vaisseaux construits là rejoignent
+    la flotte au rang 1, escadrilles comprises (chasseurs, bombardiers), jamais les héros ; avec un point de
+    ralliement, la flotte qui part les emmène avec leur rang. Placée par `AddNewSpecials` dans le même tour que les
+    trois autres nouvelles : toujours un cinquième des planètes, chaque sorte un vingtième au lieu d'un quinzième ; une
+    petite galaxie (deux nouvelles) en a une une fois sur deux. Les tirages des galaxies générées changent donc pour une
+    même graine. L'IA de campagne la vaut comme un chantier orbital : planète à prendre (`Worth`, prix d'échange), station
+    à y lever en premier, chantier où construire ; garnison des indépendants ×1,2. L'IA facile n'en tient pas compte,
+    comme du chantier. Aide de la galaxie : une phrase sur les rangs gardés ; ni le codex ni le didacticiel de campagne
+    n'énumèrent les particularités.
+  - Traduction : un trou de pluriel d'un modèle (`{1:s}`) ne prend plus de mots (`Lang.Endings`) : « {0}
+    plateforme{1} » avalait toute la liste d'« En face » et disait « 1 platforms » (défaut d'avant) ; « dont » compte
+    comme un mot français resté (`FrenchLeft`), pour que la liste se traduise par parties.
+  - Réseau : protocole 21, commandes 5 (les commandes 4 de la doctrine d'élite plus l'étiquette 22 des ordres de galaxie), instantanés de galaxie 8 (vétérans des flottes visibles et des forces d'une
+    bataille, lus au plus autant que de vaisseaux). Sauvegardes : l'académie s'écrit par son nom ; une flotte lue n'a pas
+    plus de vétérans que de vaisseaux. Tests : `CampaignVeteransTests` (ordre du détachement et ses octets, académie
+    avec et sans ralliement, puissance des vétérans en attente, invite et instantané, sauvegarde), `GalaxyAiTests`
+    (chantier, station, valeur), `SpecialsTests` (quatre nouvelles sortes, fréquences voisines), tests du fil.
+    `RelationsTests` (des IA convainquent des indépendants et finissent la campagne) passe de la graine 2 à la graine 1 :
+    le tirage nouveau a changé la galaxie de la graine 2, où personne ne convainquait plus ; la graine 1 garde les mêmes
+    particularités et la même partie. Sur les graines 1 à 8 (trois IA, galaxie moyenne), avant comme après : des
+    indépendants convaincus dans trois parties, fin en 32 min en moyenne avant, 29 après, aucune nulle.
+    `FuzzTests.Battle_saves` dépasse sa seconde sur cette machine chargée (charge 30 à 48), déjà sur le commit de départ.
+  - Vérification : `--veterans` sur `--start=campaign` (README : vétérans partout, la capitale en académie) ; captures en
+    1280×800, dans un dossier de données vide, en français et en anglais, du panneau, du volet des flottes et de
+    l'invite (`--raid=1 --speed=8 --choose=auto --answer=no --snap=…`).
+  - Ouvert : les estimations de l'IA de campagne (`FleetStrength`, menaces, parts à envoyer) ne comptent pas les rangs ;
+    les garnisons des indépendants n'en ont pas. Pas de mesure `BALANCE=1` refaite : seulement les huit parties ci-dessus.
 
 ## Ce qui change de technique
 

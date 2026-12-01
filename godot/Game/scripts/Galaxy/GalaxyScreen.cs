@@ -201,8 +201,38 @@ public partial class GalaxyScreen : Node
         {
             Galaxies.AddShipsAt(Galaxy, Galaxy.Player, capital, Stress.Armada());
         }
+        if (Dev.Veterans is not null && saved is null) DevVeterans();
         Sink = new LocalSink<GalaxyCommand>(c => Commands.Apply(Galaxy, Player, c));
         if (Dev.Skip > 0 && saved is null) PlayAhead(Dev.Skip);
+    }
+
+    /// <summary>
+    /// Checking the veterans of the campaign (--veterans): the player's capital fleet grows and
+    /// has veterans of every rank, every other fleet a few (the Errants' guard, the independents'
+    /// garrisons), and the capital is a military academy.
+    /// </summary>
+    void DevVeterans()
+    {
+        var g = Galaxy;
+        if (g.Planets.FindIndex(p => p.Owner == g.Player) is not (var capital and >= 0)) return;
+        var ranks = new RankCounts();
+        ranks.Add(ShipClass.Frigate, 1, 2);
+        ranks.Add(ShipClass.Frigate, 2, 1);
+        ranks.Add(ShipClass.Battlecruiser, 2, 1);
+        ranks.Add(ShipClass.Battlecruiser, 3, 1);
+        ranks.Add(ShipClass.Bomber, 1, 2);
+        Galaxies.AddShipsAt(g, g.Player, capital, new ShipCounts { [ShipClass.Frigate] = 4, [ShipClass.Battlecruiser] = 3, [ShipClass.Bomber] = 3, [ShipClass.Support] = 2 },
+            ranks: ranks);
+        foreach (var f in g.Fleets.Values.Where(f => f.Side != g.Player))
+        {
+            foreach (var (cls, n) in f.Ships)
+            {
+                f.Ranks.Add(cls, 1, (n + 1) / 2);
+                f.Ranks.Add(cls, 2, n / 4);
+            }
+            f.Ranks.Fit(f.Ships);
+        }
+        g.Planets[capital].Special = PlanetSpecial.Academy;
     }
 
     /// <summary>The map's layers: the stars behind, the planets, what is drawn under and over them; then the HUD.</summary>
@@ -511,7 +541,8 @@ public partial class GalaxyScreen : Node
             return;
         }
         var (ships, heroes) = one ? Galaxies.OneShip(fleet) : Hud.SendCounts();
-        var r = Sink.Send(new GalaxyCommand.SendFleet(fleet.Id, dest, ships, [.. heroes]));
+        // Those that leave take the fleet's best veterans, or its rookies, as the panel says.
+        var r = Sink.Send(new GalaxyCommand.SendFleet(fleet.Id, dest, ships, [.. heroes], Hud.VeteransFirst));
         if (!r.Ok)
         {
             Hud.Toast(r.Reason);
@@ -862,13 +893,14 @@ public partial class GalaxyScreen : Node
             // The Errants' guard never leaves their site, known to all.
             if (!Galaxies.FleetVisible(g, player, f, seen) && f.Side != Faction.Errant) continue;
             var count = Sim.Battle.CountShips(f.Ships) + f.Heroes.Count;
+            var elite = f.Ranks.Total(Veterans.MaxRank) > 0;
             var color = Palette.Of(g, f.Side);
             if (f.At is int at)
             {
                 // The owner's fleets and its allies' on its left, the others on its right.
                 var p = g.Planets[at];
                 var side = p.Owner is Side owner ? Galaxies.Allies(g, f.Side, owner) : f.Side == player;
-                FleetMarker(o, Sx(p.X) + (side ? -1 : 1) * (Radius(p) + 18), Sy(p.Y), side ? 0 : Math.PI, color, count);
+                FleetMarker(o, Sx(p.X) + (side ? -1 : 1) * (Radius(p) + 18), Sy(p.Y), side ? 0 : Math.PI, color, count, elite);
             }
             else if (f.To is int to)
             {
@@ -876,7 +908,7 @@ public partial class GalaxyScreen : Node
                 var b = g.Planets[to];
                 var x = Sx(a.X + (b.X - a.X) * f.Progress);
                 var y = Sy(a.Y + (b.Y - a.Y) * f.Progress);
-                FleetMarker(o, x, y, Math.Atan2(b.Y - a.Y, b.X - a.X), color, count);
+                FleetMarker(o, x, y, Math.Atan2(b.Y - a.Y, b.X - a.X), color, count, elite);
             }
         }
         DrawFleetMarks(o);
@@ -888,8 +920,12 @@ public partial class GalaxyScreen : Node
         }
     }
 
-    /// <summary>Fleet marker: a triangle in its side's color pointing along `angle`, with the ship count above it.</summary>
-    static void FleetMarker(DrawCanvas o, double x, double y, double angle, Color c, int count)
+    /// <summary>
+    /// Fleet marker: a triangle in its side's color pointing along `angle`, with the ship count
+    /// above it; with an `elite` aboard, the elite's insignia (Insignia.Draw) beside the count,
+    /// on the side away from where it points: away from the planet a docked fleet stands by.
+    /// </summary>
+    static void FleetMarker(DrawCanvas o, double x, double y, double angle, Color c, int count, bool elite)
     {
         const double r = 8;
         Vector2 Pt(double a) => new((float)(x + Math.Cos(angle + a) * r), (float)(y + Math.Sin(angle + a) * r));
@@ -897,7 +933,11 @@ public partial class GalaxyScreen : Node
         o.DrawColoredPolygon(tri, c);
         o.DrawPolyline([.. tri, tri[0]], Palette.Bg, 1);
         var font = HudKit.Bold;
+        var text = count.ToString();
         // Centered on y - 16, as the web label's origin.
-        Draw.Text(o, font, count.ToString(), x, y - 16 + font.GetHeight(13) / 2, 13, c, 1);
+        Draw.Text(o, font, text, x, y - 16 + font.GetHeight(13) / 2, 13, c, 1);
+        if (!elite) return;
+        var away = Math.Cos(angle) > 0 ? -1 : 1;
+        Insignia.Draw(o, Veterans.MaxRank, x + away * (font.GetStringSize(text, HorizontalAlignment.Left, -1, 13).X / 2 + 9), y - 16, 12);
     }
 }
