@@ -726,7 +726,7 @@ public static partial class Snapshot
     {
         Tag.Destroyed => new Destroyed(r.ReadVarint(), r.ReadEnum<EntityKind>(), ReadType(r), r.ReadSide(),
             r.ReadSingle(), r.ReadSingle(), r.ReadSingle()),
-        Tag.Hit => new Hit(r.ReadSingle(), r.ReadSingle(), r.ReadEnum<WeaponKind>(), r.ReadVarint(), r.ReadSide(), Optional(r)),
+        Tag.Hit => new Hit(Finite(r), Finite(r), r.ReadEnum<WeaponKind>(), r.ReadVarint(), r.ReadSide(), Optional(r)),
         Tag.Built => new Built(r.ReadVarint()),
         Tag.LanceOnline => new LanceOnline(r.ReadVarint(), r.ReadSide()),
         Tag.Delivered => new Delivered(r.ReadVarint()),

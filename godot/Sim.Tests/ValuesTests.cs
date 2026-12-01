@@ -81,6 +81,9 @@ public class ValuesTests
         w.Strikes.Clear();
 
         Refused(Write(w, Faction.Klaed, [new Hit(1, 1, (WeaponKind)99, 1, Faction.Nairan, null)]));
+        // The view keeps where a shield was struck, to light that spot: never a spot that is not a number.
+        Refused(Write(w, Faction.Klaed, [new Hit(float.NaN, 1, WeaponKind.Laser, 1, Faction.Nairan, 1)]));
+        Refused(Write(w, Faction.Klaed, [new Hit(1, double.PositiveInfinity, WeaponKind.Laser, 1, Faction.Nairan, 1)]));
         // A research is told to its own side's team only.
         Refused(Write(w, Faction.Klaed, [new Researched(Faction.Klaed, (TechId)99)]));
         Refused(Write(w, Faction.Klaed, [new Victory(new Side(12), 3)]));

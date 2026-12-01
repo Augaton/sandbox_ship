@@ -691,9 +691,10 @@ public partial class BattleScreen : Node
             Selected.Clear();
             // Shots are heard once by id (SyncShots): the fresh world's come again with lower ones.
             lastShot = 0;
-            // Ids start again too: the old world's arrivals and rifts would show on other ships.
+            // Ids start again too: the old world's arrivals, rifts and shield hits would show on other ships.
             arrivals.Clear();
             rifts.Clear();
+            shieldHits.Clear();
         }
         seekTo = target;
     }
@@ -727,7 +728,7 @@ public partial class BattleScreen : Node
                     break;
                 case Hit h:
                     Spark(h.X, h.Y);
-                    if (h.ShieldId is int sid) shieldFlash[sid] = Now;
+                    if (h.ShieldId is int sid) ShieldHit(sid, h.X, h.Y);
                     Play(h.ShieldId is not null ? Sound.Shield : Sound.Hit, h.X, h.Y, 0.6);
                     if (h.Side == Opts.Player) UnderFire(h.TargetId, h.X, h.Y);
                     break;
