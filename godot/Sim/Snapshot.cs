@@ -329,7 +329,9 @@ public static partial class Snapshot
             w.Write7BitEncodedInt(s.Kills);
             w.Write((float)s.Damage);
             w.Write((float)s.Earned);
+            // The others' station and building levels under way: their sites show to all (the viewer's own come with its economy).
             if (own) WriteEconomy(f, w);
+            else WriteQueue(w, f.BuildQueue);
         }
     }
 

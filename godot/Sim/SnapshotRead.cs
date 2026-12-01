@@ -209,6 +209,7 @@ public static partial class Snapshot
             f.Stats.Damage = r.ReadSingle();
             f.Stats.Earned = r.ReadSingle();
             if ((flags & 4) != 0) ReadEconomy(r, f, replica);
+            else f.BuildQueue = ReadQueue(r, MaxPublicWorks);
         }
         foreach (var gone in replica.Factions.Keys.Where(s => !listed.Contains(s)).ToList()) replica.Factions.Remove(gone);
     }
@@ -265,10 +266,15 @@ public static partial class Snapshot
         }
     }
 
-    static List<QueueItem> ReadQueue(BinaryReader r)
+    /// <summary>The most works another side's queue may show: a station level and one per building.</summary>
+    const int MaxPublicWorks = 256;
+
+    static List<QueueItem> ReadQueue(BinaryReader r, int max = 1 << 20)
     {
         var queue = new List<QueueItem>();
-        for (var n = Count(r); n > 0; n--)
+        var count = Count(r);
+        if (count > max) throw new InvalidDataException($"File de {count} travaux");
+        for (var n = count; n > 0; n--)
         {
             queue.Add(new QueueItem
             {

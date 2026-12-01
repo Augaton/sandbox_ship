@@ -36,8 +36,10 @@ npm run fixtures                            # références et apparences tirées
 manquant, le bouton « Build » (marteau, en haut à droite) le compile.
 
 Options pour vérifier un écran sans passer par le menu, après `--` :
-`--start=menu|battle|sandbox|campaign|gallery|jumps|tutorial|campaign-tutorial` (`gallery` : chaque classe de vaisseau et chaque
-niveau de plateforme, en pause ; `jumps` : des vaisseaux de la réserve en hyperespace à chaque stade,
+`--start=menu|battle|sandbox|campaign|gallery|jumps|levels|levels5|tutorial|campaign-tutorial` (`gallery` : chaque classe de vaisseau et chaque
+niveau de plateforme, en pause ; `levels` : la station niveau 3, sa doctrine à choisir et son niveau 4 en chantier, chaque bâtiment à chacun
+de ses niveaux, une plateforme qui monte et une sélection de bâtiments (amélioration groupée) ; `levels5` : la citadelle en forteresse, bouclier de siège levé ;
+`jumps` : des vaisseaux de la réserve en hyperespace à chaque stade,
 un qui en sort parmi des chasseurs, un autre en main sous le pointeur ; `campaign-tutorial` : le didacticiel de campagne, que
 `--coach=N` commence à l'étape N : à la 6e et la 7e, la flotte part pour Orin, et avec `--choose=command` la bataille est
 commandée ; à la 10e, la diplomatie s'ouvre ; avec `--start=tutorial`, la carte du didacticiel de bataille commence à l'étape N,

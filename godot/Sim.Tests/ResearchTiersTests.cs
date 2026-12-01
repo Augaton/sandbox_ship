@@ -30,8 +30,10 @@ public class ResearchTiersTests
         Assert.Equal(Result.Fail("Station niveau 4 requise"), CanResearch(w, Faction.Klaed, TechId.Weapons));
         station.Level = 4;
         Assert.True(CanResearch(w, Faction.Klaed, TechId.Weapons).Ok);
-        // The fifth level asks for no fifth station level: there is none.
+        // The fifth level asks for the fifth station level, the citadel.
         f.Research[TechId.Weapons] = 4;
+        Assert.Equal(Result.Fail("Station niveau 5 requise"), CanResearch(w, Faction.Klaed, TechId.Weapons));
+        station.Level = 5;
         Assert.True(CanResearch(w, Faction.Klaed, TechId.Weapons).Ok);
         f.Research[TechId.Weapons] = 5;
         Assert.Equal(Result.Fail("Niveau maximum"), CanResearch(w, Faction.Klaed, TechId.Weapons));

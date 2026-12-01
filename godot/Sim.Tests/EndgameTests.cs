@@ -11,7 +11,7 @@ namespace SandboxShip.Sim.Tests;
 
 public class EndgameTests
 {
-    static World NewWorld(int level = 4)
+    static World NewWorld(int level = 5)
     {
         var w = CreateWorld(6000, 4000);
         AddFaction(w, Faction.Klaed, 200000);
@@ -27,8 +27,8 @@ public class EndgameTests
     [Fact]
     public void The_star_lance_needs_the_last_station_level_and_comes_one_per_faction()
     {
-        var w = NewWorld(3);
-        Assert.Equal("Station niveau 4 requise", CheckPlacement(w, Faction.Klaed, BuildableType.StarLance, 700, 1550).Reason);
+        var w = NewWorld(4);
+        Assert.Equal("Station niveau 5 requise", CheckPlacement(w, Faction.Klaed, BuildableType.StarLance, 700, 1550).Reason);
         w = NewWorld();
         Assert.True(PlaceStructure(w, Faction.Klaed, BuildableType.StarLance, 700, 1550).Ok);
         Assert.Equal(200000 - 30000, w.Factions[Faction.Klaed].Credits);

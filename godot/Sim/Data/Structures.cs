@@ -206,7 +206,8 @@ public static class Buildables
             // Its bolts tear down shields, three times their damage: at 18 damage a second on hulls
             // and nothing else, it was a dear and weaker platform of a longer reach.
             Weapons: [IonBolt],
-            Tiers: [new(2000, 45, 1900, 550, [IonBolt with { Range = 1050, Cooldown = 4 }], MinStationLevel: 4)]),
+            // A little farther, never as far as artillery (950): siege guns stay the answer to defenses.
+            Tiers: [new(2000, 45, 1900, 550, [IonBolt with { Range = 940, Cooldown = 4 }], MinStationLevel: 4)]),
         // Research goes on only while one stands; a skirmish gives one beside each station.
         [BuildableType.Lab] = new(BuildableType.Lab, "Laboratoire", Hull: 1200, Shield: 400, ShieldRegen: 5, Radius: 34,
             Cost: 800, BuildTime: 30, MinStationLevel: 1, Weapons: [],

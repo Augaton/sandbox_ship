@@ -126,7 +126,7 @@ public partial class BattleScreen
     /// <summary>One batch for the shapes of every layer, filled and sent by each in turn.</summary>
     readonly ShapeBatch shapes = new();
     readonly Stack<AnimatedSprite2D> shotPool = [];
-    DrawCanvas overlay = null!, lod = null!, fx = null!, trails = null!, craftTrails = null!, jumps = null!, riftLayer = null!, heatLayer = null!, transientsFx = null!, transientsTop = null!, lamps = null!, partLamps = null!;
+    DrawCanvas overlay = null!, lod = null!, fx = null!, trails = null!, craftTrails = null!, jumps = null!, riftLayer = null!, heatLayer = null!, worksLayer = null!, transientsFx = null!, transientsTop = null!, lamps = null!, partLamps = null!;
     Puffs debris = null!, smoke = null!;
     readonly List<Transient> fxList = [], topList = [];
     int callouts;
@@ -199,6 +199,8 @@ public partial class BattleScreen
         worldRoot.AddChild(viewsRoot);
         // A capital's rift under the ships and their trails, its heat over them.
         riftLayer = Layer(Depth.Ship - 1.5, "rifts", DrawRifts);
+        // Levels under way over the structures and their parts, under the ships.
+        worksLayer = Layer(Depth.Ship - 1.6, "works", DrawWorks);
         trails = Layer(Depth.Ship - 1, "trails", g => DrawTrails(g, false));
         jumps = Layer(Depth.Fx - 0.5, "jumps", DrawJumps);
         heatLayer = Layer(Depth.Fx - 0.5, "heat", DrawHeat);
@@ -283,6 +285,7 @@ public partial class BattleScreen
         craftTrails.QueueRedraw();
         jumps.QueueRedraw();
         riftLayer.QueueRedraw();
+        worksLayer.QueueRedraw();
         heatLayer.QueueRedraw();
         transientsFx.QueueRedraw();
         transientsTop.QueueRedraw();
@@ -1360,6 +1363,7 @@ public partial class BattleScreen
         var h = 4 / z;
         var x = e.X - w / 2;
         var y = e.Y - Above(e) - 8 / z;
+        var hullY = y;
         var hull = Math.Max(0, e.Hull / e.MaxHull);
         var back = Palette.Hex(0x0b0d12, 0.8f);
         Draw.Rect(g, x - 1 / z, y - 1 / z, w + 2 / z, h + 2 / z, back);
@@ -1378,6 +1382,7 @@ public partial class BattleScreen
             Draw.Rect(g, x, by, w, h, back);
             Draw.Rect(g, x, by, w * e.Build, h, Palette.Hex(0xe8a13a));
         }
+        LevelMarks(g, e, x + w / 2, hullY + h + 5 / z, z);
     }
 
     /// <summary>Clear spots in the fog mask, where the player's ships and structures see.</summary>

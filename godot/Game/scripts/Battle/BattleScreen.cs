@@ -173,6 +173,7 @@ public partial class BattleScreen : Node
         }
         if (Dev.Start == "gallery") Gallery();
         if (Dev.Start == "jumps") Jumps();
+        if (Dev.Start is "levels" or "levels5") Levels(Dev.Start == "levels5");
         if (Dev.Start == "raid" && World.Entities.FirstOrDefault(e => e.Type == "colossus") is { } boss)
         {
             World.Fog = false;
@@ -411,6 +412,59 @@ public partial class BattleScreen : Node
         Controls.ArmDeploy(new ReserveShip(ShipClass.Dreadnought));
         Controls.Hover = new Vector2((float)(x0 + dx * 900), (float)(y0 + 420));
         CenterOn(x0 + dx * 560, y0 + 40);
+    }
+
+    /// <summary>
+    /// --start=levels: the structures' levels at a glance. The player's station at level 3, its
+    /// doctrine still to pick and its fourth level under way; a platform, a mine, a laboratory, a
+    /// repair dock and an ion cannon at each of their levels, a platform taking its next, and the
+    /// platforms and mines selected (the group's upgrade). --start=levels5: the citadel instead, a
+    /// fortress, its siege shield up.
+    /// </summary>
+    void Levels(bool citadel)
+    {
+        World.Fog = false;
+        var me = Opts.Player;
+        var f = World.Factions[me];
+        var station = Worlds.StationOf(World, me)!;
+        f.Credits = 100000;
+        // Levels at once: each upgrade queued, then done on the spot.
+        for (var level = station.Level; level < (citadel ? Station.Levels.Count : 3); level++)
+        {
+            Structures.EnqueueUpgrade(World, me);
+            f.BuildQueue[^1].Remaining = 0;
+            Structures.UpdateProduction(World, 0.01);
+        }
+        if (citadel)
+        {
+            Structures.ChooseDoctrine(World, me, StationDoctrine.Fortress);
+            if (station.Abilities.Find(a => a.Id == Station.SiegeAbility) is { } siege) siege.Active = Abilities.Defs[siege.Id].Duration;
+        }
+        else
+        {
+            Structures.EnqueueUpgrade(World, me);
+            f.BuildQueue[^1].Remaining = f.BuildQueue[^1].Total * 0.45;
+        }
+        var dx = (double)Math.Sign(World.Width / 2 - station.X);
+        var (x0, y0) = (station.X + dx * 300, station.Y - 260);
+        var row = 0;
+        foreach (var type in new[] { BuildableType.Platform, BuildableType.Mine, BuildableType.Lab, BuildableType.RepairDock, BuildableType.IonCannon })
+        {
+            var levels = 1 + (Buildables.Defs[type].Tiers?.Count ?? 0);
+            for (var level = 1; level <= levels; level++)
+            {
+                var b = Worlds.SpawnStructure(World, me, type, x0 + dx * (level - 1) * 95, y0 + row * 95);
+                for (var t = 1; t < level; t++) Structures.ApplyTier(World, b);
+                if (type is BuildableType.Platform or BuildableType.Mine && level < levels) Selected.Add(b.Id);
+            }
+            row++;
+        }
+        // A platform taking its second level, halfway.
+        var busy = World.Entities.First(e => e.Side == me && e.Type == "platform" && e.Level == 1);
+        Structures.UpgradeStructure(World, me, busy.Id);
+        f.BuildQueue[^1].Remaining = f.BuildQueue[^1].Total * 0.5;
+        Selected.Remove(busy.Id);
+        CenterOn(station.X + dx * 300, station.Y);
     }
 
     /// <summary>--start=stress: the three fleets' scene, or with --fleet-cap a campaign battle of more than a thousand ships under that cap.</summary>

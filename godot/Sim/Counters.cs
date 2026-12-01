@@ -132,6 +132,8 @@ public static class Counters
         var list = new List<(string, double)> { (Data.Station.Name, Weapons.MaxRange(station)) };
         foreach (var def in Buildables.Defs.Values)
         {
+            // A defense is armed from its first level: a mine's flak at its last is against craft, not a defense to besiege.
+            if (def.Weapons.Count == 0) continue;
             var weapons = def.Weapons.Concat(def.Tiers?.SelectMany(t => (t.Weapons ?? []).Concat(t.Hardpoints?.SelectMany(h => h.Weapons ?? Hardpoints.Defs[h.Role].Weapons) ?? [])) ?? []).ToList();
             if (weapons.Count > 0) list.Add((def.Name, Weapons.MaxRange(weapons)));
         }

@@ -1982,6 +1982,46 @@ tests de `FixtureTests` et `CrossTests` les listent.
     le brouillard, sont retirés. Sous le brouillard, une pièce ne se lit plus qu'assombrie, par ses nuages, ses rochers
     ou le cœur sombre d'un puits. La minicarte et l'aperçu du salon gardent leurs anneaux.
 
+- Niveaux des structures (2026-12-01, à la demande de l'utilisateur, maquettes « Niveaux des structures » validées en
+  entier : A à E, plus l'amélioration groupée ; campagne comprise, doctrine choisie à chaque bataille, chantier visuel seul).
+  - Niveau 5 de la station, la citadelle (30 000 cr, 150 s) : revenu 18, coque 18 000, bouclier 6 000, régénération 18,
+    deux tourelles lourdes en diagonale, bouclier de siège (capacité, 3 min : la station et ses bâtiments à moins de 650
+    encaissent 50 % de dégâts en moins pendant 20 s ; zone `Siege`, les vaisseaux n'en profitent pas). La Lance stellaire
+    et la recherche niveau 5 l'attendent (`Techs.StationFor` suit enfin le numéro). En campagne, les planètes montent
+    aussi au niveau 5, et la Lance de la galaxie le demande (`Station.Levels.Count`). L'assaut garde ses défenseurs au
+    niveau 4 (`Assault.DefenderLevel`), où son armada a été mesurée.
+  - Bâtiments à niveaux (`TierDef.Income`, `Repair`, `Research`) : mine 2 (600 cr, revenu 11) et 3 (1 000 cr, station 2,
+    revenu 14 et une DCA), dock 2 (portée 380, 22/s), laboratoire 2 (+20 %, station 2) et 3 (+35 %, station 3), canon
+    ionique 2 (station 4, recharge 4 s, portée 940 : jamais autant que l'artillerie, 950, qui reste la réponse aux défenses).
+    Réparation et vitesse de recherche se lisent au niveau (`DockRepair`, `LabSpeed`).
+  - Doctrine de station au niveau 3 (`StationDoctrines`), une fois pour la bataille, sa pièce sur le coin libre de la
+    station (`Station.DoctrineSlot`, 106 / 106) : Forteresse (bouclier +50 %, régénération ×2, tourelles +15 % de portée,
+    plateformes −25 %, halo bleu), Arsenal (vaisseaux 20 % plus vite, grands vaisseaux −10 %, second chantier), Comptoir
+    (revenu +5, mines +25 %, primes 30 % au lieu de 20 %, docks marchands, nouveau rôle `Market`). L'IA choisit d'après sa
+    personnalité : défensive et technologique Forteresse (la technologique gagnait déjà le plus : le comptoir creuserait
+    l'écart), agressive Arsenal, économique Comptoir, équilibrée Forteresse si menacée ou ennemi proche, Comptoir sinon.
+    Un chantier annulé rend le prix du moment : une doctrine ne fait que baisser les prix.
+  - IA : paliers des mines et laboratoires en plus des plateformes (`NextTier`), le plus bas d'abord, mines avant
+    plateformes sauf pour la défensive.
+  - Amélioration groupée : `Command.UpgradeStructures`, dans l'ordre de la sélection tant que les crédits suivent
+    (`UpgradeMany`, `PlanUpgrades` pour le bouton). La sélection au cadre prend ses bâtiments quand aucun vaisseau n'y est,
+    le double clic (ou Ctrl + clic) sur un bâtiment prend tous ceux de son type à l'écran.
+  - Interface : carte du niveau suivant au survol du bouton d'amélioration (`LevelPreviews` : gains avant et après,
+    pièces, ce qu'il débloque, chaque mot traduit à part), gains des paliers dans le panneau de sélection, boutons de
+    doctrine dans Bâtiments à partir du niveau 3, doctrine affichée sur la station (celle de l'ennemi comprise), prix selon
+    la doctrine ; en campagne, la même carte sur le bouton de station d'une planète (`LevelPreviews.StationAt`). Vue de bataille : losanges de niveau sous les barres, chantier visible de tous (hologramme du niveau
+    suivant et de ses pièces, drones, anneau d'avancement), halo de la forteresse, zone du bouclier de siège.
+  - Réseau : commandes 6, instantanés de bataille 17 (doctrine et travaux en cours de chaque camp), protocole 23. Les
+    rediffusions en commandes 3 à 5 se lisent encore. Les travaux des autres camps se lisent bornés (`MaxPublicWorks`).
+  - `--start=levels` et `--start=levels5` montrent tout cela d'un coup.
+  - Mesures (banc `BALANCE=1`, 36 parties entre IA, avant sur 8c1cb6f, après sur la branche) : Kla'ed 46 → 58 %, Nairan
+    54 → 46 %, Nautolan 38 → 46 %, nuls 3 → 0, durée médiane 39 → 40 min ; l'IA construit bien plus de grands vaisseaux
+    (Titans 17 → 54, Léviathans 0 → 5, amiraux 11 → 50). Personnalités (`PERSONALITIES=1`, 40 parties, avant sur 0f9f2b5) :
+    équilibrée 31 → 50 %, agressive 44 → 50 %, défensive 25 → 13 %, économique 81 → 88 %, technologique 63 → 50 %, nuls
+    1 → 0, médiane 40 → 39 min. Écartés, sans gain net : un comptoir plus faible (revenu +4, mines +20 % : économique
+    toujours 88 %, défensive 13 %), l'arsenal pour la défensive (19 %). L'économique dominait déjà et la défensive
+    restait loin derrière avant ce chantier : à reprendre à part, pas par les doctrines.
+
 ## Ce qui change de technique
 
 | Web | Godot |

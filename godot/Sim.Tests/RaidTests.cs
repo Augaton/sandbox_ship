@@ -182,8 +182,8 @@ public class RaidTests
     public void An_AI_short_of_the_fleet_for_it_or_needed_at_home_leaves_the_colossus_alone(int squadrons, Difficulty level, Personality personality, bool threatened)
     {
         var (w, _, colossus, fleet) = Hunters(squadrons, level, personality, threatened);
-        var closest = Watch(w, fleet, colossus, 120);
-        // None went near it, and nothing scratched it.
+        // A scout may pass by on its rounds; no warship goes near it, and nothing scratches it.
+        var closest = Watch(w, [.. fleet.Where(e => e.Cls != ShipClass.Scout)], colossus, 120);
         Expect.Greater(closest, 1600);
         Assert.Equal(colossus.MaxHull, colossus.Hull);
         Assert.Equal(colossus.MaxShield, colossus.Shield);

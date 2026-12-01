@@ -15,7 +15,7 @@ public class FixtureTests
     /// </summary>
     static readonly HashSet<ShipClass> NewShips =
         [ShipClass.Bulwark, ShipClass.Carrier, ShipClass.Leviathan, ShipClass.Colossus, ShipClass.Artillery, ShipClass.Corvette, ShipClass.Jammer, ShipClass.Stealth];
-    static readonly HashSet<AbilityId> NewAbilities = [AbilityId.Taunt, AbilityId.Launch, AbilityId.StarLance, AbilityId.Jam];
+    static readonly HashSet<AbilityId> NewAbilities = [AbilityId.Taunt, AbilityId.Launch, AbilityId.StarLance, AbilityId.Jam, AbilityId.SiegeShield];
     static IEnumerable<ShipClass> WebShips => Ships.All.Where(c => !NewShips.Contains(c));
     static IEnumerable<AbilityId> WebAbilities => Enum.GetValues<AbilityId>().Where(a => !NewAbilities.Contains(a));
     /// <summary>Warships of the web version made dearer and slower to build here: small craft stay worth it longer.</summary>
@@ -213,7 +213,8 @@ public class FixtureTests
     public void Station_parts_and_buildings_match()
     {
         var data = Load("data");
-        foreach (var role in Enum.GetValues<HardpointRole>())
+        // The trade doctrine's docks are this version's.
+        foreach (var role in Enum.GetValues<HardpointRole>().Where(r => r != HardpointRole.Market))
         {
             var j = data.GetProperty("hardpoints").GetProperty(char.ToLowerInvariant(role.ToString()[0]) + role.ToString()[1..]);
             var d = Hardpoints.Defs[role];
@@ -229,7 +230,8 @@ public class FixtureTests
         Assert.Equal(Station.ConstructionRadius, station.GetProperty("constructionRadius").GetDouble());
         SameWeapons(station.GetProperty("weapons"), Station.Weapons);
         var levels = station.GetProperty("levels");
-        Assert.Equal(levels.GetArrayLength() + 1, Station.Levels.Count);
+        // Levels 4 and 5 are this version's.
+        Assert.Equal(levels.GetArrayLength() + 2, Station.Levels.Count);
         for (var i = 0; i < levels.GetArrayLength(); i++)
         {
             var j = levels[i];
@@ -269,9 +271,10 @@ public class FixtureTests
             Assert.Equal(j.TryGetProperty("nearMines", out var nm) && nm.GetBoolean(), d.NearMines);
             if (j.TryGetProperty("repair", out var r)) Assert.Equal(r.GetProperty("rate").GetDouble(), d.Repair!.Rate);
             else Assert.Null(d.Repair);
+            // Mines, repair docks and ion cannons have levels here only (not in the web version).
             if (!j.TryGetProperty("tiers", out var tiers))
             {
-                Assert.Null(d.Tiers);
+                if (type is not (BuildableType.Mine or BuildableType.RepairDock or BuildableType.IonCannon)) Assert.Null(d.Tiers);
                 continue;
             }
             Assert.Equal(tiers.GetArrayLength(), d.Tiers!.Count);

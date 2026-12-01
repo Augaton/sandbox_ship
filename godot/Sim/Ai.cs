@@ -388,8 +388,9 @@ public static class Ai
 
     /// <summary>
     /// The building to take a level up, one at a time, the lowest first: a mine before a platform
-    /// before a laboratory at the same level. A platform goes no higher than the station's level,
-    /// a laboratory only while research goes on, and none before its level's station.
+    /// before a laboratory at the same level, the defensive AI's platforms before its mines. A
+    /// platform goes no higher than the station's level, a laboratory only while research goes
+    /// on, and none before its level's station.
     /// </summary>
     static Entity? NextTier(World world, FactionState f, Entity station)
     {
@@ -399,7 +400,8 @@ public static class Ai
         foreach (var e in world.Entities)
         {
             if (e.Side != f.Id || e.Build < 1 || e.Kind != EntityKind.Structure) continue;
-            var rank = e.Type switch { "mine" => 0, "platform" => 1, "lab" => 2, _ => -1 };
+            var defensive = f.AI!.Personality == Personality.Defensive;
+            var rank = e.Type switch { "mine" => defensive ? 1 : 0, "platform" => defensive ? 0 : 1, "lab" => 2, _ => -1 };
             if (rank < 0 || !Ids.IsBuildable(e.Type, out var type) || Buildables.Defs[type].Tiers is not { } tiers || e.Level > tiers.Count) continue;
             if ((rank == 1 && e.Level >= station.Level) || (rank == 2 && f.Researching is null) || station.Level < tiers[e.Level - 1].MinStationLevel) continue;
             var score = e.Level * 3 + rank;
@@ -410,10 +412,11 @@ public static class Ai
     }
 
     /// <summary>
-    /// At station level 3, a doctrine at once, by personality: the defensive one digs in, the
-    /// aggressive one turns out ships, the economic and technological ones trade; the balanced one
-    /// digs in when outmatched or an enemy station is near (within NearStation of the map's
-    /// smaller side), trades otherwise.
+    /// At station level 3, a doctrine at once, by personality: the defensive and technological ones
+    /// dig in (the technological one already wins the most: trade would widen the gap), the
+    /// aggressive one turns out ships, the economic one trades; the balanced one digs in when
+    /// outmatched or an enemy station is near (within NearStation of the map's smaller side),
+    /// trades otherwise.
     /// </summary>
     static void PickDoctrine(World world, FactionState f, Entity station, Entity? enemy, bool defensive)
     {
@@ -421,9 +424,9 @@ public static class Ai
         var near = enemy is not null && Hypot(enemy.X - station.X, enemy.Y - station.Y) < NearStation * Math.Min(world.Width, world.Height);
         var doctrine = f.AI!.Personality switch
         {
-            Personality.Defensive => StationDoctrine.Fortress,
+            Personality.Defensive or Personality.Technological => StationDoctrine.Fortress,
             Personality.Aggressive => StationDoctrine.Arsenal,
-            Personality.Economic or Personality.Technological => StationDoctrine.Trade,
+            Personality.Economic => StationDoctrine.Trade,
             _ => defensive || near ? StationDoctrine.Fortress : StationDoctrine.Trade,
         };
         ChooseDoctrine(world, f.Id, doctrine);

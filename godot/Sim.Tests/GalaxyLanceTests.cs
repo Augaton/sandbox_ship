@@ -34,17 +34,17 @@ public class GalaxyLanceTests
     }
 
     [Fact]
-    public void It_needs_a_level_4_station_comes_one_per_faction_and_charges_once_built()
+    public void It_needs_a_level_5_station_comes_one_per_faction_and_charges_once_built()
     {
         var (g, home) = Rich();
-        home.Station = 3;
-        Assert.Equal("Station niveau 4 requise", CanBuild(g, Faction.Klaed, home.Id, Lance).Reason);
         home.Station = 4;
+        Assert.Equal("Station niveau 5 requise", CanBuild(g, Faction.Klaed, home.Id, Lance).Reason);
+        home.Station = 5;
         Assert.True(EnqueueBuild(g, Faction.Klaed, home.Id, Lance).Ok);
         Assert.Equal(100000 - LanceCost, g.Factions[Faction.Klaed].Credits);
         var other = g.Planets.First(p => p.Owner is null);
         other.Owner = Faction.Klaed;
-        other.Station = 4;
+        other.Station = 5;
         Assert.Equal("Une seule Lance stellaire", CanBuild(g, Faction.Klaed, other.Id, Lance).Reason);
         RunGalaxy(g, LanceBuildTime + 1);
         Assert.Equal(1, home.StarLance);
@@ -92,7 +92,7 @@ public class GalaxyLanceTests
         var g = CreateGalaxy(Faction.Klaed, [Faction.Nairan], true, errants: false);
         g.Player = Faction.Nautolan;
         var theirs = g.Planets.First(p => p.Owner == Faction.Nairan);
-        theirs.Station = 4;
+        theirs.Station = 5;
         g.Factions[Faction.Nairan].Credits = 200000;
         var target = g.Planets.Where(p => p.Owner is null).OrderBy(p => LanesBetween(g, theirs.Id, p.Id)).First();
         target.Owner = Faction.Klaed;

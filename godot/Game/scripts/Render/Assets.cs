@@ -399,6 +399,10 @@ public static class Assets
     /// <summary>How a class of a race looks: a jump's hologram shows it before the ship is there.</summary>
     public static Look ShipLook(Faction f, ShipClass c) => ships[(f, c)];
 
+    /// <summary>How a race's station, or one of its buildings, looks at a level; null where none was drawn.</summary>
+    public static Look? StationLook(Faction f, int level) => stations.GetValueOrDefault((f, level));
+    public static Look? BuildingLook(Faction f, BuildableType type, int level) => buildings.GetValueOrDefault((f, type, level));
+
     /// <summary>How a ship's part looks outside the battle (the codex): its race's, by its role and its first weapon; null if none was drawn.</summary>
     public static Look? PartLook(Faction f, HardpointRole role, WeaponDef? weapon) => parts.GetValueOrDefault((f, role, ShipForge.GunOf(weapon, role)));
 
