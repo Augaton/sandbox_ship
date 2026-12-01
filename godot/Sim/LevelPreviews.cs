@@ -26,21 +26,34 @@ public static class LevelPreviews
     {
         var station = StationOf(world, side);
         if (station is null || !world.Factions.TryGetValue(side, out var f) || station.Level >= Data.Station.Levels.Count) return null;
-        var (from, to) = (station.Level, station.Level + 1);
-        var next = Data.Station.Levels[to - 1];
         var hull = HullMult(world, side);
-        var (shieldFrom, regenFrom) = Structures.StationShieldAt(world, side, from);
-        var (shieldTo, regenTo) = Structures.StationShieldAt(world, side, to);
+        return StationFrom(station.Level, f.Race, l => Structures.StationIncomeAt(f, l), l => Data.Station.Levels[l - 1].Hull * hull, l => Structures.StationShieldAt(world, side, l));
+    }
+
+    /// <summary>
+    /// A campaign planet's station from level `from` to the next, for a race: the levels' own
+    /// figures, research and doctrine being the battle's. Null from level 0 (no station) or the last.
+    /// </summary>
+    public static LevelPreview? StationAt(Faction race, int from) =>
+        from < 1 || from >= Data.Station.Levels.Count ? null
+            : StationFrom(from, race, l => Data.Station.Levels[l - 1].Income, l => Data.Station.Levels[l - 1].Hull, l => (Data.Station.Levels[l - 1].Shield, Data.Station.Levels[l - 1].ShieldRegen));
+
+    static LevelPreview StationFrom(int from, Faction race, Func<int, double> income, Func<int, double> hull, Func<int, (double Shield, double Regen)> shield)
+    {
+        var to = from + 1;
+        var next = Data.Station.Levels[to - 1];
+        var (shieldFrom, regenFrom) = shield(from);
+        var (shieldTo, regenTo) = shield(to);
         List<LevelGain> gains =
         [
-            new("Revenu", Whole(Structures.StationIncomeAt(f, from)), Whole(Structures.StationIncomeAt(f, to)), " cr/s"),
-            new("Coque", Whole(Data.Station.Levels[from - 1].Hull * hull), Whole(next.Hull * hull)),
+            new("Revenu", Whole(income(from)), Whole(income(to)), " cr/s"),
+            new("Coque", Whole(hull(from)), Whole(hull(to))),
             new("Bouclier", Whole(shieldFrom), Whole(shieldTo)),
             new("Régénération", Whole(regenFrom), Whole(regenTo), " /s"),
         ];
         var unlocks = new List<string>();
         unlocks.AddRange(Ships.All.Where(c => Ships.Defs[c].MinStationLevel == to && !Ships.Defs[c].FromHangar).Select(c => Ships.Defs[c].Name));
-        unlocks.AddRange(Heroes.Of(f.Race).Where(h => h.MinStationLevel == to).Select(h => h.Name));
+        unlocks.AddRange(Heroes.Of(race).Where(h => h.MinStationLevel == to).Select(h => h.Name));
         unlocks.AddRange(Buildables.All.Where(b => Buildables.Defs[b].MinStationLevel == to).Select(b => Buildables.Defs[b].Name));
         foreach (var b in Buildables.All)
         {

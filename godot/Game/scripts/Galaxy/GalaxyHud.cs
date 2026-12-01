@@ -1013,7 +1013,10 @@ public partial class GalaxyHud : CanvasLayer
                 }
                 var r = Galaxies.CanBuild(g, player, p.Id, build);
                 var detail = $"{N(Galaxies.BuildPrice(g, p, build))} cr, {N(Js.Round(Galaxies.BuildTime(g, p, build)))} s";
-                ShowState(b, r, detail, r.Ok ? detail : r.Reason);
+                var tip = r.Ok ? detail : r.Reason;
+                // A station's next level: what it brings, as over the battle's button.
+                if (build.Kind == GalaxyBuildKind.Station && StationTip(p.Station) is { Length: > 0 } preview) tip = $"{tip}\n{preview}";
+                ShowState(b, r, detail, tip);
             }
             var which = tab == Tab.Ships ? p.Units : p.Buildings;
             if (which.Count > 0) Progress(buildBar, 1 - which[0].Remaining / which[0].Total, which[0].Remaining);
@@ -1069,6 +1072,18 @@ public partial class GalaxyHud : CanvasLayer
         b.SetColor(1, loops > 0 ? Palette.Ok : Palette.Accent);
         b.Paint();
         HudKit.Outline(b, loops > 0 ? Palette.Ok : null, false);
+    }
+
+    /// <summary>The station button's preview of the next level, and what it was made for.</summary>
+    string stationTip = "";
+    (int Level, Faction Race, string Language) stationTipKey = (-1, default, "");
+
+    string StationTip(int level)
+    {
+        var key = (level, Race, Lang.Current);
+        if (key == stationTipKey) return stationTip;
+        stationTipKey = key;
+        return stationTip = LevelPreviews.StationAt(Race, level) is { } p ? Ui.Hud.PreviewText(Lang.T($"Station niveau {p.Level}"), p) : "";
     }
 
     /// <summary>A grid button's state: enabled with its price, or grey with the short reason why not.</summary>

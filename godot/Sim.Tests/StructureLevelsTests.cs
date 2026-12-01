@@ -237,6 +237,19 @@ public class StructureLevelsTests
     }
 
     [Fact]
+    public void A_campaign_planet_s_citadel_shows_what_it_opens()
+    {
+        var p = LevelPreviews.StationAt(Faction.Nairan, 4)!;
+        Assert.Equal(5, p.Level);
+        Assert.Contains("Lance stellaire", p.Unlocks);
+        Assert.Contains("Recherche niveau 5", p.Unlocks);
+        Assert.Contains("Bouclier de siège", p.Unlocks);
+        Assert.Contains(p.Gains, g => g is { Label: "Revenu", Before: "14", After: "18" });
+        Assert.Null(LevelPreviews.StationAt(Faction.Nairan, 0));
+        Assert.Null(LevelPreviews.StationAt(Faction.Nairan, 5));
+    }
+
+    [Fact]
     public void Each_side_s_doctrine_and_levels_under_way_reach_every_player()
     {
         var w = Open(3);
