@@ -691,6 +691,9 @@ public partial class BattleScreen : Node
             Selected.Clear();
             // Shots are heard once by id (SyncShots): the fresh world's come again with lower ones.
             lastShot = 0;
+            // Ids start again too: the old world's arrivals and rifts would show on other ships.
+            arrivals.Clear();
+            rifts.Clear();
         }
         seekTo = target;
     }

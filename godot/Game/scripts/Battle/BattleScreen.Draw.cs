@@ -126,7 +126,7 @@ public partial class BattleScreen
     /// <summary>One batch for the shapes of every layer, filled and sent by each in turn.</summary>
     readonly ShapeBatch shapes = new();
     readonly Stack<AnimatedSprite2D> shotPool = [];
-    DrawCanvas overlay = null!, lod = null!, fx = null!, trails = null!, craftTrails = null!, jumps = null!, riftLayer = null!, transientsFx = null!, transientsTop = null!, lamps = null!, partLamps = null!;
+    DrawCanvas overlay = null!, lod = null!, fx = null!, trails = null!, craftTrails = null!, jumps = null!, riftLayer = null!, heatLayer = null!, transientsFx = null!, transientsTop = null!, lamps = null!, partLamps = null!;
     Puffs debris = null!, smoke = null!;
     readonly List<Transient> fxList = [], topList = [];
     int callouts;
@@ -160,6 +160,14 @@ public partial class BattleScreen
         }
         """;
 
+    /// <summary>What its layer draws, in white with its own alpha: a hull's silhouette, white-hot.</summary>
+    const string HeatShader = """
+        shader_type canvas_item;
+        void fragment() {
+            COLOR.rgb = vec3(1.0);
+        }
+        """;
+
     DrawCanvas Layer(double depth, string name, Action<DrawCanvas> paint)
     {
         var c = new DrawCanvas
@@ -189,6 +197,8 @@ public partial class BattleScreen
         riftLayer = Layer(Depth.Ship - 1.5, "rifts", DrawRifts);
         trails = Layer(Depth.Ship - 1, "trails", g => DrawTrails(g, false));
         jumps = Layer(Depth.Fx - 0.5, "jumps", DrawJumps);
+        heatLayer = Layer(Depth.Fx - 0.5, "heat", DrawHeat);
+        heatLayer.Material = new ShaderMaterial { Shader = new Shader { Code = HeatShader } };
         craftTrails = Layer(Depth.Craft - 0.1, "trails", g => DrawTrails(g, true));
         // Over the structures and under their parts; over the parts and under the ships.
         lamps = Layer(Depth.Structure + 1, "lamps", g => DrawLamps(g, false));
@@ -269,6 +279,7 @@ public partial class BattleScreen
         craftTrails.QueueRedraw();
         jumps.QueueRedraw();
         riftLayer.QueueRedraw();
+        heatLayer.QueueRedraw();
         transientsFx.QueueRedraw();
         transientsTop.QueueRedraw();
         overlay.QueueRedraw();

@@ -55,8 +55,6 @@ public partial class BattleScreen
     /// <summary>The capitals' jumps seen at the last frame, for their rift to go on where the ship comes out; and those whose thunder was heard.</summary>
     readonly List<Jump> riftsGathering = [];
     readonly HashSet<int> riftsHeard = [];
-    /// <summary>A hull's silhouette in white, for its heat: made the first time it is wanted.</summary>
-    readonly Dictionary<string, Texture2D> silhouettes = [];
     /// <summary>A rift's rim, both sides and back to the start, drawn again each frame.</summary>
     readonly Vector2[] riftRim = new Vector2[2 * (RiftSteps + 1) + 1];
 
@@ -66,7 +64,8 @@ public partial class BattleScreen
     static double EaseOutBack(double k)
     {
         const double C1 = 1.70158, C3 = C1 + 1;
-        return 1 + C3 * Math.Pow(k - 1, 3) + C1 * Math.Pow(k - 1, 2);
+        var m = k - 1;
+        return 1 + m * m * (C3 * m + C1);
     }
 
     /// <summary>
@@ -147,9 +146,21 @@ public partial class BattleScreen
         rifts.Add(new Rift(e.Id, e.Cls, e.Side, seed, rx, ry, angle, def.Radius, GirthOf(def), Palette.Of(World, e.Side), Now));
     }
 
-    /// <summary>Each frame: the strikes that are due, and the rifts done with forgotten.</summary>
+    /// <summary>
+    /// Each frame, out of the drawing: the capitals' jumps under way, thunder as each begins; the
+    /// strikes that are due; the rifts done with forgotten.
+    /// </summary>
     void TickRifts()
     {
+        riftsGathering.Clear();
+        foreach (var j in World.Jumps)
+        {
+            if (!Reserves.Capital(j.Cls)) continue;
+            riftsGathering.Add(j);
+            if (riftsHeard.Add(j.Id) && (j.Side == Opts.Player || OnScreen(j.X, j.Y))) Sfx.Play(Sound.BigExplosion, 0, 0.45, 0.35);
+        }
+        // The thunder of jumps since ended is forgotten: the set stays as small as the jumps under way.
+        if (riftsHeard.Count > riftsGathering.Count) riftsHeard.RemoveWhere(id => !riftsGathering.Exists(j => j.Id == id));
         var now = Now;
         for (var i = 0; i < rifts.Count; i++)
         {
@@ -326,15 +337,11 @@ public partial class BattleScreen
     /// </summary>
     void DrawRifts(CanvasItem g)
     {
-        riftsGathering.Clear();
-        if (World.Jumps.Count == 0 && rifts.Count == 0) return;
+        if (riftsGathering.Count == 0 && rifts.Count == 0) return;
         var rect = ViewRect().Grow(1200);
         var now = Now;
-        foreach (var j in World.Jumps)
+        foreach (var j in riftsGathering)
         {
-            if (!Reserves.Capital(j.Cls)) continue;
-            riftsGathering.Add(j);
-            if (riftsHeard.Add(j.Id) && (j.Side == Opts.Player || OnScreen(j.X, j.Y))) Sfx.Play(Sound.BigExplosion, 0, 0.45, 0.35);
             if (!rect.HasPoint(new Vector2((float)j.X, (float)j.Y))) continue;
             var def = Ships.Defs[j.Cls];
             var girth = GirthOf(def);
@@ -370,30 +377,20 @@ public partial class BattleScreen
         }
     }
 
-    /// <summary>A hull's silhouette, every pixel white with the hull's own alpha.</summary>
-    Texture2D Silhouette(string key)
-    {
-        if (silhouettes.TryGetValue(key, out var made)) return made;
-        var image = Assets.Frame(key).GetImage();
-        if (image.IsCompressed()) image.Decompress();
-        image.Convert(Image.Format.Rgba8);
-        var data = image.GetData();
-        for (var i = 0; i < data.Length; i += 4) data[i] = data[i + 1] = data[i + 2] = 255;
-        made = ImageTexture.CreateFromImage(Image.CreateFromData(image.GetWidth(), image.GetHeight(), false, Image.Format.Rgba8, data));
-        silhouettes[key] = made;
-        return made;
-    }
-
-    /// <summary>Over the ships: a capital just out of its rift, white-hot, cooling as it slides out.</summary>
+    /// <summary>
+    /// Over the ships: a capital just out of its rift, white-hot, cooling as it slides out. Its hull
+    /// is drawn as it is; the layer's shader (HeatShader) whitens it, keeping its alpha.
+    /// </summary>
     void DrawHeat(CanvasItem g)
     {
+        if (rifts.Count == 0) return;
         var now = Now;
         foreach (var r in rifts)
         {
             var heat = HullHeat * Math.Clamp(1 - (now - r.Out) / CapitalEmergeMs / HullCools, 0, 1);
             if (heat <= 0.003 || World.Entities.Get(r.Ship) is not { } e || !CanSee(e) || Arriving(e) is not { } arriving) continue;
             var layer = Assets.ShipLook(Worlds.RaceOf(World, e.Side), e.Cls).Layers[0];
-            Draw.Sprite(g, Silhouette(layer.Key), e.X + arriving.Offset.X, e.Y + arriving.Offset.Y, e.Angle + Facing, LayerScale(e, layer.Key, layer.Size),
+            Draw.Sprite(g, Assets.Frame(layer.Key), e.X + arriving.Offset.X, e.Y + arriving.Offset.Y, e.Angle + Facing, LayerScale(e, layer.Key, layer.Size),
                 new Color(1, 1, 1, (float)(heat * arriving.Alpha)));
         }
     }
@@ -402,16 +399,11 @@ public partial class BattleScreen
     /// The jumps under way, whoever is coming and wherever: the ship's outline breathing faster
     /// as it comes, a tunnel of light along its course, its hologram flickering into being; a
     /// capital's point goes dark under the ships instead (DrawRifts). One's own shows the seconds
-    /// left. Then the capitals just out, white-hot.
+    /// left.
     /// </summary>
     void DrawJumps(CanvasItem g)
     {
-        if (World.Jumps.Count > 0) DrawJumpPoints(g);
-        if (rifts.Count > 0) DrawHeat(g);
-    }
-
-    void DrawJumpPoints(CanvasItem g)
-    {
+        if (World.Jumps.Count == 0) return;
         var z = Zoom;
         var now = Now / 1000;
         var rect = ViewRect().Grow(600);
