@@ -1,4 +1,4 @@
-// Planet specials not in the web version: nebulae, relays and ancient ruins. Generated galaxies
+// Planet specials not in the web version: nebulae, relays, ancient ruins and military academies. Generated galaxies
 // get them on top of the web version's layout, which stays as the fixtures expect it.
 using SandboxShip.Sim.Data;
 using Xunit;
@@ -9,7 +9,7 @@ namespace SandboxShip.Sim.Tests;
 
 public class SpecialsTests
 {
-    static readonly PlanetSpecial[] New = [PlanetSpecial.Nebula, PlanetSpecial.Relay, PlanetSpecial.Ruins];
+    static readonly PlanetSpecial[] New = [PlanetSpecial.Nebula, PlanetSpecial.Relay, PlanetSpecial.Ruins, PlanetSpecial.Academy];
 
     [Fact]
     public void Generated_galaxies_get_new_specials_apart_from_the_web_layout_and_the_classic_map_none()
@@ -37,6 +37,11 @@ public class SpecialsTests
             }
         }
         Assert.DoesNotContain(CreateGalaxy(Faction.Klaed, [Faction.Nairan]).Planets, p => p.Special is PlanetSpecial s && New.Contains(s));
+        // Each new kind as often as the others: in turn, from a random one.
+        var drawn = new[] { 1, 2, 21, 42, 99 }.SelectMany(seed => CreateGalaxy(Faction.Klaed, [Faction.Nairan], true, seed, GalaxyGen.GenerateLayout(seed, 2, MapSize.Large)).Planets)
+            .Where(p => p.Special is PlanetSpecial s && New.Contains(s)).GroupBy(p => p.Special!.Value).ToDictionary(x => x.Key, x => x.Count());
+        Assert.Equal(New.Length, drawn.Count);
+        Assert.True(drawn.Values.Max() - drawn.Values.Min() <= 5, string.Join(", ", drawn));
     }
 
     [Fact]

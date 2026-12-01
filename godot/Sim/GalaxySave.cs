@@ -178,7 +178,12 @@ public static class GalaxySave
             Incidents = s.Incidents, NextIncident = s.NextIncident, IncidentSeed = s.IncidentSeed, Ongoing = s.Ongoing,
             Humans = s.Humans, Courtships = s.Courtships, FleetCap = s.FleetCap, Talks = s.Talks,
         };
-        foreach (var f in s.Fleets) g.Fleets[f.Id] = f;
+        foreach (var f in s.Fleets)
+        {
+            // No more veterans than ships, whatever the file says.
+            f.Ranks.Fit(f.Ships);
+            g.Fleets[f.Id] = f;
+        }
         // Planets and sides out of range would bring down the view or the step that looks them up.
         g.Chronicle.RemoveAll(e => !Galaxies.SaneEntry(e, g));
         g.Promises.RemoveAll(p => (uint)p.Planet >= (uint)g.Planets.Count || !s.Factions.Exists(f => f.Id == p.Asker) || !s.Factions.Exists(f => f.Id == p.Helper));

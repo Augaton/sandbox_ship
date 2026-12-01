@@ -127,8 +127,11 @@ public sealed class GalaxyBattle
     public Dictionary<Side, BattleForce>? Forces;
 }
 
-/// <summary>What a side brings to a battle, as its prompt shows it: ships and heroes, its power against the other side (Battle.Power), and the defenses it holds.</summary>
-public sealed record BattleForce(ShipCounts Ships, IReadOnlyList<HeroId> Heroes, double Power, PlanetDefense Defense);
+/// <summary>
+/// What a side brings to a battle, as its prompt shows it: ships and heroes, its power against the
+/// other side (Battle.Power), the defenses it holds, and the veterans among its ships.
+/// </summary>
+public sealed record BattleForce(ShipCounts Ships, IReadOnlyList<HeroId> Heroes, double Power, PlanetDefense Defense, RankCounts Ranks);
 
 public sealed partial class GalaxyAIState
 {
@@ -490,9 +493,10 @@ public static partial class Galaxies
 
     /// <summary>
     /// Sends `ships` and `heroes` (the whole fleet by default) towards `dest`; a partial order
-    /// splits the fleet, and heroes left out of it stay behind.
+    /// splits the fleet, and heroes left out of it stay behind. The ships that leave take the
+    /// fleet's best veterans, or with `bestFirst` false its rookies first (RankCounts.Take).
     /// </summary>
-    public static Result SendFleet(Galaxy g, int fleetId, int dest, ShipCounts? ships = null, IReadOnlyList<HeroId>? heroes = null)
+    public static Result SendFleet(Galaxy g, int fleetId, int dest, ShipCounts? ships = null, IReadOnlyList<HeroId>? heroes = null, bool bestFirst = true)
     {
         heroes ??= [];
         if (!g.Fleets.TryGetValue(fleetId, out var fleet) || fleet.At is not int at || fleet.BattleId is not null) return Result.Fail("Flotte indisponible");
@@ -514,9 +518,9 @@ public static partial class Galaxies
             var restHeroes = fleet.Heroes.Where(h => !heroes.Contains(h)).ToList();
             if (Battle.CountShips(rest) > 0 || restHeroes.Count > 0)
             {
-                // The ships that leave take the best of the veterans.
+                // The ships that leave take the best of the veterans, or the rookies first.
                 fleet.Ranks.Fit(fleet.Ships);
-                var ranks = fleet.Ranks.Take(ships);
+                var ranks = fleet.Ranks.Take(ships, bestFirst, fleet.Ships);
                 fleet.Ships = rest;
                 fleet.Heroes = restHeroes;
                 moving = fleet.Copy();
@@ -1081,7 +1085,7 @@ public static partial class Galaxies
     /// <summary>What a side brings to a battle: from its world, or on a replica as the snapshot told.</summary>
     public static BattleForce ForceOf(GalaxyBattle b, Side side) =>
         b.Forces?.GetValueOrDefault(side) ?? new BattleForce(Battle.Survivors(b.World, side), Battle.HeroSurvivors(b.World, side),
-            Battle.Power(b.World, side, side == b.Attacker ? b.Defender : b.Attacker), Battle.DefenseLeft(b.World, side));
+            Battle.Power(b.World, side, side == b.Attacker ? b.Defender : b.Attacker), Battle.DefenseLeft(b.World, side), Veterans.Survivors(b.World, side));
 
     /// <summary>How a battle looks likely to end for one of its sides, from what the host knows or told.</summary>
     public static BattleOutlook OutlookOf(GalaxyBattle b, Side side)
@@ -1453,7 +1457,11 @@ public static partial class Galaxies
         switch (item.Kind)
         {
             case GalaxyBuildKind.Ship:
-                Deliver(g, planet, new ShipCounts { [item.Cls] = Data.Ships.Defs[item.Cls].Squad ?? 1 }, []);
+                var built = Data.Ships.Defs[item.Cls].Squad ?? 1;
+                // A military academy's ships come out veterans; never its heroes.
+                RankCounts? ranks = null;
+                if (planet.Special == PlanetSpecial.Academy) (ranks = []).Add(item.Cls, AcademyRank, built);
+                Deliver(g, planet, new ShipCounts { [item.Cls] = built }, [], ranks);
                 what = Data.Ships.OrderName(item.Cls);
                 break;
             case GalaxyBuildKind.Hero:
@@ -1485,20 +1493,20 @@ public static partial class Galaxies
     }
 
     /// <summary>
-    /// New ships join the fleet waiting at their planet; with a rally point, they leave for it
-    /// on their own, as a fleet of their own, and the fleet waiting there stays.
+    /// New ships, with their veterans if any, join the fleet waiting at their planet; with a
+    /// rally point, they leave for it on their own, as a fleet of their own, and the fleet waiting there stays.
     /// </summary>
-    static void Deliver(Galaxy g, Planet planet, ShipCounts ships, IReadOnlyList<HeroId> heroes)
+    static void Deliver(Galaxy g, Planet planet, ShipCounts ships, IReadOnlyList<HeroId> heroes, RankCounts? ranks = null)
     {
         var owner = planet.Owner!.Value;
         if (planet.Rally is not int rally || FindPath(g, planet.Id, rally) is null)
         {
-            AddShipsAt(g, owner, planet.Id, ships, heroes);
+            AddShipsAt(g, owner, planet.Id, ships, heroes, ranks: ranks);
             return;
         }
         var f = new Fleet
         {
-            Id = g.NextId++, Side = owner, Ships = ships.Clone(), Heroes = [.. heroes], At = planet.Id, From = planet.Id,
+            Id = g.NextId++, Side = owner, Ships = ships.Clone(), Ranks = ranks ?? [], Heroes = [.. heroes], At = planet.Id, From = planet.Id,
             Came = planet.Id, ArrivedAt = g.Time,
         };
         g.Fleets[f.Id] = f;

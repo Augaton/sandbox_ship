@@ -1,5 +1,6 @@
 // Planet specials not in the web version: nebulae hide the fleets in them, relays speed their
-// owner's fleets on, ancient ruins reward the first faction to take them. Generated galaxies
+// owner's fleets on, ancient ruins reward the first faction to take them, a military academy
+// turns out veterans (Galaxies.Finish). Generated galaxies
 // get them on top of the web version's draws, from a random stream of their own: the layouts
 // stay the web's, and the classic map keeps its hand-made specials.
 using SandboxShip.Sim.Data;
@@ -16,7 +17,10 @@ public static partial class Galaxies
     /// <summary>Credits ancient ruins give, with a research level.</summary>
     public const double RuinsCredits = 1500;
 
-    static readonly PlanetSpecial[] NewSpecials = [PlanetSpecial.Nebula, PlanetSpecial.Relay, PlanetSpecial.Ruins];
+    static readonly PlanetSpecial[] NewSpecials = [PlanetSpecial.Nebula, PlanetSpecial.Relay, PlanetSpecial.Ruins, PlanetSpecial.Academy];
+
+    /// <summary>The rank of the ships a military academy builds.</summary>
+    public const int AcademyRank = 1;
 
     /// <summary>
     /// A fifth of the planets (two at least), drawn among those with no special and no capital,

@@ -8,8 +8,11 @@ namespace SandboxShip.Sim;
 
 public static partial class Commands
 {
-    /// <summary>Layout of commands below: client and host compare it when they connect. Bumped with any change. 3: Deploy. 4: ChooseEliteDoctrine.</summary>
-    public const int WireVersion = 4;
+    /// <summary>
+    /// Layout of commands below: client and host compare it when they connect. Bumped with any
+    /// change. 3: Deploy. 4: ChooseEliteDoctrine. 5: a galaxy fleet sent with its rookies first (galaxy tag 22).
+    /// </summary>
+    public const int WireVersion = 5;
 
     /// <summary>Most ids a list may carry: a whole battle's.</summary>
     const int MaxList = 1 << 16;
@@ -106,8 +109,9 @@ public static partial class Commands
     {
         switch (c)
         {
+            // Rookies first has a tag of its own: the usual order keeps the bytes of layout 3.
             case GalaxyCommand.SendFleet s:
-                Tag(w, 1); w.Write7BitEncodedInt(s.Fleet); w.Write7BitEncodedInt(s.Dest);
+                Tag(w, s.BestFirst ? (byte)1 : (byte)22); w.Write7BitEncodedInt(s.Fleet); w.Write7BitEncodedInt(s.Dest);
                 w.Write(s.Ships is not null);
                 if (s.Ships is { } ships)
                 {
@@ -161,7 +165,8 @@ public static partial class Commands
 
     public static GalaxyCommand ReadGalaxyCommand(BinaryReader r) => r.ReadByte() switch
     {
-        1 => new GalaxyCommand.SendFleet(r.ReadVarint(), r.ReadVarint(), r.ReadBoolean() ? CountsOf(r) : null, r.ReadBoolean() ? HeroesOf(r) : null),
+        (1 or 22) and var send => new GalaxyCommand.SendFleet(r.ReadVarint(), r.ReadVarint(), r.ReadBoolean() ? CountsOf(r) : null, r.ReadBoolean() ? HeroesOf(r) : null,
+            BestFirst: send == 1),
         2 => new GalaxyCommand.RedirectFleet(r.ReadVarint(), r.ReadVarint()),
         3 => new GalaxyCommand.StopFleet(r.ReadVarint()),
         4 => new GalaxyCommand.EnqueueBuild(r.ReadVarint(), new GalaxyBuild(r.ReadEnum<GalaxyBuildKind>(), r.ReadEnum<ShipClass>(), HeroOf(r))),

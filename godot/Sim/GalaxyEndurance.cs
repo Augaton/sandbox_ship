@@ -76,7 +76,7 @@ public static partial class Galaxies
         {
             PlanetSpecial.Ruins => 1.5,
             PlanetSpecial.Rich => 1.3,
-            PlanetSpecial.Shipyard or PlanetSpecial.Fortress or PlanetSpecial.Archive => 1.2,
+            PlanetSpecial.Shipyard or PlanetSpecial.Fortress or PlanetSpecial.Archive or PlanetSpecial.Academy => 1.2,
             PlanetSpecial.Relay => 1.1,
             _ => 1.0,
         };

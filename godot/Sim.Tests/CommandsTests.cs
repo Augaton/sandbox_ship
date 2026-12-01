@@ -267,7 +267,7 @@ public class CommandsTests
     {
         switch (c)
         {
-            case GalaxyCommand.SendFleet s: Galaxies.SendFleet(g, s.Fleet, s.Dest, s.Ships, s.Heroes); break;
+            case GalaxyCommand.SendFleet s: Galaxies.SendFleet(g, s.Fleet, s.Dest, s.Ships, s.Heroes, s.BestFirst); break;
             case GalaxyCommand.RedirectFleet r: Galaxies.RedirectFleet(g, r.Fleet, r.Dest); break;
             case GalaxyCommand.StopFleet s: Galaxies.StopFleet(g, s.Fleet); break;
             case GalaxyCommand.EnqueueBuild b: Galaxies.EnqueueBuild(g, side, b.Planet, b.Build); break;
@@ -407,6 +407,7 @@ public class CommandsTests
         GalaxyCommand[] galaxy =
         [
             new GalaxyCommand.SendFleet(1, 2), new GalaxyCommand.SendFleet(1, 2, new ShipCounts { [ShipClass.Frigate] = 3 }, [new HeroId(Faction.Klaed, HeroRole.Engineer)]),
+            new GalaxyCommand.SendFleet(1, 2, new ShipCounts { [ShipClass.Frigate] = 1 }, BestFirst: false),
             new GalaxyCommand.RedirectFleet(3, 4), new GalaxyCommand.StopFleet(5), new GalaxyCommand.EnqueueBuild(6, GalaxyBuild.HeroOf(new HeroId(Faction.Nautolan, HeroRole.Admiral))),
             new GalaxyCommand.CancelBuild(7, 1, QueueSide.Units), new GalaxyCommand.SetLoop(8, ShipClass.Carrier, false), new GalaxyCommand.SetRally(9, null),
             new GalaxyCommand.SetRally(9, 10), new GalaxyCommand.StartTech(TechId.Hangars), new GalaxyCommand.CancelTech(0), new GalaxyCommand.FireLance(11, 12),

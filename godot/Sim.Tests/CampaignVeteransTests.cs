@@ -1,6 +1,7 @@
 // Veterans in the campaign, a rule of this version only: a fleet keeps its ships' ranks from one
-// battle to the next, its rookies fall first, ships that leave it take its best, and saves from
-// before veterans still load.
+// battle to the next, its rookies fall first, ships that leave it take its best (or its rookies,
+// if so ordered), a military academy builds veterans, the outlook of a battle counts the
+// veterans still waiting to come in, and saves and snapshots carry them.
 using SandboxShip.Sim.Data;
 using Xunit;
 using static SandboxShip.Sim.Galaxies;
@@ -12,6 +13,15 @@ public class CampaignVeteransTests
     static readonly int West = GalaxyMap.Capitals[0];
 
     static Galaxy Quiet() => CreateGalaxy(Faction.Klaed, [Faction.Nairan], false, errants: false);
+
+    static (int, int, int) ByRank(RankCounts r, ShipClass c) => (r.Of(c, 1), r.Of(c, 2), r.Of(c, 3));
+
+    static byte[] Bytes(GalaxyCommand c)
+    {
+        using var ms = new MemoryStream();
+        using (var w = new BinaryWriter(ms)) Commands.Write(w, c);
+        return ms.ToArray();
+    }
 
     static Fleet Home(Galaxy g) => FleetsAt(g, West, Faction.Klaed)[0];
 
@@ -105,5 +115,147 @@ public class CampaignVeteransTests
         var old = GalaxySave.Deserialize(node.ToJsonString())!;
         Assert.Empty(old.Fleets[f.Id].Ranks);
         Assert.Equal(f.Ships.Of(cls), old.Fleets[f.Id].Ships.Of(cls));
+    }
+
+    [Fact]
+    public void Ships_sent_away_with_their_rookies_first_leave_the_veterans_behind()
+    {
+        const ShipClass F = ShipClass.Frigate;
+        // Five frigates: one of each rank, two rookies.
+        var r = Ranks(F, 1, 1, 1);
+        var five = new ShipCounts { [F] = 5 };
+        Assert.Empty(r.Clone().Take(new ShipCounts { [F] = 2 }, false, five));
+        // Past the rookies, the lowest ranks go first.
+        var rest = r.Clone();
+        Assert.Equal((1, 1, 0), ByRank(rest.Take(new ShipCounts { [F] = 4 }, false, five), F));
+        Assert.Equal((0, 0, 1), ByRank(rest, F));
+        // Best first, as before.
+        Assert.Equal((0, 1, 1), ByRank(r.Clone().Take(new ShipCounts { [F] = 2 }, true, five), F));
+        Assert.Throws<ArgumentNullException>(() => r.Take(five, false));
+
+        // The order carries the choice; the usual one keeps the bytes it had, which still read as best first.
+        var g = Quiet();
+        var f = Home(g);
+        var cls = f.Ships.Keys.First(c => f.Ships.Of(c) >= 2);
+        f.Ranks = Ranks(cls, 0, 0, 1);
+        var dest = FindPath(g, West, GalaxyMap.Capitals[1])![1];
+        var one = new ShipCounts { [cls] = 1 };
+        Assert.Equal(1, Bytes(new GalaxyCommand.SendFleet(f.Id, dest, one))[0]);
+        var usual = Commands.ReadGalaxyCommand(new BinaryReader(new MemoryStream(Bytes(new GalaxyCommand.SendFleet(f.Id, dest, one)))));
+        Assert.True(Assert.IsType<GalaxyCommand.SendFleet>(usual).BestFirst);
+        var read = Commands.ReadGalaxyCommand(new BinaryReader(new MemoryStream(Bytes(new GalaxyCommand.SendFleet(f.Id, dest, one, BestFirst: false)))));
+        Assert.False(Assert.IsType<GalaxyCommand.SendFleet>(read).BestFirst);
+        Assert.True(Commands.Apply(g, Faction.Klaed, read).Ok);
+        var gone = g.Fleets.Values.Single(x => x.Side == Faction.Klaed && x.Id != f.Id);
+        Assert.Empty(gone.Ranks);
+        Assert.Equal(1, f.Ranks.Of(cls, 3));
+    }
+
+    [Fact]
+    public void A_military_academy_s_ships_come_out_at_rank_1_and_its_heroes_as_they_are()
+    {
+        var g = CreateGalaxy(Faction.Klaed, [Faction.Nairan], false, errants: false, incidents: false);
+        var home = g.Planets[West];
+        home.Special = PlanetSpecial.Academy;
+        g.Factions[Faction.Klaed].Credits = 100000;
+        var f = Home(g);
+        var ace = new HeroId(Faction.Klaed, HeroRole.Ace);
+        Assert.True(EnqueueBuild(g, Faction.Klaed, West, GalaxyBuild.Ship(ShipClass.Frigate)).Ok);
+        // A squadron: each of its craft.
+        Assert.True(EnqueueBuild(g, Faction.Klaed, West, GalaxyBuild.Ship(ShipClass.Fighter)).Ok);
+        Assert.True(EnqueueBuild(g, Faction.Klaed, West, GalaxyBuild.HeroOf(ace)).Ok);
+        for (var t = 0.0; t < 300 && home.Units.Count > 0; t += Step) StepGalaxy(g);
+        Assert.Empty(home.Units);
+        Assert.Equal((1, 0, 0), ByRank(f.Ranks, ShipClass.Frigate));
+        Assert.Equal((4, 0, 0), ByRank(f.Ranks, ShipClass.Fighter));
+        Assert.Equal(5, f.Ranks.Total());
+        Assert.Contains(ace, f.Heroes);
+
+        // With a rally point, the ships leave as a fleet of their own, with their rank.
+        var next = Neighbours(g, West)[0];
+        Assert.True(SetRally(g, Faction.Klaed, West, next).Ok);
+        Assert.True(EnqueueBuild(g, Faction.Klaed, West, GalaxyBuild.Ship(ShipClass.Frigate)).Ok);
+        for (var t = 0.0; t < 120 && home.Units.Count > 0; t += Step) StepGalaxy(g);
+        var sent = g.Fleets.Values.Single(x => x.Side == Faction.Klaed && x.Id != f.Id);
+        Assert.Equal((1, 0, 0), ByRank(sent.Ranks, ShipClass.Frigate));
+
+        // Anywhere else, rookies.
+        home.Special = null;
+        Assert.True(SetRally(g, Faction.Klaed, West, null).Ok);
+        var frigates = f.Ships.Of(ShipClass.Frigate);
+        Assert.True(EnqueueBuild(g, Faction.Klaed, West, GalaxyBuild.Ship(ShipClass.Frigate)).Ok);
+        for (var t = 0.0; t < 120 && home.Units.Count > 0; t += Step) StepGalaxy(g);
+        Assert.Equal(frigates + 1, f.Ships.Of(ShipClass.Frigate));
+        Assert.Equal((1, 0, 0), ByRank(f.Ranks, ShipClass.Frigate));
+    }
+
+    [Fact]
+    public void Veterans_waiting_to_come_in_count_for_the_outlook_as_they_do_on_the_field()
+    {
+        // Under a fleet cap, the whole attacking fleet waits in hyperspace or in the reserve as
+        // the battle opens; without one, it starts on the field. Elite or rookies, the same edge.
+        double PowerOf(int elites, int cap)
+        {
+            var ships = new ShipCounts { [ShipClass.Frigate] = 20, [ShipClass.Battlecruiser] = 4 };
+            var ranks = Ranks(ShipClass.Frigate, 0, 0, elites);
+            ranks.AddAll(Ranks(ShipClass.Battlecruiser, 0, 0, Math.Min(4, elites)));
+            var w = Battle.CreatePlanetBattle(new BattleSide { Side = Faction.Klaed, Ships = ships, Ranks = ranks },
+                new BattleSide { Side = Faction.Nairan, Ships = new ShipCounts { [ShipClass.Frigate] = 20 } }, new PlanetDefense { Station = 1 }, fleetCap: cap);
+            return Battle.Power(w, Faction.Klaed, Faction.Nairan);
+        }
+        var cap = Reserves.CapPoints(FleetCap.Low);
+        var field = PowerOf(20, 0) / PowerOf(0, 0);
+        var waiting = PowerOf(20, cap) / PowerOf(0, cap);
+        // Rank 3: 15 % more damage and hull, but neither the shields nor the turrets' hull grow: 1.24 here.
+        // Before, those waiting counted as rookies: 1 under a cap, that is in any battle of a campaign.
+        Expect.Greater(field, 1.2);
+        Expect.Close(field, waiting, 6);
+    }
+
+    [Fact]
+    public void A_battle_prompt_and_a_snapshot_tell_the_veterans_of_each_side()
+    {
+        var g = Quiet();
+        var f = Home(g);
+        var cls = f.Ships.Keys.First();
+        f.Ranks = Ranks(cls, 1, 0, 1);
+        var foe = FleetsAt(g, GalaxyMap.Capitals[1], Faction.Nairan)[0];
+        var other = foe.Ships.Keys.First();
+        foe.Ranks = Ranks(other, 0, 1);
+        var w = Battle.CreatePlanetBattle(new BattleSide { Side = Faction.Klaed, Ships = f.Ships.Clone(), Ranks = f.Ranks.Clone() },
+            new BattleSide { Side = Faction.Nairan, Ships = foe.Ships.Clone(), Ranks = foe.Ranks.Clone() }, PlanetDefense.None, fleetCap: Reserves.CapPoints(FleetCap.Low));
+        var b = new GalaxyBattle { Id = 50, PlanetId = GalaxyMap.Capitals[1], Attacker = Faction.Klaed, Defender = Faction.Nairan, From = West, World = w };
+        g.Battles.Add(b);
+        f.BattleId = foe.BattleId = 50;
+        Assert.Equal((1, 0, 1), ByRank(ForceOf(b, Faction.Klaed).Ranks, cls));
+        Assert.Equal((0, 1, 0), ByRank(ForceOf(b, Faction.Nairan).Ranks, other));
+
+        // Over the network: the fleets' veterans and the battle's, as the host knows them.
+        using var ms = new MemoryStream();
+        using (var bw = new BinaryWriter(ms)) GalaxySnapshot.Write(g, Faction.Klaed, bw, [], null, default);
+        var replica = new Galaxy();
+        GalaxySnapshot.ReadChart(new BinaryReader(new MemoryStream(GalaxySnapshot.Chart(g))), replica);
+        Assert.NotNull(GalaxySnapshot.Read(new BinaryReader(new MemoryStream(ms.ToArray())), replica));
+        Assert.Equal((1, 0, 1), ByRank(replica.Fleets[f.Id].Ranks, cls));
+        var seen = replica.Battles.Single();
+        Assert.Equal((1, 0, 1), ByRank(ForceOf(seen, Faction.Klaed).Ranks, cls));
+        Assert.Equal((0, 1, 0), ByRank(ForceOf(seen, Faction.Nairan).Ranks, other));
+    }
+
+    [Fact]
+    public void An_academy_is_saved_and_forged_veterans_beyond_the_ships_are_dropped_on_loading()
+    {
+        var g = Quiet();
+        var orin = g.Planets.First(p => p.Owner is null);
+        orin.Special = PlanetSpecial.Academy;
+        var f = Home(g);
+        var cls = f.Ships.Keys.First();
+        var text = GalaxySave.Serialize(g, 1);
+        Assert.Contains("\"academy\"", text);
+        Assert.Equal(PlanetSpecial.Academy, GalaxySave.Deserialize(text)!.Planets[orin.Id].Special);
+        // More veterans than ships, as a forged save may claim.
+        f.Ranks = Ranks(cls, 0, 0, f.Ships.Of(cls) + 5);
+        var back = GalaxySave.Deserialize(GalaxySave.Serialize(g, 1))!;
+        Assert.Equal(f.Ships.Of(cls), back.Fleets[f.Id].Ranks.Of(cls, 3));
     }
 }

@@ -6,7 +6,8 @@ public enum PlanetSpecial
 {
     Rich, Shipyard, Fortress, Archive,
     // Not in the web version: generated galaxies only, drawn apart from the web's (Galaxies.AddNewSpecials).
-    Nebula, Relay, Ruins,
+    // Written by number on the wire: new kinds go at the end.
+    Nebula, Relay, Ruins, Academy,
 }
 
 public sealed record SpecialDef(string Name, string Description);
@@ -32,6 +33,7 @@ public static class GalaxyMap
         [PlanetSpecial.Nebula] = new("Nébuleuse", "Les flottes qui s'y trouvent sont invisibles pour leurs ennemis."),
         [PlanetSpecial.Relay] = new("Relais hyperspatial", "Les flottes de son propriétaire en repartent 50 % plus vite, jusqu'à la planète suivante."),
         [PlanetSpecial.Ruins] = new("Ruines anciennes", "La première faction à prendre la planète y trouve 1 500 crédits et un niveau de recherche."),
+        [PlanetSpecial.Academy] = new("Académie militaire", "Les vaisseaux construits ici sortent au rang 1."),
     };
 
     static readonly PlanetDef[] West =

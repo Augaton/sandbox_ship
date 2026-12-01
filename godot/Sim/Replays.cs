@@ -155,8 +155,8 @@ public static class Replays
         var wire = r.ReadInt32();
         // Formats 1 to 4 still read: their battles had no terrain (1), their AIs all played Balanced
         // (1, 2), their waves the usual strength (1 to 3), their mode only their tools (1 to 4: see
-        // PlayedAsSandbox). So do commands 1: those of 2 but the new tags.
-        if (format is not (1 or 2 or 3 or 4 or FormatVersion) || wire is not (1 or 2 or 3 or Commands.WireVersion)) throw new InvalidDataException("Rediffusion d'une autre version du jeu, illisible par celle-ci.");
+        // PlayedAsSandbox). So do commands 1: those of 2 but the new tags; and 3 and 4, whose battle commands are those of 5.
+        if (format is not (1 or 2 or 3 or 4 or FormatVersion) || wire is not (1 or 2 or 3 or 4 or Commands.WireVersion)) throw new InvalidDataException("Rediffusion d'une autre version du jeu, illisible par celle-ci.");
         var version = r.ReadText();
         var savedAt = r.ReadInt64();
         var length = r.ReadInt64();

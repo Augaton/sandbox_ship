@@ -193,7 +193,7 @@ public static partial class GalaxyAi
     /// Candidate purchases, most wanted first. Its personality has a say: the aggressive AI builds
     /// few defenses and ships first, the defensive one arms every station, the thrifty one raises
     /// more stations and its economy first, the technological one a lab from its first planet and
-    /// research before the rest. Rich mines come first and a shipyard is preferred, and the
+    /// research before the rest. Rich mines come first and a shipyard or an academy is preferred, and the
     /// capital's next level waits for the lab and research, for all but the easy AI. `danger`:
     /// a planet with a station faces more than it can hold.
     /// </summary>
@@ -216,9 +216,10 @@ public static partial class GalaxyAi
         // research past its first levels, half an immense campaign.
         if (clumsy && raise is Wish r0) infra.Add(r0);
         var stations = own.Count(p => p.Station > 0 || p.Buildings.Exists(q => q.Kind == GalaxyBuildKind.Station));
-        // Where a station pays twice first: a shipyard builds faster, a fortress holds more platforms.
-        var staging = byFront.Where(p => p.Station == 0 && !p.Buildings.Exists(q => q.Kind == GalaxyBuildKind.Station) && (p.Income >= 3 || (!clumsy && p.Special == PlanetSpecial.Shipyard)))
-            .OrderByDescending(p => !clumsy && p.Special is PlanetSpecial.Shipyard or PlanetSpecial.Fortress).FirstOrDefault();
+        // Where a station pays twice first: a shipyard builds faster, an academy builds veterans, a fortress holds more platforms.
+        var staging = byFront.Where(p => p.Station == 0 && !p.Buildings.Exists(q => q.Kind == GalaxyBuildKind.Station)
+                && (p.Income >= 3 || (!clumsy && p.Special is PlanetSpecial.Shipyard or PlanetSpecial.Academy)))
+            .OrderByDescending(p => !clumsy && p.Special is PlanetSpecial.Shipyard or PlanetSpecial.Academy or PlanetSpecial.Fortress).FirstOrDefault();
         if (staging is not null && stations < 1 + own.Count / (personality == Personality.Economic || Cunning(ai) ? 2.0 : 3.0)) infra.Add(At(staging, GalaxyBuild.Of(GalaxyBuildKind.Station)));
         // Research: a lab in the rear once the empire grows, then one tech after another.
         var rear = byFront.LastOrDefault();
@@ -263,7 +264,7 @@ public static partial class GalaxyAi
 
         var ships = new List<Wish>();
         var yards = byFront.Where(p => p.Station > 0 && p.Units.Count < (clumsy ? 1 : 2)).ToList();
-        var yard = yards.Find(p => !clumsy && p.Special == PlanetSpecial.Shipyard) ?? yards.FirstOrDefault();
+        var yard = yards.Find(p => !clumsy && p.Special is PlanetSpecial.Shipyard or PlanetSpecial.Academy) ?? yards.FirstOrDefault();
         if (yard is not null) ai.Want ??= PickShip(g, side, yard);
         if (yard is not null && ai.Want is ShipClass want) ships.Add(At(yard, GalaxyBuild.Ship(want)));
         // Heroes now and then, at the front shipyard.
@@ -420,7 +421,7 @@ public static partial class GalaxyAi
     {
         PlanetSpecial.Ruins => 15,
         PlanetSpecial.Rich => p.MineSlots * GalaxyRules.MineIncome,
-        PlanetSpecial.Shipyard or PlanetSpecial.Archive => 5,
+        PlanetSpecial.Shipyard or PlanetSpecial.Archive or PlanetSpecial.Academy => 5,
         PlanetSpecial.Fortress or PlanetSpecial.Relay => 2,
         _ => 0,
     };

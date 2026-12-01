@@ -235,6 +235,19 @@ public static partial class GalaxySnapshot
         return ships;
     }
 
+    /// <summary>Veterans as WriteRanks writes them; none beyond `ships`, and a count below zero is none (RankCounts).</summary>
+    static RankCounts ReadRanks(BinaryReader r, ShipCounts ships)
+    {
+        var ranks = new RankCounts();
+        for (var n = Count(r); n > 0; n--)
+        {
+            var c = Valid<ShipClass>(r.ReadByte());
+            for (var rank = 1; rank <= Veterans.MaxRank; rank++) ranks.Add(c, rank, r.ReadVarint());
+        }
+        ranks.Fit(ships);
+        return ranks;
+    }
+
     static List<HeroId> ReadHeroes(BinaryReader r)
     {
         var heroes = new List<HeroId>();
@@ -298,6 +311,7 @@ public static partial class GalaxySnapshot
             if (!g.Fleets.TryGetValue(id, out var f)) f = new Fleet { Id = id };
             f.Side = SideOf(r);
             f.Ships = ReadShips(r);
+            f.Ranks = ReadRanks(r, f.Ships);
             f.Heroes = ReadHeroes(r);
             var flags = r.ReadByte();
             f.At = (flags & Docked) != 0 ? PlanetOf(r, g) : null;
@@ -399,7 +413,8 @@ public static partial class GalaxySnapshot
                     var ships = ReadShips(r);
                     var heroes = ReadHeroes(r);
                     var power = Amount(r);
-                    b.Forces[side] = new BattleForce(ships, heroes, power, ReadDefense(r));
+                    var defense = ReadDefense(r);
+                    b.Forces[side] = new BattleForce(ships, heroes, power, defense, ReadRanks(r, ships));
                 }
             }
             battles.Add(b);

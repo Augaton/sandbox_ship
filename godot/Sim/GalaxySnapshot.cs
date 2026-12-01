@@ -15,7 +15,8 @@
 //   humans    n count; each: n side, string name
 //   planets   n count, the chart's; each: see WritePlanet. Ownership is known everywhere, what guards a planet
 //             only where the team has eyes (Galaxies.Known); queues, loops and rally points only the viewer's own
-//   fleets    n count; each: see WriteFleet. Those the team sees (Galaxies.FleetVisible), and the Errants', whose guard all know
+//   fleets    n count; each: see WriteFleet. Those the team sees (Galaxies.FleetVisible), and the Errants', whose guard all know;
+//             their veterans with their ships
 //   sides     n count; each: n side, u8 race, n team, u32 color, u8 flags (eliminated, AI, viewer, grudge), [f32 grudge
 //             of an AI against the viewer], [an AI's u8 personality, f32 trust in the viewer]; the viewer's own also its
 //             economy (credits, research, hero delays)
@@ -49,8 +50,9 @@ public static partial class GalaxySnapshot
     /// a pact's age, each side's weariness and the research of those at peace with the viewer,
     /// tech deals' tech, what an AI answers a lasting peace, courtships, the new events. 7: an
     /// AI's counter-offers (offers' and DealOffered's Counter), no more the peace price an AI asks.
+    /// 8: the veterans of fleets and of what each side brings to a battle, the military academy.
     /// </summary>
-    public const ushort Version = 7;
+    public const ushort Version = 8;
     const uint Magic = 0x504E5347, ChartMagic = 0x54484347;
 
     /// <summary>What never changes in a campaign (see the layout above): sent once to each player, before its first snapshot.</summary>
@@ -291,7 +293,7 @@ public static partial class GalaxySnapshot
     const int Docked = 1, Moving = 2, Fighting = 4, Routed = 8;
 
     /// <summary>
-    /// n id, n side, ships, heroes, u8 flags, [n docked at], n from, [n next, f32 progress],
+    /// n id, n side, ships, veterans, heroes, u8 flags, [n docked at], n from, [n next, f32 progress],
     /// [n battle], f32 condition; the viewer's own on the move, n planets of its way after the next.
     /// </summary>
     static void WriteFleet(BinaryWriter w, Fleet f, Side viewer)
@@ -299,6 +301,7 @@ public static partial class GalaxySnapshot
         w.Write7BitEncodedInt(f.Id);
         w.Write7BitEncodedInt(f.Side.Id);
         WriteShips(w, f.Ships);
+        WriteRanks(w, f.Ranks, f.Ships);
         w.Write7BitEncodedInt(f.Heroes.Count);
         foreach (var h in f.Heroes) WriteHero(w, h);
         var routed = f.Side == viewer && f.To is not null;
@@ -401,7 +404,7 @@ public static partial class GalaxySnapshot
     /// <summary>
     /// n id, n planet, u8 flags, [n lane a, b, f32 t], n attacker, n defender, u8 status, n choices
     /// (each n side, u8 status), n commanders (each n side), f32 elapsed; for the viewer's own, what
-    /// each side brings, attacker first: ships, heroes, f32 power, then its defenses (see WriteDefense).
+    /// each side brings, attacker first: ships, heroes, f32 power, its defenses (see WriteDefense), then its veterans.
     /// </summary>
     static void WriteBattle(BinaryWriter w, GalaxyBattle b, Side viewer)
     {
@@ -436,6 +439,7 @@ public static partial class GalaxySnapshot
             foreach (var h in force.Heroes) WriteHero(w, h);
             w.Write((float)force.Power);
             WriteDefense(w, force.Defense);
+            WriteRanks(w, force.Ranks, force.Ships);
         }
     }
 
@@ -469,6 +473,20 @@ public static partial class GalaxySnapshot
         {
             w.Write((byte)c);
             w.Write7BitEncodedInt(ships.Of(c));
+        }
+    }
+
+    /// <summary>n classes, each: u8 class, n of rank 1, 2, 3. Classes without veterans are left out, and none beyond `ships`.</summary>
+    static void WriteRanks(BinaryWriter w, RankCounts ranks, ShipCounts ships)
+    {
+        var fit = ranks.Clone();
+        fit.Fit(ships);
+        var classes = Ships.All.Where(c => fit.Of(c) > 0).ToList();
+        w.Write7BitEncodedInt(classes.Count);
+        foreach (var c in classes)
+        {
+            w.Write((byte)c);
+            for (var rank = 1; rank <= Veterans.MaxRank; rank++) w.Write7BitEncodedInt(fit.Of(c, rank));
         }
     }
 

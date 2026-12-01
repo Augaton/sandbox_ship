@@ -65,6 +65,7 @@ public class ProtocolTests
     internal static IEnumerable<GalaxyCommand> GalaxyCommands()
     {
         yield return new GalaxyCommand.SendFleet(3, 7, new ShipCounts { [ShipClass.Frigate] = 2 }, [new HeroId(Faction.Klaed, HeroRole.Admiral)]);
+        yield return new GalaxyCommand.SendFleet(3, 7, new ShipCounts { [ShipClass.Frigate] = 1 }, BestFirst: false);
         yield return new GalaxyCommand.RedirectFleet(3, 8);
         yield return new GalaxyCommand.StopFleet(3);
         yield return new GalaxyCommand.EnqueueBuild(2, GalaxyBuild.Ship(ShipClass.Battlecruiser));

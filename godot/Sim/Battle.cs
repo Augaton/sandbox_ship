@@ -313,7 +313,7 @@ public static class Battle
     /// As Outcome judges a battle, mines and docks neither fight nor have to fall, and do not count.
     /// What stands still counts for less (FixedHull, FixedRate): a fleet fights it last, out of reach
     /// of most of it. Measured against the automatic resolution in OutlookTests. The ships still in
-    /// a reserve or in hyperspace count as they will come in (Pending).
+    /// a reserve or in hyperspace count as they will come in (Pending), veterans with their rank.
     /// </summary>
     public static double Power(World world, Side side, Side foe)
     {
@@ -356,26 +356,34 @@ public static class Battle
     }
 
     /// <summary>
-    /// The ships of `side` and `foe` not on the field yet, each kind once, as it will come in (its
-    /// side's race, research and wear), in a world of their own; with, by the id of each, how many
-    /// of its kind wait. No world when none waits.
+    /// The ships of `side` and `foe` not on the field yet, each kind and rank once, as it will come
+    /// in (its side's race, research, veterans and wear), in a world of their own; with, by the id
+    /// of each, how many of its kind and rank wait. No world when none waits.
     /// </summary>
     static (World? Scratch, Dictionary<int, int> Times) Pending(World world, Side side, Side foe)
     {
         var times = new Dictionary<int, int>();
         World? scratch = null;
-        var kinds = new Dictionary<(Side, ReserveShip), int>();
+        var kinds = new Dictionary<(Side, ReserveShip, int Rank), int>();
         foreach (var s in new[] { side, foe })
         {
-            foreach (var r in Reserves.Pending(world, s)) kinds[(s, r)] = kinds.GetValueOrDefault((s, r)) + 1;
+            // A campaign fleet's veterans wait with the others, the best of each class first, as they come in (Reserves.Update).
+            var ranks = world.Factions.TryGetValue(s, out var owner) ? owner.ReserveRanks : null;
+            var counted = new ShipCounts();
+            foreach (var r in Reserves.Pending(world, s))
+            {
+                var rank = r.Hero is null && ranks is not null ? ranks.RankOf(r.Cls, counted.Of(r.Cls)) : 0;
+                if (r.Hero is null) counted.Increase(r.Cls);
+                kinds[(s, r, rank)] = kinds.GetValueOrDefault((s, r, rank)) + 1;
+            }
         }
-        foreach (var ((s, r), n) in kinds)
+        foreach (var ((s, r, rank), n) in kinds)
         {
             if (!world.Factions.TryGetValue(s, out var f)) continue;
             if (scratch is null) scratch = CreateWorld(world.Width, world.Height);
             if (!scratch.Factions.ContainsKey(s)) AddSide(scratch, s, f.Race, 0, f.Team, f.Color).Research = f.Research.Clone();
             var e = r.Hero is HeroId hero ? SpawnHero(scratch, s, hero, 0, 0) : SpawnShip(scratch, s, r.Cls, 0, 0);
-            if (r.Hero is null) Enlist(scratch, e, 0, f.ReserveCondition);
+            if (r.Hero is null) Enlist(scratch, e, rank, f.ReserveCondition);
             times[e.Id] = n;
         }
         return (scratch, times);

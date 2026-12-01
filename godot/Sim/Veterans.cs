@@ -183,8 +183,8 @@ public static class Veterans
 /// <summary>
 /// A campaign fleet's veterans (not in the web version): for each class, how many of its ships
 /// are of rank 1, 2 and 3; the others are rookies. A fleet that loses ships loses its rookies
-/// first (Fit), and ships that leave it take its best (Take). Counts as a save may hold them,
-/// of any length or below zero, read as none.
+/// first (Fit), and ships that leave it take its best, or its rookies if so ordered (Take).
+/// Counts as a save may hold them, of any length or below zero, read as none.
 /// </summary>
 public sealed class RankCounts : Dictionary<ShipClass, int[]>
 {
@@ -195,6 +195,14 @@ public sealed class RankCounts : Dictionary<ShipClass, int[]>
     {
         var all = 0;
         for (var rank = 1; rank <= Veterans.MaxRank; rank++) all += Of(c, rank);
+        return all;
+    }
+
+    /// <summary>The veterans of every class of rank `rank`; with 0, of every rank.</summary>
+    public int Total(int rank = 0)
+    {
+        var all = 0;
+        foreach (var c in Keys) all += rank == 0 ? Of(c) : Of(c, rank);
         return all;
     }
 
@@ -240,15 +248,22 @@ public sealed class RankCounts : Dictionary<ShipClass, int[]>
         }
     }
 
-    /// <summary>The best of each class for `ships` leaving, highest rank first, taken out of these.</summary>
-    public RankCounts Take(ShipCounts ships)
+    /// <summary>
+    /// The ranks of `ships` leaving, taken out of these: the best of each class, highest rank
+    /// first; or, not `bestFirst`, the rookies of `fleet` (the ships these ranks are of) first,
+    /// then the lowest ranks.
+    /// </summary>
+    public RankCounts Take(ShipCounts ships, bool bestFirst = true, ShipCounts? fleet = null)
     {
+        if (!bestFirst) ArgumentNullException.ThrowIfNull(fleet);
         var taken = new RankCounts();
         foreach (var c in Keys.ToList())
         {
             var want = ships.Of(c);
-            for (var rank = Veterans.MaxRank; rank >= 1 && want > 0; rank--)
+            if (!bestFirst) want -= Math.Clamp(fleet!.Of(c) - Of(c), 0, want);
+            for (var i = 0; i < Veterans.MaxRank && want > 0; i++)
             {
+                var rank = bestFirst ? Veterans.MaxRank - i : 1 + i;
                 var n = Math.Min(want, Of(c, rank));
                 Add(c, rank, -n);
                 taken.Add(c, rank, n);

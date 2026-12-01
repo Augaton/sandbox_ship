@@ -173,6 +173,54 @@ public class GalaxyAiTests
     }
 
     [Fact]
+    public void The_AI_builds_at_a_military_academy_raises_a_station_there_and_wants_it_the_easy_AI_does_not()
+    {
+        foreach (var (level, wise) in new[] { (Difficulty.Normal, true), (Difficulty.Easy, false) })
+        {
+            // Two yards, the academy further from the front: its ships are worth more.
+            var h = Level(level, "Kaldra", "Calyx");
+            h.Planets[Id("Maru")].Owner = Faction.Klaed;
+            var (kaldra, far) = (h.Planets[Id("Kaldra")], h.Planets.First(p => p.Owner == Faction.Nairan && p.Station > 0));
+            (kaldra.Station, far.Station) = (1, 1);
+            (kaldra.Special, far.Special) = (null, PlanetSpecial.Academy);
+            foreach (var p in h.Planets.Where(p => p.Owner == Faction.Nairan)) p.Mines = p.MineSlots;
+            h.Factions[Faction.Nairan].AI!.Want = ShipClass.Frigate;
+            h.Factions[Faction.Nairan].AI!.Personality = Personality.Aggressive;
+            h.Factions[Faction.Nairan].Credits = 100000;
+            RunGalaxy(h, 0.2);
+            Assert.Equal(wise, far.Units.Count > 0);
+            Assert.Equal(!wise, kaldra.Units.Count > 0);
+        }
+        // Without a station there, an academy is where one goes first, as a shipyard.
+        {
+            var g = Level(Difficulty.Normal, "Calyx", "Ixion", "Nadir");
+            foreach (var p in g.Planets.Where(p => p.Owner == Faction.Nairan))
+            {
+                p.Mines = p.MineSlots;
+                p.Special = null;
+                if (p.Id != Id("Calyx")) p.Station = 0;
+            }
+            var academy = g.Planets[Id("Ixion")];
+            academy.Special = PlanetSpecial.Academy;
+            academy.Income = 1;
+            g.Factions[Faction.Nairan].AI!.Personality = Personality.Economic;
+            g.Factions[Faction.Nairan].Credits = 100000;
+            RunGalaxy(g, 0.2);
+            Assert.True(academy.Station > 0 || academy.Buildings.Exists(q => q.Kind == GalaxyBuildKind.Station));
+        }
+        // An academy is worth more, to take as to buy, as much as a shipyard.
+        var v = Level(Difficulty.Normal, "Calyx");
+        var orin = v.Planets[Id("Orin")];
+        orin.Special = null;
+        var plain = PlanetValue(v, orin);
+        orin.Special = PlanetSpecial.Shipyard;
+        var yard = PlanetValue(v, orin);
+        orin.Special = PlanetSpecial.Academy;
+        Expect.Greater(PlanetValue(v, orin), plain);
+        Assert.Equal(yard, PlanetValue(v, orin));
+    }
+
+    [Fact]
     public void The_hard_AI_puts_a_lab_and_research_before_its_ships_the_others_do_not()
     {
         foreach (var (level, studies) in new[] { (Difficulty.Hard, true), (Difficulty.Normal, false), (Difficulty.Easy, false) })

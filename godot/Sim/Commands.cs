@@ -73,8 +73,11 @@ public abstract record Command
 /// <summary>A galaxy command.</summary>
 public abstract record GalaxyCommand
 {
-    /// <summary>A docked fleet towards a planet: whole, or the ships and heroes chosen, the rest staying behind.</summary>
-    public sealed record SendFleet(int Fleet, int Dest, ShipCounts? Ships = null, HeroId[]? Heroes = null) : GalaxyCommand;
+    /// <summary>
+    /// A docked fleet towards a planet: whole, or the ships and heroes chosen, the rest staying
+    /// behind; those leaving take the fleet's best veterans, or with `BestFirst` false its rookies first.
+    /// </summary>
+    public sealed record SendFleet(int Fleet, int Dest, ShipCounts? Ships = null, HeroId[]? Heroes = null, bool BestFirst = true) : GalaxyCommand;
     /// <summary>A fleet, docked or on the move, towards a planet the shorter way.</summary>
     public sealed record RedirectFleet(int Fleet, int Dest) : GalaxyCommand;
     /// <summary>A fleet on the move stops at its next planet.</summary>
@@ -386,7 +389,7 @@ public static partial class Commands
         {
             case GalaxyCommand.SendFleet s:
                 if (!Planet(g, s.Dest) || s.Ships is { } ships && !Counts(ships) || s.Heroes is { } heroes && !Distinct(heroes)) return Invalid;
-                return OwnFleet(g, issuer, s.Fleet) ?? Galaxies.SendFleet(g, s.Fleet, s.Dest, s.Ships, s.Heroes);
+                return OwnFleet(g, issuer, s.Fleet) ?? Galaxies.SendFleet(g, s.Fleet, s.Dest, s.Ships, s.Heroes, s.BestFirst);
             case GalaxyCommand.RedirectFleet r:
                 if (!Planet(g, r.Dest)) return Invalid;
                 return OwnFleet(g, issuer, r.Fleet) ?? Galaxies.RedirectFleet(g, r.Fleet, r.Dest);
