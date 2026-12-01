@@ -52,11 +52,12 @@ public static class AbilitySystem
 
     public static bool InCommandAura(World world, Entity e) => InZone(world, OwnerOf(world, e), ZoneKind.Command);
 
-    /// <summary>Damage taken multiplier: worse when marked, halved under a shield dome, less for a plated elite or an anchored one stopped.</summary>
+    /// <summary>Damage taken multiplier: worse when marked, halved under a shield dome and for the base under its siege shield, less for a plated elite or an anchored one stopped.</summary>
     public static double DamageTaken(World world, Entity t)
     {
         var owner = OwnerOf(world, t);
-        var m = (owner.Effects.Marked > 0 ? 1.5 : 1) * (InZone(world, owner, ZoneKind.Dome) ? 0.5 : 1);
+        var siege = owner.Kind == EntityKind.Structure && world.Zones.Count > 0 && InZone(world, owner, ZoneKind.Siege);
+        var m = (owner.Effects.Marked > 0 ? 1.5 : 1) * (InZone(world, owner, ZoneKind.Dome) ? 0.5 : 1) * (siege ? 0.5 : 1);
         return owner.Doctrine switch
         {
             EliteDoctrine.Plating => m * EliteDoctrines.PlatingTaken,
@@ -379,6 +380,9 @@ public static class AbilitySystem
                 return Count(world, e, def.Radius!.Value, a => a.Kind == EntityKind.Ship && Foes(world, a.Side, e.Side)) >= 2 ? self : null;
             case AbilityId.ShieldDome:
                 return t is not null && Count(world, e, def.Radius!.Value, Ally(1.01)) >= 3 ? self : null;
+            case AbilityId.SiegeShield:
+                // When the base is under real attack: its shield half down, enemy ships about it.
+                return e.Shield < e.MaxShield * 0.5 && Count(world, e, def.Radius!.Value, a => a.Kind == EntityKind.Ship && Foes(world, a.Side, e.Side)) >= 4 ? self : null;
             case AbilityId.OrbitalStrike:
             case AbilityId.Jam:
                 return BestCluster(world, e, def);
@@ -418,8 +422,9 @@ public static class AbilitySystem
             if (e.Hero?.Role == HeroRole.Admiral) world.Zones.Add(new Zone(ZoneKind.Command, e.Side, e.X, e.Y, Abilities.CommandRadius));
             foreach (var ab in e.Abilities)
             {
-                if (ab.Active > 0 && (ab.Id == AbilityId.ShieldDome || ab.Id == AbilityId.Graft))
-                    world.Zones.Add(new Zone(ab.Id == AbilityId.ShieldDome ? ZoneKind.Dome : ZoneKind.Graft, e.Side, e.X, e.Y, Abilities.Defs[ab.Id].Radius!.Value));
+                if (ab.Active > 0 && ab.Id is AbilityId.ShieldDome or AbilityId.Graft or AbilityId.SiegeShield)
+                    world.Zones.Add(new Zone(ab.Id switch { AbilityId.ShieldDome => ZoneKind.Dome, AbilityId.Graft => ZoneKind.Graft, _ => ZoneKind.Siege },
+                        e.Side, e.X, e.Y, Abilities.Defs[ab.Id].Radius!.Value));
             }
         }
         var think = Math.Floor(world.Time / AiThink) != Math.Floor((world.Time - dt) / AiThink);

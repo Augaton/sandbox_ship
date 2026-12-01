@@ -202,6 +202,7 @@ public static partial class Snapshot
             var flags = r.ReadByte();
             f.HadStation = (flags & 1) != 0;
             f.StationId = (flags & 2) != 0 ? r.ReadVarint() : null;
+            f.Doctrine = r.ReadEnum<StationDoctrine>();
             f.Stats.Built = r.ReadVarint();
             f.Stats.Lost = r.ReadVarint();
             f.Stats.Kills = r.ReadVarint();

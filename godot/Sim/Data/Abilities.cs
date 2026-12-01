@@ -11,8 +11,8 @@ public enum AbilityId
     OrbitalStrike, HuntMark, FieldTurret,
     ShieldDome, Cloak, Emp,
     Swarm, Spores, Graft,
-    // Not in the web version: the star lance's blow, the jammer's.
-    StarLance, Jam,
+    // Not in the web version: the star lance's blow, the jammer's, the citadel's.
+    StarLance, Jam, SiegeShield,
 }
 
 /// <summary>What the player picks to use it: nothing, a spot on the map, or an enemy.</summary>
@@ -84,5 +84,8 @@ public static class Abilities
         [AbilityId.Jam] = new(AbilityId.Jam, "Brouillage",
             "Dans la zone, les ennemis, bâtiments compris, perdent 40 % de leur portée et leurs boucliers ne se rechargent plus pendant 10 s.",
             35, 0, AbilityTarget.Point, Blue, Range: 700, Radius: 320),
+        // The citadel's (station level 5): the shield dome's rule over the whole base.
+        [AbilityId.SiegeShield] = new(AbilityId.SiegeShield, "Bouclier de siège",
+            "La station et ses bâtiments à moins de 650 encaissent 50 % de dégâts en moins pendant 20 s.", 180, 20, AbilityTarget.Self, Blue, Radius: 650),
     };
 }

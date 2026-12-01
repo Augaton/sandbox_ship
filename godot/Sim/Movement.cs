@@ -293,7 +293,7 @@ public static class Movement
 
     /// <summary>How close to what repairs it a ship waits: well within a support's or a dock's reach, beside a station.</summary>
     static double MendingRange(Entity mender) => mender.Kind == EntityKind.Ship ? Ships.Defs[mender.Cls].Repair!.Range * 0.6
-        : Ids.IsBuildable(mender.Type, out var b) && Buildables.Defs[b].Repair is { } r ? r.Range * 0.6 : mender.Radius + 150;
+        : Sim.Structures.DockRepair(mender) is { } r ? r.Range * 0.6 : mender.Radius + 150;
 
     /// <summary>
     /// A badly damaged ship with no order of its player's (or, on a human side, out on an attack

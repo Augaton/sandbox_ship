@@ -124,7 +124,8 @@ public sealed class Effects
     public double Jammed;
 }
 
-public enum ZoneKind { Command, Dome, Graft }
+// Siege: the citadel's siege shield, which only the base takes (structures and their parts).
+public enum ZoneKind { Command, Dome, Graft, Siege }
 
 /// <summary>Areas that help the units of a side and its allies inside them, rebuilt every step.</summary>
 public sealed record Zone(ZoneKind Kind, Side Side, double X, double Y, double R) : IPoint;
@@ -437,6 +438,8 @@ public sealed class FactionState : IResearcher
     public Dictionary<HeroId, double> HeroCooldowns = [];
     public int? StationId;
     public bool HadStation;
+    /// <summary>What its station is for, picked once from level 3 (StationDoctrines); none before.</summary>
+    public StationDoctrine Doctrine;
     public double RallyX, RallyY;
     public AIState? AI;
 }

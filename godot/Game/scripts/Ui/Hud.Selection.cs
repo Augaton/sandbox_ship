@@ -48,7 +48,7 @@ public partial class Hud
                 if (i >= 0) counts[i] = counts[i] with { N = counts[i].N + 1, E = e.Rank > counts[i].E.Rank ? e : counts[i].E };
                 else counts.Add((e.Type, 1, e));
             }
-            parts = [Title($"{ents.Count} unités"), Chips(counts), .. DoctrineParts(ents), .. AbilityParts(ents), States(ents)];
+            parts = [Title($"{ents.Count} unités"), Chips(counts), .. DoctrineParts(ents), .. GroupUpgrade(ents), .. AbilityParts(ents), States(ents)];
         }
         parts.AddRange(OrderParts(ents));
         Sync(selection, parts);
@@ -202,6 +202,26 @@ public partial class Hud
         Show(3, $"Inactifs : {ships.Count - way - fight - back}", ships.Count - way - fight - back);
     });
 
+    /// <summary>
+    /// Several of one's buildings selected: their next levels at once, in the selection's order
+    /// while the credits last (Structures.UpgradeMany), the station's among them. The button says
+    /// how many the credits pay for, of how many could go.
+    /// </summary>
+    List<Part> GroupUpgrade(List<Entity> ents)
+    {
+        var ids = ents.Where(e => e.Side == Player && e.Kind == EntityKind.Structure).Select(e => e.Id).ToArray();
+        if (ids.Length < 2) return [];
+        var (ready, paid, cost) = Structures.PlanUpgrades(World, Player, ids);
+        if (ready == 0) return [];
+        var text = paid == ready ? $"Améliorer la sélection : {ready} bâtiments ({N(cost)} cr)" : $"Améliorer {paid} sur {ready} ({N(cost)} cr)";
+        return [ActionPart("upgrade-all", text, () =>
+        {
+            var r = scene.Sink.Send(new Command.UpgradeStructures(ids));
+            Report(r);
+            if (r.Ok && paid < ready) Toast($"{paid} sur {ready} améliorés : crédits insuffisants pour les autres");
+        }, paid == 0 ? "Crédits insuffisants" : null)];
+    }
+
     /// <summary>A button of the panel, as wide as its text; wrapped when the panel is narrower.</summary>
     Part ActionPart(string key, string text, Action act, string? refused = null) => new(key, () => Button("", act), n =>
     {
@@ -240,6 +260,9 @@ public partial class Hud
         if (e.Type == "station")
         {
             lines.Add(TextPart($"Niveau {e.Level}, {Worlds.ChildrenOf(World, e.Id).Count} points d'attache"));
+            // Its doctrine shows to all, the enemy's too: its part on the station says it as well.
+            if (World.Factions.TryGetValue(e.Side, out var side) && side.Doctrine != StationDoctrine.None)
+                lines.Add(TextPart($"Doctrine : {StationDoctrines.Defs[side.Doctrine].Name}", Palette.Accent));
             if (own) lines.Add(TextPart("Clic droit : point de ralliement", Palette.Muted));
         }
         var tiers = e.Kind == EntityKind.Structure && Ids.IsBuildable(e.Type, out var type) ? Buildables.Defs[type].Tiers : null;
@@ -257,9 +280,11 @@ public partial class Hud
             {
                 var r = Structures.CanUpgradeStructure(World, Player, e.Id);
                 var id = e.Id;
-                lines.Add(ActionPart($"tier:{id}", $"Améliorer au niveau {e.Level + 1} ({N(tiers[e.Level - 1].Cost)} cr)",
+                lines.Add(ActionPart($"tier:{id}", $"Améliorer au niveau {e.Level + 1} ({N(Structures.TierCost(World, e, tiers[e.Level - 1]))} cr)",
                     () => Report(scene.Sink.Send(new Command.UpgradeStructure(id))), r.Ok ? null : r.Reason));
                 if (!r.Ok) lines.Add(TextPart(r.Reason, Palette.Muted));
+                // What the level brings, before and after.
+                if (LevelPreviews.Tier(World, e) is { } preview) lines.Add(TextPart(GainsLine(preview), Palette.Muted));
             }
         }
         if (e.Hangar is { } hangar) lines.Add(TextPart($"Appareils lancés : {hangar.Launched.Count} / {hangar.Def.Cap}"));

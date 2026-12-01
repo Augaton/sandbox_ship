@@ -477,14 +477,15 @@ public partial class Selection : Node
             var now = BattleScreen.Now;
             var dbl = e is not null && e.Id == lastClick.Id && now - lastClick.Time < DoubleTapMs;
             lastClick = (e?.Id ?? -1, now);
-            if ((dbl || p.CtrlPressed) && e?.Kind == EntityKind.Ship && e.Side == Player)
+            if ((dbl || p.CtrlPressed) && e?.Kind is EntityKind.Ship or EntityKind.Structure && e.Side == Player)
             {
-                // Double click or Ctrl + click: every ship of that class on screen.
+                // Double click or Ctrl + click: every ship of that class on screen, or every building
+                // of that kind (to take their levels at once).
                 if (!shift && !dbl) sel.Clear();
                 var view = scene.ViewRect();
                 foreach (var s in World.Entities)
                 {
-                    if (s.Kind == EntityKind.Ship && s.Side == Player && s.Type == e.Type && view.HasPoint(new Vector2((float)s.X, (float)s.Y))) sel.Add(s.Id);
+                    if (s.Kind == e.Kind && s.Side == Player && s.Type == e.Type && view.HasPoint(new Vector2((float)s.X, (float)s.Y))) sel.Add(s.Id);
                 }
                 return;
             }
@@ -495,11 +496,20 @@ public partial class Selection : Node
         }
         var box = b.Abs();
         if (!shift) sel.Clear();
+        bool Caught(Entity e) => e.X + e.Radius >= box.Position.X && e.X - e.Radius <= box.End.X && e.Y + e.Radius >= box.Position.Y && e.Y - e.Radius <= box.End.Y;
         // A ship counts as soon as its hull overlaps the rectangle: big ships are easy to catch.
+        var ships = false;
         foreach (var e in World.Entities)
         {
-            if (e.Kind != EntityKind.Ship || e.Side != Player) continue;
-            if (e.X + e.Radius >= box.Position.X && e.X - e.Radius <= box.End.X && e.Y + e.Radius >= box.Position.Y && e.Y - e.Radius <= box.End.Y) sel.Add(e.Id);
+            if (e.Kind != EntityKind.Ship || e.Side != Player || !Caught(e)) continue;
+            sel.Add(e.Id);
+            ships = true;
+        }
+        if (ships) return;
+        // No ship in it: one's buildings, to take their levels at once.
+        foreach (var e in World.Entities)
+        {
+            if (e.Kind == EntityKind.Structure && e.Side == Player && Caught(e)) sel.Add(e.Id);
         }
     }
 

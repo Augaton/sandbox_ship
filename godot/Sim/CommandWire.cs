@@ -11,8 +11,9 @@ public static partial class Commands
     /// <summary>
     /// Layout of commands below: client and host compare it when they connect. Bumped with any
     /// change. 3: Deploy. 4: ChooseEliteDoctrine. 5: a galaxy fleet sent with its rookies first (galaxy tag 22).
+    /// 6: UpgradeStructures (a selection's levels at once) and ChooseStationDoctrine.
     /// </summary>
-    public const int WireVersion = 5;
+    public const int WireVersion = 6;
 
     /// <summary>Most ids a list may carry: a whole battle's.</summary>
     const int MaxList = 1 << 16;
@@ -65,6 +66,8 @@ public static partial class Commands
             case Command.SetFog f: Tag(w, 22); w.Write(f.On); break;
             case Command.SetAI a: Tag(w, 23); w.Write7BitEncodedInt(a.Side.Id); w.Write(a.Difficulty is Difficulty level ? (byte)level : byte.MaxValue); break;
             case Command.Destroy d: Tag(w, 24); WriteIds(w, d.Entities); break;
+            case Command.UpgradeStructures u: Tag(w, 32); WriteIds(w, u.Structures); break;
+            case Command.ChooseStationDoctrine d: Tag(w, 33); w.Write((byte)d.Doctrine); break;
             default: throw new ArgumentException($"Commande sans format : {c.GetType().Name}");
         }
     }
@@ -102,6 +105,8 @@ public static partial class Commands
         29 => new Command.SetStance(ReadIds(r), r.ReadEnum<Stance>()),
         30 => new Command.Deploy(r.ReadEnum<ShipClass>(), r.ReadBoolean() ? HeroOf(r) : null, r.ReadDouble(), r.ReadDouble()),
         31 => new Command.ChooseEliteDoctrine(ReadIds(r), r.ReadEnum<EliteDoctrine>()),
+        32 => new Command.UpgradeStructures(ReadIds(r)),
+        33 => new Command.ChooseStationDoctrine(r.ReadEnum<StationDoctrine>()),
         var tag => throw new InvalidDataException($"Commande inconnue : {tag}"),
     };
 

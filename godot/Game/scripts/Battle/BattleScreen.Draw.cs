@@ -1063,7 +1063,7 @@ public partial class BattleScreen
         {
             // An admiral's command shows only while the admiral is selected (see the overlay).
             if (zone.Kind == ZoneKind.Command) continue;
-            var color = zone.Kind == ZoneKind.Dome ? 0x5aa9e6u : 0x6fd08cu;
+            var color = zone.Kind is ZoneKind.Dome or ZoneKind.Siege ? 0x5aa9e6u : 0x6fd08cu;
             Draw.Disc(g, zone.X, zone.Y, zone.R, Palette.Hex(color, 0.07f), z);
             Draw.Ring(g, zone.X, zone.Y, zone.R, Palette.Hex(color, (float)(0.45 + 0.25 * pulse)), 2 / z, z);
         }

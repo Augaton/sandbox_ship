@@ -86,6 +86,14 @@ public partial class Hud : CanvasLayer
     Button? upgradeButton;
     /// <summary>The station level the upgrade button pictures, 0 for none.</summary>
     int upgradeLevel;
+    /// <summary>The upgrade button's tooltip (what the next level brings), and what it was made for.</summary>
+    string upgradeTip = "";
+    (int Level, StationDoctrine Doctrine, double Hull, double Shield, string Language) upgradeTipKey;
+    /// <summary>From station level 3, the doctrine's title and buttons, until one is picked.</summary>
+    readonly Dictionary<StationDoctrine, LabelButton> doctrineButtons = [];
+    Control? doctrineTitle, doctrineRow;
+    /// <summary>Whether the player was told their station may pick its doctrine.</summary>
+    bool doctrineTold;
     Minimap minimap = null!;
     readonly ToastStack toasts = new();
     PanelContainer? sandboxPanel;
@@ -345,6 +353,19 @@ public partial class Hud : CanvasLayer
         upgradeButton.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
         upgradeButton.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
         buildingList.AddChild(upgradeButton);
+        // From level 3, the station's doctrine for the battle: three buttons, until one is picked.
+        doctrineTitle = Text("Doctrine de la station, pour toute la bataille :", Palette.Accent);
+        buildingList.AddChild(doctrineTitle);
+        var doctrines = Grid(buildingList);
+        doctrineRow = doctrines;
+        foreach (var d in StationDoctrines.All)
+        {
+            var doctrine = d;
+            var b = BuildButton(StationDoctrines.Defs[d].Name);
+            b.Pressed += () => Report(scene.Sink.Send(new Command.ChooseStationDoctrine(doctrine)));
+            doctrines.AddChild(b);
+            doctrineButtons[d] = b;
+        }
         var structureRow = Grid(buildingList);
         foreach (var type in Buildables.All)
         {
@@ -367,6 +388,31 @@ public partial class Hud : CanvasLayer
         }
         researchStatus = Queue(research);
     }
+
+    /// <summary>The upgrade button's tooltip: what the station's next level brings, made again only when that changes.</summary>
+    string UpgradeTip(FactionState f, Entity? station)
+    {
+        var key = (station?.Level ?? 0, f.Doctrine, Worlds.HullMult(World, Player), Worlds.ShieldMult(World, Player), Lang.Current);
+        if (key == upgradeTipKey) return upgradeTip;
+        upgradeTipKey = key;
+        return upgradeTip = LevelPreviews.Station(World, Player) is { } p ? PreviewText(Lang.T($"Station niveau {p.Level}"), p) : "";
+    }
+
+    /// <summary>A level's preview as lines: its price, each figure before and after, its parts, what it opens. Each word is translated before they are joined.</summary>
+    internal static string PreviewText(string title, LevelPreview p)
+    {
+        var lines = new List<string> { $"{title} : {N(p.Cost)} cr, {N(p.Time)} s" };
+        foreach (var g in p.Gains) lines.Add($"{Lang.T(g.Label)} : {g.Before} → {g.After}{g.Unit}");
+        if (p.Parts.Count > 0) lines.Add($"{Lang.T("Pièces")} : {string.Join(", ", p.Parts.Select(PartName))}");
+        if (p.Unlocks.Count > 0) lines.Add($"{Lang.T("Débloque")} : {string.Join(", ", p.Unlocks.Select(Lang.T))}");
+        return string.Join("\n", lines);
+    }
+
+    /// <summary>A level's figures on one line, for the selection panel.</summary>
+    internal static string GainsLine(LevelPreview p) =>
+        string.Join(", ", p.Gains.Select(g => $"{Lang.T(g.Label)} {g.Before} → {g.After}{g.Unit}").Concat(p.Parts.Select(PartName)));
+
+    static string PartName((string Name, int Count) part) => part.Count > 1 ? $"{Lang.T(part.Name)} ×{part.Count}" : Lang.T(part.Name);
 
     /// <summary>A production button: what it makes, pictured, then the name, and under it the price or why it cannot be built.</summary>
     static LabelButton BuildButton(string name, Texture2D? icon = null)
@@ -969,7 +1015,9 @@ public partial class Hud : CanvasLayer
             Unlocked(b, level, Ships.Defs[cls].MinStationLevel);
             var loop = f.Repeat.Contains(cls);
             b.SetColor(1, loop ? Palette.Ok : Palette.Accent);
-            SetButton(b, Structures.CanBuildShip(w, Player, cls), Detail(0, (int)cls, loop ? 1 : 0, Ships.Cost(cls, Race), Ships.Defs[cls].BuildTime, loop ? ", en boucle" : ""),
+            // The price as the side pays it (an arsenal's large hulls less): part of the line's key.
+            var price = Structures.ShipCost(w, Player, cls);
+            SetButton(b, Structures.CanBuildShip(w, Player, cls), Detail(0, (int)cls, (loop ? 1 : 0) + 2 * (int)price, price, Ships.Defs[cls].BuildTime, loop ? ", en boucle" : ""),
                 after: ShipTip(cls));
             Outline(b, loop ? Palette.Ok : null, false);
         }
@@ -978,10 +1026,11 @@ public partial class Hud : CanvasLayer
             var def = Buildables.Defs[type];
             Unlocked(b, level, def.MinStationLevel);
             // Without a station (an invasion force), what a level 1 station would allow.
+            var cost = Structures.BuildCost(w, Player, type);
             var r = (station?.Level ?? 1) < def.MinStationLevel ? Result.Fail(Locked[def.MinStationLevel])
-                : f.Credits < def.Cost ? Result.Fail("Crédits insuffisants")
+                : f.Credits < cost ? Result.Fail("Crédits insuffisants")
                 : Result.OK;
-            SetButton(b, r, Detail(1, (int)type, 0, def.Cost, def.BuildTime));
+            SetButton(b, r, Detail(1, (int)type, (int)cost, cost, def.BuildTime));
         }
         var next = station is not null && station.Level < Station.Levels.Count ? Station.Levels[station.Level] : null;
         var up = Structures.CanUpgrade(w, Player);
@@ -996,6 +1045,22 @@ public partial class Hud : CanvasLayer
         upgradeButton.Text = next is not null
             ? $"Améliorer la station au niveau {station!.Level + 1} ({N(next.UpgradeCost)} cr){(up.Ok ? "" : $" : {up.Reason}")}"
             : "Station au niveau maximum";
+        upgradeButton.TooltipText = UpgradeTip(f, station);
+        var picking = station is not null && station.Level >= StationDoctrines.MinStationLevel && f.Doctrine == StationDoctrine.None;
+        if (doctrineRow!.Visible != picking) doctrineRow.Visible = doctrineTitle!.Visible = picking;
+        if (picking)
+        {
+            foreach (var (d, b) in doctrineButtons)
+            {
+                var def = StationDoctrines.Defs[d];
+                SetButton(b, Structures.CanChooseDoctrine(w, Player, d), "définitive", before: $"{def.Effect}. {def.Part}. ");
+            }
+            if (!doctrineTold)
+            {
+                doctrineTold = true;
+                Toast("Station niveau 3 : choisis sa doctrine, dans Bâtiments");
+            }
+        }
         foreach (var (tech, b) in techButtons)
         {
             // Levels already queued count: the button offers the one after them.

@@ -34,7 +34,13 @@ public static class Assault
         (ShipClass.Artillery, 2),
     ];
 
-    public static int StartLevel(Slot s) => s.Team == Defenders ? Station.Levels.Count : BeachheadLevel;
+    /// <summary>
+    /// The defenders' station starts at level 4, as when the armada was measured: the citadel
+    /// (level 5) came later, and its siege shield would tip the opening clash.
+    /// </summary>
+    public const int DefenderLevel = 4;
+
+    public static int StartLevel(Slot s) => s.Team == Defenders ? DefenderLevel : BeachheadLevel;
 
     /// <summary>The defenders down the left of the map, the attackers down the right, each in seat order.</summary>
     public static List<Point> Spots(World world, IReadOnlyList<Slot> slots)

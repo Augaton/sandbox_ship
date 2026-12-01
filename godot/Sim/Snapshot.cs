@@ -49,8 +49,9 @@ public static partial class Snapshot
     /// for a campaign fleet may keep thousands of ships waiting. 13: the convoy's and attrition's states.
     /// 14: the veterans of the viewer's reserve. 15: an elite's doctrine.
     /// 16: no more minefields: neither their mines nor MineBlast.
+    /// 17: each side's station doctrine and its levels under way, seen by all; the market part, the siege shield and its zone.
     /// </summary>
-    public const ushort Version = 16;
+    public const ushort Version = 17;
     /// <summary>In a stance's byte: the ship is falling back to be repaired (Mending). The flags have no bit left, and few ships are.</summary>
     const byte MendingBit = 0x80;
     const uint Magic = 0x504E5353;
@@ -321,6 +322,7 @@ public static partial class Snapshot
             w.Write(f.Color);
             w.Write((byte)((f.HadStation ? 1 : 0) | (f.StationId is not null ? 2 : 0) | (own ? 4 : 0)));
             if (f.StationId is int station) w.Write7BitEncodedInt(station);
+            w.Write((byte)f.Doctrine);
             var s = f.Stats;
             w.Write7BitEncodedInt(s.Built);
             w.Write7BitEncodedInt(s.Lost);

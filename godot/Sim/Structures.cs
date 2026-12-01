@@ -93,14 +93,36 @@ public static class Structures
         f.Stats.Earned += amount;
     }
 
+    /// <summary>A side's station doctrine: none before it picks one, at station level 3 or more.</summary>
+    public static StationDoctrine DoctrineOf(World world, Side side) => world.Factions.TryGetValue(side, out var f) ? f.Doctrine : StationDoctrine.None;
+
+    /// <summary>What the station brings in a second at a level, before traits: a trading post's more.</summary>
+    public static double StationIncomeAt(FactionState f, int level) =>
+        Station.Levels[level - 1].Income + (f.Doctrine == StationDoctrine.Trade ? StationDoctrines.TradeIncome : 0);
+
+    static double StationIncome(FactionState f, Entity station) => StationIncomeAt(f, station.Level);
+
+    /// <summary>The station's shield and its regeneration at a level, for a side: research, and a fortress's more.</summary>
+    public static (double Shield, double Regen) StationShieldAt(World world, Side side, int level)
+    {
+        var lvl = Station.Levels[level - 1];
+        var mult = ShieldMult(world, side);
+        var fortress = DoctrineOf(world, side) == StationDoctrine.Fortress;
+        return (lvl.Shield * mult * (fortress ? StationDoctrines.FortressShield : 1), lvl.ShieldRegen * mult * (fortress ? StationDoctrines.FortressRegen : 1));
+    }
+
+    /// <summary>What a working mine brings in a second, with mining research, before traits: a trading post's more.</summary>
+    static double MineIncome(FactionState f, Entity e) =>
+        e.Income * (1 + Techs.MiningBonus * f.Research[TechId.Mining]) * (f.Doctrine == StationDoctrine.Trade ? StationDoctrines.TradeMines : 1);
+
     /// <summary>Credits per second a side earns now: its station and its working mines.</summary>
     public static double IncomeRate(World world, Side side)
     {
         if (!Modes.HasEconomy(world.Mode.Kind) || !world.Factions.TryGetValue(side, out var f)) return 0;
-        var rate = StationOf(world, side) is { } station ? Station.Levels[station.Level - 1].Income : 0;
+        var rate = StationOf(world, side) is { } station ? StationIncome(f, station) : 0;
         foreach (var e in world.Entities)
         {
-            if (e.Side == side && e.Income > 0 && e.Build >= 1) rate += e.Income * (1 + Techs.MiningBonus * f.Research[TechId.Mining]);
+            if (e.Side == side && e.Income > 0 && e.Build >= 1) rate += MineIncome(f, e);
         }
         return rate * IncomeMult(f);
     }
@@ -112,12 +134,11 @@ public static class Structures
         {
             var station = StationOf(world, f.Id);
             // Each station level brings in a little more.
-            if (station is not null) Earn(f, Station.Levels[station.Level - 1].Income * IncomeMult(f) * dt);
+            if (station is not null) Earn(f, StationIncome(f, station) * IncomeMult(f) * dt);
         }
         foreach (var e in world.Entities)
         {
-            if (e.Income > 0 && e.Build >= 1 && world.Factions.TryGetValue(e.Side, out var f))
-                Earn(f, e.Income * (1 + Techs.MiningBonus * f.Research[TechId.Mining]) * IncomeMult(f) * dt);
+            if (e.Income > 0 && e.Build >= 1 && world.Factions.TryGetValue(e.Side, out var f)) Earn(f, MineIncome(f, e) * IncomeMult(f) * dt);
         }
     }
 
@@ -128,9 +149,78 @@ public static class Structures
         var hull = next.Hull * HullMult(world, station.Side);
         station.Hull += hull - station.MaxHull;
         station.MaxHull = hull;
-        station.MaxShield = next.Shield * ShieldMult(world, station.Side);
-        station.ShieldRegen = next.ShieldRegen * ShieldMult(world, station.Side);
+        SetStationShield(world, station);
         AddHardpoints(world, station, next.Hardpoints);
+        if (station.Level >= Station.SiegeLevel) GrantSiegeShield(station);
+    }
+
+    /// <summary>The station's shield and its regeneration at its level: research, and a fortress's more.</summary>
+    static void SetStationShield(World world, Entity station) =>
+        (station.MaxShield, station.ShieldRegen) = StationShieldAt(world, station.Side, station.Level);
+
+    /// <summary>The citadel's siege shield (station level 5), ready at once.</summary>
+    internal static void GrantSiegeShield(Entity station)
+    {
+        if (!station.Abilities.Exists(a => a.Id == Station.SiegeAbility)) station.Abilities.Add(new AbilityState(Station.SiegeAbility));
+    }
+
+    /// <summary>Whether a side may pick this doctrine now: once, with its station at level 3 or more.</summary>
+    public static Result CanChooseDoctrine(World world, Side side, StationDoctrine doctrine)
+    {
+        var station = StationOf(world, side);
+        if (!world.Factions.TryGetValue(side, out var f) || station is null) return Result.Fail("Aucune station");
+        if (!StationDoctrines.Defs.ContainsKey(doctrine)) return Result.Fail("Doctrine inconnue");
+        if (f.Doctrine != StationDoctrine.None) return Result.Fail("Doctrine déjà choisie");
+        if (station.Level < StationDoctrines.MinStationLevel) return Result.Fail($"Station niveau {StationDoctrines.MinStationLevel} requise");
+        return Result.OK;
+    }
+
+    /// <summary>
+    /// The station takes its doctrine for the battle: its part goes on (Station.DoctrineSlot), and a
+    /// fortress's shield and guns grow at once.
+    /// </summary>
+    public static Result ChooseDoctrine(World world, Side side, StationDoctrine doctrine)
+    {
+        var r = CanChooseDoctrine(world, side, doctrine);
+        if (!r.Ok) return r;
+        var station = StationOf(world, side)!;
+        world.Factions[side].Doctrine = doctrine;
+        AddHardpoints(world, station, [Station.DoctrineSlot with { Role = StationDoctrines.Defs[doctrine].Role }]);
+        if (doctrine != StationDoctrine.Fortress) return Result.OK;
+        var shield = station.MaxShield;
+        SetStationShield(world, station);
+        station.Shield *= shield > 0 ? station.MaxShield / shield : 1;
+        foreach (var part in world.Entities)
+        {
+            if (part.ParentId == station.Id) ArmStationPart(world, part);
+        }
+        return Result.OK;
+    }
+
+    /// <summary>A station part's guns: a fortress's reach farther. Called as each part is made, and once on the doctrine's choice.</summary>
+    internal static void ArmStationPart(World world, Entity part)
+    {
+        if (part.Weapons.Count == 0 || world.Entities.Get(part.ParentId) is not { Type: "station" } station || DoctrineOf(world, station.Side) != StationDoctrine.Fortress) return;
+        var role = Enum.TryParse<HardpointRole>(part.Type, true, out var r) ? r : HardpointRole.Turret;
+        var weapons = Hardpoints.Defs[role].Weapons.Select(w => w with { Range = w.Range * StationDoctrines.FortressRange }).ToList();
+        part.Weapons = Armed(weapons);
+        part.Range = Weapons.MaxRange(weapons);
+    }
+
+    /// <summary>What a building costs the side: a fortress's platforms less.</summary>
+    public static double BuildCost(World world, Side side, BuildableType type) =>
+        Js.Round(Buildables.Defs[type].Cost * (type == BuildableType.Platform && DoctrineOf(world, side) == StationDoctrine.Fortress ? StationDoctrines.FortressPlatformCost : 1));
+
+    /// <summary>What a building's next level costs the side: a fortress's platforms less.</summary>
+    public static double TierCost(World world, Entity e, TierDef tier) =>
+        Js.Round(tier.Cost * (e.Type == "platform" && DoctrineOf(world, e.Side) == StationDoctrine.Fortress ? StationDoctrines.FortressPlatformCost : 1));
+
+    /// <summary>What a ship costs the side: its race's price, an arsenal's large hulls less.</summary>
+    public static double ShipCost(World world, Side side, ShipClass cls)
+    {
+        if (!world.Factions.TryGetValue(side, out var f)) return Ships.Defs[cls].Cost;
+        var cost = Ships.Cost(cls, f.Race);
+        return f.Doctrine == StationDoctrine.Arsenal && Ships.Defs[cls].Size == SizeClass.Large ? Js.Round(cost * StationDoctrines.ArsenalLargeCost) : cost;
     }
 
     /// <summary>
@@ -192,7 +282,7 @@ public static class Structures
         if (station.Level < def.MinStationLevel) return Result.Fail($"Station niveau {def.MinStationLevel} requise");
         if (f.Queue.Count >= Buildables.MaxQueue) return Result.Fail("File d'attente pleine");
         if (def.Limit is int limit && InService(world, side, cls) >= limit) return Result.Fail(def.LimitReason);
-        if (f.Credits < Ships.Cost(cls, f.Race)) return Result.Fail("Crédits insuffisants");
+        if (f.Credits < ShipCost(world, side, cls)) return Result.Fail("Crédits insuffisants");
         return Result.OK;
     }
 
@@ -211,9 +301,9 @@ public static class Structures
         if (!r.Ok) return r;
         var def = Ships.Defs[cls];
         var f = world.Factions[side];
-        var cost = Ships.Cost(cls, f.Race);
+        var cost = ShipCost(world, side, cls);
         f.Credits -= cost;
-        var time = def.BuildTime * (1 - Techs.LogisticsBonus * f.Research[TechId.Logistics]);
+        var time = def.BuildTime * (1 - Techs.LogisticsBonus * f.Research[TechId.Logistics]) * (f.Doctrine == StationDoctrine.Arsenal ? StationDoctrines.ArsenalBuildTime : 1);
         f.Queue.Add(new QueueItem { Kind = QueueKind.Ship, Cls = cls, Remaining = time, Total = time, Cost = cost });
         return Result.OK;
     }
@@ -325,6 +415,26 @@ public static class Structures
             e.Range = Weapons.MaxRange(tier.Weapons);
         }
         if (tier.Hangar is not null && e.Hangar is not null) e.Hangar.Def = tier.Hangar;
+        if (tier.Income is double income) e.Income = income;
+    }
+
+    /// <summary>A built repair dock's repair at its level; null for anything else.</summary>
+    public static RepairDef? DockRepair(Entity e)
+    {
+        if (BuildableOf(e) is not { Repair: RepairDef repair } def) return null;
+        return e.Level > 1 ? def.Tiers![e.Level - 2].Repair ?? repair : repair;
+    }
+
+    /// <summary>How fast a side's research goes: its best working laboratory's speed, 0 without one.</summary>
+    public static double LabSpeed(World world, Side side)
+    {
+        var best = 0.0;
+        foreach (var e in world.Entities)
+        {
+            if (e.Side != side || e.Type != "lab" || e.Build < 1) continue;
+            best = Math.Max(best, e.Level > 1 ? Buildables.Defs[BuildableType.Lab].Tiers![e.Level - 2].Research ?? 1 : 1);
+        }
+        return best;
     }
 
     /// <summary>Whether this building is taking its next level now.</summary>
@@ -342,7 +452,7 @@ public static class Structures
         var tier = tiers[e.Level - 1];
         if ((StationOf(world, side)?.Level ?? 1) < tier.MinStationLevel) return Result.Fail($"Station niveau {tier.MinStationLevel} requise");
         if (tier.Radius is double radius && radius > e.Radius && !RoomToGrow(world, e, radius)) return Result.Fail("Pas assez de place autour");
-        if (f.Credits < tier.Cost) return Result.Fail("Crédits insuffisants");
+        if (f.Credits < TierCost(world, e, tier)) return Result.Fail("Crédits insuffisants");
         return Result.OK;
     }
 
@@ -365,9 +475,53 @@ public static class Structures
         var f = world.Factions[side];
         var e = world.Entities.Get(id)!;
         var tier = BuildableOf(e)!.Tiers![e.Level - 1];
-        f.Credits -= tier.Cost;
-        f.BuildQueue.Add(new QueueItem { Kind = QueueKind.Tier, TargetId = id, Remaining = tier.Time, Total = tier.Time, Cost = tier.Cost });
+        var cost = TierCost(world, e, tier);
+        f.Credits -= cost;
+        f.BuildQueue.Add(new QueueItem { Kind = QueueKind.Tier, TargetId = id, Remaining = tier.Time, Total = tier.Time, Cost = cost });
         return Result.OK;
+    }
+
+    /// <summary>
+    /// The next level of each of these buildings (the station's, if it is one of them), in this
+    /// order, as long as the credits last: those that cannot go are passed over. OK if one went.
+    /// </summary>
+    public static Result UpgradeMany(World world, Side side, IReadOnlyList<int> ids)
+    {
+        var done = 0;
+        var last = Result.Fail("Rien à améliorer");
+        foreach (var id in ids.Distinct())
+        {
+            var r = StationOf(world, side)?.Id == id ? EnqueueUpgrade(world, side) : UpgradeStructure(world, side, id);
+            if (r.Ok) done++;
+            else last = r;
+        }
+        return done > 0 ? Result.OK : last;
+    }
+
+    /// <summary>
+    /// What upgrading these buildings at once would do now, as UpgradeMany goes: how many could
+    /// take their next level if credits were no object, how many the credits pay for in this order,
+    /// and what those cost.
+    /// </summary>
+    public static (int Ready, int Paid, double Cost) PlanUpgrades(World world, Side side, IReadOnlyList<int> ids)
+    {
+        if (!world.Factions.TryGetValue(side, out var f)) return (0, 0, 0);
+        var station = StationOf(world, side);
+        var (ready, paid, cost, left) = (0, 0, 0.0, f.Credits);
+        foreach (var id in ids.Distinct())
+        {
+            var isStation = station?.Id == id;
+            var r = isStation ? CanUpgrade(world, side) : CanUpgradeStructure(world, side, id);
+            if (!r.Ok && r.Reason != "Crédits insuffisants") continue;
+            ready++;
+            var e = world.Entities.Get(id)!;
+            var price = isStation ? Station.Levels[e.Level].UpgradeCost : TierCost(world, e, BuildableOf(e)!.Tiers![e.Level - 1]);
+            if (price > left) continue;
+            paid++;
+            cost += price;
+            left -= price;
+        }
+        return (ready, paid, cost);
     }
 
     /// <summary>Calls off a structure still under construction, for a full refund.</summary>
@@ -376,7 +530,8 @@ public static class Structures
         var e = world.Entities.Get(id);
         if (e is null || !world.Factions.TryGetValue(side, out var f) || e.Side != side || e.Kind != EntityKind.Structure || e.Build >= 1 || e.Type == "station") return;
         world.Entities.Remove(id);
-        f.Credits += BuildableOf(e)!.Cost;
+        // What it costs now: a doctrine only ever lowers a price, so never more than was paid.
+        f.Credits += Ids.IsBuildable(e.Type, out var type) ? BuildCost(world, side, type) : 0;
         var field = world.Fields.Find(fl => fl.MineId == id);
         if (field is not null) field.MineId = null;
     }
@@ -416,10 +571,11 @@ public static class Structures
         foreach (var f in world.Factions.Values)
         {
             var job = f.Researching;
-            // Without its lab, research waits for a new one.
-            if (job is null || !HasLab(world, f.Id)) continue;
-            var before = job.Tech == TechId.Armor ? HullMult(world, f.Id) : ShieldMult(world, f.Id);
-            if (ResearchQueue.Advance(f, dt) is not TechId done) continue;
+            // Without its lab, research waits for a new one; a laboratory of a higher level goes faster.
+            var speed = job is null ? 0 : LabSpeed(world, f.Id);
+            if (speed <= 0) continue;
+            var before = job!.Tech == TechId.Armor ? HullMult(world, f.Id) : ShieldMult(world, f.Id);
+            if (ResearchQueue.Advance(f, dt * speed) is not TechId done) continue;
             RescaleForResearch(world, f.Id, done, before);
             world.Events.Add(new Researched(f.Id, done));
         }
@@ -521,7 +677,7 @@ public static class Structures
         if (!world.Factions.TryGetValue(side, out var f)) return At(Result.Fail("Faction inconnue"), x, y);
         // Without a station (an invasion force), only what a level 1 station would allow.
         if ((station?.Level ?? 1) < def.MinStationLevel) return At(Result.Fail($"Station niveau {def.MinStationLevel} requise"), x, y);
-        if (f.Credits < def.Cost) return At(Result.Fail("Crédits insuffisants"), x, y);
+        if (f.Credits < BuildCost(world, side, type)) return At(Result.Fail("Crédits insuffisants"), x, y);
         if (type == BuildableType.StarLance && world.Entities.Any(e => e.Side == side && e.Type == "starLance"))
             return At(Result.Fail("Une seule Lance stellaire"), x, y);
         if (type == BuildableType.Mine)
@@ -572,7 +728,7 @@ public static class Structures
     {
         var p = CheckPlacement(world, side, type, x, y);
         if (!p.Ok) return Result.Fail(p.Reason);
-        world.Factions[side].Credits -= Buildables.Defs[type].Cost;
+        world.Factions[side].Credits -= BuildCost(world, side, type);
         var e = SpawnStructure(world, side, type, p.X, p.Y, false);
         if (type == BuildableType.Mine)
         {

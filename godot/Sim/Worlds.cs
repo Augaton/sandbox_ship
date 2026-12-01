@@ -187,6 +187,7 @@ public static class Worlds
         ScaleDefenses(world, e);
         world.Entities.Add(e);
         for (var i = 0; i < level; i++) AddHardpoints(world, e, Station.Levels[i].Hardpoints);
+        if (level >= Station.SiegeLevel) Structures.GrantSiegeShield(e);
         if (world.Factions.TryGetValue(side, out var f))
         {
             f.StationId = e.Id;
@@ -227,6 +228,7 @@ public static class Worlds
                 parent.MaxEngines++;
             }
             if (slot.Role == HardpointRole.Shield) parent.ShieldGens = (parent.ShieldGens ?? 0) + 1;
+            Structures.ArmStationPart(world, e);
             // A ship engages from as far as its longest-reaching turret.
             if (parent.Kind == EntityKind.Ship) parent.Range = Math.Max(parent.Range, e.Range);
         }
@@ -382,7 +384,8 @@ public static class Worlds
             if (e.Kind == EntityKind.Ship && e.LastHitBy is Side hunter && hunter != e.Side && Modes.HasEconomy(world.Mode.Kind)
                 && world.Factions.TryGetValue(hunter, out var paid))
             {
-                var bounty = BountyOf(e);
+                // A trading post's share is larger (StationDoctrines.TradeBounty).
+                var bounty = paid.Doctrine == StationDoctrine.Trade ? Js.Round(BountyOf(e) * StationDoctrines.TradeBounty / KillShare) : BountyOf(e);
                 paid.Credits += bounty;
                 paid.Bounties += bounty;
                 paid.Stats.Earned += bounty;

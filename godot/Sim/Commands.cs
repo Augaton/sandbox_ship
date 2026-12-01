@@ -33,6 +33,10 @@ public abstract record Command
     public sealed record UpgradeStation : Command;
     /// <summary>The next level of a platform or an outpost.</summary>
     public sealed record UpgradeStructure(int Structure) : Command;
+    /// <summary>The next level of each of these buildings, the station's among them, in this order while the credits last.</summary>
+    public sealed record UpgradeStructures(int[] Structures) : Command;
+    /// <summary>The station's doctrine for the battle, from its level 3.</summary>
+    public sealed record ChooseStationDoctrine(StationDoctrine Doctrine) : Command;
     public sealed record StartResearch(TechId Tech) : Command;
     public sealed record PlaceStructure(BuildableType Type, double X, double Y) : Command;
     /// <summary>A queued ship (units) or station work (buildings), refunded; `Index` as the queue stood when sent.</summary>
@@ -207,6 +211,10 @@ public static partial class Commands
                 return Structures.EnqueueUpgrade(world, issuer);
             case Command.UpgradeStructure u:
                 return Structures.UpgradeStructure(world, issuer, u.Structure);
+            case Command.UpgradeStructures u:
+                return Structures.UpgradeMany(world, issuer, u.Structures);
+            case Command.ChooseStationDoctrine d:
+                return Defined(d.Doctrine) ? Structures.ChooseDoctrine(world, issuer, d.Doctrine) : Invalid;
             case Command.StartResearch r:
                 return Defined(r.Tech) ? Structures.StartResearch(world, issuer, r.Tech) : Invalid;
             case Command.PlaceStructure p:

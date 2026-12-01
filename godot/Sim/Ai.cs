@@ -329,7 +329,7 @@ public static class Ai
             if (Count(world, f, "lab") == 0 && Rand(world) < def.LabOdds) return new AIGoal(GoalKind.Structure, BuildableType.Lab);
             if (station.Level >= 3 && Count(world, f, "ionCannon") == 0 && Rand(world) < 0.15) return new AIGoal(GoalKind.Structure, BuildableType.IonCannon);
             // The endgame weapon, once most of its price is there: the rest is saved up while waiting.
-            if (station.Level >= 4 && Count(world, f, "starLance") == 0 && fleet >= def.LanceFleet && f.Credits >= Buildables.Defs[BuildableType.StarLance].Cost * 0.8
+            if (station.Level >= Buildables.Defs[BuildableType.StarLance].MinStationLevel && Count(world, f, "starLance") == 0 && fleet >= def.LanceFleet && f.Credits >= Buildables.Defs[BuildableType.StarLance].Cost * 0.8
                 && Rand(world) < def.LanceOdds) return new AIGoal(GoalKind.Structure, BuildableType.StarLance);
         }
         var tech = researches && Rand(world) < researchOdds ? PickTech(f, station) : null;
@@ -386,18 +386,51 @@ public static class Ai
     static int StationRoom(World world, FactionState f, Entity station) =>
         Structures.RoomIn(world, f.Id, new Circle(station.X, station.Y, Station.ConstructionRadius));
 
-    /// <summary>The platform to take a level up: one at a time, the lowest first, and no higher than the station's level.</summary>
+    /// <summary>
+    /// The building to take a level up, one at a time, the lowest first: a mine before a platform
+    /// before a laboratory at the same level. A platform goes no higher than the station's level,
+    /// a laboratory only while research goes on, and none before its level's station.
+    /// </summary>
     static Entity? NextTier(World world, FactionState f, Entity station)
     {
         if (f.BuildQueue.Exists(q => q.Kind == QueueKind.Tier)) return null;
         Entity? best = null;
+        var bestScore = int.MaxValue;
         foreach (var e in world.Entities)
         {
-            if (e.Side == f.Id && e.Type == "platform" && e.Build >= 1 && e.Level < station.Level && e.Level <= Buildables.Defs[BuildableType.Platform].Tiers!.Count
-                && (best is null || e.Level < best.Level)) best = e;
+            if (e.Side != f.Id || e.Build < 1 || e.Kind != EntityKind.Structure) continue;
+            var rank = e.Type switch { "mine" => 0, "platform" => 1, "lab" => 2, _ => -1 };
+            if (rank < 0 || !Ids.IsBuildable(e.Type, out var type) || Buildables.Defs[type].Tiers is not { } tiers || e.Level > tiers.Count) continue;
+            if ((rank == 1 && e.Level >= station.Level) || (rank == 2 && f.Researching is null) || station.Level < tiers[e.Level - 1].MinStationLevel) continue;
+            var score = e.Level * 3 + rank;
+            if (score >= bestScore) continue;
+            (best, bestScore) = (e, score);
         }
         return best;
     }
+
+    /// <summary>
+    /// At station level 3, a doctrine at once, by personality: the defensive one digs in, the
+    /// aggressive one turns out ships, the economic and technological ones trade; the balanced one
+    /// digs in when outmatched or an enemy station is near (within NearStation of the map's
+    /// smaller side), trades otherwise.
+    /// </summary>
+    static void PickDoctrine(World world, FactionState f, Entity station, Entity? enemy, bool defensive)
+    {
+        if (f.Doctrine != StationDoctrine.None || station.Level < StationDoctrines.MinStationLevel) return;
+        var near = enemy is not null && Hypot(enemy.X - station.X, enemy.Y - station.Y) < NearStation * Math.Min(world.Width, world.Height);
+        var doctrine = f.AI!.Personality switch
+        {
+            Personality.Defensive => StationDoctrine.Fortress,
+            Personality.Aggressive => StationDoctrine.Arsenal,
+            Personality.Economic or Personality.Technological => StationDoctrine.Trade,
+            _ => defensive || near ? StationDoctrine.Fortress : StationDoctrine.Trade,
+        };
+        ChooseDoctrine(world, f.Id, doctrine);
+    }
+
+    /// <summary>An enemy station nearer than this share of the map's smaller side is near, for the balanced AI's doctrine.</summary>
+    const double NearStation = 0.6;
 
     /// <summary>Nearest free field it may mine; far fields get an escort sent first.</summary>
     static Result PlaceMine(World world, FactionState f, Entity station)
@@ -1072,6 +1105,7 @@ public static class Ai
         var enemy = NearestEnemyStation(world, f, station);
         RetreatDamaged(world, f);
         var defensive = Command(world, f, station, Modes.WaveTarget(world, f, enemy));
+        PickDoctrine(world, f, station, enemy, defensive);
         Siege(world, f, station);
         Save(world, f, station, defensive, Difficulties[ai.Difficulty].Think);
         PursueBig(world, f, station, enemy);

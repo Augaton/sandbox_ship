@@ -1,7 +1,8 @@
 // Stations, their parts, and what can be built around them. Port of src/data/structures.ts.
 namespace SandboxShip.Sim.Data;
 
-public enum HardpointRole { Turret, HeavyTurret, Hangar, Shield, Shipyard, Engine }
+// Market (not in the web version): the trade doctrine's docks, last so that the older numbers stay.
+public enum HardpointRole { Turret, HeavyTurret, Hangar, Shield, Shipyard, Engine, Market }
 
 public enum BuildableType
 {
@@ -38,7 +39,9 @@ public sealed record StationLevel(
 /// </summary>
 public sealed record TierDef(double Cost, double Time, double Hull, double Shield,
     IReadOnlyList<WeaponDef>? Weapons = null, HangarDef? Hangar = null, double? Zone = null,
-    int MinStationLevel = 1, double? Radius = null, IReadOnlyList<HardpointSlot>? Hardpoints = null);
+    int MinStationLevel = 1, double? Radius = null, IReadOnlyList<HardpointSlot>? Hardpoints = null,
+    // A mine's income, a dock's repair, a laboratory's research speed (×) at this level.
+    double? Income = null, RepairDef? Repair = null, double? Research = null);
 
 public sealed record BuildableDef(
     BuildableType Id, string Name, double Hull, double Shield, double ShieldRegen, double Radius,
@@ -69,6 +72,8 @@ public static class Hardpoints
         [HardpointRole.Shield] = new(HardpointRole.Shield, "Générateur de bouclier", 500, 16, []),
         // While alive, the faction can build ships.
         [HardpointRole.Shipyard] = new(HardpointRole.Shipyard, "Chantier naval", 800, 22, []),
+        // The trade doctrine's mark on the station: nothing but a part to bring down.
+        [HardpointRole.Market] = new(HardpointRole.Market, "Docks marchands", 600, 20, []),
         // Each engine lost slows its ship down.
         [HardpointRole.Engine] = new(HardpointRole.Engine, "Réacteur", 300, 9, []),
     };
@@ -111,7 +116,21 @@ public static class Station
             new(HardpointRole.HeavyTurret, 150, 0),
             new(HardpointRole.Shield, 70, 0),
         ]),
+        // Level 5, the citadel (not in the web version): the star lance and the last research
+        // level wait for it, so that the endgame does not all come on one day, and its siege
+        // shield (Ability) holds the base a while.
+        new(Income: 18, Hull: 18000, Shield: 6000, ShieldRegen: 18, UpgradeCost: 30000, UpgradeTime: 150, Hardpoints:
+        [
+            new(HardpointRole.HeavyTurret, 106, -106),
+            new(HardpointRole.HeavyTurret, -106, 106),
+        ]),
     ];
+
+    /// <summary>The level whose ability the station gains, and that ability.</summary>
+    public const int SiegeLevel = 5;
+    public const AbilityId SiegeAbility = AbilityId.SiegeShield;
+    /// <summary>Where a doctrine's part goes on the station (with the station at angle 0): a corner no level fills.</summary>
+    public static readonly HardpointSlot DoctrineSlot = new(HardpointRole.Shield, 106, 106);
 }
 
 public static class Buildables
@@ -137,6 +156,9 @@ public static class Buildables
 
     public static readonly IReadOnlyList<BuildableType> All = Enum.GetValues<BuildableType>();
 
+    /// <summary>The ion cannon's bolt: it tears down shields, three times its damage.</summary>
+    static readonly WeaponDef IonBolt = new(WeaponKind.Ray, 900, 90, 5, 1200, Mult: new SizeMult(Small: 0.1, Medium: 0.8), ShieldMult: 3);
+
     public static readonly IReadOnlyDictionary<BuildableType, BuildableDef> Defs = new Dictionary<BuildableType, BuildableDef>
     {
         // Built to last (not in the web version: 900 hull for 400 cr, 2 000 at its last level):
@@ -160,8 +182,15 @@ public static class Buildables
                         new(HardpointRole.Turret, 0, 36),
                     ]),
             ]),
+        // Levels 2 and 3 (not in the web version): money spent where it stands rather than on new
+        // ground, and a mine worth defending, and hunting.
         [BuildableType.Mine] = new(BuildableType.Mine, "Mine d'astéroïdes", Hull: 700, Shield: 0, ShieldRegen: 0, Radius: 26,
-            Cost: 500, BuildTime: 20, MinStationLevel: 1, Weapons: [], Income: 8),
+            Cost: 500, BuildTime: 20, MinStationLevel: 1, Weapons: [], Income: 8,
+            Tiers:
+            [
+                new(600, 25, 1100, 0, Income: 11),
+                new(1000, 35, 1500, 0, [Weapons.Flak], MinStationLevel: 2, Income: 14),
+            ]),
         [BuildableType.Outpost] = new(BuildableType.Outpost, "Avant-poste", Hull: 1000, Shield: 300, ShieldRegen: 5, Radius: 30,
             Cost: 700, BuildTime: 25, MinStationLevel: 1, Weapons: [Weapons.Flak], Zone: 450,
             Tiers:
@@ -170,18 +199,25 @@ public static class Buildables
                 new(800, 30, 2200, 650, [Weapons.Flak, Weapons.Laser with { Range = 480, Damage = 18 }, Weapons.Laser with { Range = 480, Damage = 18 }], Zone: 750),
             ]),
         [BuildableType.RepairDock] = new(BuildableType.RepairDock, "Dock de réparation", Hull: 900, Shield: 200, ShieldRegen: 5, Radius: 30,
-            Cost: 600, BuildTime: 20, MinStationLevel: 1, Weapons: [], Repair: new(280, 15), NearMines: true),
+            Cost: 600, BuildTime: 20, MinStationLevel: 1, Weapons: [], Repair: new(280, 15), NearMines: true,
+            Tiers: [new(700, 25, 1300, 300, Repair: new(380, 22))]),
         [BuildableType.IonCannon] = new(BuildableType.IonCannon, "Canon ionique", Hull: 1400, Shield: 400, ShieldRegen: 8, Radius: 26,
             Cost: 1500, BuildTime: 35, MinStationLevel: 3,
             // Its bolts tear down shields, three times their damage: at 18 damage a second on hulls
             // and nothing else, it was a dear and weaker platform of a longer reach.
-            Weapons: [new(WeaponKind.Ray, 900, 90, 5, 1200, Mult: new SizeMult(Small: 0.1, Medium: 0.8), ShieldMult: 3)]),
+            Weapons: [IonBolt],
+            Tiers: [new(2000, 45, 1900, 550, [IonBolt with { Range = 1050, Cooldown = 4 }], MinStationLevel: 4)]),
         // Research goes on only while one stands; a skirmish gives one beside each station.
         [BuildableType.Lab] = new(BuildableType.Lab, "Laboratoire", Hull: 1200, Shield: 400, ShieldRegen: 5, Radius: 34,
-            Cost: 800, BuildTime: 30, MinStationLevel: 1, Weapons: []),
+            Cost: 800, BuildTime: 30, MinStationLevel: 1, Weapons: [],
+            Tiers:
+            [
+                new(1200, 40, 1600, 550, MinStationLevel: 2, Research: 1.2),
+                new(2500, 60, 2200, 750, MinStationLevel: 3, Research: 1.35),
+            ]),
         // The endgame weapon (not in the web version): one per faction, at the price of a fleet,
         // striking anywhere on the map every four minutes. Bring it down to stop it.
         [BuildableType.StarLance] = new(BuildableType.StarLance, "Lance stellaire", Hull: 8000, Shield: 3000, ShieldRegen: 15, Radius: 52,
-            Cost: 30000, BuildTime: 180, MinStationLevel: 4, Weapons: [], Ability: AbilityId.StarLance),
+            Cost: 30000, BuildTime: 180, MinStationLevel: Station.SiegeLevel, Weapons: [], Ability: AbilityId.StarLance),
     };
 }

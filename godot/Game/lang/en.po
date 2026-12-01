@@ -9285,3 +9285,111 @@ msgstr "Military academy"
 #: Sim/Data/Galaxy.cs
 msgid "Les vaisseaux construits ici sortent au rang 1."
 msgstr "Ships built here come out at rank 1."
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Améliorer la sélection : {0} bâtiments ({1} cr)"
+msgstr "Upgrade the selection: {0} buildings ({1} cr)"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Améliorer {0} sur {1} ({2} cr)"
+msgstr "Upgrade {0} of {1} ({2} cr)"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "{0} sur {1} améliorés : crédits insuffisants pour les autres"
+msgstr "{0} of {1} upgraded: not enough credits for the others"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Doctrine : {0}"
+msgstr "Doctrine: {0}"
+
+#: Game/scripts/Ui/Hud.cs
+msgid "Doctrine de la station, pour toute la bataille :"
+msgstr "Station doctrine, for the whole battle:"
+
+#: Game/scripts/Ui/Hud.cs
+msgid "Pièces"
+msgstr "Parts"
+
+#: Game/scripts/Ui/Hud.cs
+msgid "Débloque"
+msgstr "Unlocks"
+
+#: Game/scripts/Ui/Hud.cs
+msgid "définitive"
+msgstr "permanent"
+
+#: Game/scripts/Ui/Hud.cs
+msgid "Station niveau 3 : choisis sa doctrine, dans Bâtiments"
+msgstr "Station level 3: pick its doctrine, under Buildings"
+
+#: Sim/Data/Abilities.cs
+msgid "Bouclier de siège"
+msgstr "Siege shield"
+
+#: Sim/Data/Abilities.cs
+msgid "La station et ses bâtiments à moins de 650 encaissent 50 % de dégâts en moins pendant 20 s."
+msgstr "The station and its buildings within 650 take 50% less damage for 20 s."
+
+#: Sim/Data/Doctrines.cs
+msgid "Bouclier de la station +50 %, régénération ×2, portée de ses tourelles +15 %, plateformes −25 % de coût"
+msgstr "Station shield +50%, regeneration ×2, its turrets' range +15%, platforms −25% cost"
+
+#: Sim/Data/Doctrines.cs
+msgid "Un générateur de bouclier de plus"
+msgstr "One more shield generator"
+
+#: Sim/Data/Doctrines.cs
+msgid "Arsenal"
+msgstr "Arsenal"
+
+#: Sim/Data/Doctrines.cs
+msgid "Vaisseaux construits 20 % plus vite, grands vaisseaux −10 % de coût"
+msgstr "Ships built 20% faster, large ships −10% cost"
+
+#: Sim/Data/Doctrines.cs
+msgid "Un second chantier naval : la production tient si le premier tombe"
+msgstr "A second shipyard: production holds if the first one falls"
+
+#: Sim/Data/Doctrines.cs
+msgid "Comptoir"
+msgstr "Trading post"
+
+#: Sim/Data/Doctrines.cs
+msgid "Revenu de la station +5 cr/s, mines +25 %, primes de destruction 30 % au lieu de 20 %"
+msgstr "Station income +5 cr/s, mines +25%, kill bounties 30% instead of 20%"
+
+#: Sim/Data/Doctrines.cs
+msgid "Des docks marchands"
+msgstr "Trade docks"
+
+#: Sim/Data/Structures.cs
+msgid "Docks marchands"
+msgstr "Trade docks"
+
+#: Sim/LevelPreviews.cs
+msgid "Revenu"
+msgstr "Income"
+
+#: Sim/LevelPreviews.cs
+msgid "Régénération"
+msgstr "Regeneration"
+
+#: Sim/LevelPreviews.cs
+msgid "Recherche niveau {0}"
+msgstr "Research level {0}"
+
+#: Sim/LevelPreviews.cs
+msgid "Doctrine de la station"
+msgstr "Station doctrine"
+
+#: Sim/LevelPreviews.cs
+msgid "Zone"
+msgstr "Zone"
+
+#: Sim/LevelPreviews.cs
+msgid "Recharge"
+msgstr "Cooldown"
+
+#: Sim/Structures.cs
+msgid "Doctrine inconnue"
+msgstr "Unknown doctrine"

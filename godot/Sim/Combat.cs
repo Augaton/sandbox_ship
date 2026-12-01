@@ -644,7 +644,7 @@ public static class Combat
         foreach (var e in world.Entities)
         {
             // Repair docks mend every ship of their side and its allies around them.
-            var dock = e.Kind == EntityKind.Structure && Operational(e) && Ids.IsBuildable(e.Type, out var b) ? Buildables.Defs[b].Repair : null;
+            var dock = e.Kind == EntityKind.Structure && Operational(e) ? Structures.DockRepair(e) : null;
             if (dock is not null)
             {
                 foreach (var t in (near ??= world.Grid.Bound()).Near(e.X, e.Y, dock.Range, AlliesOf(world, e.Side)))
