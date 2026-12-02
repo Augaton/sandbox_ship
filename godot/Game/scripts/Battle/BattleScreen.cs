@@ -354,7 +354,7 @@ public partial class BattleScreen : Node
         // The guns and their spot in the room right of the selection panel, at the bottom left.
         void Frame(double x, double y)
         {
-            if (Dev.At is null) CenterOn((guns.Average(g => g.X) + x) / 2 - 190 / Zoom, (guns.Average(g => g.Y) + y) / 2 + 20 / Zoom);
+            if (Dev.At is null) CenterOn((guns.Average(g => g.X) + x) / 2 - 120 / Zoom, (guns.Average(g => g.Y) + y) / 2 + 20 / Zoom);
         }
         if (aim)
         {
@@ -365,7 +365,7 @@ public partial class BattleScreen : Node
         }
         Sink.Send(new Command.Bombard([.. guns.Select(g => g.Id)], foe.X, foe.Y));
         // Played ahead to a shell about to burst and two on their way, still in the guns' sight.
-        var flight = (reach - 40) / Ships.Defs[ShipClass.Artillery].Weapons[0].ProjectileSpeed - 0.25;
+        var flight = (reach - 40) / Ships.Defs[ShipClass.Artillery].Weapons[0].ProjectileSpeed - 0.6;
         for (var i = 0; i < guns.Count; i++) guns[i].Weapons[0].Cooldown = i == 0 ? 0 : flight - 0.4 - (i - 1) * 0.9;
         Steps.Run(World, flight);
         Frame(foe.X, foe.Y);

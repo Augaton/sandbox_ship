@@ -117,8 +117,8 @@ tests de `FixtureTests` et `CrossTests` les listent.
 - Quatre classes de plus (instantanés 11, protocole 14), avec des sprites originaux forgés pour
   chaque race : Artillerie (moyenne, 1 400 cr, station 2 ; obus de siège lents à 950 de portée,
   ×2,5 contre les bâtiments, presque rien contre les petits, abattus par la défense ponctuelle ;
-  « Tir de barrage »), Corvette (petite, deux pour 450 cr ; deux flaks à défense ponctuelle ;
-  « Salve »), Brouilleur (moyen, 900 cr, station 2 ; « Brouillage » : dans une zone de 320, les
+  « Tir de barrage » ; l'ordre « Bombarder une zone », plus bas), Corvette (petite, deux pour 450 cr ;
+  deux flaks à défense ponctuelle ; « Salve »), Brouilleur (moyen, 900 cr, station 2 ; « Brouillage » : dans une zone de 320, les
   ennemis, bâtiments compris, perdent 40 % de portée et leurs boucliers ne se rechargent plus
   pendant 10 s), Croiseur furtif (moyen, 1 300 cr, station 2 ; dans le brouillard, ses ennemis ne
   le voient qu'à 300 au plus, sauf dans les 3 s qui suivent un tir ; « Camouflage »). L'IA les
@@ -2091,6 +2091,69 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - Ouvert : une capsule déplacée par le joueur repart vers son refuge dès qu'elle est inactive (pas de « reste là ») ;
     la carte de la réserve ne montre pas le rang 2 qu'un équipage donnera (les équipages ne vont pas dans l'instantané) ;
     l'IA ne protège ni ne chasse les capsules exprès.
+- Bombarder une zone (2026-12-02, à la demande de l'utilisateur ; branche `artillerie-zone`) : l'Artillerie pilonne un point,
+  vu ou non, sans recharge à attendre. Tranché par l'utilisateur : tir à l'aveugle permis, pas de tir ami, portée de zone 1 300.
+  - Ordre `Command.Bombard(ids, X, Y, Queued)` (`OrderType.Bombard`, à la fin de l'énumération), réservé aux vaisseaux dont une
+    arme a une portée de zone : la donnée est dans l'arme (`WeaponDef.AreaRange`, 1 300 pour l'obus de siège, dont le canon
+    tire à 950 ; `ShipDef.AreaRange` pour le vaisseau). L'hôte vérifie : vaisseaux à soi, au moins un qui bombarde, sinon « Aucun
+    vaisseau de la sélection ne bombarde de zone » ; point fini, ramené sur la carte. Les autres d'une sélection mêlée gardent ce
+    qu'ils faisaient ; Maj : en file. Comme une patrouille, l'ordre ne finit jamais seul : un ordre en file derrière lui n'arrive pas.
+  - Comportement (`Movement.UpdateShip`) : au-delà de sa portée de zone, l'artillerie s'approche jusqu'à 20 en deçà
+    (`BombardRoom`, 1 280 à 1 300) puis tient, canon vers le point ; elle tire sur le point à chaque recharge de son arme
+    (`Combat.UpdateWeapons`) jusqu'à un autre ordre, et ne choisit aucune cible pendant ce temps (`UpdateTargeting`). Tir de
+    barrage, rangs, Salves et trait de race passent par `DamageMult` et `Reload` comme au tir normal. Le Brouillage raccourcit aussi
+    la portée de zone (`Combat.AreaReach`), comme celle du canon.
+  - Imprécision (`Combat.Impact`) : l'impact est tiré uniformément dans un disque de rayon 0,155 × la distance du tireur au point
+    (racine d'un tirage pour le rayon), par le générateur du monde : 0 à bout portant, 147 à 950, 201 à 1 300.
+  - L'obus : le projectile existant, lancé vers un point au sol (`Projectile.Blast`, `Gx`, `Gy`, sans cible), droit, à la vitesse de
+    l'arme (380 : 3,4 s de vol à 1 300). Choisi plutôt que les frappes (`World.Strikes`) : on le voit voler comme les autres obus de
+    siège, il garde leur son, leur sprite, leurs instantanés (les obus déjà envoyés aux joueurs) et leur sauvegarde, et la défense
+    ponctuelle l'abat sans code à part : pour elle, une menace qui tombe à sa portée (`Combat.Threat`). Une ceinture d'astéroïdes
+    l'arrête comme tout obus ; un puits ne le dévie pas (`Terrains.Update`), il tombe où il a été tiré.
+  - L'éclat (`Combat.Burst`) : à la fin du vol, `AbilitySystem.Land` d'une frappe `StrikeKind.Shell` de rayon 70 (même mesure que
+    la frappe orbitale : la coque dans le rayon), qui ne passe jamais par `World.Strikes`. Chaque ennemi prend les dégâts de l'arme
+    avec ses multiplicateurs de taille (`Strike.Mult`, 1 pour les autres frappes, dont les parties ne changent pas) : ×2,5 sur un
+    bâtiment, ×0,5 sur un moyen, ×0,1 sur un petit. Pas de tir ami. L'expérience va au tireur (`Veterans`).
+  - Vision : l'événement `StrikeLanded` d'un obus part vers l'équipe du tireur, même dans le brouillard, et vers qui voit le point
+    (`Snapshot.Tells`) ; aucun `Hit` : ni barres ni rien des cibles invisibles. La vue locale fait de même (`BattleScreen.InSight`) ;
+    l'éclat d'un obus des siens dans le brouillard se voit au-dessus du voile (éclair et anneau ambrés).
+  - Interface : bouton « Bombarder une zone (T) » sous Patrouille et Garder quand la sélection contient de l'artillerie ; touche T,
+    à côté de R (patrouille), F (attaque-mouvement) et G (garder), B étant la production (`Bindings.Bombard`, reconfigurable).
+    En visée : la portée de zone de chaque artillerie sélectionnée, depuis la plus proche le cercle pointillé de l'imprécision à
+    cette distance (`Draw.DashedRing`), le rayon d'explosion, et au-delà de 1 300 une ligne et « hors de portée : elle
+    s'approchera ». Clic gauche (Maj : en file, garde la visée), clic droit ou Échap annulent, la minicarte vise aussi. Pendant
+    l'ordre, pour les siens sélectionnés : ligne rouge et cercle pointillé de l'imprécision sur la zone. État « Bombardement »,
+    compté « Au combat ». Aide des commandes, codex de l'Artillerie (section « Ordre », chiffres tirés des données), une phrase
+    à l'étape « Ordres » du didacticiel (où l'ordre fait aussi l'étape) ; textes anglais.
+  - IA (`Ai.Siege`) : en siège, la défense qu'elle vise (la plus proche connue), si son camp ne la voit plus et qu'elle est dans sa
+    portée de zone, elle la bombarde à l'aveugle là où elle l'a vue ; en vue, elle reprend sa place et tire comme avant. Rien que
+    son camp n'ait vu. Sonde jetée (graines 101, six duels) : 3 à 17 ordres par partie, 5 à 72 obus, la moitié des éclats sur un
+    bâtiment, une partie abattue par les corvettes.
+  - Réseau et fichiers : commandes 7 (étiquette 34), instantanés de bataille 19 (l'ordre et l'éclat), protocole 25. Rediffusions :
+    les commandes 3 à 6 se lisent encore ; une rediffusion d'avant où une IA assiège peut ne plus rejouer la même bataille et le
+    dit (condensat). Sauvegardes : `StateWire` garde l'ordre et les obus en vol ; une sauvegarde d'avant se lit sans (`BattleSaveTests`).
+  - Tests : `BombardTests` (seule l'artillerie, 1 300 ; imprécision qui grandit avec la distance, même graine même tirage ; éclat sur
+    les ennemis, ×2,5 sur un laboratoire, ×0,5 sur un moyen, rien aux siens ni aux alliés, expérience ; tir dans le brouillard et
+    ce qu'en voient les trois camps ; approche jusqu'à 1 300 puis tenue ; fin sur Stop et sur un déplacement, file avec Maj ;
+    refus sans arme de zone, vaisseau d'autrui, point invalide, sélection mêlée ; IA qui bombarde une plateforme connue mais
+    invisible puis reprend sa place une fois en vue ; fil champ par champ ; rediffusion fidèle), `BattleSaveTests`, `CommandsTests`,
+    `FuzzTests`. `--bombard[=aim]` (README) : trois artilleries à 1 260 de la station ennemie dans le brouillard ; captures en
+    1280 × 800 de la visée et d'un bombardement en cours.
+  - Mesures, avant (6d538c1) → après, mêmes binaires de test que la suite :
+    - Équilibre (`BALANCE=1 SEEDS=12`, 72 parties) : Kla'ed 46 → 42 %, Nairan 50 → 56 %, Nautolan 52 → 52 %, nuls 1 → 0,
+      médiane 34 → 36 min ; 59 parties sur 72 changent, l'écart reste dans le bruit de 48 parties par race (±7 points).
+      Artillerie construite 1 485 → 1 462. La référence citée à l'ouverture du chantier (52, 40 et 50 %, 4 nuls, 38 min, « Équipage rescapé ») ne se retrouve pas sur
+      6d538c1, après « Personnalité de l'IA de campagne dans ses batailles » : remesurée là.
+    - Modes (`--filter ModeBalance`, défaut) : assaut, convoi, zones et survie identiques partie par partie (le siège n'existe pas
+      en assaut) : défense 20, attaque 4 sur 24. Changent les modes où l'IA assiège : attrition 8 parties sur 24 (Kla'ed 12, Nairan
+      4, Nautolan 8 avant comme après), régicide 12 sur 12 (Nairan 4 → 2, Kla'ed 3 → 6, Nautolan 5 → 4), chasse au Colosse 2 sur 24.
+    - Rangs (`VETERANS=1`, 18 escarmouches) : Artillerie rang 1 ou plus 52,2 → 55,8 %, élite 12,7 → 13 % (362 → 355 construites) ;
+      élites toutes classes 2,3 → 2,4 %. (Les 48 % et 11 % de « Rangs de bataille » dataient d'avant les doctrines d'élite.)
+  - Ouvert : le Brouillage raccourcit aussi la portée de zone, choix fait ici pour rester comme le canon, à confirmer ; une
+    Provocation n'arrache pas une artillerie à son bombardement ; l'IA ne bombarde que la défense de son siège, jamais une flotte
+    ni en assaut (où elle n'assiège pas) ; un ordre en file derrière un bombardement n'arrive jamais, comme derrière une
+    patrouille ; l'obus des siens disparaît sous le voile du brouillard, seul son éclat s'y voit ; la capture de l'éclat dépend de
+    la cadence de la machine (`--frames` à ajuster : 70 à une quinzaine d'images par seconde).
 
 ## Ce qui change de technique
 
