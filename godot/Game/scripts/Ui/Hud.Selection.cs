@@ -70,7 +70,8 @@ public partial class Hud
     /// </summary>
     List<Part> OrderParts(List<Entity> ents)
     {
-        var ships = ents.Where(e => e.Side == Player && e.Kind == EntityKind.Ship && !e.Launched).ToList();
+        // A pod's are its own (PodParts): its stance stays passive, it is no ship to fly.
+        var ships = ents.Where(e => e.Side == Player && e.Kind == EntityKind.Ship && !e.Launched && !e.Pod).ToList();
         if (ships.Count == 0) return [];
         var c = scene.Controls;
         // Piloting takes one ship, as its key does (Selection.TogglePilot).
@@ -238,6 +239,7 @@ public partial class Hud
     /// <summary>One entity: what it is, its hull and shields, then `abilities` (its own, AbilityParts), then the rest of its state.</summary>
     List<Part> Describe(Entity e, List<Part> abilities)
     {
+        if (e.Pod) return PodParts(e);
         var own = e.Side == Player;
         var lines = new List<Part> { Title(Names.EntityName(e), e.Kind == EntityKind.Ship ? e.Rank : 0) };
         if (e.Hero is HeroId hero) lines.Add(TextPart($"{Heroes.Defs[hero].Title}, {Heroes.Defs[hero].Description}", Palette.Muted));
@@ -316,6 +318,40 @@ public partial class Hud
         if (states.Count > 0) lines.Add(TextPart(string.Join(", ", states), Palette.Danger));
         // Piloting it is a button of the orders' line (OrderParts).
         if (e.Kind == EntityKind.Ship && own) lines.Add(TextPart(e.Pilot is not null ? "Piloté" : Doing(e), Palette.Muted));
+        return lines;
+    }
+
+    /// <summary>
+    /// An escape pod (Rescues.cs): whose crew it carries, its hull, what it brings home, and for its
+    /// own side a button for each kind of haven, a station or a carrier, greyed with why when there is none.
+    /// </summary>
+    List<Part> PodParts(Entity e)
+    {
+        var crew = Ships.Defs[e.Crew].Name;
+        var lines = new List<Part>
+        {
+            Title(Names.EntityName(e), Veterans.MaxRank),
+            TextPart($"Équipage d'élite · {crew}", Palette.Muted),
+        };
+        if (e.Side != Player) lines.Add(TextPart($"{Factions.Defs[e.Race].Name} ({Relation(e)})", Palette.Muted));
+        lines.Add(TextPart($"Coque {N(Math.Ceiling(e.Hull))} / {N(Js.Round(e.MaxHull))}"));
+        lines.Add(BarPart(e.Hull / e.MaxHull, Palette.Ok));
+        lines.Add(TextPart("Rapide, sans arme", Palette.Muted, 12));
+        if (e.Side != Player) return lines;
+        lines.Add(GapPart(6));
+        lines.Add(TextPart("Si elle rejoint une station ou un Transporteur", bold: true));
+        lines.Add(TextPart($"Le prochain vaisseau de classe {crew} sortira au rang {Rescues.CrewRank}."));
+        if (scene.Opts.Campaign is not null) lines.Add(TextPart($"En campagne, la flotte garde ce rang {Rescues.CrewRank} pour un vaisseau de cette classe."));
+        lines.Add(TextPart("Abattue, l'expérience est perdue.", Palette.Accent));
+        lines.Add(GapPart(4));
+        var (station, carrier) = Rescues.Havens(World, e);
+        var id = e.Id;
+        void Join(Entity? haven)
+        {
+            if (haven is not null) Report(scene.Sink.Send(new Command.Guard([id], haven.Id)));
+        }
+        lines.Add(ActionPart($"pod:station:{id}", "Rejoindre la station", () => Join(Rescues.Havens(World, e).Station), station is null ? "Aucune station alliée" : null));
+        lines.Add(ActionPart($"pod:carrier:{id}", "Rejoindre le Transporteur", () => Join(Rescues.Havens(World, e).Carrier), carrier is null ? "Aucun Transporteur allié" : null));
         return lines;
     }
 

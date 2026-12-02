@@ -123,7 +123,8 @@ public static class Ai
         var out_ = new List<Entity>();
         foreach (var e in world.Entities)
         {
-            if (e.Side == f.Id && e.Kind == EntityKind.Ship && !e.Launched && !e.Retreating && !e.Mending && e.Pilot is null) out_.Add(e);
+            // Not a pod: it makes for its haven by itself (Rescues.cs).
+            if (e.Side == f.Id && e.Kind == EntityKind.Ship && !e.Launched && !e.Pod && !e.Retreating && !e.Mending && e.Pilot is null) out_.Add(e);
         }
         return out_;
     }
@@ -153,7 +154,8 @@ public static class Ai
                 seen.Structures++;
                 continue;
             }
-            if (!Vision.IsVisible(world, f.Id, e)) continue;
+            // A pod is no threat, nor anything to answer.
+            if (!Vision.IsVisible(world, f.Id, e) || e.Pod) continue;
             if (e.Kind == EntityKind.Ship && !e.Launched)
             {
                 if (e.Size == SizeClass.Small) seen.Small++;
@@ -693,12 +695,12 @@ public static class Ai
         return threat;
     }
 
-    /// <summary>The foe ship it sees within `reach` of `around` nearest its station, if nearer than `nearest`; the Errants' left alone if `raid`.</summary>
+    /// <summary>The foe ship (not a pod) it sees within `reach` of `around` nearest its station, if nearer than `nearest`; the Errants' left alone if `raid`.</summary>
     static void Watch(World world, FactionState f, Entity station, Entity around, double reach, bool raid, ref Entity? threat, ref double nearest)
     {
         foreach (var e in world.Grid.Near(around.X, around.Y, reach))
         {
-            if (e.Kind != EntityKind.Ship || Dist(around, e) >= reach || (raid && e.Race == Faction.Errant)) continue;
+            if (e.Kind != EntityKind.Ship || e.Pod || Dist(around, e) >= reach || (raid && e.Race == Faction.Errant)) continue;
             var d = Dist(e, station);
             // The same distance: the first in the world's order, as a walk over every entity found it.
             if (d > nearest || d == nearest && threat is not null && e.Id > threat.Id) continue;

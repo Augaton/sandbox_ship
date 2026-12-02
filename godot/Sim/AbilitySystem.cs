@@ -98,7 +98,8 @@ public static class AbilitySystem
             parent.HitAt = world.Time;
         }
         world.LastDamage = world.Time;
-        if (world.Factions.TryGetValue(from, out var f)) f.Stats.Damage += dealt;
+        // A pod's hull is no warship's: the end screen does not count it (Rescues.cs).
+        if (!t.Pod && world.Factions.TryGetValue(from, out var f)) f.Stats.Damage += dealt;
     }
 
     /// <summary>

@@ -10,10 +10,10 @@ public sealed class CountersTests
     [Fact]
     public void A_matchup_reads_the_same_from_either_side()
     {
-        foreach (var a in Ships.All)
+        foreach (var a in Ships.Warships)
         {
             Assert.Equal(0, Counters.Score(a, a), 9);
-            foreach (var b in Ships.All) Assert.Equal(-Counters.Score(b, a), Counters.Score(a, b), 9);
+            foreach (var b in Ships.Warships) Assert.Equal(-Counters.Score(b, a), Counters.Score(a, b), 9);
         }
     }
 
@@ -50,7 +50,7 @@ public sealed class CountersTests
     [Fact]
     public void Every_class_has_something_said_and_never_against_itself()
     {
-        foreach (var c in Ships.All)
+        foreach (var c in Ships.Warships)
         {
             var strong = Counters.StrongAgainst(c);
             var weak = Counters.WeakAgainst(c);

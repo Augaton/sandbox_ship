@@ -48,7 +48,7 @@ public class BalanceTests(ITestOutputHelper output)
                         Steps.StepWorld(w, Dt);
                         foreach (var e in w.Entities)
                         {
-                            if (e.Kind != EntityKind.Ship || e.Launched || !seen.Add(e.Id)) continue;
+                            if (e.Kind != EntityKind.Ship || e.Launched || e.Pod || !seen.Add(e.Id)) continue;
                             var k = e.Hero is HeroId h ? $"héros {h}" : e.Type;
                             built[k] = built.GetValueOrDefault(k) + 1;
                         }

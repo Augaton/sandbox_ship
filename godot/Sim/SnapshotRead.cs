@@ -487,6 +487,8 @@ public static partial class Snapshot
             e.Oy = r.ReadSingle();
         }
         e.Hero = (head & HasHero) != 0 ? ReadHero(r) : null;
+        // By its type as read, not as the entity may have cached it.
+        e.Crew = e.Kind == EntityKind.Ship && e.Type == PodType ? r.ReadEnum<ShipClass>() : default;
         return head;
     }
 
@@ -746,6 +748,7 @@ public static partial class Snapshot
         Tag.ClockWarning => new ClockWarning(r.ReadSingle()),
         Tag.Intercepted => new Intercepted(r.ReadSingle(), r.ReadSingle(), r.ReadSide()),
         Tag.Promoted => new Promoted(r.ReadVarint(), r.ReadSide(), r.ReadByte() is var rank && rank is >= 1 and <= Veterans.MaxRank ? rank : throw new InvalidDataException($"Rang {rank}")),
+        Tag.CrewNews => new CrewNews(r.ReadVarint(), r.ReadSide(), r.ReadEnum<ShipClass>(), r.ReadEnum<CrewFate>()),
         var tag => throw new InvalidDataException($"Événement inconnu : {tag}"),
     };
 }

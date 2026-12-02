@@ -1191,12 +1191,15 @@ public partial class BattleScreen
             // Structures and station parts wear their side's ring; ship parts go without, their ship shows.
             var fixedPart = e.Kind == EntityKind.Structure || (e.Kind == EntityKind.Hardpoint && World.Entities.Get(e.ParentId)?.Kind != EntityKind.Ship);
             if (fixedPart) Draw.Ring(g, e.X, e.Y, e.Radius + 2 / z, Palette.Of(World, e.Side, 0.45f), 1.5 / z, z);
+            // A pod's edge in its side's color: its forged hull is the same pale one for every side.
+            if (e.Pod) Draw.Ring(g, e.X, e.Y, e.Radius + 1 / z, Palette.Of(World, e.Side, 0.85f), 1.5 / z, z);
             if (sel) HullRing(g, e, 5 / z, Whose(e) with { A = 0.9f }, 2 / z, z);
             if (sel && e.Order is not null) DrawPlan(g, e, z, green, red, amber);
-            if (e.Rank > 0 && e.Kind == EntityKind.Ship) RankMark(g, e, z);
+            if ((e.Rank > 0 || e.Pod) && e.Kind == EntityKind.Ship) RankMark(g, e, z);
             if (e.Mending && e.Side == player) MendMark(g, e, z);
             var damaged = e.Hull < e.MaxHull || e.Shield < e.MaxShield;
-            if (!sel && !damaged && e.Build >= 1 && !Settings.Current.AlwaysBars) continue;
+            // A pod always shows its bars: its few points of hull are all its crew has.
+            if (!sel && !damaged && e.Build >= 1 && !Settings.Current.AlwaysBars && !e.Pod) continue;
             Bars(g, e, z);
             // With adapted colors, whose it is shows by a shape too, left of the bars; a part shows its ship's.
             if (Palette.Marked && e.Kind != EntityKind.Hardpoint)
@@ -1336,12 +1339,12 @@ public partial class BattleScreen
     /// <summary>A veteran's insignia on the field, in screen pixels: as large at every zoom.</summary>
     const double InsigniaPixels = 17;
 
-    /// <summary>A veteran's rank (Veterans.cs): its insignia right of its bars, seen by all.</summary>
+    /// <summary>A veteran's rank (Veterans.cs): its insignia right of its bars, seen by all; a pod's, the elite's whose crew it carries.</summary>
     static void RankMark(CanvasItem g, Entity e, double z)
     {
         var w = Math.Max(28 / z, e.Radius * 1.6);
         var size = InsigniaPixels / z;
-        Insignia.Draw(g, e.Rank, e.X + w / 2 + 5 / z + size / 2, e.Y - Above(e) - 10 / z, size);
+        Insignia.Draw(g, e.Pod ? Veterans.MaxRank : e.Rank, e.X + w / 2 + 5 / z + size / 2, e.Y - Above(e) - 10 / z, size);
     }
 
     /// <summary>A ship falling back by itself to be repaired (Movement.Mend): a light cross left of its bars, further with adapted colors, whose mark is there.</summary>

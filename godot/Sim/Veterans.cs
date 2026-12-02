@@ -4,7 +4,8 @@
 // support from the hulls it mends, a bulwark from the blows it draws under its taunt, a jammer
 // from the foes it jams; a carrier only from a quarter of what its craft do. Large hulls need
 // less of it than small ones: they deal and take their blows less often. Each rank makes a ship a
-// little deadlier, tougher and quicker to mend. Mines teach nothing, nor do foes of no faction.
+// little deadlier, tougher and quicker to mend. Mines teach nothing, nor do foes of no faction,
+// nor escape pods (Rescues.cs).
 using SandboxShip.Sim.Data;
 
 namespace SandboxShip.Sim;
@@ -64,10 +65,13 @@ public static class Veterans
     /// </summary>
     public static void Credit(World world, Entity by, Entity ship, Entity t, double taken, bool killed)
     {
-        if (taken <= 0 || !world.Factions.ContainsKey(t.Side)) return;
+        if (taken <= 0 || !Teaches(world, t)) return;
         var share = AbilitySystem.OwnerOf(world, by).Launched ? CraftShare : 1;
         Learn(world, ship, share * (taken + (killed ? KillShare * Toughness(t) : 0)));
     }
+
+    /// <summary>Whether a foe teaches anything: one of a faction's, but a pod.</summary>
+    static bool Teaches(World world, Entity foe) => world.Factions.ContainsKey(foe.Side) && !foe.Pod;
 
     /// <summary>A ship's repairs (a support's): `points` of hull brought back to an ally.</summary>
     public static void Mended(World world, Entity ship, double points) => Learn(world, ship, MendShare * points);
@@ -81,7 +85,7 @@ public static class Veterans
     /// <summary>A jammer's blow: `foe` (a ship or a building of a faction) jammed by `ship`.</summary>
     public static void Jammed(World world, Entity ship, Entity foe)
     {
-        if (world.Factions.ContainsKey(foe.Side)) Learn(world, ship, JamShare * Toughness(foe));
+        if (Teaches(world, foe)) Learn(world, ship, JamShare * Toughness(foe));
     }
 
     /// <summary>Experience worth `points` of hull and shield, against the ship's own toughness: as many ranks as it reaches.</summary>
@@ -165,17 +169,27 @@ public static class Veterans
         if (DoctrineRefused(ship.Side, ship, d) is null) Doctrine(world, ship, d);
     }
 
-    /// <summary>The ranks of the ships a battle leaves to a side: those that go back to the galaxy map, as Battle.Survivors counts them.</summary>
+    /// <summary>
+    /// The ranks of the ships a battle leaves to a side: those that go back to the galaxy map, as
+    /// Battle.Survivors counts them. The crews its pods rescued and those still in their pods make
+    /// veterans of its ships of their class (Rescues.cs); never more veterans than ships.
+    /// </summary>
     public static RankCounts Survivors(World world, Side side)
     {
         var out_ = new RankCounts();
         foreach (var e in world.Entities)
         {
-            if (e.Kind != EntityKind.Ship || e.Side != side || e.Hero is not null || e.Launched || e.Rank == 0) continue;
-            if (!Data.Ships.Defs[e.Cls].FromHangar) out_.Add(e.Cls, e.Rank);
+            if (e.Kind != EntityKind.Ship || e.Side != side || e.Hero is not null || e.Launched) continue;
+            if (e.Pod) out_.Add(e.Crew, Rescues.CrewRank);
+            else if (e.Rank > 0 && !Data.Ships.Defs[e.Cls].FromHangar) out_.Add(e.Cls, e.Rank);
         }
-        // The veterans that never came in, still in the reserve or in hyperspace (FactionState.ReserveRanks).
-        if (world.Factions.TryGetValue(side, out var f)) out_.AddAll(f.ReserveRanks);
+        if (world.Factions.TryGetValue(side, out var f))
+        {
+            // The veterans that never came in, still in the reserve or in hyperspace (FactionState.ReserveRanks).
+            out_.AddAll(f.ReserveRanks);
+            out_.AddAll(f.Crews);
+        }
+        out_.Fit(Battle.Survivors(world, side));
         return out_;
     }
 }

@@ -187,7 +187,7 @@ public partial class Codex : VBoxContainer
         switch (kind)
         {
             case Kind.Ships:
-                foreach (var c in Ships.All) list.AddChild(Entry(Ships.Defs[c].Name, ShortPrice(c), Assets.ShipIcon(race, c), c == cls, () => ShowShip(c)));
+                foreach (var c in Ships.Warships) list.AddChild(Entry(Ships.Defs[c].Name, ShortPrice(c), Assets.ShipIcon(race, c), c == cls, () => ShowShip(c)));
                 ShipDetail(cls);
                 break;
             case Kind.Heroes:
@@ -278,11 +278,14 @@ public partial class Codex : VBoxContainer
         var size = Ships.Defs[c].Size;
         var steps = $"Rangs à {Number(Veterans.Needed(size, 1))}, {Number(Veterans.Needed(size, 2))} et {Number(Veterans.Needed(size, 3))} fois sa robustesse "
             + $"(coque et bouclier). Par rang : {Hud.GainsLine(1)}.";
-        if (EliteDoctrines.Of(c) is not { } pair) return [Para(learns, Palette.Muted), Para(steps, Palette.Muted)];
+        // Its crew rescued (Rescues.cs).
+        var rescue = Para($"Détruit au rang d'élite, il éjecte son équipage dans une capsule de sauvetage : recueilli par une station ou un Transporteur allié, "
+            + $"l'équipage fait sortir au rang {Rescues.CrewRank} le prochain vaisseau de cette classe.", Palette.Muted);
+        if (EliteDoctrines.Of(c) is not { } pair) return [Para(learns, Palette.Muted), Para(steps, Palette.Muted), rescue];
         // An elite's doctrines, one to take for good.
         var (a, b) = (EliteDoctrines.Defs[pair.Offense], EliteDoctrines.Defs[pair.Defense]);
         return [Para(learns, Palette.Muted), Para(steps, Palette.Muted),
-            Para($"Doctrine d'élite, une seule et pour de bon : {a.Name} ({a.Effect}) ou {b.Name} ({b.Effect}).", Palette.Muted)];
+            Para($"Doctrine d'élite, une seule et pour de bon : {a.Name} ({a.Effect}) ou {b.Name} ({b.Effect}).", Palette.Muted), rescue];
     }
 
     static Label Heading(string text) => Text(text, Palette.Text, 15, bold: true);

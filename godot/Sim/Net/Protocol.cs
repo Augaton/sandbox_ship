@@ -130,8 +130,9 @@ public static class Protocol
     /// 21: commands 5 (a galaxy fleet sent with its rookies first), galaxy snapshots 8 (veterans, the military academy).
     /// 22: battle snapshots 16 (no more minefields).
     /// 23: commands 6 (a selection's levels at once, the station's doctrine), battle snapshots 17 (each side's station doctrine and levels under way).
+    /// 24: battle snapshots 18 (the escape pod and its crew).
     /// </summary>
-    public const int Version = 23;
+    public const int Version = 24;
     /// <summary>Where a host listens for players, unless told otherwise.</summary>
     public const int DefaultPort = 24680;
     /// <summary>Where hosts call out to the local network, and the join screen listens.</summary>

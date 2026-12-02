@@ -80,11 +80,11 @@ public static class Reserves
         _ => Ships.Defs[cls].Size switch { SizeClass.Small => 1, SizeClass.Medium => 2, _ => 4 },
     };
 
-    /// <summary>The fleet points a side has on the field: its ships (not the craft their hangars launch) and those in hyperspace.</summary>
+    /// <summary>The fleet points a side has on the field: its ships (not the craft their hangars launch, nor pods) and those in hyperspace.</summary>
     public static int Used(World world, Side side)
     {
         var n = 0;
-        foreach (var e in world.Entities) if (e.Kind == EntityKind.Ship && e.Side == side && !e.Launched) n += Points(e.Cls);
+        foreach (var e in world.Entities) if (e.Kind == EntityKind.Ship && e.Side == side && !e.Launched && !e.Pod) n += Points(e.Cls);
         foreach (var j in world.Jumps) if (j.Side == side) n += Points(j.Cls);
         return n;
     }
@@ -283,6 +283,8 @@ public static class Reserves
                 f.ReserveRanks.Add(s.Cls, rank, -1);
                 Battle.Enlist(world, s, rank, f.ReserveCondition);
             }
+            // A crew rescued from an elite of its class boards it (Rescues.cs).
+            Rescues.Board(world, f, s);
             world.Events.Add(new Delivered(s.Id));
             if (s.Size == SizeClass.Large) Shock(world, s);
         }

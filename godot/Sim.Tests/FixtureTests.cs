@@ -14,7 +14,8 @@ public class FixtureTests
     /// stations and dearer upgrades, dearer warships, four techs and more research levels.
     /// </summary>
     static readonly HashSet<ShipClass> NewShips =
-        [ShipClass.Bulwark, ShipClass.Carrier, ShipClass.Leviathan, ShipClass.Colossus, ShipClass.Artillery, ShipClass.Corvette, ShipClass.Jammer, ShipClass.Stealth];
+        [ShipClass.Bulwark, ShipClass.Carrier, ShipClass.Leviathan, ShipClass.Colossus, ShipClass.Artillery, ShipClass.Corvette, ShipClass.Jammer, ShipClass.Stealth,
+        ShipClass.EscapePod];
     static readonly HashSet<AbilityId> NewAbilities = [AbilityId.Taunt, AbilityId.Launch, AbilityId.StarLance, AbilityId.Jam, AbilityId.SiegeShield];
     static IEnumerable<ShipClass> WebShips => Ships.All.Where(c => !NewShips.Contains(c));
     static IEnumerable<AbilityId> WebAbilities => Enum.GetValues<AbilityId>().Where(a => !NewAbilities.Contains(a));

@@ -370,6 +370,8 @@ public static partial class Commands
         }
         else if (Ids.IsShip(what))
         {
+            // A pod only comes out of an elite's wreck, with its crew (Rescues.cs).
+            if (Ids.Ship(what) == ShipClass.EscapePod) return Invalid;
             Worlds.SpawnShip(world, race, Ids.Ship(what), x, y, angle);
         }
         else if (Ids.IsBuildable(what, out var type))

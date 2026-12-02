@@ -30,6 +30,8 @@ public enum ShipClass
     // missiles, a jammer, and a cruiser the enemy only sees up close or when it fires. Last, so
     // that the classes before them keep their numbers.
     Artillery, Corvette, Jammer, Stealth,
+    // Not in the web version: the pod a rescued elite's crew gets out in (Rescues.cs), never built.
+    EscapePod,
 }
 
 /// <summary>What sets a faction apart. Multipliers apply to everything it fields.</summary>
@@ -75,7 +77,7 @@ public sealed record RepairDef(double Range, double Rate);
 public sealed record ShipDef(
     ShipClass Id, string Name, SizeClass Size,
     double Hull, double Shield, double ShieldRegen, double Speed, double Accel, double TurnRate, double Radius,
-    // Hangar craft are free and have no cost or build time.
+    // Hangar craft are free and have no cost or build time; nor has the escape pod, never built.
     bool FromHangar, double Cost, double BuildTime, int MinStationLevel,
     // Weapons of ships without hardpoints; ships with hardpoints carry theirs on their turrets.
     IReadOnlyList<WeaponDef> Weapons,
@@ -389,7 +391,16 @@ public static class Ships
             FromHangar: false, Cost: 1300, BuildTime: 26, MinStationLevel: 2,
             Weapons: [Weapons.Burst with { Range = 360, Damage = 12, Mult = new SizeMult(Small: 0.5, Medium: 1.2, Structure: 1.6) }],
             Ability: AbilityId.Cloak),
+        // An elite's crew getting out of its wreck (Rescues.cs): quick, unarmed, never built. No warship:
+        // it is left out of what counts ships (victory, objectives, the fleet cap, estimates, statistics).
+        [ShipClass.EscapePod] = new(ShipClass.EscapePod, "Capsule de sauvetage", SizeClass.Small,
+            Hull: 60, Shield: 0, ShieldRegen: 0, Speed: 210, Accel: 320, TurnRate: 4.5, Radius: 9,
+            FromHangar: true, Cost: 0, BuildTime: 0, MinStationLevel: 1,
+            Weapons: []),
     };
+
+    /// <summary>Every class but the escape pod: what the codex, the gallery and the sandbox list, what fights.</summary>
+    public static readonly IReadOnlyList<ShipClass> Warships = [.. All.Where(c => c != ShipClass.EscapePod)];
 
     /// <summary>Price of one order (a ship, or a squadron) for a faction, after its trait.</summary>
     public static double Cost(ShipClass cls, Faction faction) => Js.Round(Defs[cls].Cost * Factions.Trait(faction).Cost);

@@ -12,7 +12,7 @@ public static class Vision
         ["scout"] = 1100, ["fighter"] = 550, ["bomber"] = 550, ["support"] = 700, ["torpedo"] = 700,
         ["frigate"] = 750, ["battlecruiser"] = 850, ["dreadnought"] = 900, ["titan"] = 1000,
         ["bulwark"] = 750, ["carrier"] = 1000, ["leviathan"] = 1100, ["colossus"] = 1300,
-        ["artillery"] = 800, ["corvette"] = 650, ["jammer"] = 850, ["stealth"] = 750,
+        ["artillery"] = 800, ["corvette"] = 650, ["jammer"] = 850, ["stealth"] = 750, ["escapePod"] = 450,
     };
     /// <summary>
     /// A stealth cruiser is seen by its foes from this close at most, until it fires and for

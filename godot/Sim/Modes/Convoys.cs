@@ -123,7 +123,7 @@ public static class Convoys
         bool escorted = false, held = false;
         foreach (var e in world.Entities)
         {
-            if (e.Kind != EntityKind.Ship || e.Launched || e.Id == t.Id || Dist(e, t) > Radius) continue;
+            if (e.Kind != EntityKind.Ship || e.Launched || e.Pod || e.Id == t.Id || Dist(e, t) > Radius) continue;
             if (Allies(world, e.Side, t.Side)) escorted = true;
             else if (Foes(world, e.Side, t.Side)) held = true;
         }

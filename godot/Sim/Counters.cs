@@ -26,7 +26,7 @@ public static class Counters
     /// <summary>What a class may face: its size, its shields' share of what it can take, whether it shoots projectiles down.</summary>
     readonly record struct Target(SizeClass Size, double ShieldShare, bool PointDefense);
 
-    static readonly ShipClass[] Classes = [.. Ships.All];
+    static readonly ShipClass[] Classes = [.. Ships.Warships];
 
     /// <summary>The buildings as a target: a station's, the sturdiest of them, flak included.</summary>
     static readonly Target Buildings = new(SizeClass.Structure,

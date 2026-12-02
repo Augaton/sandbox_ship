@@ -62,8 +62,8 @@ public static class ZoneControl
             var contested = false;
             foreach (var e in world.Entities)
             {
-                // Hangar craft come with their carrier; the Errants want none of it.
-                if (e.Kind != EntityKind.Ship || e.Launched || e.Race == Data.Faction.Errant || Dist(e, b) > Radius) continue;
+                // Hangar craft come with their carrier, pods make for their haven; the Errants want none of it.
+                if (e.Kind != EntityKind.Ship || e.Launched || e.Pod || e.Race == Data.Faction.Errant || Dist(e, b) > Radius) continue;
                 if (camp is not Side c) camp = e.Side;
                 else if (!Allies(world, c, e.Side)) contested = true;
             }

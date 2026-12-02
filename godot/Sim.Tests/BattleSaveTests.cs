@@ -291,6 +291,35 @@ public class BattleSaveTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void A_save_keeps_pods_and_rescued_crews_and_one_from_before_them_reads_without()
+    {
+        const string faction = "SandboxShip.Sim.FactionState", entity = "SandboxShip.Sim.Entity";
+        var w = Battle(BattleMode.Standard, 9);
+        Run(w, 30);
+        w.History = null;
+        // An elite of the player's shot down far from home, its pod on its way; a crew already rescued.
+        var elite = SpawnShip(w, Player, ShipClass.Battlecruiser, w.Width / 2, w.Height / 2);
+        Veterans.Promote(w, elite, Veterans.MaxRank, news: false);
+        elite.Hull = 0;
+        Run(w, 1);
+        w.Factions[Player].Crews.Add(ShipClass.Frigate, Rescues.CrewRank);
+        var pod = w.Entities.Single(e => e.Pod);
+        var read = ReadSealed(w, StateWire.Write(w)).World;
+        Assert.Null(Diff(w, read));
+        Assert.Equal(ShipClass.Battlecruiser, read.Entities.Get(pod.Id)!.Crew);
+        Assert.Equal(1, read.Factions[Player].Crews.Of(ShipClass.Frigate, Rescues.CrewRank));
+        // Saved before rescued crews (the fields under other names, dropped): no crew waits, and the battle plays on.
+        var (table, values) = Apart(StateWire.Write(w));
+        read = ReadSealed(w, Together(table, t =>
+        {
+            Rename(t[faction], nameof(FactionState.Crews), to: "Bygone");
+            Rename(t[entity], nameof(Entity.Crew), to: "Bygone");
+        }, values)).World;
+        Assert.All(read.Factions.Values, f => Assert.Empty(f.Crews));
+        Run(read, 10);
+    }
+
+    [Fact]
     public void A_table_forged_to_lack_every_field_makes_no_more_than_its_bytes_allow()
     {
         // Entities the table gives no field: each one byte of the file, which its constructor would make whole.

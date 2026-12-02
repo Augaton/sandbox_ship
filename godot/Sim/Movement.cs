@@ -306,7 +306,8 @@ public static class Movement
     {
         var o = e.Order;
         var free = o is null || (o.Type is OrderType.AttackMove or OrderType.Patrol or OrderType.Guard && world.Factions.GetValueOrDefault(e.Side)?.AI is null);
-        if (!free || e.Launched || e.Expires is not null || e.Retreating || (e.Mending && e.Hull >= e.MaxHull * Mended))
+        // A pod makes for its haven, never for repairs (Rescues.cs).
+        if (!free || e.Launched || e.Expires is not null || e.Retreating || e.Pod || (e.Mending && e.Hull >= e.MaxHull * Mended))
         {
             e.Mending = false;
             return false;
@@ -887,10 +888,10 @@ public static class Movement
         }
     }
 
-    /// <summary>How ships fight between orders.</summary>
+    /// <summary>How ships fight between orders. A pod stays passive: guarding its haven, it would go for what the haven fights.</summary>
     public static void SetStance(World world, IEnumerable<int> ids, Stance stance)
     {
-        foreach (var s in OwnShips(world, ids)) s.Stance = stance;
+        foreach (var s in OwnShips(world, ids)) if (!s.Pod) s.Stance = stance;
     }
 
     /// <summary>

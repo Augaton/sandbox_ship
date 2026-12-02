@@ -369,7 +369,8 @@ public static class Worlds
         {
             var e = dead[i];
             if (!world.Entities.Remove(e.Id)) continue;
-            if (e.Kind != EntityKind.Hardpoint && !e.Launched)
+            // A pod is no warship: no loss, no kill, nothing for the mode (Rescues.cs).
+            if (e.Kind != EntityKind.Hardpoint && !e.Launched && !e.Pod)
             {
                 if (e.Kind == EntityKind.Ship && world.Factions.TryGetValue(e.Side, out var own)) own.Stats.Lost++;
                 if (e.LastHitBy is Side by && by != e.Side && world.Factions.TryGetValue(by, out var killer))
@@ -391,6 +392,9 @@ public static class Worlds
                 paid.Stats.Earned += bounty;
             }
             world.Events.Add(new Destroyed(e.Id, e.Kind, e.Type, e.Side, e.X, e.Y, e.Radius));
+            // An elite's crew gets out in a pod; a pod shot down takes its crew with it.
+            if (e.Pod) world.Events.Add(new CrewNews(e.Id, e.Side, e.Crew, CrewFate.Lost));
+            else if (Rescues.Ejects(world, e)) Rescues.Eject(world, e);
             // The raid's bounty is for the Errants' colossus, not for one a faction built.
             if (e.Type == "colossus" && e.Race == Faction.Errant) Raids.Reward(world, e);
             if (e.Hero is HeroId hero && world.Factions.TryGetValue(e.Side, out var hf)) hf.HeroCooldowns[hero] = Heroes.Defs[hero].Respawn;

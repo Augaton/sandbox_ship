@@ -398,9 +398,9 @@ public partial class Selection : Node
         Sfx.Play(Sound.ToggleOff);
     }
 
-    /// <summary>Warships with nothing to do: no order, no target, not flown. Hangar craft do not count.</summary>
+    /// <summary>Warships with nothing to do: no order, no target, not flown. Hangar craft and pods do not count.</summary>
     public List<Entity> IdleShips() =>
-        World.Entities.Where(e => e.Kind == EntityKind.Ship && e.Side == Player && !e.Launched && e.Order is null && e.TargetId is null && e.Pilot is null && !e.Mending).ToList();
+        World.Entities.Where(e => e.Kind == EntityKind.Ship && e.Side == Player && !e.Launched && !e.Pod && e.Order is null && e.TargetId is null && e.Pilot is null && !e.Mending).ToList();
 
     /// <summary>Selects the next idle ship and centers on it; with `all`, selects every idle ship.</summary>
     public void SelectIdle(bool all)
@@ -611,7 +611,7 @@ public partial class Selection : Node
         {
             scene.Selected.Clear();
             foreach (var e in World.Entities)
-                if (e.Kind == EntityKind.Ship && e.Side == Player && e.Cls is not (ShipClass.Scout or ShipClass.Support)) scene.Selected.Add(e.Id);
+                if (e.Kind == EntityKind.Ship && e.Side == Player && e.Cls is not (ShipClass.Scout or ShipClass.Support or ShipClass.EscapePod)) scene.Selected.Add(e.Id);
             return;
         }
         if (ev.Keycode is >= Key.F1 and <= Key.F4)

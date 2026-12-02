@@ -9393,3 +9393,63 @@ msgstr "Cooldown"
 #: Sim/Structures.cs
 msgid "Doctrine inconnue"
 msgstr "Unknown doctrine"
+
+#: Game/scripts/Battle/BattleScreen.cs
+msgid "Vaisseau d'élite perdu : {0} · son équipage s'éjecte"
+msgstr "Elite ship lost: {0} · its crew ejects"
+
+#: Game/scripts/Battle/BattleScreen.cs
+msgid "Équipage rescapé : le prochain vaisseau de classe {0} sortira au rang {1}"
+msgstr "Crew rescued: the next {0} will come out at rank {1}"
+
+#: Game/scripts/Battle/BattleScreen.cs
+msgid "Capsule abattue : l'équipage d'élite ({0}) est perdu"
+msgstr "Escape pod shot down: the elite crew ({0}) is lost"
+
+#: Game/scripts/Ui/Codex.cs
+msgid "Détruit au rang d'élite, il éjecte son équipage dans une capsule de sauvetage : recueilli par une station ou un Transporteur allié, l'équipage fait sortir au rang {0} le prochain vaisseau de cette classe."
+msgstr "Destroyed as an elite, it ejects its crew in an escape pod: picked up by a friendly station or Carrier, the crew brings the next ship of this class out at rank {0}."
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Équipage d'élite · {0}"
+msgstr "Elite crew · {0}"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Rapide, sans arme"
+msgstr "Fast, unarmed"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Si elle rejoint une station ou un Transporteur"
+msgstr "If it reaches a station or a Carrier"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Le prochain vaisseau de classe {0} sortira au rang {1}."
+msgstr "The next {0} will come out at rank {1}."
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "En campagne, la flotte garde ce rang {0} pour un vaisseau de cette classe."
+msgstr "In a campaign, the fleet keeps this rank {0} for a ship of this class."
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Abattue, l'expérience est perdue."
+msgstr "Shot down, the experience is lost."
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Rejoindre la station"
+msgstr "Make for the station"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Aucune station alliée"
+msgstr "No friendly station"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Rejoindre le Transporteur"
+msgstr "Make for the Carrier"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Aucun Transporteur allié"
+msgstr "No friendly Carrier"
+
+#: Sim/Data/Units.cs
+msgid "Capsule de sauvetage"
+msgstr "Escape pod"

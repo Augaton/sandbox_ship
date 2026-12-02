@@ -71,7 +71,9 @@ tests de `FixtureTests` et `CrossTests` les listent.
   d'élite de sa famille, une fois et pour de bon (`EliteDoctrines.cs`). Le vrai tireur sert aussi aux
   meilleurs vaisseaux de fin de partie. En campagne, chaque flotte garde ses rangs (`RankCounts`), pas
   ses doctrines : les recrues tombent d'abord, les vaisseaux qui partent emportent les meilleurs, ou les
-  recrues d'abord au choix du joueur (« Vétérans en campagne », 2026-12-01).
+  recrues d'abord au choix du joueur (« Vétérans en campagne », 2026-12-01). Un élite détruit éjecte son
+  équipage dans une capsule de sauvetage ; recueilli par une station ou un Transporteur allié, il fait
+  sortir au rang 2 le prochain vaisseau de sa classe (`Rescues.cs`, « Équipage rescapé », 2026-12-02).
 - Nouvelles classes : Rempart (tank, « Provocation »), Transporteur (deux grands hangars,
   « Catapultes »), Léviathan (au-dessus du Titan, station niveau 4, un seul).
 - Vaisseaux capitaux longs (coque en capsule le long du cap : `ShipDef.Beam`, `Worlds.Keel` et
@@ -2021,6 +2023,74 @@ tests de `FixtureTests` et `CrossTests` les listent.
     1 → 0, médiane 40 → 39 min. Écartés, sans gain net : un comptoir plus faible (revenu +4, mines +20 % : économique
     toujours 88 %, défensive 13 %), l'arsenal pour la défensive (19 %). L'économique dominait déjà et la défensive
     restait loin derrière avant ce chantier : à reprendre à part, pas par les doctrines.
+- Équipage rescapé (2026-12-02, maquette « E · Équipage rescapé » validée par l'utilisateur ; branche `rangs-rescapes`) :
+  l'équipage d'un élite détruit s'éjecte et peut revenir.
+  - D'abord un correctif : en bataille de campagne, `Battle.UpdateBattleAI` choisissait la doctrine d'élite avec
+    « Balanced », donc l'offensive pour toute IA (ouvert dans « Rangs de bataille »). La personnalité de l'IA de campagne
+    passe par `BattleSide.Personality` (`Galaxy.SideOf`) jusqu'au camp du monde de bataille (`FactionState.Personality`),
+    que l'IA de bataille suit ; un joueur reste « Balanced ». Test : `EliteDoctrineTests` (une IA défensive prend la
+    doctrine défensive, son adversaire l'offensive).
+  - Déclenchement (`Sim/Rescues.cs`) : un vaisseau de rang 3 détruit (`Worlds.RemoveDead`), d'un camp qui a une
+    faction, ni héros, ni appareil lancé, ni Colosse. Une capsule de sauvetage (`ShipClass.EscapePod`, à la fin de
+    l'énumération : petite, coque 60, sans bouclier, vitesse 210, vision 450, sans arme, `FromHangar` : jamais construite,
+    refusée aussi par l'outil d'apparition du bac à sable) sort de l'épave, projetée vers son refuge, avec la classe
+    du vaisseau perdu (`Entity.Crew`). Elle se voit selon les règles normales et l'ennemi peut la viser.
+  - Trajet : elle garde (ordre de garde existant) la station ou le Transporteur de son camp le plus proche ; sans
+    refuge, elle attend, et toute capsule inactive en cherche un chaque seconde (son refuge détruit, un déplacement du
+    joueur fini, un Transporteur arrivé). Le joueur la sélectionne et la déplace comme un vaisseau ; le panneau propose
+    « Rejoindre la station » et « Rejoindre le Transporteur » (ordres de garde), grisés avec la raison faute de refuge.
+    Sa posture reste passive (`Movement.SetStance` la laisse) : en garde, elle irait sinon vers ce que combat son refuge ;
+    elle ne part jamais se faire réparer.
+  - Récupération : à 60 de la coque d'une station ou d'un Transporteur de son camp (la place de garde y est), elle est
+    recueillie : `FactionState.Crews` (un `RankCounts`) compte un équipage de rang 2 de sa classe. Le prochain vaisseau
+    de cette classe qui sort de l'hyperespace pour ce camp (construit, appelé de la réserve, réserve d'une flotte de
+    campagne) passe au rang 2 s'il était plus bas et le consomme ; plus haut, il le laisse au suivant. Sans annonce de
+    promotion : le toast de l'équipage l'a dit. En campagne, `Veterans.Survivors` compte les équipages en attente et les
+    capsules en vol, puis borne au nombre de vaisseaux (`RankCounts.Fit` dans la fonction commune, batailles de voie
+    comprises). Une capsule abattue ne rapporte rien.
+  - Exclusions : un camp qui n'a plus que des capsules a perdu (`Battle.Outcome`) ; ni plafond de flotte
+    (`Reserves.Used`), ni objectifs des modes (survie, zones, convoi, attrition ; `Modes.Downed` jamais appelé), ni
+    estimations de l'IA (`Ai.Warships`, renseignement, menaces, `Battle.Power`, IA de bataille de campagne, IA des
+    Errants en survie), ni barre des inactifs ni Ctrl+Maj+A, ni pertes, victimes, dégâts et meilleurs vaisseaux de fin
+    de partie, ni expérience (`Veterans.Teaches` : ni l'abattre ni la brouiller). Ciblage : une capsule ne se vise qu'à
+    portée de tir, jamais poursuivie (`Combat.BestHostile`), et vaut 0,3 d'une cible de sa taille (`Combat.Promise`) ;
+    la flak d'une corvette tire sur une frégate voisine plutôt, sur la capsule seule ; l'IA de bataille de campagne
+    n'en fait pas le but de ses vaisseaux inactifs.
+  - Rendu : un sprite forgé (`ShipForge.Pod`, avec flammes et destruction, pour chaque race) : canot arrondi dans le
+    liseré clair de la race, bande de sa couleur de coque, verrière, une tuyère ; un anneau à la couleur du camp, ses
+    barres toujours affichées et l'étoile d'élite (`Insignia.Draw` par `RankMark`), la traînée des petits vaisseaux.
+    Panneau : « Capsule de sauvetage » et l'étoile, « Équipage d'élite · {classe} », coque, « Rapide, sans arme », ce qui
+    se passe à l'arrivée (la ligne de campagne en campagne seulement), « Abattue, l'expérience est perdue. », les deux
+    boutons. Toasts pour le joueur seul, tournés pour ne pas accorder un nom de classe féminin (« le prochain Frégate ») :
+    « Vaisseau d'élite perdu : {classe} · son équipage s'éjecte », « Équipage rescapé : le prochain vaisseau de classe
+    {classe} sortira au rang 2 », « Capsule abattue : l'équipage d'élite ({classe}) est perdu » ; plus d'alerte « Perte »
+    pour une capsule. Codex : une phrase dans la section « Vétéran » de chaque classe ; la liste des classes, la table
+    des contres (`Counters`) et l'outil du bac à sable prennent `Ships.Warships` (toutes sauf la capsule).
+  - Réseau et fichiers : instantanés 18 (la capsule dans la table des types, la classe de son équipage dans son
+    enregistrement, l'événement `CrewNews`), protocole 24. Sauvegardes de bataille : `StateWire` sauve capsules et
+    équipages ; une sauvegarde d'avant se lit sans équipage (`BattleSaveTests`). Rediffusions : pas d'ordre nouveau ;
+    une rediffusion d'avant où un élite meurt ne rejoue plus la même bataille et le dit (condensat).
+  - Tests : `RescueTests` (seul un élite d'une faction s'éjecte ; récupération à une station, à un Transporteur, refuge
+    trouvé plus tard ; équipage au prochain vaisseau construit et au prochain appelé de la réserve, pas à un élite ;
+    survivants de campagne ; défaite, plafond, puissance, expérience et statistiques ; ciblage ; jamais construite ni
+    posée, toujours passive ; instantané ; une rediffusion du bac à sable qui rejoue capsule et équipage),
+    `BattleSaveTests`. `--veterans=rescue` : l'élite abattu sur-le-champ, sa capsule sélectionnée (README) ; captures
+    en 1280 × 800, en français et en anglais, du panneau, du toast de récupération et du codex.
+  - Mesure (`VETERANS=1`, qui compte maintenant les capsules ; 18 escarmouches, environ quatre capsules par partie) : 70
+    capsules éjectées, 57 recueillies (81 %), 13 abattues ; 49 équipages montés à bord, 8 encore en attente à la fin.
+    Élites 3,1 % (100 sur 3 251), rang 2 7,8 %.
+  - Équilibre (`BALANCE=1`) : une première version laissait poursuivre une capsule jusqu'à la portée d'engagement (1,6
+    fois la portée de tir) ; en attaque-déplacement, les vagues suivaient les capsules qui rentraient chez elles, jusque
+    sous les défenses du camp qui en éjecte le plus. Kla'ed 46 → 67 % sur 36 parties, 44 → 65 % sur 72 (graines 1 à 12,
+    `SEEDS=12`). Expériences sur les 36 mêmes parties : sans montée à bord, Kla'ed 63 % ; capsule jamais préférée à une
+    autre cible, 63 % ; capsule retirée dès sa naissance (même tirage aléatoire), 38 % : c'était sa présence. Kla'ed
+    éjecte le plus (61 capsules pour 101 élites ; Nautolan 44 pour 58, Nairan 19 pour 36). Corrigé (portée de tir
+    seulement, pas de but pour l'IA de bataille), 72 parties : Kla'ed 52 %, Nairan 40 %, Nautolan 50 %, 4 nuls, médiane
+    38 min (avant E : 44, 46 et 50 %, 5 nuls, 39 min) ; graines 1 à 6 : 46, 38 et 54 %, 3 nuls, 41 min (référence : 46,
+    42 et 54 %, 2 nuls, 40 min). Les parties finissent comme avant ; l'IA n'envoie ni ne compte les capsules.
+  - Ouvert : une capsule déplacée par le joueur repart vers son refuge dès qu'elle est inactive (pas de « reste là ») ;
+    la carte de la réserve ne montre pas le rang 2 qu'un équipage donnera (les équipages ne vont pas dans l'instantané) ;
+    l'IA ne protège ni ne chasse les capsules exprès.
 
 ## Ce qui change de technique
 

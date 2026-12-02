@@ -1148,6 +1148,26 @@ public static partial class ShipForge
     }
 
     /// <summary>
+    /// Escape pod (Rescues.cs): a rounded lifeboat in the pale trim of its race, a band of its hull
+    /// color round its middle, a wide canopy forward and a single nozzle astern. The same shape for
+    /// every race: its colors, and the ring the view draws round it, tell whose it is.
+    /// </summary>
+    static Canvas Pod()
+    {
+        var c = new Canvas(15, 21);
+        var hull = c.Body((1.5, 0.5), (4, 2), (5.5, 5), (6, 9), (6, 14), (5, 17), (3.5, 19));
+        c.Raise(hull, M.Trim, 4, 2f);
+        c.Inset(hull, 1.5f, 0.6f);
+        c.Dye(Canvas.And(hull, c.Rect(-7, 10.5, 7, 13)), M.Hull);
+        c.Glow(c.Oval(0, 6, 2.6, 2.2), M.Glass, 1);
+        c.Glow(c.Oval(-0.8, 5.2, 0.9, 0.7), M.Glass, 2);
+        c.Raise(c.Rect(-2, 16.5, 2, 19.5), M.Plate, 3, 1f);
+        c.Glow(c.Rect(-1, 19, 1, 20), M.Engine, 1);
+        c.Nozzles.Add((0, 20, 1.5));
+        return c;
+    }
+
+    /// <summary>
     /// Jammer: a small hull carrying two great dishes on outriggers, a mast of crossed antennas
     /// at its bow, swept fins astern studded with emitters; every one of them a blue light.
     /// </summary>
@@ -1383,7 +1403,7 @@ public static partial class ShipForge
     static readonly ShipClass[] Lacking =
     [
         ShipClass.Bulwark, ShipClass.Carrier, ShipClass.Titan, ShipClass.Leviathan, ShipClass.Colossus,
-        ShipClass.Artillery, ShipClass.Corvette, ShipClass.Jammer, ShipClass.Stealth,
+        ShipClass.Artillery, ShipClass.Corvette, ShipClass.Jammer, ShipClass.Stealth, ShipClass.EscapePod,
     ];
 
     /// <summary>The classes drawn here for a faction: those the packs lack, and every one for the Errants, who have no pack.</summary>
@@ -1449,6 +1469,7 @@ public static partial class ShipForge
             ShipClass.Corvette => (Corvette(faction), 0),
             ShipClass.Jammer => (Jammer(faction), 0),
             ShipClass.Stealth => (Stealth(faction), 1),
+            ShipClass.EscapePod => (Pod(), 0),
             _ => throw new ArgumentOutOfRangeException(nameof(cls)),
         };
         Bases(canvas, KitOf(faction, canvas), cls);

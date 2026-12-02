@@ -518,7 +518,7 @@ public partial class Hud : CanvasLayer
             if (value == "frigate") what.Select(what.ItemCount - 1);
         }
         what.AddSeparator("Vaisseaux");
-        foreach (var c in Ships.All) Item(Ships.Defs[c].Name, Ids.Of(c));
+        foreach (var c in Ships.Warships) Item(Ships.Defs[c].Name, Ids.Of(c));
         what.AddSeparator("Structures");
         foreach (var t in Buildables.All) Item(Buildables.Defs[t].Name, Ids.Of(t));
         Item(Station.Name, "station");

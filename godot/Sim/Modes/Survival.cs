@@ -211,10 +211,10 @@ public static class Survival
         t.Score += BossPoints;
     }
 
-    /// <summary>Errant warships still flying; hangar craft left behind do not hold a wave up.</summary>
+    /// <summary>Errant warships still flying; hangar craft left behind and pods do not hold a wave up.</summary>
     static bool AnyLeft(World world)
     {
-        foreach (var e in world.Entities) if (e.Kind == EntityKind.Ship && e.Side == Errants && !e.Launched) return true;
+        foreach (var e in world.Entities) if (e.Kind == EntityKind.Ship && e.Side == Errants && !e.Launched && !e.Pod) return true;
         return false;
     }
 
@@ -288,7 +288,7 @@ public static class Survival
         var groups = new Dictionary<int, List<int>>();
         foreach (var e in world.Entities)
         {
-            if (e.Kind != EntityKind.Ship || e.Side != Errants || e.Order is not null) continue;
+            if (e.Kind != EntityKind.Ship || e.Side != Errants || e.Order is not null || e.Pod) continue;
             // Hangar craft fly with their carrier while it lives.
             if (Movement.CarrierOf(world, e) is not null) continue;
             var t = targets.MinBy(s => Dist(s, e))!;
@@ -332,7 +332,7 @@ public static class Survival
         Entity? threat = null;
         foreach (var e in world.Entities)
         {
-            if (e.Kind != EntityKind.Ship || !Foes(world, f.Id, e.Side) || !Vision.IsVisible(world, f.Id, e)) continue;
+            if (e.Kind != EntityKind.Ship || e.Pod || !Foes(world, f.Id, e.Side) || !Vision.IsVisible(world, f.Id, e)) continue;
             if (threat is not null && Dist(e, station) >= Dist(threat, station)) continue;
             if (ours.Exists(s => Dist(s, e) < Help)) threat = e;
         }

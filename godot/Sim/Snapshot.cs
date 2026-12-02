@@ -50,8 +50,9 @@ public static partial class Snapshot
     /// 14: the veterans of the viewer's reserve. 15: an elite's doctrine.
     /// 16: no more minefields: neither their mines nor MineBlast.
     /// 17: each side's station doctrine and its levels under way, seen by all; the market part, the siege shield and its zone.
+    /// 18: the escape pod (a ship class, its crew's class with its record) and what befalls its crew (CrewNews).
     /// </summary>
-    public const ushort Version = 17;
+    public const ushort Version = 18;
     /// <summary>In a stance's byte: the ship is falling back to be repaired (Mending). The flags have no bit left, and few ships are.</summary>
     const byte MendingBit = 0x80;
     const uint Magic = 0x504E5353;
@@ -64,6 +65,7 @@ public static partial class Snapshot
         ["station", .. Enum.GetValues<ShipClass>().Select(Ids.Of), .. Enum.GetValues<BuildableType>().Select(Ids.Of), .. Enum.GetValues<HardpointRole>().Select(Ids.Of)];
     static readonly Dictionary<string, byte> TypeCodes = Types.Select((t, i) => (t, (byte)i)).ToDictionary(p => p.t, p => p.Item2);
     const byte NamedType = 255;
+    static readonly string PodType = Ids.Of(ShipClass.EscapePod);
 
     /// <summary>Angles go as 16 bits: a ten-thousandth of a turn is finer than any pixel.</summary>
     const double AngleUnit = Math.Tau / 65536;
@@ -94,7 +96,7 @@ public static partial class Snapshot
     enum Tag : byte
     {
         Destroyed = 1, Hit, Built, Delivered, Researched, AbilityUsed, StrikeLanded, Rebuilt, Victory, RaidWon, LanceOnline,
-        WaveIncoming, WaveCleared, BeaconTaken, BeaconLost, FlagshipLost, ClockWarning, Intercepted, Promoted,
+        WaveIncoming, WaveCleared, BeaconTaken, BeaconLost, FlagshipLost, ClockWarning, Intercepted, Promoted, CrewNews,
     }
 
     /// <summary>
@@ -523,7 +525,8 @@ public static partial class Snapshot
     /// An entity's record, into the frame, in four segments that change apart. A segment left out
     /// is empty: the place of a part that follows a ship, the rest of a remembered entity.
     ///   who     u8 head (kind, size, remembered, hero, parent, follows), u8 type (255: then its name), n side,
-    ///           u8 race, f16 radius, n level, [n parent], [f32 offset x, y on a ship], [u8 hero race, u8 role]
+    ///           u8 race, f16 radius, n level, [n parent], [f32 offset x, y on a ship], [u8 hero race, u8 role],
+    ///           [u8 crew's class of a pod]
     ///   motion  f32 x, y; but for a remembered entity, u16 angle, f16 speed
     ///   health  u8 flags, [f32 hull, max hull] (but for a remembered structure), [f32 shield, max shield],
     ///           [f32 shield down], [f32 build]
@@ -550,6 +553,7 @@ public static partial class Snapshot
             w.Write((float)e.Oy);
         }
         if (e.Hero is HeroId hero) WriteHero(w, hero);
+        if (e.Pod) w.Write((byte)e.Crew);
         frame.Starts.Add((int)frame.Data.Length);
         if (!follows)
         {
@@ -816,6 +820,7 @@ public static partial class Snapshot
         Rebuilt r => Allies(world, r.Side, viewer),
         // Its team hears of it; others see its ring where they see the ship.
         Promoted p => Allies(world, p.Side, viewer) || shown.Contains(p.Id),
+        CrewNews c => Allies(world, c.Side, viewer),
         _ => false,
     };
 
@@ -891,6 +896,13 @@ public static partial class Snapshot
                 w.Write7BitEncodedInt(p.Id);
                 w.Write7BitEncodedInt(p.Side.Id);
                 w.Write((byte)p.Rank);
+                break;
+            case CrewNews c:
+                w.Write((byte)Tag.CrewNews);
+                w.Write7BitEncodedInt(c.Id);
+                w.Write7BitEncodedInt(c.Side.Id);
+                w.Write((byte)c.Crew);
+                w.Write((byte)c.Fate);
                 break;
             case Victory v:
                 w.Write((byte)Tag.Victory);

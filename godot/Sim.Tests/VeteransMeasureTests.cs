@@ -1,6 +1,7 @@
 // What veterans change, AI against AI: the same skirmishes played twice, once as the rules are,
 // once with every rank and all experience taken away as soon as earned. Prints win rates, game
-// lengths and how far ships rose, class by class (highest rank reached, median and top experience).
+// lengths and how far ships rose, class by class (highest rank reached, median and top experience),
+// and what became of the elites' crews (Rescues.cs): pods out, taken aboard, shot down, crews boarded.
 // A measure, not a check, and a long one: it only runs when asked,
 //   VETERANS=1 dotnet test Sim.Tests --filter VeteransMeasure --logger "console;verbosity=detailed"
 // VETERANS=FILE: the lines go to that file as well, as they come.
@@ -35,6 +36,9 @@ public class VeteransMeasureTests(ITestOutputHelper output)
         // Each ship's class, highest rank and most experience, class by class at the end.
         var ships = new List<(ShipClass Cls, int Rank, double Xp)>();
         var draws = 0;
+        // Escape pods by what became of them (CrewFate), and the crews that boarded a ship or still waited at the end.
+        var fates = new int[3];
+        int boarded = 0, waiting = 0;
         foreach (var a in Factions.All)
         {
             foreach (var b in Factions.All)
@@ -46,12 +50,13 @@ public class VeteransMeasureTests(ITestOutputHelper output)
                     w.Factions[a].AI = Worlds.NewAI();
                     w.Factions[a].AutoAbilities = true;
                     var best = new Dictionary<int, (ShipClass Cls, int Rank, double Xp)>();
+                    var rescued = 0;
                     while (w.Winner is null && w.Time < Limit)
                     {
                         Steps.StepWorld(w, Dt);
                         foreach (var e in w.Entities)
                         {
-                            if (e.Kind != EntityKind.Ship || e.Launched) continue;
+                            if (e.Kind != EntityKind.Ship || e.Launched || e.Pod) continue;
                             if (!veterans && (e.Rank > 0 || e.Xp > 0))
                             {
                                 Veterans.Promote(w, e, 0);
@@ -60,8 +65,16 @@ public class VeteransMeasureTests(ITestOutputHelper output)
                             var was = best.GetValueOrDefault(e.Id, (e.Cls, 0, 0));
                             best[e.Id] = (e.Cls, Math.Max(was.Rank, e.Rank), Math.Max(was.Xp, e.Xp));
                         }
+                        foreach (var ev in w.Events)
+                        {
+                            if (ev is not CrewNews c) continue;
+                            fates[(int)c.Fate]++;
+                            if (c.Fate == CrewFate.Rescued) rescued++;
+                        }
                         w.Events.Clear();
                     }
+                    var left = w.Factions.Values.Sum(f => f.Crews.Total());
+                    (boarded, waiting) = (boarded + rescued - left, waiting + left);
                     foreach (var ship in best.Values) reached[ship.Rank]++;
                     ships.AddRange(best.Values);
                     games[a]++;
@@ -85,6 +98,9 @@ public class VeteransMeasureTests(ITestOutputHelper output)
         var built = reached.Sum();
         Say($"vaisseaux: {built}, rang atteint: " + string.Join(", ", reached.Select((n, r) => $"{r}: {n} ({Js.Round(1000.0 * n / Math.Max(1, built)) / 10} %)")));
         if (!veterans) return;
+        var (ejected, saved, downed) = (fates[(int)CrewFate.Ejected], fates[(int)CrewFate.Rescued], fates[(int)CrewFate.Lost]);
+        Say($"capsules: {ejected} éjectées, {saved} recueillies ({Js.Round(100.0 * saved / Math.Max(1, ejected))} %), {downed} abattues, "
+            + $"{ejected - saved - downed} encore en vol à la fin; équipages montés à bord: {boarded}, en attente à la fin: {waiting}");
         Say("classe | construits | rang max 0/1/2/3 | rang 1+ | élite | XP médiane | XP max");
         foreach (var cls in Enum.GetValues<ShipClass>())
         {

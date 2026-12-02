@@ -219,7 +219,7 @@ public static class Battle
     }
 
     /// <summary>
-    /// The defender holds while it keeps a station or a ship; the attacker while it keeps a ship.
+    /// The defender holds while it keeps a station or a ship; the attacker while it keeps a ship (pods are none).
     /// A ship still in its side's reserve or in hyperspace counts: it may yet come in. Returns
     /// null while both sides still stand.
     /// </summary>
@@ -229,7 +229,8 @@ public static class Battle
         var def = StationOf(world, defender) is not null;
         foreach (var e in world.Entities)
         {
-            if (e.Kind != EntityKind.Ship) continue;
+            // A side left with nothing but escape pods is beaten.
+            if (e.Kind != EntityKind.Ship || e.Pod) continue;
             if (e.Side == attacker) att = true;
             else if (e.Side == defender) def = true;
         }
@@ -268,7 +269,7 @@ public static class Battle
         double hull = 0, max = 0;
         foreach (var e in world.Entities)
         {
-            if (e.Kind != EntityKind.Ship || e.Side != side || e.Hero is not null || e.Launched) continue;
+            if (e.Kind != EntityKind.Ship || e.Side != side || e.Hero is not null || e.Launched || e.Pod) continue;
             hull += Math.Max(0, e.Hull);
             max += e.MaxHull;
         }
@@ -392,8 +393,8 @@ public static class Battle
         return (scratch, times);
     }
 
-    /// <summary>Whether fire must go through it: a ship, the station, or what carries guns.</summary>
-    static bool Stands(Entity e) => e.Kind == EntityKind.Ship || e.Type == "station" || e.Weapons.Count > 0;
+    /// <summary>Whether fire must go through it: a ship (not a pod), the station, or what carries guns.</summary>
+    static bool Stands(Entity e) => e.Kind == EntityKind.Ship ? !e.Pod : e.Type == "station" || e.Weapons.Count > 0;
 
     /// <summary>A ship or a part of one, against a station, a platform and their parts.</summary>
     static bool Moves(World world, Entity e) =>
@@ -472,14 +473,15 @@ public static class Battle
             {
                 if (e.Kind != EntityKind.Ship || e.Side != side) continue;
                 if (e.Rank == Veterans.MaxRank && e.Doctrine == EliteDoctrine.None) Veterans.AiDoctrine(world, e, personality);
-                if (e.Order is null && !e.Launched) idle.Add(e);
+                // A pod makes for its haven by itself (Rescues.Update).
+                if (e.Order is null && !e.Launched && !e.Pod) idle.Add(e);
             }
             if (idle.Count == 0) continue;
             var c = new Point(idle.Sum(e => e.X) / idle.Count, idle.Sum(e => e.Y) / idle.Count);
             IPoint? target = null;
             foreach (var e in world.Entities)
             {
-                if (Foes(world, side, e.Side) && Vision.IsVisible(world, side, e) && (target is null || Dist(e, c) < Dist(target, c))) target = e;
+                if (Foes(world, side, e.Side) && !e.Pod && Vision.IsVisible(world, side, e) && (target is null || Dist(e, c) < Dist(target, c))) target = e;
             }
             if (target is null)
             {

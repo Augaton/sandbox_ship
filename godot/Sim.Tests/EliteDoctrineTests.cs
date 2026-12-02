@@ -40,8 +40,8 @@ public class EliteDoctrineTests
         Assert.Equal((EliteDoctrine.Bastion, EliteDoctrine.Anchored), EliteDoctrines.Of(ShipClass.Bulwark));
         Assert.Equal((EliteDoctrine.FlightDeck, EliteDoctrine.Escort), EliteDoctrines.Of(ShipClass.Carrier));
         Assert.Null(EliteDoctrines.Of(ShipClass.Colossus));
-        // Every class but the colossus has a family, and every doctrine a name and an effect.
-        Assert.All(Ships.All.Where(c => c != ShipClass.Colossus), c => Assert.NotNull(EliteDoctrines.Of(c)));
+        // Every class but the colossus (and the escape pod, no warship) has a family, and every doctrine a name and an effect.
+        Assert.All(Ships.Warships.Where(c => c != ShipClass.Colossus), c => Assert.NotNull(EliteDoctrines.Of(c)));
         Assert.Equal(Enum.GetValues<EliteDoctrine>().Length - 1, EliteDoctrines.Defs.Count);
     }
 

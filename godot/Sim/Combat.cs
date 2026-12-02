@@ -120,11 +120,11 @@ public static class Combat
     /// <summary>
     /// How much `t` is worth shooting for `e`, `d` away out of `range` (not in the web version,
     /// which took the nearest), in two parts. First what e's weapons are made for (`effect`, by
-    /// size), nearer rather than further, and a target already damaged to finish off.
+    /// size), nearer rather than further, a target already damaged to finish off, a pod for less.
     /// </summary>
     static double Promise(World world, Entity t, double d, double range, ReadOnlySpan<double> effect, double beat, out Entity owner, out double left)
     {
-        var s = effect[(int)t.Size] * (1 - 0.5 * Math.Clamp(d / range, 0, 1));
+        var s = effect[(int)t.Size] * (1 - 0.5 * Math.Clamp(d / range, 0, 1)) * (t.Pod ? PodWorth : 1);
         owner = t;
         left = 0;
         // Out of the running even if finished off: no need to look up what it belongs to.
@@ -139,6 +139,12 @@ public static class Combat
 
     /// <summary>The most a target's damage raises its Promise by: a target all but destroyed.</summary>
     const double Finish = 1.6;
+
+    /// <summary>
+    /// What an escape pod is worth as a target against a ship of its size (Rescues.cs): unarmed, it
+    /// draws the fire of what has nothing better in reach, not of what fights a warship.
+    /// </summary>
+    const double PodWorth = 0.3;
 
     /// <summary>
     /// Then, on the Promise: little for a target the shots in flight will destroy anyway; for a
@@ -173,7 +179,7 @@ public static class Combat
     const double ShipEdge = 1.9 * 1.25 * 1.15, OtherEdge = 1.15, SharpEdge = GunEdge;
 
     /// <summary>
-    /// The foe most worth shooting within `range` of `e`; ties go to the lowest id. Once one is
+    /// The foe most worth shooting within `range` of `e` (a pod only within its reach); ties go to the lowest id. Once one is
     /// found, a candidate whose Promise cannot beat it, whatever Score adds, is dropped before
     /// asking who it is allied with, whether it is seen and the rest. `near` is the grid as
     /// targeting found it: the cells holding only e's side, or nothing in range, are not walked.
@@ -213,7 +219,8 @@ public static class Combat
         {
             if (t.Side == e.Side) continue;
             var d = Reach(e, t);
-            if (d >= range) continue;
+            // A pod is shot in passing, within reach, never chased: fleeing home, it would drag its hunters under its station's guns.
+            if (d >= range || (d >= e.Range && t.Pod)) continue;
             var beat = best is null ? 0 : bestScore / edge;
             var s = Promise(world, t, d, range, effect, beat, out var owner, out var left);
             if (best is not null && s < beat) continue;

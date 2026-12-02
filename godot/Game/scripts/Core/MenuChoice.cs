@@ -128,8 +128,9 @@ public static class Dev
     /// <summary>--no-hud: the battle without its interface, for captures of what is on the field.</summary>
     public static bool NoHud;
     /// <summary>
-    /// --veterans[=one|1|2|3]: a dev battle shows veterans and fleet orders: a fleet for the player, its first
-    /// warships promoted, the fleet (or the best of it, or the ship of that rank) selected on a patrol. A new
+    /// --veterans[=one|1|2|3|rescue]: a dev battle shows veterans and fleet orders: a fleet for the player, its first
+    /// warships promoted, the fleet (or the best of it, or the ship of that rank) selected on a patrol; with rescue,
+    /// the elite shot down at once and its crew's escape pod selected on its way home (Rescues.cs). A new
     /// campaign's: veterans in the player's capital fleet and the Errants' guard, the capital an academy (GalaxyScreen.DevVeterans).
     /// </summary>
     public static string? Veterans;
@@ -213,7 +214,7 @@ public static class Dev
                 case "--host": Host = true; break;
                 case "--intro": Intro = true; break;
                 case "--no-hud": NoHud = true; break;
-                case "--veterans": Veterans = value is "one" or "1" or "2" or "3" ? value : "all"; break;
+                case "--veterans": Veterans = value is "one" or "1" or "2" or "3" or "rescue" ? value : "all"; break;
                 case "--lang": Lang = value; break;
                 case "--lang-report": LangReport = value; break;
                 case "--music-dump": MusicDump = value; break;

@@ -201,6 +201,8 @@ public sealed class Entity : IPoint
     public int Rank;
     /// <summary>An elite's doctrine, taken once and for good (EliteDoctrines.cs); none below rank 3.</summary>
     public EliteDoctrine Doctrine;
+    /// <summary>An escape pod's: the class of the elite whose crew it carries (Rescues.cs).</summary>
+    public ShipClass Crew;
     /// <summary>0..1; a structure only works once fully built.</summary>
     public double Build = 1;
     public double BuildTime;
@@ -276,6 +278,9 @@ public sealed class Entity : IPoint
 
     /// <summary>Half its width: its beam for a long hull, else its radius.</summary>
     public double Girth => Beam > 0 ? Beam : Radius;
+
+    /// <summary>An escape pod (Rescues.cs): no warship, left out of whatever counts ships.</summary>
+    public bool Pod => Kind == EntityKind.Ship && Cls == ShipClass.EscapePod;
 }
 
 public sealed class Projectile : IPoint
@@ -433,6 +438,11 @@ public sealed class FactionState : IResearcher
     /// </summary>
     public RankCounts ReserveRanks = [];
     public double ReserveCondition = 1;
+    /// <summary>
+    /// Crews of elites rescued by its pods (Rescues.cs), by class, at their rank: each makes the next
+    /// ship of its class to come in a veteran of that rank.
+    /// </summary>
+    public RankCounts Crews = [];
     public BattleStats Stats = new();
     /// <summary>Seconds before each fallen hero can be built again.</summary>
     public Dictionary<HeroId, double> HeroCooldowns = [];
@@ -465,6 +475,9 @@ public sealed record StrikeLanded(Strike Strike) : SimEvent;
 public sealed record Rebuilt(int Id, Side Side, HardpointRole Role) : SimEvent;
 /// <summary>A ship of `Side` rose to veteran rank `Rank` (Veterans.cs, not in the web version).</summary>
 public sealed record Promoted(int Id, Side Side, int Rank) : SimEvent;
+/// <summary>What befell the crew of an elite of `Side` (Rescues.cs, not in the web version): out in pod `Id`, taken aboard, or lost with it.</summary>
+public sealed record CrewNews(int Id, Side Side, ShipClass Crew, CrewFate Fate) : SimEvent;
+public enum CrewFate { Ejected, Rescued, Lost }
 /// <summary>`Side` won, with its team if it has one (0: alone): its allies won with it.</summary>
 public sealed record Victory(Side Side, int Team) : SimEvent;
 /// <summary>A raid boss fell to `Side`: its bounty, and the tech that gained a level, if any.</summary>

@@ -72,7 +72,7 @@ public static class Attrition
         foreach (var f in world.Factions.Values)
         {
             if (f.Race == Faction.Errant || StationOf(world, f.Id) is not { } station) continue;
-            if (world.Entities.Count(e => e.Side == f.Id && e.Kind == EntityKind.Ship && !e.Launched) >= Cap) continue;
+            if (world.Entities.Count(e => e.Side == f.Id && e.Kind == EntityKind.Ship && !e.Launched && !e.Pod) >= Cap) continue;
             var toward = Math.Atan2(world.Height / 2 - station.Y, world.Width / 2 - station.X);
             Battle.PlaceShips(world, new BattleSide { Side = f.Id, Ships = ships },
                 station.X + Math.Cos(toward) * 600, station.Y + Math.Sin(toward) * 600, toward);

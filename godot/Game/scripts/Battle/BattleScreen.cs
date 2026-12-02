@@ -273,8 +273,9 @@ public partial class BattleScreen : Node
     /// begins with none), its first three promoted to ranks 3, 2 and 1, the first two with the news of it
     /// (ring, label, toast), the second a third of the way to the next; three frigates wait in the reserve, two of
     /// them veterans, as a campaign fleet's would. Then the fleet selected ("one": the elite alone; "1",
-    /// "2", "3": the ship of that rank), holding, on a patrol with a move queued after it. A dev run's
-    /// look at what the selection panel, the field and the reserve show of veterans.
+    /// "2", "3": the ship of that rank), holding, on a patrol with a move queued after it; "rescue": the elite
+    /// shot down at once, its crew's pod selected on its way home (Rescues.cs). A dev run's look at what the
+    /// selection panel, the field and the reserve show of veterans.
     /// </summary>
     void ShowVeterans(FactionState own, string which)
     {
@@ -297,6 +298,18 @@ public partial class BattleScreen : Node
         if (ships.Count == 0) return;
         for (var i = 0; i < Math.Min(3, ships.Count); i++) Veterans.Promote(World, ships[i], 3 - i, news: i < 2);
         if (ships.Count > 1) ships[1].Xp += (Veterans.Needed(ships[1].Size, 3) - Veterans.Needed(ships[1].Size, 2)) / 3;
+        if (which == "rescue")
+        {
+            ships[0].Hull = 0;
+            Worlds.RemoveDead(World);
+            Selected.Clear();
+            foreach (var pod in World.Entities.Where(e => e.Pod && e.Side == Opts.Player))
+            {
+                Selected.Add(pod.Id);
+                CenterOn(pod.X - 150, pod.Y);
+            }
+            return;
+        }
         var pick = which switch
         {
             "one" => ships.Take(1).ToList(),
@@ -802,7 +815,8 @@ public partial class BattleScreen : Node
                         defeated = true;
                         Hud.ShowEnd(false);
                     }
-                    else if (d.Side == Opts.Player && d.Kind != EntityKind.Hardpoint && !OnScreen(d.X, d.Y)) Alert($"Perte : {Names.TypeName(d.EntityType)}", d.X, d.Y);
+                    // A pod lost has its own toast (CrewNews).
+                    else if (d.Side == Opts.Player && d.Kind != EntityKind.Hardpoint && d.EntityType != Ids.Of(ShipClass.EscapePod) && !OnScreen(d.X, d.Y)) Alert($"Perte : {Names.TypeName(d.EntityType)}", d.X, d.Y);
                     break;
                 case Hit h:
                     Spark(h.X, h.Y);
@@ -861,6 +875,19 @@ public partial class BattleScreen : Node
                     var choose = p.Rank >= Veterans.MaxRank && veteran.Doctrine == EliteDoctrine.None && veteran.Hero is null && EliteDoctrines.Of(veteran.Cls) is not null;
                     Hud.Toast(choose ? $"Promotion : {Names.EntityName(veteran)}, élite · choisis sa doctrine dans le panneau de sélection"
                         : $"Promotion : {Names.EntityName(veteran)}, {step} · {Ui.Hud.GainsLine(p.Rank)}");
+                    break;
+                // What befalls an elite's crew (Rescues.cs): the player's own only.
+                case CrewNews c when c.Side == Opts.Player && !Opts.Demo:
+                    var crew = Ships.Defs[c.Crew].Name;
+                    Hud.Toast(c.Fate switch
+                    {
+                        CrewFate.Ejected => $"Vaisseau d'élite perdu : {crew} · son équipage s'éjecte",
+                        CrewFate.Rescued => $"Équipage rescapé : le prochain vaisseau de classe {crew} sortira au rang {Rescues.CrewRank}",
+                        _ => $"Capsule abattue : l'équipage d'élite ({crew}) est perdu",
+                    });
+                    if (c.Fate == CrewFate.Rescued) Sfx.Play(Sound.Built);
+                    break;
+                case CrewNews:
                     break;
                 case AbilityUsed { Id: AbilityId.StarLance } lance when !Opts.Demo:
                     Hud.Toast(lance.Side == Opts.Player ? "Frappe stellaire lancée" : "Frappe stellaire en approche : fuyez la zone !");
