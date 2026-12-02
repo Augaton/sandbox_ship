@@ -34,12 +34,34 @@ public class VeteransTests
         Expect.Close(1 / Toughness(ship), ship.Xp, 9);
         var left = foe.Hull;
         Hurt(w, foe, 1e6, Klaed, by: ship);
-        // Only the hull it had left counts, and half the foe's toughness for finishing it.
-        Expect.Close((1 + left + 0.5 * Toughness(foe)) / Toughness(ship), ship.Xp, 9);
+        // Only the hull it had left counts, and the foe's toughness for finishing it.
+        Expect.Close((1 + left + Veterans.KillShare * Toughness(foe)) / Toughness(ship), ship.Xp, 9);
         // A wreck not yet cleared away teaches nothing more.
         var xp = ship.Xp;
         Hurt(w, foe, 100, Klaed, by: ship);
         Assert.Equal(xp, ship.Xp);
+    }
+
+    [Fact]
+    public void A_building_teaches_its_share_of_what_a_ship_would_its_guns_too()
+    {
+        var w = NewWorld();
+        var gun = SpawnShip(w, Klaed, ShipClass.Artillery, 500, 500);
+        var lab = SpawnStructure(w, Nairan, BuildableType.Lab, 1400, 500);
+        lab.Shield = 0;
+        Hurt(w, lab, 100, Klaed, by: gun);
+        Expect.Close(Veterans.StructureShare * 100 / Toughness(gun), gun.Xp, 9);
+        // Its finishing blow too: a share of what is left and of its toughness.
+        var (xp, left) = (gun.Xp, lab.Hull);
+        Hurt(w, lab, 1e6, Klaed, by: gun);
+        Expect.Close(xp + Veterans.StructureShare * (left + Veterans.KillShare * Toughness(lab)) / Toughness(gun), gun.Xp, 9);
+        // A station's turret counts as its station.
+        var station = SpawnStation(w, Nairan, 2500, 2500);
+        var turret = w.Entities.First(e => e.Kind == EntityKind.Hardpoint && e.ParentId == station.Id && e.Hull > 0);
+        station.Shield = 0;
+        xp = gun.Xp;
+        Hurt(w, turret, 10, Klaed, by: gun);
+        Expect.Close(xp + Veterans.StructureShare * 10 / Toughness(gun), gun.Xp, 9);
     }
 
     [Fact]
@@ -68,8 +90,8 @@ public class VeteransTests
             kills++;
         }
         Assert.Equal(Veterans.MaxRank, ship.Rank);
-        // Two equal foes downed for the first rank, many more for the last.
-        Assert.InRange(kills, 8, 20);
+        // An equal foe downed for the first rank, many more for the last.
+        Assert.InRange(kills, 5, 20);
         Assert.Equal([1, 2, 3], w.Events.OfType<Promoted>().Where(p => p.Id == ship.Id).Select(p => p.Rank));
         Expect.Close(max * (1 + 3 * Veterans.HullPerRank), ship.MaxHull, 9);
         Expect.Close(hull * (1 + 3 * Veterans.HullPerRank), ship.Hull, 9);
@@ -137,16 +159,18 @@ public class VeteransTests
     [Fact]
     public void Large_hulls_rise_sooner_than_medium_ones_and_medium_than_small()
     {
-        Assert.Equal([3.0, 8, 16], Enumerable.Range(1, 3).Select(r => Veterans.Needed(SizeClass.Small, r)));
+        // Rank 1 comes as soon to a large hull as to a medium one: sooner, too many of them ranked (Veterans.cs).
+        Assert.Equal([3.0, 8, 12], Enumerable.Range(1, 3).Select(r => Veterans.Needed(SizeClass.Small, r)));
         Assert.Equal([2.0, 6, 12], Enumerable.Range(1, 3).Select(r => Veterans.Needed(SizeClass.Medium, r)));
-        Assert.Equal([1.5, 4, 8], Enumerable.Range(1, 3).Select(r => Veterans.Needed(SizeClass.Large, r)));
+        Assert.Equal([2.0, 4, 7], Enumerable.Range(1, 3).Select(r => Veterans.Needed(SizeClass.Large, r)));
         var w = NewWorld();
         var ships = new[] { ShipClass.Scout, ShipClass.Frigate, ShipClass.Battlecruiser }.Select(c => SpawnShip(w, Klaed, c, 500, 500)).ToList();
         foreach (var ship in ships)
         {
             // Just short of its first rank, then just past it.
             var foe = SpawnShip(w, Nairan, ShipClass.Dreadnought, 900, 500);
-            foe.Shield = 0;
+            // Sturdy enough not to fall: a finishing blow would teach more.
+            (foe.Shield, foe.Hull, foe.MaxHull) = (0, 1e6, 1e6);
             var first = Veterans.Needed(ship.Size, 1) * Toughness(ship);
             Hurt(w, foe, first * 0.99, Klaed, by: ship);
             Assert.Equal(0, ship.Rank);

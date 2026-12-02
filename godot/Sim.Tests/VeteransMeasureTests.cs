@@ -4,7 +4,8 @@
 // and what became of the elites' crews (Rescues.cs): pods out, taken aboard, shot down, crews boarded.
 // A measure, not a check, and a long one: it only runs when asked,
 //   VETERANS=1 dotnet test Sim.Tests --filter VeteransMeasure --logger "console;verbosity=detailed"
-// VETERANS=FILE: the lines go to that file as well, as they come.
+// VETERANS=FILE: the lines go to that file as well, as they come. SEEDS=N: N seeds per pair of
+// races instead of 3 (18 skirmishes a series).
 using SandboxShip.Sim.Data;
 using Xunit;
 using Xunit.Abstractions;
@@ -13,7 +14,7 @@ namespace SandboxShip.Sim.Tests;
 
 public class VeteransMeasureTests(ITestOutputHelper output)
 {
-    const int Seeds = 3;
+    static readonly int Seeds = int.TryParse(Environment.GetEnvironmentVariable("SEEDS"), out var n) && n > 0 ? n : 3;
     const double Limit = 60 * 60;
     const double Dt = 1.0 / 30;
 

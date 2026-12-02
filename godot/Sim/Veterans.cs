@@ -2,7 +2,8 @@
 // finishing them, measured against its own toughness, so that a frigate that downs a cruiser
 // learns more than a cruiser that downs a frigate. Each role learns from its own trade too: a
 // support from the hulls it mends, a bulwark from the blows it draws under its taunt, a jammer
-// from the foes it jams; a carrier only from a quarter of what its craft do. Large hulls need
+// from the foes it jams; a carrier only from a fifth of what its craft do. A building teaches a
+// quarter of what a ship would: siege guns hit them two and a half times as hard. Large hulls need
 // less of it than small ones: they deal and take their blows less often. Each rank makes a ship a
 // little deadlier, tougher and quicker to mend. Mines teach nothing, nor do foes of no faction,
 // nor escape pods (Rescues.cs).
@@ -15,20 +16,35 @@ public static class Veterans
     public const int MaxRank = 3;
 
     /// <summary>Experience each rank takes, in the ship's own toughness, by size: small, medium, large.</summary>
-    static readonly double[] SmallSteps = [3, 8, 16], MediumSteps = [2, 6, 12], LargeSteps = [1.5, 4, 8];
+    // Measured (VETERANS=1 SEEDS=6, 36 skirmishes, with the shares below): small elites at 16 made
+    // 0.6 to 2 % of scouts, fighters and bombers (18 skirmishes, shares of before); at 14, 2.6 to 5 %
+    // (3 % of all ships elite); at 12, 4.9 to 6.3 % (3.8 %). Large hulls at 1.5 for rank 1: 52 to
+    // 65 % of bulwarks, carriers, dreadnoughts and titans ranked; at 2, 29 to 45 % (titans 50 %).
+    static readonly double[] SmallSteps = [3, 8, 12], MediumSteps = [2, 6, 12], LargeSteps = [2, 4, 7];
 
     /// <summary>Per rank: more damage dealt (aim and rate of fire), more hull, faster shields and self-repair.</summary>
     public const double DamagePerRank = 0.05, HullPerRank = 0.05, RegenPerRank = 0.10;
 
     /// <summary>Share of a foe's toughness earned for the blow that finishes it, on top of the damage.</summary>
-    const double KillShare = 0.5;
+    // 0.5 before: elites stayed at 2.4 % of all ships, and three in five were artillery. Finishing
+    // blows go to the few who live long: doubling them fattened the top without raising rank 1 much.
+    public const double KillShare = 1;
+
+    /// <summary>Share of what a blow on a building (or one of its guns) teaches, kill included.</summary>
+    // Everything a building took taught in full: artillery, which hits them ×2.5, reached rank 1 in
+    // 56 % of cases and elite in 13 %, three fifths of it from buildings. At 0.3: 46 and 8 %; at
+    // 0.25: 39 to 42 % and 4.5 to 5.7 %; at 0.2: 43 and 2.3 % (18 skirmishes, noisier).
+    public const double StructureShare = 0.25;
 
     /// <summary>
     /// What the trades teach, past the damage dealt: shares of the hull mended for an ally (a support),
     /// of the hull and shield taken while its taunt holds (a bulwark), of each foe's toughness jammed
     /// (a jammer); and the share of what its craft do that a carrier learns.
     /// </summary>
-    public const double MendShare = 0.5, TauntShare = 3, JamShare = 0.05, CraftShare = 0.25;
+    // With finishing blows doubled, the taunt 3 → 4 and the craft 0.25 → 0.2: with large hulls'
+    // rank 1 at 2.5, no bulwark ranked at 3, 5 % at 4, and carriers 44 % at 0.25, 20 % at 0.2; at 2
+    // (kept), bulwarks 33 % and carriers 29 to 35 %.
+    public const double MendShare = 0.5, TauntShare = 4, JamShare = 0.05, CraftShare = 0.2;
 
     public static double DamageMult(Entity e) => 1 + DamagePerRank * e.Rank;
 
@@ -66,7 +82,7 @@ public static class Veterans
     public static void Credit(World world, Entity by, Entity ship, Entity t, double taken, bool killed)
     {
         if (taken <= 0 || !Teaches(world, t)) return;
-        var share = AbilitySystem.OwnerOf(world, by).Launched ? CraftShare : 1;
+        var share = (AbilitySystem.OwnerOf(world, by).Launched ? CraftShare : 1) * (AbilitySystem.OwnerOf(world, t).Kind == EntityKind.Structure ? StructureShare : 1);
         Learn(world, ship, share * (taken + (killed ? KillShare * Toughness(t) : 0)));
     }
 

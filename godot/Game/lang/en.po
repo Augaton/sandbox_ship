@@ -9099,8 +9099,12 @@ msgid "Apprend des dégâts qu'il inflige, et de {0} de ceux de ses appareils."
 msgstr "Learns from the damage it deals, and from {0} of its craft's."
 
 #: Game/scripts/Ui/Codex.cs
-msgid "Apprend des dégâts qu'il inflige, et d'une demi-robustesse de la cible pour le coup de grâce."
-msgstr "Learns from the damage it deals, and from half the target's toughness for the finishing blow."
+msgid "Apprend des dégâts qu'il inflige, et de {0} de la robustesse de la cible pour le coup de grâce."
+msgstr "Learns from the damage it deals, and from {0} of the target's toughness for the finishing blow."
+
+#: Game/scripts/Ui/Codex.cs
+msgid "Contre un bâtiment, coups et coup de grâce ne comptent que pour {0}."
+msgstr "Against a building, blows and the finishing blow count for only {0}."
 
 #: Game/scripts/Ui/Codex.cs
 msgid "Rangs à {0}, {1} et {2} fois sa robustesse (coque et bouclier). Par rang : {3}."

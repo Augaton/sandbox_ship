@@ -61,13 +61,14 @@ tests de `FixtureTests` et `CrossTests` les listent.
   d'attaque). Ordres : patrouille sur 15 points au plus, en formation et en combattant ; garde ou escorte
   d'un allié (vaisseau ou bâtiment, place derrière lui) ; file d'ordres avec Maj (32 au plus). L'IA
   envoie ses vagues en agressive, sa flotte de garde en défensive, l'escorte d'une mine en tenue.
-- Vétérans (`Veterans.cs`) : expérience des points de coque et de bouclier ôtés à l'ennemi et d'une
-  demi-robustesse de plus pour le coup de grâce, rapportés à la robustesse du tireur (une tourelle compte
-  pour son vaisseau, un appareil pour le quart à son transporteur) ; chaque rôle apprend aussi de son
+- Vétérans (`Veterans.cs`) : expérience des points de coque et de bouclier ôtés à l'ennemi et de toute
+  sa robustesse de plus pour le coup de grâce, rapportés à la robustesse du tireur (une tourelle compte
+  pour son vaisseau, un appareil pour le cinquième à son transporteur) ; un bâtiment n'en apprend que le
+  quart, coup de grâce compris ; chaque rôle apprend aussi de son
   métier : le soutien de la moitié de la coque qu'il rend, le rempart de ce qu'il encaisse pendant sa
-  Provocation (×3), le brouilleur de 5 % de la robustesse de chaque ennemi brouillé ; les camps sans
-  faction n'en donnent pas. Rangs à 3, 8 et 16 (petits), 2, 6 et 12 (moyens), 1,5, 4 et 8
-  (grands) : par rang +5 % de dégâts, +5 % de coque, +10 % de régénération. Au rang 3, une doctrine
+  Provocation (×4), le brouilleur de 5 % de la robustesse de chaque ennemi brouillé ; les camps sans
+  faction n'en donnent pas. Rangs à 3, 8 et 12 (petits), 2, 6 et 12 (moyens), 2, 4 et 7
+  (grands ; « Équilibrage », 2026-12-02) : par rang +5 % de dégâts, +5 % de coque, +10 % de régénération. Au rang 3, une doctrine
   d'élite de sa famille, une fois et pour de bon (`EliteDoctrines.cs`). Le vrai tireur sert aussi aux
   meilleurs vaisseaux de fin de partie. En campagne, chaque flotte garde ses rangs (`RankCounts`), pas
   ses doctrines : les recrues tombent d'abord, les vaisseaux qui partent emportent les meilleurs, ou les

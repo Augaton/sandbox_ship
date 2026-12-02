@@ -273,18 +273,20 @@ public partial class Codex : VBoxContainer
             ShipClass.Bulwark => $"Apprend des dégâts qu'il inflige et, pendant sa Provocation, de ceux qu'il encaisse, comptés {Times(Veterans.TauntShare)}.",
             ShipClass.Jammer => $"Apprend des dégâts qu'il inflige et de chaque Brouillage : {Share(Veterans.JamShare)} de la robustesse de chaque ennemi pris dedans.",
             ShipClass.Carrier => $"Apprend des dégâts qu'il inflige, et de {Share(Veterans.CraftShare)} de ceux de ses appareils.",
-            _ => "Apprend des dégâts qu'il inflige, et d'une demi-robustesse de la cible pour le coup de grâce.",
+            _ => $"Apprend des dégâts qu'il inflige, et de {Share(Veterans.KillShare)} de la robustesse de la cible pour le coup de grâce.",
         };
+        // What a building teaches, every class alike.
+        var buildings = Para($"Contre un bâtiment, coups et coup de grâce ne comptent que pour {Share(Veterans.StructureShare)}.", Palette.Muted);
         var size = Ships.Defs[c].Size;
         var steps = $"Rangs à {Number(Veterans.Needed(size, 1))}, {Number(Veterans.Needed(size, 2))} et {Number(Veterans.Needed(size, 3))} fois sa robustesse "
             + $"(coque et bouclier). Par rang : {Hud.GainsLine(1)}.";
         // Its crew rescued (Rescues.cs).
         var rescue = Para($"Détruit au rang d'élite, il éjecte son équipage dans une capsule de sauvetage : recueilli par une station ou un Transporteur allié, "
             + $"l'équipage fait sortir au rang {Rescues.CrewRank} le prochain vaisseau de cette classe.", Palette.Muted);
-        if (EliteDoctrines.Of(c) is not { } pair) return [Para(learns, Palette.Muted), Para(steps, Palette.Muted), rescue];
+        if (EliteDoctrines.Of(c) is not { } pair) return [Para(learns, Palette.Muted), buildings, Para(steps, Palette.Muted), rescue];
         // An elite's doctrines, one to take for good.
         var (a, b) = (EliteDoctrines.Defs[pair.Offense], EliteDoctrines.Defs[pair.Defense]);
-        return [Para(learns, Palette.Muted), Para(steps, Palette.Muted),
+        return [Para(learns, Palette.Muted), buildings, Para(steps, Palette.Muted),
             Para($"Doctrine d'élite, une seule et pour de bon : {a.Name} ({a.Effect}) ou {b.Name} ({b.Effect}).", Palette.Muted), rescue];
     }
 
