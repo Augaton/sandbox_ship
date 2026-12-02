@@ -2,10 +2,9 @@
 // rocks, gravity wells as a dark heart and a swirl. What never moves is drawn once, on two
 // canvases (the clouds smoothed, the rocks left crisp), again only if the terrain changes (a
 // replica's arrives with its first whole snapshot); the swirl, on a small layer drawn every
-// frame, only where the view is. All of it lies under the fog of war, dimmed there; thin
-// outlines over the fog keep the shape of the wells and nebulae readable everywhere, at the same
-// width on screen whatever the zoom (the belts have none: their rocks are enough). Not in the
-// web version.
+// frame, only where the view is. All of it lies under the fog of war, dimmed there, with no
+// outline: the clouds, the rocks and the dark heart of a well are shape enough. Not in the web
+// version.
 using Godot;
 using SandboxShip.Core;
 using SandboxShip.Render;
@@ -19,7 +18,7 @@ public partial class BattleScreen
     public static readonly Color NebulaTint = Palette.Hex(0x9a78e6), NebulaEdge = Palette.Hex(0x4fb8cc);
     public static readonly Color RockTint = Palette.Hex(0x8a7f70), WellTint = Palette.Hex(0x6fa8ff);
 
-    DrawCanvas clouds = null!, rocks = null!, terrainLive = null!, terrainMarks = null!;
+    DrawCanvas clouds = null!, rocks = null!, terrainLive = null!;
     /// <summary>The terrain the static canvases show: drawn again when the world's changes.</summary>
     int terrainDrawn = -1;
 
@@ -30,16 +29,11 @@ public partial class BattleScreen
         worldRoot.AddChild(clouds);
         worldRoot.AddChild(rocks);
         terrainLive = Layer(Depth.Field + 0.5, "terrain", PaintTerrainLive);
-        terrainMarks = Layer(Depth.Fog + 0.5, "terrain", PaintTerrainMarks);
     }
 
     void RedrawTerrain()
     {
-        if (World.Terrain.Count > 0)
-        {
-            terrainLive.QueueRedraw();
-            terrainMarks.QueueRedraw();
-        }
+        if (World.Terrain.Count > 0) terrainLive.QueueRedraw();
         var signature = World.Terrain.Count == 0 ? 0 : World.Terrain.Count * 31 + World.Terrain[^1].Id;
         if (signature == terrainDrawn) return;
         terrainDrawn = signature;
@@ -151,33 +145,6 @@ public partial class BattleScreen
                 var color = WellTint with { A = 0.55f - 0.07f * k };
                 Draw.Arc(g, p.X, p.Y, r, from, from + 1.3, 14, color, 2.5 / z);
                 Draw.Arc(g, p.X, p.Y, r, from + Math.PI, from + Math.PI + 1.3, 14, color, 2.5 / z);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Over the fog: each piece's outline, faint, a pixel and a half wide on screen. A well's rim,
-    /// a nebula's edge; nothing around a belt.
-    /// </summary>
-    void PaintTerrainMarks(DrawCanvas g)
-    {
-        if (World.Terrain.Count == 0) return;
-        var view = ViewRect().Grow(80);
-        var z = Zoom;
-        var width = 1.5 / z;
-        foreach (var p in World.Terrain)
-        {
-            // Only round pieces are left: a belt has no outline.
-            if (p.Kind == TerrainKind.Belt) continue;
-            if (!view.Intersects(new Rect2((float)(p.X - p.Radius), (float)(p.Y - p.Radius), (float)(2 * p.Radius), (float)(2 * p.Radius)))) continue;
-            switch (p.Kind)
-            {
-                case TerrainKind.Well:
-                    Draw.Ring(g, p.X, p.Y, p.Radius, WellTint with { A = 0.35f }, width, z);
-                    break;
-                case TerrainKind.Nebula:
-                    Draw.Ring(g, p.X, p.Y, p.Radius * 0.85, NebulaTint with { A = 0.18f }, width, z);
-                    break;
             }
         }
     }

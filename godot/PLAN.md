@@ -1977,6 +1977,10 @@ tests de `FixtureTests` et `CrossTests` les listent.
     rayon positif, compte borné ; la valeur 2 (l'ancien champ de mines) est refusée.
   - Tests : `TerrainTests` (un puits ne retient jamais un vaisseau, même parti de son centre), `BattleSaveTests`
     (une sauvegarde de 257 pièces est refusée, une de 256 se lit).
+  - Plus aucun contour de terrain (2026-12-02, à la demande de l'utilisateur, pour un rendu plus réaliste et moins
+    chargé) : après ceux des ceintures et des champs d'astéroïdes, ceux des puits et des nébuleuses, tracés par-dessus
+    le brouillard, sont retirés. Sous le brouillard, une pièce ne se lit plus qu'assombrie, par ses nuages, ses rochers
+    ou le cœur sombre d'un puits. La minicarte et l'aperçu du salon gardent leurs anneaux.
 
 ## Ce qui change de technique
 
