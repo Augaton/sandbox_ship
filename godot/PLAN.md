@@ -2154,6 +2154,73 @@ tests de `FixtureTests` et `CrossTests` les listent.
     ni en assaut (où elle n'assiège pas) ; un ordre en file derrière un bombardement n'arrive jamais, comme derrière une
     patrouille ; l'obus des siens disparaît sous le voile du brouillard, seul son éclat s'y voit ; la capture de l'éclat dépend de
     la cadence de la machine (`--frames` à ajuster : 70 à une quinzaine d'images par seconde).
+- Passe de sécurité et de performance (2026-12-02, demandée par l'utilisateur ; branche `passe-securite`) sur les 21 commits
+  arrivés sur `dev` depuis la précédente (9ad3f44) : insigne et rangs de bataille, vétérans en campagne, équipage rescapé,
+  personnalité de l'IA de campagne, bombardement, niveaux des structures, terrain, bouclier de coque. Le terrain sans champs de
+  mines avait déjà eu la sienne : seul ce que le bombardement y change est revu (un obus au sol ni dévié ni gardé par un puits).
+  - Sécurité : quatre défauts réels, tous dans la lecture.
+    - Grave, client : les travaux des autres camps (instantanés 17) arrivaient en flottants crus, et le chantier compte les points
+      de son anneau d'avancement sur `1 - Remaining / Total` : un temps de -1e30 en demandait deux milliards, et le jeu tombait.
+      La file et la recherche se lisent en nombres finis, jamais sous zéro (`Amount`) ; la vue borne l'avancement entre 0 et 1,
+      car une sauvegarde forgée y menait aussi.
+    - Moyen, client et fichiers : le niveau d'une entité, lu cru d'un instantané ou d'une sauvegarde, indexe les tables de
+      niveaux dans le code neuf (`LevelPreviews.Tier`, panneau d'un bâtiment, chantier, `CanUpgradeStructure`) : une plateforme
+      de niveau 0 passait la seconde d'essai d'une sauvegarde, puis faisait tomber son panneau, sa carte de niveau et son ordre
+      d'amélioration (`tiers[-1]`). `Structures.LevelFits` (un bâtiment de 1 à son dernier niveau, `LevelsOf` sortie de la vue ;
+      le reste 0 ou 1) dans `ReadWho` et dans `BattleSaves.Check`.
+    - Moyen, client, antérieur à la série : les parties d'instantané (`ReadShotRange`) lisaient le camp et l'arme d'un tir sans
+      contrôle, quand l'instantané entier les vérifie ; une arme inconnue faisait tomber la vue au son du tir (`ShotSound`).
+      Trouvé par le fuzz étendu au monde neuf.
+    - Faible : `RankCounts` additionnait des `int` sans garde ; deux rangs à `int.MaxValue` faisaient -2, et `Fit` laissait plus de
+      vétérans que de vaisseaux (sauvegarde de galaxie, instantanés). Sommes saturées, excédent compté en `long`, aucun vétéran
+      pour des vaisseaux comptés sous zéro. La vue ne boucle jamais sur ces comptes : des nombres faux, rien de figé.
+    - Lecture plus stricte, sans défaut constaté : ordres, files d'ordres (le point bombardé), frappes (l'éclat d'un obus) et tirs
+      en nombres finis, rayon jamais négatif ; l'équipage d'une capsule n'est jamais une capsule (enregistrement et `CrewNews`) ;
+      un obus au sol d'une sauvegarde éclate sur la carte, d'un souffle fini.
+    - Vérifiés sains : ordres neufs reçus par l'hôte (`Bombard` : point fini ramené sur la carte, vaisseaux à soi, au moins une
+      artillerie ; `ChooseEliteDoctrine` : vaisseau à soi, élite, sans doctrine, de sa famille ; `ChooseStationDoctrine` : valeur
+      définie, station niveau 3, une fois ; `UpgradeStructures` : 65 536 identifiants au plus, doublons ignorés, propriété vérifiée
+      bâtiment par bâtiment ; « recrues d'abord » : pas plus de vaisseaux que la flotte), rediffusions des commandes 1 à 7 (tout
+      ordre passe par `Commands.Apply`), doctrines et équipages des sauvegardes (`StateWire` refuse une valeur hors de son enum),
+      doctrines affichées (gardées contre `None`), relais (protocole inchangé pour lui). `dotnet list package --vulnerable` : rien
+      sur Sim, Sim.Tests, Relay et Game.
+    - Tests, chacun en échec sans son correctif : `ValuesTests` (niveau, travaux, point bombardé, éclat et équipage forgés ; tirs
+      d'une partie d'instantané ; tout instantané lu a ses niveaux dans les tables et ses files en nombres), `FuzzTests` (monde
+      `Seasoned` : élites et doctrines, capsule et équipage, doctrines de station, niveaux en cours, obus en vol, vétérans en
+      réserve ; instantanés entiers et en parties, sauvegarde forgée ; ordres `UpgradeStructures` et `ChooseStationDoctrine`),
+      `BattleSaveTests` (niveaux hors des tables, obus hors de la carte), `CampaignVeteransTests` (rangs qui débordent).
+  - Performance, trouvé et corrigé :
+    - Boucliers (`SyncShields`) : chaque bouclier allumé recevait six paramètres de shader par image, dont ses huit impacts, un
+      `Vector4[]` converti chaque fois en tableau du moteur (allocation suivie puis finalisée). Le shader calcule l'âge des impacts
+      et l'éclat de la rupture depuis `now` (secondes depuis l'ouverture de l'écran : ses flottants gardent la milliseconde) ; les
+      impacts ne partent qu'à un nouvel impact, zoom, charge et grésillement qu'à leur changement, la visibilité qu'au besoin.
+      Restent un ou deux appels par bouclier allumé et par image, sans allocation hors des impacts. Vérifié à l'image, sans
+      fenêtre (`--start=stress --frames=500`), ancien et nouveau code : mêmes lueurs aux impacts, même teinte des boucliers épuisés.
+    - Galaxie : hors lot, `Draw.Triangle` prenait la surcharge à tableau, un tableau par triangle, dix par insigne d'élite des
+      marques de flotte et par image ; surcharge à pile. Instantané de galaxie : `WriteRanks` ne copie ni ne filtre plus les rangs
+      d'une flotte qui n'en a pas, la plupart, à chaque envoi (mêmes octets).
+    - Cartes de la réserve, dix fois par seconde : sans vétérans en réserve (toute escarmouche), ni liste ni compte des sauts.
+  - Vérifiés sans changement : sources d'expérience à chaque coup ou réparation (quelques comparaisons, pas de recherche) ;
+    capsules (une requête de grille par capsule et par pas, le refuge cherché une fois par seconde par capsule inactive) ;
+    défenses connues que l'IA bombarde (la requête de grille d'avant, à chaque réflexion de l'IA) ; `Battle.Pending` ; champs de
+    distance calculés une fois au chargement, `Toward` à chaque impact vu (quelques dizaines de pas d'un demi-pixel) ; chantiers,
+    insignes et anneaux de promotion sur des calques en lot ; panneau de flotte de la galaxie reconstruit sur une signature
+    stable ; aucun ensemble qui grandisse au fil d'une bataille.
+  - Écartés : l'éclat d'un obus hors de l'écran (quatre ou cinq appels de dessin dans un gros bombardement, au prix d'un éclat
+    manqué en défilant ; la frappe orbitale fait pareil), la visée du bombardement et son anneau en pointillés (alloue seulement
+    pendant la visée, ou pour l'artillerie sélectionnée qui bombarde), `PlanUpgrades` à chaque rafraîchissement du panneau,
+    `LabSpeed` qui parcourt les entités pour chaque camp qui cherche, sans la sortie anticipée de l'ancien `HasLab` (environ
+    10 µs d'un pas de 2 ms, sous le bruit du banc).
+  - Mesures : à faire. La machine est restée chargée par les bancs d'équilibrage d'une autre session (charge sur une minute de 3
+    à 14). À refaire au calme : banc `PERF=1 -c Release` sur 5ca8300 et sur la branche (temps par pas, et empreintes égales : la
+    simulation n'a pas changé) ; export release, `--start=stress --measure` dézoomé en plein combat, ancien et nouvel export
+    (octets par image, sonde « views », appels de dessin) ; durée du chargement, dont le calcul des champs de distance
+    (`Assets.HullFields`, 1,4 s mesurée en Debug sur une machine saturée, que le chargement attend avant de faire les icônes).
+  - Vérification : suite complète (982 tests), `dotnet build` du jeu, `lang.py --check` à 0.
+  - Ouvert, antérieur à la série : les champs des planètes d'une sauvegarde de galaxie (niveau de station, plateformes, palier)
+    ne sont pas bornés à la lecture : d'après le code (non essayé), une planète à la station niveau 9, ou à un milliard de
+    plateformes, ferait tomber ou figer la bataille qui s'y livre (`SpawnStation`, boucle des plateformes de `CreatePlanetBattle`) ; les points des ordres et les temps des files d'une sauvegarde de bataille ne sont pas vérifiés
+    par `Check` (non essayé : seule la vue des chantiers en dépendait dans le code neuf, et elle est bornée).
 
 ## Ce qui change de technique
 
