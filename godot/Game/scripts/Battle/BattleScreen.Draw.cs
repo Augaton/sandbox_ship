@@ -49,6 +49,8 @@ public partial class BattleScreen
         public float Roll = 1, MaxRoll;
         /// <summary>The SyncViews pass it was last drawn in: one missed, its turn starts afresh.</summary>
         public int Synced;
+        /// <summary>Its shield along the hull, made the first time it is struck (BattleScreen.Shields.cs).</summary>
+        public ShieldFx? Shield;
     }
 
     /// <summary>A shot's sprite, and the frame it was last seen alive.</summary>
@@ -84,7 +86,6 @@ public partial class BattleScreen
     const int MaxCallouts = 10;
     /// <summary>Below this share of its hull, a ship or structure smokes.</summary>
     const double Smoking = 0.35;
-    const double ShieldFlashMs = 250;
     /// <summary>World pixels per fog texel: drawn small and stretched with smoothing, its edges blur.</summary>
     const int FogCell = 16;
     /// <summary>The light fog's (Settings.Fog): fewer texels to draw into the mask, its edges a little softer.</summary>
@@ -138,12 +139,6 @@ public partial class BattleScreen
     const double SparkMs = 160;
     /// <summary>The one animation of a strip's frames, named once: a string where Godot wants a StringName makes a new one at every call.</summary>
     static readonly StringName DefaultAnim = "default";
-    /// <summary>
-    /// Where shots met shields lately: the shield's entity id, the spot in its own frame (it turns
-    /// with the ship), and when. Only that spot of the shield lights up, the rest stays unseen.
-    /// </summary>
-    readonly List<(int Id, double Lx, double Ly, double At)> shieldHits = [];
-    const int MaxShieldHits = 120;
     /// <summary>Highest projectile id already heard: newer ones are new shots.</summary>
     int lastShot;
     /// <summary>Recent callouts: a group casting the same ability at once gets a single one.</summary>
@@ -540,6 +535,7 @@ public partial class BattleScreen
             if (seen && e.Kind == EntityKind.Ship && e.Size != SizeClass.Small) shipsOnScreen++;
             var remembered = !seen && e.Kind != EntityKind.Ship && Vision.WasSeen(World, Opts.Player, e);
             Show(v, seen || remembered);
+            if (seen && e.ShieldDown > 0) ShieldBroke(e, v);
             var cloaked = Vision.Cloaked(e);
             // A stealth cruiser that has not fired shows faint to the eyes it hides from: a foe sees it only up close.
             var veiled = !cloaked && Vision.Veiled(World, e);
@@ -1003,64 +999,12 @@ public partial class BattleScreen
         }
     }
 
-    /// <summary>
-    /// A shot met a shield: the spot it struck, kept in the shield's frame (see shieldHits). Not off
-    /// screen: a fight out of sight never takes the places of one in view. A host's spot is a number
-    /// (SnapshotRead refuses any other).
-    /// </summary>
-    void ShieldHit(int id, double x, double y)
-    {
-        if (shieldHits.Count >= MaxShieldHits || !OnScreen(x, y) || World.Entities.Get(id) is not { } e) return;
-        var (c, s, dx, dy) = (Math.Cos(e.Angle), Math.Sin(e.Angle), x - e.X, y - e.Y);
-        shieldHits.Add((id, dx * c + dy * s, dy * c - dx * s, Now));
-    }
-
-    /// <summary>
-    /// Each spot struck lights up on the shield's edge, 5 screen pixels out from the hull as the
-    /// selection ring: arcs layered shorter and brighter toward the middle, so the patch thins out
-    /// at its ends, spreading a little as it fades. Spent ones are dropped first, keeping the others in order.
-    /// </summary>
-    void DrawShieldHits(CanvasItem g, double z, double now, Rect2 rect)
-    {
-        var kept = 0;
-        for (var i = 0; i < shieldHits.Count; i++)
-        {
-            if (now - shieldHits[i].At < ShieldFlashMs) shieldHits[kept++] = shieldHits[i];
-        }
-        shieldHits.RemoveRange(kept, shieldHits.Count - kept);
-        foreach (var (id, lx, ly, at) in shieldHits)
-        {
-            // The view moves on while a spot fades: the cheap test first, the fog's after.
-            if (World.Entities.Get(id) is not { } e || !rect.Grow((float)e.Radius).HasPoint(new Vector2((float)e.X, (float)e.Y)) || !CanSee(e)) continue;
-            var k = 1 - (now - at) / ShieldFlashMs;
-            var (c, s) = (Math.Cos(e.Angle), Math.Sin(e.Angle));
-            var (hx, hy) = (e.X + lx * c - ly * s, e.Y + lx * s + ly * c);
-            // On a long hull, round the nearest point of its keel: there the capsule's edge is that circle.
-            var (kx, ky) = Worlds.Keel(e, hx, hy);
-            var r = (e.Beam > 0 ? e.Beam : e.Radius) + 5 / z;
-            var (dx, dy) = (hx - kx, hy - ky);
-            var len = Math.Sqrt(dx * dx + dy * dy);
-            // A spot right on the keel has no side: it lights the bow's.
-            var (ux, uy) = len > 0 ? (dx / len, dy / len) : (c, s);
-            var dir = Math.Atan2(uy, ux);
-            var spread = Math.Min(0.7, (8 + 0.25 * r) / r) * (0.7 + 0.3 * (1 - k));
-            // A glow under the spot, mostly inside the shield: the patch looks filled, not only edged.
-            var glow = Math.Min(r * 0.45, 4 + 0.15 * r);
-            var (gx, gy) = (kx + ux * (r - glow * 0.4), ky + uy * (r - glow * 0.4));
-            Draw.Disc(g, gx, gy, glow, Palette.Hex(0x7cc4ff, 0.18f * (float)k), z);
-            Draw.Disc(g, gx, gy, glow * 0.55, Palette.Hex(0x9fd4ff, 0.3f * (float)k), z);
-            Draw.Arc(g, kx, ky, r - 1.5 / z, dir - spread, dir + spread, 8, Palette.Hex(0x7cc4ff, 0.4f * (float)k), 7 / z);
-            Draw.Arc(g, kx, ky, r, dir - spread * 0.7, dir + spread * 0.7, 6, Palette.Hex(0x9fd4ff, 0.75f * (float)k), 3.5 / z);
-            Draw.Arc(g, kx, ky, r, dir - spread * 0.35, dir + spread * 0.35, 4, Palette.Hex(0xe4f3ff, (float)k), 2 / z);
-        }
-    }
-
     void DrawEffects(CanvasItem g)
     {
         var z = Zoom;
         var now = Now;
         var rect = ViewRect();
-        DrawShieldHits(g, z, now, rect);
+        DrawShards(g, z, now);
         var pulse = 0.5 + 0.5 * Math.Sin(now / 160);
         foreach (var zone in World.Zones)
         {

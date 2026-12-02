@@ -505,20 +505,21 @@ public static partial class Snapshot
     static void ReadHealth(BinaryReader r, Entity e, bool remembered)
     {
         var flags = r.ReadByte();
+        // Numbers, every one: the view draws bars, a shield's spent tint and its break from them.
         if ((flags & HullKnown) != 0)
         {
-            e.Hull = r.ReadSingle();
-            e.MaxHull = r.ReadSingle();
+            e.Hull = Finite(r);
+            e.MaxHull = Finite(r);
         }
         if ((flags & Shielded) != 0)
         {
-            e.Shield = r.ReadSingle();
-            e.MaxShield = r.ReadSingle();
+            e.Shield = Finite(r);
+            e.MaxShield = Finite(r);
         }
         else if (!remembered) e.Shield = e.MaxShield = 0;
-        if ((flags & ShieldIsDown) != 0) e.ShieldDown = r.ReadSingle();
+        if ((flags & ShieldIsDown) != 0) e.ShieldDown = Finite(r);
         else if (!remembered) e.ShieldDown = 0;
-        e.Build = (flags & Building) != 0 ? r.ReadSingle() : 1;
+        e.Build = (flags & Building) != 0 ? Finite(r) : 1;
     }
 
     static void ReadRest(BinaryReader r, Entity e)

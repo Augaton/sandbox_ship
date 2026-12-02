@@ -47,6 +47,7 @@ public static class Assets
     /// <summary>Animations by strip, looping and pace: a key with no string to build, as a shot asks for one when it is fired.</summary>
     static readonly Dictionary<(string Key, bool Loop, double Fps), SpriteFrames> anims = [];
     static readonly Dictionary<string, double> opaque = [];
+    static readonly Dictionary<string, HullField> fields = [];
     static readonly Dictionary<(Faction, ShipClass), Look> ships = [];
     static readonly Dictionary<string, Look> structures = [];
     static readonly Dictionary<string, Look> hardpoints = [];
@@ -150,6 +151,7 @@ public static class Assets
         }
         foreach (var key in strips.Keys) OpaqueSize(key);
         StructureLooks(works, built);
+        await HullFields(NextFrame);
         foreach (var ((f, _), look) in ships) if (f != Faction.Errant) Icon(look, f);
         // Drawn in each race's own colors: none of these takes a side's.
         foreach (var look in stations.Values.Concat(buildings.Values).Concat(lances.Values)) Icon(look, Faction.Errant);
@@ -434,6 +436,44 @@ public static class Assets
         for (var i = 0; i < s.Frames; i++) a.AddFrame("default", new AtlasTexture { Atlas = s.Texture, Region = s.FrameRect(i) });
         anims[name] = a;
         return a;
+    }
+
+    /// <summary>A hull's distance field (Sim/DistanceField.cs) and its texture, one byte a pixel.</summary>
+    public sealed record HullField(DistanceField Field, ImageTexture Texture);
+
+    /// <summary>Room round a hull's field, in its sprite's pixels: past the shield's line at any zoom.</summary>
+    public const int FieldMargin = 16;
+
+    /// <summary>The distance field of a look's first sprite, for the shield along its hull (BattleScreen.Shields.cs).</summary>
+    public static HullField? Field(string key) => fields.GetValueOrDefault(key);
+
+    /// <summary>
+    /// The fields of the first sprite of every look that may carry a shield: ships, stations,
+    /// buildings, star lances, structures. Their pixels read here while they are at hand, the
+    /// fields worked out on the other cores as the loading screen goes on, their textures made
+    /// back on the main thread.
+    /// </summary>
+    static async Task HullFields(Func<Task> nextFrame)
+    {
+        var sprites = new List<(string Key, byte[] Rgba, int W, int H)>();
+        var seen = new HashSet<string>();
+        foreach (var look in ships.Values.Concat(stations.Values).Concat(buildings.Values).Concat(lances.Values).Concat(structures.Values))
+        {
+            var key = look.Layers[0].Key;
+            if (!seen.Add(key) || !pixels.TryGetValue(key, out var img)) continue;
+            var s = strips[key];
+            using var frame = img.GetRegion(new Rect2I(0, 0, s.FrameW, s.FrameH));
+            sprites.Add((key, frame.GetData(), s.FrameW, s.FrameH));
+        }
+        var built = new DistanceField[sprites.Count];
+        var work = Task.Run(() => Parallel.For(0, sprites.Count, i => built[i] = DistanceField.Build(sprites[i].Rgba, sprites[i].W, sprites[i].H, FieldMargin)));
+        while (!work.IsCompleted) await nextFrame();
+        await work;
+        for (var i = 0; i < sprites.Count; i++)
+        {
+            using var bytes = Image.CreateFromData(built[i].Width, built[i].Height, false, Image.Format.L8, built[i].Bytes);
+            fields[sprites[i].Key] = new HullField(built[i], ImageTexture.CreateFromImage(bytes));
+        }
     }
 
     /// <summary>

@@ -43,6 +43,21 @@ public class ValuesTests
         Refused(Write(w, Faction.Klaed));
         ship.Race = race;
 
+        // Its hull, its shield, its shield's broken time: numbers, never NaN nor infinite.
+        var (hull, shield, maxShield) = (ship.Hull, ship.Shield, ship.MaxShield);
+        ship.Hull = double.NaN;
+        Refused(Write(w, Faction.Klaed));
+        ship.Hull = hull;
+        ship.Shield = double.NaN;
+        Refused(Write(w, Faction.Klaed));
+        ship.Shield = shield;
+        ship.MaxShield = double.PositiveInfinity;
+        Refused(Write(w, Faction.Klaed));
+        ship.MaxShield = maxShield;
+        ship.ShieldDown = double.PositiveInfinity;
+        Refused(Write(w, Faction.Klaed));
+        ship.ShieldDown = 0;
+
         // A seat's side that the snapshot does not list, and one beyond any the game numbers.
         ship.Side = new Side(5);
         Refused(Write(w, Faction.Klaed));

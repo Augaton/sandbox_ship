@@ -539,6 +539,7 @@ public partial class BattleScreen : Node
         StressProbe.Stop("events", t);
         t = StressProbe.Start();
         SyncViews(delta);
+        SyncShields();
         StressProbe.Stop("views", t);
         t = StressProbe.Start();
         SyncShots();
@@ -785,7 +786,7 @@ public partial class BattleScreen : Node
             // Ids start again too: the old world's arrivals, rifts and shield hits would show on other ships.
             arrivals.Clear();
             rifts.Clear();
-            shieldHits.Clear();
+            ClearShields();
         }
         seekTo = target;
     }
@@ -820,7 +821,7 @@ public partial class BattleScreen : Node
                     break;
                 case Hit h:
                     Spark(h.X, h.Y);
-                    if (h.ShieldId is int sid) ShieldHit(sid, h.X, h.Y);
+                    if (h.ShieldId is int sid) ShieldHit(sid, h.X, h.Y, h.Kind);
                     Play(h.ShieldId is not null ? Sound.Shield : Sound.Hit, h.X, h.Y, 0.6);
                     if (h.Side == Opts.Player) UnderFire(h.TargetId, h.X, h.Y);
                     break;
