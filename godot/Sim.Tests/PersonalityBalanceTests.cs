@@ -2,6 +2,7 @@
 // personality differs, each side taking each start in turn. A measure, not a check, and a long
 // one: it only runs when asked, one series at a time,
 //   PERSONALITIES=1 dotnet test Sim.Tests --filter PersonalityBalance --logger "console;verbosity=detailed"
+// SEEDS=N: in battle, N seeds per pair instead of 2 (4 games a pair, 40 in all), each on two races.
 // The figures of the last run are in PLAN.md.
 using SandboxShip.Sim.Data;
 using Xunit;
@@ -13,6 +14,9 @@ namespace SandboxShip.Sim.Tests;
 public class PersonalityBalanceTests(ITestOutputHelper output)
 {
     static bool Asked => Environment.GetEnvironmentVariable("PERSONALITIES") is not null;
+
+    /// <summary>Seeds per pair in battle: SEEDS=N, 2 by default.</summary>
+    static readonly int Seeds = int.TryParse(Environment.GetEnvironmentVariable("SEEDS"), out var n) && n > 0 ? n : 2;
 
     static readonly Faction[] Races = [Faction.Klaed, Faction.Nairan, Faction.Nautolan];
 
@@ -53,28 +57,30 @@ public class PersonalityBalanceTests(ITestOutputHelper output)
         if (!Asked) return;
         const double limit = 60 * 60;
         var tally = new Tally();
-        foreach (var (a, b) in Pairs())
+        // The games side by side, told in order.
+        var games = (from p in Pairs() from game in Enumerable.Range(0, 2 * Seeds) select (p.A, p.B, Game: game)).AsParallel().AsOrdered().Select(g =>
         {
-            for (var game = 0; game < 4; game++)
+            var race = Races[g.Game % Races.Length];
+            // Each personality takes each start.
+            var (first, second) = g.Game % 2 == 0 ? (g.A, g.B) : (g.B, g.A);
+            var (one, two) = (Lobby.SideOf(0), Lobby.SideOf(1));
+            var w = Scenario.CreateSkirmish(new SkirmishOptions
             {
-                var race = Races[game % Races.Length];
-                // Each personality takes each start.
-                var (first, second) = game % 2 == 0 ? (a, b) : (b, a);
-                var (one, two) = (Lobby.SideOf(0), Lobby.SideOf(1));
-                var w = Scenario.CreateSkirmish(new SkirmishOptions
-                {
-                    Slots = [new(one, race, 0, Difficulty.Normal, null, first), new(two, race, 0, Difficulty.Normal, null, second)],
-                    Seed = 101 * (game / 2 + 1),
-                });
-                while (w.Winner is null && w.Time < limit)
-                {
-                    Steps.StepWorld(w, 1.0 / 30);
-                    w.Events.Clear();
-                }
-                Personality? won = w.Winner == one ? first : w.Winner == two ? second : null;
-                tally.Add(a, b, won, w.Time / 60);
-                output.WriteLine($"{first} contre {second} ({race}, graine {101 * (game / 2 + 1)}) : {won?.ToString() ?? "nul"} en {Js.Round(w.Time / 60)} min");
+                Slots = [new(one, race, 0, Difficulty.Normal, null, first), new(two, race, 0, Difficulty.Normal, null, second)],
+                Seed = 101 * (g.Game / 2 + 1),
+            });
+            while (w.Winner is null && w.Time < limit)
+            {
+                Steps.StepWorld(w, 1.0 / 30);
+                w.Events.Clear();
             }
+            Personality? won = w.Winner == one ? first : w.Winner == two ? second : null;
+            return (g.A, g.B, First: first, Second: second, Race: race, Seed: 101 * (g.Game / 2 + 1), Won: won, Minutes: w.Time / 60);
+        }).ToList();
+        foreach (var g in games)
+        {
+            tally.Add(g.A, g.B, g.Won, g.Minutes);
+            output.WriteLine($"{g.First} contre {g.Second} ({g.Race}, graine {g.Seed}) : {g.Won?.ToString() ?? "nul"} en {Js.Round(g.Minutes)} min");
         }
         output.WriteLine("--- bataille ---");
         tally.Print(output, "min");
