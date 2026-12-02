@@ -6047,8 +6047,8 @@ msgid "Clic gauche sur la minicarte"
 msgstr "Left click on the minimap"
 
 #: Game/scripts/Ui/Controls.cs
-msgid "Regarder là ; pour une attaque-mouvement, une patrouille, une garde ou une capacité en attente : viser là"
-msgstr "Look there; with an attack move, a patrol, a guard or an ability waiting: aim there"
+msgid "Regarder là ; pour une attaque-mouvement, une patrouille, une garde, un bombardement ou une capacité en attente : viser là"
+msgstr "Look there; with an attack move, a patrol, a guard, a bombardment or an ability waiting: aim there"
 
 #: Game/scripts/Ui/Controls.cs
 msgid "Envoyer la sélection (Ctrl : attaque-mouvement, Maj : en file) ; station sélectionnée : point de ralliement"
@@ -8879,8 +8879,8 @@ msgid "Ordres"
 msgstr "Orders"
 
 #: Game/scripts/Ui/Tutorial.cs
-msgid "{0} : ils patrouillent, aller-retour. {1}, ou {2} : ils le gardent. {3} : l'ordre passe après ceux déjà donnés."
-msgstr "{0}: they patrol, back and forth. {1}, or {2}: they guard it. {3}: the order comes after those already given."
+msgid "{0} : ils patrouillent, aller-retour. {1}, ou {2} : ils le gardent. {3} : l'ordre passe après ceux déjà donnés. Plus tard, l'artillerie pourra aussi bombarder une zone ({4})."
+msgstr "{0}: they patrol, back and forth. {1}, or {2}: they guard it. {3}: the order comes after those already given. Later on, artillery can also bombard an area ({4})."
 
 #: Game/scripts/Ui/Tutorial.cs
 msgid "Chaque vaisseau a une capacité, décrite dans le panneau de sélection : sélectionne une frégate et appuie sur {0}. Tes vaisseaux s'en servent aussi seuls (case « Automatique ») : elle est peut-être déjà en recharge."
@@ -9453,3 +9453,47 @@ msgstr "No friendly Carrier"
 #: Sim/Data/Units.cs
 msgid "Capsule de sauvetage"
 msgstr "Escape pod"
+
+#: Game/scripts/Battle/BattleScreen.Draw.cs
+msgid "hors de portée : elle s'approchera"
+msgstr "out of range: it will close in"
+
+#: Game/scripts/Battle/Selection.cs
+msgid "Aucune artillerie dans la sélection"
+msgstr "No artillery in the selection"
+
+#: Game/scripts/Core/Bindings.cs
+msgid "Bombarder une zone (artillerie), puis clic"
+msgstr "Bombard an area (artillery), then click"
+
+#: Game/scripts/Ui/Codex.cs
+msgid "Bombarder une zone"
+msgstr "Bombard an area"
+
+#: Game/scripts/Ui/Codex.cs
+msgid "Pilonne un point à chaque recharge, même dans le brouillard, jusqu'à un autre ordre : jusqu'à {0}, plus loin que son canon ; au-delà, elle s'approche d'abord. Ses obus tombent jusqu'à {1} % de la distance du point visé ({2} à {3}, {4} à {5}) et éclatent sur {6} : ennemis seulement, avec les multiplicateurs de l'arme. La défense ponctuelle les abat en vol."
+msgstr "Shells a spot at every reload, even in the fog, until given another order: up to {0}, further than its gun; beyond that, it closes in first. Its shells land up to {1} % of the distance away from the spot aimed at ({2} at {3}, {4} at {5}) and burst over {6}: enemies only, with the weapon's multipliers. Point defense shoots them down in flight."
+
+#: Game/scripts/Ui/Codex.cs
+msgid "Ordre"
+msgstr "Order"
+
+#: Game/scripts/Ui/Controls.cs
+msgid "Bombarder une zone : l'artillerie pilonne le point, même dans le brouillard, jusqu'à un autre ordre ; hors de portée, elle s'approche d'abord"
+msgstr "Bombard an area: the artillery shells the spot, even in the fog, until given another order; out of range, it closes in first"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Clic : où pilonner, même dans le brouillard, jusqu'à {0} (plus loin, elle s'approche) ; plus c'est loin, moins c'est précis. Ennemis seulement"
+msgstr "Click: where to shell, even in the fog, up to {0} (further, it closes in); the further away, the less accurate. Enemies only"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Bombarder une zone ({0})"
+msgstr "Bombard area ({0})"
+
+#: Sim/Commands.cs
+msgid "Aucun vaisseau de la sélection ne bombarde de zone"
+msgstr "No ship in the selection can bombard an area"
+
+#: Game/scripts/Ui/Hud.cs
+msgid "Bombardement"
+msgstr "Bombarding"

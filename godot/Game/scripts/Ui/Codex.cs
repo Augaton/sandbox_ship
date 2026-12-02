@@ -375,6 +375,19 @@ public partial class Codex : VBoxContainer
         return flow;
     }
 
+    /// <summary>The order of the ships that shell spots (the artillery), its figures from the data.</summary>
+    static Control BombardLine(ShipDef def)
+    {
+        var (reach, gun) = (def.AreaRange, Weapons.MaxRange(def.Weapons));
+        var col = Column(0);
+        col.AddChild(Text("Bombarder une zone", Palette.Accent, 15));
+        col.AddChild(Para($"Pilonne un point à chaque recharge, même dans le brouillard, jusqu'à un autre ordre : jusqu'à {N(reach)}, plus loin que son canon ; "
+            + $"au-delà, elle s'approche d'abord. Ses obus tombent jusqu'à {Number(Combat.ShellSpread * 100)} % de la distance du point visé "
+            + $"({N(Js.Round(Combat.ShellSpread * gun))} à {N(gun)}, {N(Js.Round(Combat.ShellSpread * reach))} à {N(reach)}) et éclatent sur {N(Combat.ShellBlast)} : "
+            + "ennemis seulement, avec les multiplicateurs de l'arme. La défense ponctuelle les abat en vol.", Palette.Muted));
+        return col;
+    }
+
     /// <summary>Strong against, weak against: the counters of a class, worked out from the data.</summary>
     void Counters(ShipClass c)
     {
@@ -411,6 +424,7 @@ public partial class Codex : VBoxContainer
         Section("Armes", Para(Names.Armament(c)));
         IEnumerable<AbilityId> abilities = def.Ability is AbilityId a ? [a, .. def.Extra ?? []] : [];
         if (abilities.Any()) Section(abilities.Count() > 1 ? "Capacités" : "Capacité", [.. abilities.Select(AbilityLine)]);
+        if (def.AreaRange > 0) Section("Ordre", BombardLine(def));
         if (c != ShipClass.Colossus) Section("Vétéran", VeteranLines(c));
         Counters(c);
         foreach (var note in Notes(c)) detail.AddChild(Para(note, Palette.Muted));

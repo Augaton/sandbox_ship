@@ -726,6 +726,7 @@ public partial class Hud : CanvasLayer
         OrderType.AttackMove => "Attaque-mouvement",
         OrderType.Patrol => "En patrouille",
         OrderType.Guard => "En escorte",
+        OrderType.Bombard => "Bombardement",
         _ => "Attaque",
     };
 

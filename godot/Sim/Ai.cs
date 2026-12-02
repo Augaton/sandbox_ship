@@ -1031,8 +1031,10 @@ public static class Ai
     /// own station's side, where they still see them (their sight is shorter than their reach) and
     /// out of the defenses' own reach, and shell them holding the spot while the rest of the wave
     /// goes in; with no such defense left there, they go in too. One that reaches further than
-    /// that spot (an ion cannon) is left to the wave. Not in an assault, whose attackers have the
-    /// clock against them and win by the first rush: sieging, they took 3 fortresses of 36 instead of 9.
+    /// that spot (an ion cannon) is left to the wave. A defense they know but no longer see, within
+    /// their area reach, they shell blind where it stood (the Bombard order); one in sight they
+    /// fire at as ever. Not in an assault, whose attackers have the clock against them and win by
+    /// the first rush: sieging, they took 3 fortresses of 36 instead of 9.
     /// </summary>
     static void Siege(World world, FactionState f, Entity home)
     {
@@ -1058,6 +1060,14 @@ public static class Ai
             var reach = Standoff(e, guard);
             var spot = new Point(guard.X + (home.X - guard.X) / d * reach, guard.Y + (home.Y - guard.Y) / d * reach);
             ai.Besiegers.Add(e.Id);
+            // Its side knew it and sees it no more: no cheat, only where it was seen.
+            if (!Vision.IsVisible(world, f.Id, guard) && Dist(e, guard) <= Combat.AreaReach(e))
+            {
+                if (e.Order is { Type: OrderType.Bombard } shelling && shelling.X == guard.X && shelling.Y == guard.Y) continue;
+                e.Stance = Stance.Hold;
+                Movement.IssueBombard(world, [e.Id], guard.X, guard.Y);
+                continue;
+            }
             var aim = e.Order is { } o ? new Point(o.X, o.Y) : new Point(e.X, e.Y);
             if (e.Stance == Stance.Hold && Hypot(aim.X - spot.X, aim.Y - spot.Y) < 100) continue;
             e.Stance = Stance.Hold;

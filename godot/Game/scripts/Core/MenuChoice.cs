@@ -134,6 +134,11 @@ public static class Dev
     /// campaign's: veterans in the player's capital fleet and the Errants' guard, the capital an academy (GalaxyScreen.DevVeterans).
     /// </summary>
     public static string? Veterans;
+    /// <summary>
+    /// --bombard[=aim]: a dev battle shows the artillery's bombardment (Command.Bombard): three siege guns of the player's
+    /// selected out of sight of the foe's station, shelling it blind, shells at every stage; with aim, the order being aimed.
+    /// </summary>
+    public static string? Bombard;
     /// <summary>--lang=fr|en: the language of this run. --lang-report=FILE: the texts shown with no English, for the catalog (Lang).</summary>
     public static string? Lang, LangReport;
     public static double Speed, Truce, Leave;
@@ -215,6 +220,7 @@ public static class Dev
                 case "--intro": Intro = true; break;
                 case "--no-hud": NoHud = true; break;
                 case "--veterans": Veterans = value is "one" or "1" or "2" or "3" or "rescue" ? value : "all"; break;
+                case "--bombard": Bombard = value == "aim" ? value : "fire"; break;
                 case "--lang": Lang = value; break;
                 case "--lang-report": LangReport = value; break;
                 case "--music-dump": MusicDump = value; break;

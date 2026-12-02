@@ -376,6 +376,7 @@ public class FuzzTests
             new Command.Move(ids, 5, 6, Queued: true), new Command.Patrol(ids, [new Point(1, 2), new Point(300, 400)], true),
             new Command.Guard(ids, ids[0], true), new Command.SetStance(ids, Stance.Hold), new Command.ChooseEliteDoctrine(ids, EliteDoctrine.Gunner),
             new Command.Attack(ids, ids[0], Queued: true), new Command.SetRally(10, 20), new Command.PilotInput(ids[0], 1, -1, 30, 40, true),
+            new Command.Bombard(ids, 700.5, 800, true),
         ];
         Survives("Commands.ReadCommand", commands.Select(c => Bytes(bw => Commands.Write(bw, c))), bytes => Commands.ReadCommand(new BinaryReader(new MemoryStream(bytes))));
     }

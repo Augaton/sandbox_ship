@@ -416,6 +416,12 @@ public static class Movement
             }
             if (Done(e, e.X, e.Y)) return;
         }
+        else if (o?.Type == OrderType.Bombard)
+        {
+            // Shelling a spot: it comes within its area reach of it, then holds there, its gun on it (Combat.Shell).
+            if (SteerTo(world, e, def, o.X, o.Y, dt, Math.Max(0, Combat.AreaReach(e) - BombardRoom))) TurnTowards(e, def, Math.Atan2(o.Y - e.Y, o.X - e.X), dt);
+            return;
+        }
         else if (o?.Type == OrderType.Guard)
         {
             var ward = world.Entities.Get(o.TargetId);
@@ -469,6 +475,9 @@ public static class Movement
         else if (Hypot(e.GuardX - e.X, e.GuardY - e.Y) > 30) SteerTo(world, e, def, e.GuardX, e.GuardY, dt, arrive);
         else Brake(e, def, dt);
     }
+
+    /// <summary>How far within its area reach a ship shelling a spot stops: it fires once it is within it, and stopping takes a little way.</summary>
+    const double BombardRoom = 20;
 
     /// <summary>Most orders a ship keeps waiting after its own: past them, more are dropped.</summary>
     public const int MaxQueue = 32;
@@ -920,6 +929,16 @@ public static class Movement
             py = st.Y + dy / d * min;
         }
         return world.Terrain.Count > 0 ? Terrains.OffRocks(world, px, py, s.Radius) : new Point(px, py);
+    }
+
+    /// <summary>
+    /// Sets the ships that shell spots (ShipDef.AreaRange) to shell this one, seen or not, each on its
+    /// own: within its reach of it, it holds and fires at every reload until it is told otherwise. The
+    /// others are left to what they do.
+    /// </summary>
+    public static void IssueBombard(World world, IEnumerable<int> ids, double x, double y, bool queued = false)
+    {
+        foreach (var s in OwnShips(world, ids)) if (Ships.Defs[s.Cls].AreaRange > 0) Give(s, Order.Bombard(x, y), queued);
     }
 
     /// <summary>Sends ships at a foe; together, they close in at the pace of the slowest. Allies of the target stay put.</summary>

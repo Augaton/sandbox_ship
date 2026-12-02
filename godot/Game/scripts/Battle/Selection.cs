@@ -17,6 +17,8 @@ public sealed record AttackMoveMode : Mode;
 public sealed record PatrolMode(List<Point> Points) : Mode;
 /// <summary>Picking the ally the selected ships guard.</summary>
 public sealed record GuardMode : Mode;
+/// <summary>Picking the spot the selected artillery shells (Command.Bombard).</summary>
+public sealed record BombardMode : Mode;
 /// <summary>Picking where (or whom) an ability is aimed at.</summary>
 public sealed record AbilityMode(AbilityId Id) : Mode;
 /// <summary>Sandbox: `What` is a ship class, a structure, "station" or a hero role, as the web version names them.</summary>
@@ -235,6 +237,10 @@ public partial class Selection : Node
                 AttackMove(w.X, w.Y, shift);
                 if (!shift) SetMode(new SelectMode());
                 break;
+            case BombardMode:
+                Bombard(w.X, w.Y, shift);
+                if (!shift) SetMode(new SelectMode());
+                break;
             case AbilityMode m:
             {
                 var t = PickAt(World, w.X, w.Y, slop, Player);
@@ -296,6 +302,16 @@ public partial class Selection : Node
         SetMode(new SelectMode());
     }
 
+    /// <summary>The selected ships shell the spot: those that can (Gunners), the others go on as they were.</summary>
+    void Bombard(double x, double y, bool queued)
+    {
+        var ids = OwnShips().Select(s => s.Id).ToArray();
+        if (ids.Length > 0 && Report(Sink.Send(new Command.Bombard(ids, x, y, queued)))) scene.Marker(x, y, Palette.Hex(0xe05a4a));
+    }
+
+    /// <summary>The selected ships of the player's that shell spots (ShipDef.AreaRange): its artillery.</summary>
+    public List<Entity> Gunners() => [.. OwnShips().Where(s => Ships.Defs[s.Cls].AreaRange > 0)];
+
     /// <summary>The selected ships, but the ward itself, guard it.</summary>
     void GuardOrder(Entity ward, bool queued)
     {
@@ -343,6 +359,13 @@ public partial class Selection : Node
         if (OwnShips().Count > 0) SetMode(new GuardMode());
     }
 
+    /// <summary>Bombarding a zone, for the artillery among the selected ships: from the key or the panel's button.</summary>
+    public void ArmBombard()
+    {
+        if (Gunners().Count > 0) SetMode(new BombardMode());
+        else if (OwnShips().Count > 0) scene.Hud.Toast("Aucune artillerie dans la sélection");
+    }
+
     /// <summary>A refusal shows as a toast; whether the command went through.</summary>
     bool Report(Result r)
     {
@@ -356,7 +379,7 @@ public partial class Selection : Node
     /// placing a building takes the battlefield's precision, so the view comes to it first.
     /// </summary>
     public bool MinimapAim(Vector2 w, bool shift, double slop) =>
-        Mode is AttackMoveMode or PatrolMode or GuardMode or AbilityMode && ModeClick(w, shift, slop);
+        Mode is AttackMoveMode or PatrolMode or GuardMode or BombardMode or AbilityMode && ModeClick(w, shift, slop);
 
     /// <summary>
     /// A right click on the minimap, as on the battlefield: it drops a mode under way; else the
@@ -655,6 +678,7 @@ public partial class Selection : Node
         }
         else if (Bindings.Pressed(ev, Bindings.Patrol)) ArmPatrol();
         else if (Bindings.Pressed(ev, Bindings.Guard)) ArmGuard();
+        else if (Bindings.Pressed(ev, Bindings.Bombard)) ArmBombard();
         else if (Bindings.Pressed(ev, Bindings.Stance)) CycleStance();
         else if (Bindings.Pressed(ev, Bindings.Stop)) StopSelection();
         else if (Bindings.Pressed(ev, Bindings.CenterSelection)) CenterOnSelection();
@@ -803,9 +827,10 @@ public partial class Selection : Node
     public void Tick(double delta)
     {
         EaseZoom(delta);
-        // Its casters gone (destroyed, deselected), an ability has nothing left to aim with; a
-        // ship no longer in reserve (called in already), nothing to call in.
+        // Its casters gone (destroyed, deselected), an ability has nothing left to aim with, nor a
+        // bombardment without its guns; a ship no longer in reserve (called in already), nothing to call in.
         if (Mode is AbilityMode m && !Casters().Exists(s => s.Abilities.Exists(a => a.Id == m.Id))) SetMode(new SelectMode());
+        if (Mode is BombardMode && Gunners().Count == 0) SetMode(new SelectMode());
         if (Mode is DeployMode d && !(World.Factions.TryGetValue(Player, out var own) && own.Reserve.Contains(d.Ship))) SetMode(new SelectMode());
         if (PilotId is not null)
         {

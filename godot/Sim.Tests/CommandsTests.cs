@@ -395,6 +395,7 @@ public class CommandsTests
             new Command.SetStance([10], Stance.Aggressive), new Command.ChooseEliteDoctrine([11, 12], EliteDoctrine.Escort),
             new Command.Deploy(ShipClass.Leviathan, null, 1500.5, -2), new Command.Deploy(ShipClass.Titan, new HeroId(Faction.Klaed, HeroRole.Admiral), 3, 4),
             new Command.UpgradeStructures([3, 12, 300000]), new Command.ChooseStationDoctrine(StationDoctrine.Trade),
+            new Command.Bombard([13, 14], 950.5, -12.25, true), new Command.Bombard([], 1, 2),
         ];
         foreach (var c in battle)
         {

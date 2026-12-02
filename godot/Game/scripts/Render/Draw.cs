@@ -39,6 +39,15 @@ public static class Draw
         else g.DrawArc(new Vector2((float)x, (float)y), (float)r, 0, Mathf.Tau, n + 1, color, (float)width);
     }
 
+    /// <summary>A ring in dashes, as many as its size on screen takes: a spot aimed at rather than a zone that acts.</summary>
+    public static void DashedRing(CanvasItem g, double x, double y, double r, Color color, double width, double zoom)
+    {
+        var dashes = Math.Clamp((int)Math.Round(r * zoom / 4), 8, 48);
+        var step = Math.Tau / dashes;
+        var points = Math.Max(2, Segments(r, zoom) / dashes + 2);
+        for (var i = 0; i < dashes; i++) Arc(g, x, y, r, i * step, i * step + step * 0.55, points, color, width);
+    }
+
     /// <summary>Part of a ring, from one angle to another, through `points` points.</summary>
     public static void Arc(CanvasItem g, double x, double y, double r, double from, double to, int points, Color color, double width)
     {

@@ -320,6 +320,40 @@ public class BattleSaveTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void A_save_keeps_a_bombardment_and_its_shells_in_flight_and_one_from_before_them_reads_without()
+    {
+        const string projectile = "SandboxShip.Sim.Projectile";
+        var w = Battle(BattleMode.Standard, 9);
+        Run(w, 30);
+        w.History = null;
+        // A siege gun of the player's shelling a spot, a shell on its way.
+        var gun = SpawnShip(w, Player, ShipClass.Artillery, w.Width / 2, w.Height / 2);
+        gun.Weapons[0].Cooldown = 0;
+        Assert.True(Commands.Apply(w, Player, new Command.Bombard([gun.Id], gun.X + 900, gun.Y)).Ok);
+        Run(w, 1);
+        var shell = Assert.Single(w.Projectiles, p => p.Blast > 0);
+        var read = ReadSealed(w, StateWire.Write(w)).World;
+        Assert.Null(Diff(w, read));
+        Assert.Equal(OrderType.Bombard, read.Entities.Get(gun.Id)!.Order?.Type);
+        Assert.Equal(shell.Blast, read.Projectiles.Single(p => p.Id == shell.Id).Blast);
+        // It plays on as the battle left running.
+        var copy = ReadSealed(w, StateWire.Write(w)).World;
+        Run(w, 8);
+        Run(copy, 8);
+        Assert.Equal(Replays.Digest(w), Replays.Digest(copy));
+        // Saved before shells fired at a spot (the fields under other names, dropped): a plain shot, the battle plays on.
+        var (table, values) = Apart(StateWire.Write(read));
+        var old = ReadSealed(read, Together(table, t =>
+        {
+            Rename(t[projectile], nameof(Projectile.Blast), to: "Bygone1");
+            Rename(t[projectile], nameof(Projectile.Gx), to: "Bygone2");
+            Rename(t[projectile], nameof(Projectile.Gy), to: "Bygone3");
+        }, values)).World;
+        Assert.All(old.Projectiles, p => Assert.Equal(0, p.Blast));
+        Run(old, 10);
+    }
+
+    [Fact]
     public void A_table_forged_to_lack_every_field_makes_no_more_than_its_bytes_allow()
     {
         // Entities the table gives no field: each one byte of the file, which its constructor would make whole.

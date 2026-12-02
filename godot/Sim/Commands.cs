@@ -22,6 +22,8 @@ public abstract record Command
     public sealed record Patrol(int[] Ships, Point[] Points, bool Queued = false) : Command;
     /// <summary>Ships guarding one of the issuer's side or of an ally's, ship or structure, and following it.</summary>
     public sealed record Guard(int[] Ships, int Ward, bool Queued = false) : Command;
+    /// <summary>Ships that shell spots (the artillery) shelling this one, seen or not, until told otherwise; the others of the list are left as they are.</summary>
+    public sealed record Bombard(int[] Ships, double X, double Y, bool Queued = false) : Command;
     /// <summary>How ships fight between orders.</summary>
     public sealed record SetStance(int[] Ships, Stance Stance) : Command;
     /// <summary>One ability of one ship or structure, at the aim when it needs one.</summary>
@@ -181,6 +183,16 @@ public static partial class Commands
                 if (Own(world, issuer, g.Ships) is { Ok: false } refused) return refused;
                 if (world.Entities.Get(g.Ward) is not { } ward || !Worlds.Allies(world, issuer, ward.Side)) return Result.Fail("Choisis un allié");
                 Movement.IssueGuard(world, g.Ships, g.Ward, g.Queued);
+                return Result.OK;
+            }
+            case Command.Bombard b:
+            {
+                if (!Finite(b.X, b.Y)) return Invalid;
+                if (Own(world, issuer, b.Ships) is { Ok: false } refused) return refused;
+                if (!Array.Exists(b.Ships, id => world.Entities.Get(id) is { Kind: EntityKind.Ship } s && Ships.Defs[s.Cls].AreaRange > 0))
+                    return Result.Fail("Aucun vaisseau de la sélection ne bombarde de zone");
+                // On the map, as a snapshot's float holds it.
+                Movement.IssueBombard(world, b.Ships, Math.Clamp(b.X, 0, world.Width), Math.Clamp(b.Y, 0, world.Height), b.Queued);
                 return Result.OK;
             }
             case Command.SetStance st:

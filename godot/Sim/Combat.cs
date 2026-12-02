@@ -117,6 +117,27 @@ public static class Combat
     static double ReachOf(Entity owner) =>
         (owner.Effects.Jammed > 0 ? Abilities.JamReach : 1) * (owner.Doctrine == EliteDoctrine.Gunner ? EliteDoctrines.GunnerReach : 1);
 
+    /// <summary>How far a ship shells a spot (the Bombard order), as its guns reach: less while jammed; 0 for one that cannot.</summary>
+    public static double AreaReach(Entity e) => e.Kind == EntityKind.Ship ? Ships.Defs[e.Cls].AreaRange * ReachOf(e) : 0;
+
+    /// <summary>
+    /// A shell fired at a spot bursts this wide, and lands off it by up to this share of the
+    /// distance it was fired from: 147 at the gun's 950, 200 at its area reach of 1 300.
+    /// </summary>
+    public const double ShellBlast = 70, ShellSpread = 0.155;
+
+    /// <summary>
+    /// Where a shell fired from (fromX, fromY) at (x, y) lands: anywhere within ShellSpread of that
+    /// distance from (x, y), every place of the disc alike, drawn by the world's generator.
+    /// </summary>
+    public static Point Impact(World world, double fromX, double fromY, double x, double y)
+    {
+        // The root of an even draw: as many shells on each patch of the disc, not crowded at its middle.
+        var r = ShellSpread * Hypot(x - fromX, y - fromY) * Math.Sqrt(Rand(world));
+        var a = Rand(world) * Math.Tau;
+        return new Point(x + Math.Cos(a) * r, y + Math.Sin(a) * r);
+    }
+
     /// <summary>
     /// How much `t` is worth shooting for `e`, `d` away out of `range` (not in the web version,
     /// which took the nearest), in two parts. First what e's weapons are made for (`effect`, by
@@ -262,7 +283,10 @@ public static class Combat
             if (e.Retarget > 0) continue;
             e.Retarget = RetargetInterval;
             // A passive ship and its turrets pick nothing: they only fire at what they are ordered to attack.
-            e.TargetId = OwnerOf(world, e).Stance == Stance.Passive ? null : BestHostile(world, e, AggroRange(e), near ??= world.Grid.Bound())?.Id;
+            // Nor does one shelling a spot: its guns are on it (Shell).
+            var owner = OwnerOf(world, e);
+            e.TargetId = owner.Stance == Stance.Passive || owner.Order?.Type == OrderType.Bombard ? null
+                : BestHostile(world, e, AggroRange(e), near ??= world.Grid.Bound())?.Id;
             // Craft fly for their carrier: they go for what it fights (not in the web version).
             if (Movement.CarrierOf(world, e) is { } carrier && Movement.FocusOf(world, carrier) is { } focus) e.TargetId = focus.Id;
             // Taunted: only the bulwark that did it, while it can be seen (not in the web version).
@@ -359,6 +383,35 @@ public static class Combat
     }
 
     /// <summary>
+    /// A shell at a spot on the ground (the Bombard order), at no entity: it flies straight at its
+    /// gun's speed to where it lands (Impact) and bursts there (Burst). Point defense may shoot it down.
+    /// </summary>
+    static void Shell(World world, Entity e, WeaponDef w, double x, double y)
+    {
+        var at = Impact(world, e.X, e.Y, x, y);
+        var (ax, ay) = (at.X - e.X, at.Y - e.Y);
+        var len = Hypot(ax, ay);
+        world.Projectiles.Add(new Projectile
+        {
+            Id = world.NextId++, Side = e.Side, Kind = w.Kind, From = e.Id, X = e.X, Y = e.Y,
+            Vx = len > 0 ? ax / len * w.ProjectileSpeed : 0, Vy = len > 0 ? ay / len * w.ProjectileSpeed : 0,
+            Speed = w.ProjectileSpeed, Damage = w.Damage * DamageMult(world, e), Mult = w.Multipliers,
+            // Never none: a shell landing at the gun's foot still flies a step, and bursts.
+            Ttl = Math.Max(1e-6, len / w.ProjectileSpeed),
+            Hp = Toughness(w.Kind), Blast = ShellBlast, Gx = at.X, Gy = at.Y,
+        });
+    }
+
+    /// <summary>
+    /// A shell's burst on its spot: every foe whose hull is within its blast takes its damage, by
+    /// its size, as an orbital strike's blast takes it (AbilitySystem.Land); its gun learns from it.
+    /// </summary>
+    static void Burst(World world, Projectile p) => Land(world, new Strike
+    {
+        Kind = StrikeKind.Shell, Side = p.Side, By = p.From, X = p.Gx, Y = p.Gy, X2 = p.Gx, Y2 = p.Gy, Radius = p.Blast, Damage = p.Damage, Mult = p.Mult,
+    });
+
+    /// <summary>
     /// A beam holds on its target while it is in reach (not in the web version): damage every
     /// step, the line for the view, and a spark on the target now and then.
     /// </summary>
@@ -404,8 +457,18 @@ public static class Combat
         foreach (var p in world.Pressure.Threats)
         {
             if (p.Ttl <= 0 || p.Aimed >= p.Hp || Allies(world, p.Side, e.Side) || Hypot(p.X - e.X, p.Y - e.Y) > range) continue;
-            if (world.Entities.Get(p.TargetId) is not { } t || !Allies(world, t.Side, e.Side)) continue;
-            var d = Dist(p, t);
+            double d;
+            // A shell fired at a spot threatens what is about where it lands, within the gun's reach.
+            if (p.Blast > 0)
+            {
+                if (Hypot(p.Gx - e.X, p.Gy - e.Y) > range) continue;
+                d = Hypot(p.Gx - p.X, p.Gy - p.Y);
+            }
+            else
+            {
+                if (world.Entities.Get(p.TargetId) is not { } t || !Allies(world, t.Side, e.Side)) continue;
+                d = Dist(p, t);
+            }
             if (d < bestD)
             {
                 bestD = d;
@@ -493,6 +556,8 @@ public static class Combat
             // and missiles down first.
             var commander = e.Kind == EntityKind.Hardpoint ? OwnerOf(world, e) : e;
             var ordered = commander.Order?.Type == OrderType.Attack ? world.Entities.Get(commander.Order.TargetId) : null;
+            // Shelling a spot (the Bombard order): the weapons that can fire at it, once it is within their reach.
+            var shelled = commander.Order is { Type: OrderType.Bombard } bombard ? bombard : null;
             var auto = world.Entities.Get(e.TargetId);
             foreach (var w in e.Weapons)
             {
@@ -505,6 +570,16 @@ public static class Combat
                     {
                         Intercept(world, e, w.Def, prey);
                         Fired(world, e, w);
+                        continue;
+                    }
+                    if (shelled is not null && w.Def.AreaRange > 0)
+                    {
+                        if (Hypot(shelled.X - e.X, shelled.Y - e.Y) > w.Def.AreaRange * jam) w.Cooldown = 0;
+                        else
+                        {
+                            Shell(world, e, w.Def, shelled.X, shelled.Y);
+                            Fired(world, e, w);
+                        }
                         continue;
                     }
                 }
@@ -560,6 +635,13 @@ public static class Combat
             {
                 world.Events.Add(new Intercepted(p.X, p.Y, p.Side));
                 p.Ttl = 0;
+                continue;
+            }
+            // A shell fired at a spot flies to it whatever it passes, and bursts there.
+            if (p.Blast > 0)
+            {
+                if (p.Ttl > 0) all[kept++] = p;
+                else Burst(world, p);
                 continue;
             }
             if (t is not null && Gap(t, p.X, p.Y) <= 0)

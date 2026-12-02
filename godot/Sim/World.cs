@@ -6,14 +6,15 @@ namespace SandboxShip.Sim;
 
 public enum EntityKind { Ship, Structure, Hardpoint }
 
-public enum OrderType { Move, AttackMove, Attack, Patrol, Guard }
+public enum OrderType { Move, AttackMove, Attack, Patrol, Guard, Bombard }
 
 /// <summary>
 /// An order; `Group` is set when several ships got it together, to move as one fleet. A patrol
 /// goes round its `Route` for good, fighting what it meets, (X, Y) the point `Leg` it heads for;
-/// a guard keeps by entity TargetId, at (X, Y) in its frame (x forward). Patrols and guards are
-/// not in the web version. `Slack`: how much further from the point the ship counts as arrived,
-/// for a spot in a crowd rather than one to reach exactly (the rally point).
+/// a guard keeps by entity TargetId, at (X, Y) in its frame (x forward); a bombardment shells
+/// the spot (X, Y) for good, from within its ship's area reach (Combat.Shell). Patrols, guards
+/// and bombardments are not in the web version. `Slack`: how much further from the point the
+/// ship counts as arrived, for a spot in a crowd rather than one to reach exactly (the rally point).
 /// </summary>
 public sealed record Order(OrderType Type, double X = 0, double Y = 0, int TargetId = 0, MoveGroup? Group = null,
     IReadOnlyList<Point>? Route = null, int Leg = 0, double Slack = 0)
@@ -24,6 +25,7 @@ public sealed record Order(OrderType Type, double X = 0, double Y = 0, int Targe
     public static Order Patrol(IReadOnlyList<Point> route, int leg = 0, MoveGroup? group = null) =>
         new(OrderType.Patrol, route[leg].X, route[leg].Y, Group: group, Route: route, Leg: leg);
     public static Order Guard(int wardId, double slotX, double slotY) => new(OrderType.Guard, slotX, slotY, wardId);
+    public static Order Bombard(double x, double y) => new(OrderType.Bombard, x, y);
 }
 
 /// <summary>How a ship fights on its own, when no order says otherwise (not in the web version).</summary>
@@ -130,8 +132,11 @@ public enum ZoneKind { Command, Dome, Graft, Siege }
 /// <summary>Areas that help the units of a side and its allies inside them, rebuilt every step.</summary>
 public sealed record Zone(ZoneKind Kind, Side Side, double X, double Y, double R) : IPoint;
 
-/// <summary>`Stellar`: the star lance's blow, a blast as an orbital strike's, far bigger.</summary>
-public enum StrikeKind { Orbital, Beam, Stellar }
+/// <summary>
+/// `Stellar`: the star lance's blow, a blast as an orbital strike's, far bigger. `Shell`: a siege
+/// shell bursting on the spot it was fired at (Combat.Shell), never waiting in World.Strikes.
+/// </summary>
+public enum StrikeKind { Orbital, Beam, Stellar, Shell }
 
 /// <summary>A blow that lands after a delay: an orbital strike, or a spinal beam charging up.</summary>
 public sealed class Strike
@@ -148,6 +153,8 @@ public sealed class Strike
     /// <summary>Blast radius, or half the beam's width.</summary>
     public double Radius;
     public double Damage;
+    /// <summary>Damage by the size of what it hurts: a shell's are its gun's; every one else's are 1.</summary>
+    public SizeMult Mult = SizeMult.None;
     /// <summary>Seconds before it lands, out of Total.</summary>
     public double Delay, Total;
 }
@@ -306,6 +313,11 @@ public sealed class Projectile : IPoint
     public double Aimed;
     /// <summary>For a point defense round: the torpedo or missile it flies at, instead of an entity.</summary>
     public Projectile? Prey;
+    /// <summary>
+    /// For a shell fired at a spot on the ground (the Bombard order), at no entity: its blast radius,
+    /// and the spot (Gx, Gy) it bursts on once its time of flight, Ttl, is over. 0 for any other shot.
+    /// </summary>
+    public double Blast, Gx, Gy;
 }
 
 /// <summary>A beam weapon holding on its target this step, from entity From to entity To (not in the web version).</summary>

@@ -62,12 +62,14 @@ public sealed record SizeMult(double Small = 1, double Medium = 1, double Large 
 /// <summary>
 /// A weapon. A beam's Damage is per second. Not in the web version: a burst of `Burst` shots
 /// `BurstGap` seconds apart, Cooldown being the reload after it; point defense, which shoots
-/// down torpedoes and missiles in flight; and how hard it hits shields and hulls (ion bolts).
+/// down torpedoes and missiles in flight; how hard it hits shields and hulls (ion bolts); and
+/// how far it shells a spot on the ground, seen or not (the Bombard order, Combat.Shell), 0 for
+/// a weapon that only fires at what it sees.
 /// </summary>
 public sealed record WeaponDef(
     WeaponKind Kind, double Range, double Damage, double Cooldown, double ProjectileSpeed,
     bool Homing = false, SizeMult? Mult = null,
-    int Burst = 1, double BurstGap = 0, bool PointDefense = false, double ShieldMult = 1, double HullMult = 1)
+    int Burst = 1, double BurstGap = 0, bool PointDefense = false, double ShieldMult = 1, double HullMult = 1, double AreaRange = 0)
 {
     public SizeMult Multipliers => Mult ?? SizeMult.None;
 }
@@ -96,6 +98,17 @@ public sealed record ShipDef(
     double Beam = 0)
 {
     public bool Unique => Limit is not null;
+
+    /// <summary>How far its weapons shell a spot (WeaponDef.AreaRange): what the Bombard order takes; 0 for a ship that cannot.</summary>
+    public double AreaRange
+    {
+        get
+        {
+            var r = 0.0;
+            for (var i = 0; i < Weapons.Count; i++) r = Math.Max(r, Weapons[i].AreaRange);
+            return r;
+        }
+    }
 
     /// <summary>Why one more cannot be ordered, once the limit is reached.</summary>
     public string LimitReason => Limit == 1 ? $"Un seul {Name} à la fois" : $"{Name} : {Limit} au plus à la fois";
@@ -172,9 +185,12 @@ public static class Ships
     static readonly WeaponDef ColossusRay = new(WeaponKind.Ray, 800, 110, 2.5, 1200, Mult: new SizeMult(Small: 0.25));
     /// <summary>A carrier's hangar: fighters and bombers in turn, many and often.</summary>
     static readonly HangarDef CarrierHangar = new([new(ShipClass.Fighter, 4), new(ShipClass.Bomber, 3)], Cap: 10, Interval: 14);
-    /// <summary>Siege shells: slow, long-reaching, shot down by point defense; they crack defenses and barely touch small craft.</summary>
+    /// <summary>
+    /// Siege shells: slow, long-reaching, shot down by point defense; they crack defenses and barely
+    /// touch small craft. They also shell a spot further than the gun reaches, blind if need be.
+    /// </summary>
     static readonly WeaponDef SiegeShell = new(WeaponKind.Torpedo, 950, 120, 6, 380,
-        Mult: new SizeMult(Small: 0.1, Medium: 0.5, Large: 1, Structure: 2.5));
+        Mult: new SizeMult(Small: 0.1, Medium: 0.5, Large: 1, Structure: 2.5), AreaRange: 1300);
 
 
     public static readonly IReadOnlyList<ShipClass> All = Enum.GetValues<ShipClass>();

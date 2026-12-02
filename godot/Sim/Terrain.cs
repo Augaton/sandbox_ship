@@ -153,7 +153,8 @@ public static class Terrains
         if (found.Count == 0) return;
         foreach (var s in world.Projectiles)
         {
-            if (s.Homing || s.Ttl <= 0) continue;
+            // A shell fired at a spot lands on it (Combat.Shell): its scatter is all the aim it misses by.
+            if (s.Homing || s.Ttl <= 0 || s.Blast > 0) continue;
             foreach (var p in found) Bend(p, s, dt);
         }
         // Holds no battle's pieces past its step.

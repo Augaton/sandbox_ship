@@ -62,7 +62,10 @@ le vaisseau de ce rang, sélectionnée, en position tenue, sur une patrouille su
 l'élite abattu sur-le-champ et la capsule de sauvetage de son équipage sélectionnée sur le chemin de la station ; campagne neuve de
 `--start=campaign` : des vétérans de chaque rang dans la flotte de la capitale du joueur, grossie, quelques-uns
 dans toutes les autres flottes, et la capitale devient une académie militaire ; avec `--raid=1 --speed=8
---choose=auto --answer=no --snap=DOSSIER`, l'invite de la première bataille), `--fleet-cap=low|normal|high|none`
+--choose=auto --answer=no --snap=DOSSIER`, l'invite de la première bataille), `--bombard[=aim]` (bataille locale : trois
+artilleries du joueur à 1 260 de la station ennemie, dans le brouillard, sélectionnées et bombardant la station à l'aveugle, jouées
+d'avance jusqu'à un obus qui éclate et deux en vol ; avec `aim`, l'ordre en cours de visée, le pointeur hors de leur portée ;
+`--zoom=0.6` les montre en entier), `--fleet-cap=low|normal|high|none`
 (plafond de flotte des batailles de `--start=campaign` ; avec `--start=stress`, la scène devient une bataille de campagne de
 plus de mille vaisseaux au-dessus d'une planète fortifiée, sous ce plafond, les deux camps à l'IA de bataille de la campagne :
 la mesure du plafond, `none` pour la même bataille sans lui), `--armada` (une campagne neuve donne au joueur, à sa capitale,

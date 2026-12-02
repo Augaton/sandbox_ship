@@ -67,7 +67,7 @@ public partial class Tutorial : Guide
                 () => Did.Contains("attack")),
             Keyed("Postures", $"{Key("Posture suivante")} change la posture des vaisseaux sélectionnés : agressive, défensive, tenir la position ou passive. Le panneau de sélection a un bouton pour chacune.",
                 () => Did.Contains("stance")),
-            Keyed("Ordres", $"{Key("Patrouille")} : ils patrouillent, aller-retour. {guard.First}, ou {guard.Last} : ils le gardent. {Key("Ordre en file")} : l'ordre passe après ceux déjà donnés.",
+            Keyed("Ordres", $"{Key("Patrouille")} : ils patrouillent, aller-retour. {guard.First}, ou {guard.Last} : ils le gardent. {Key("Ordre en file")} : l'ordre passe après ceux déjà donnés. Plus tard, l'artillerie pourra aussi bombarder une zone ({Key("Bombarder une zone")}).",
                 () => Did.Contains("orders")),
             // Abilities go off by themselves by default: the frigates' may be recharging from the attack, and the key
             // pressed then does the step all the same (TutorialBattle.TaughtByKey, seen in _UnhandledInput).

@@ -24,7 +24,8 @@
 //   beams     n count; each: n from id, n to id, n side. Those between two entities of the snapshot
 //   zones     n count; each: u8 kind, n side, f32 x, y, r
 //   strikes   n count; each: see WriteStrike. All of them: every side sees a blow coming
-//   events    n count; each: u8 tag and its fields (see WriteEvent), those the viewer may know of
+//   events    n count; each: u8 tag and its fields (see WriteEvent), those the viewer may know of: a blow
+//             landing for everyone, but a siege shell's burst only for its gun's team and where the team sees
 using SandboxShip.Sim.Data;
 using static SandboxShip.Sim.Worlds;
 
@@ -51,8 +52,9 @@ public static partial class Snapshot
     /// 16: no more minefields: neither their mines nor MineBlast.
     /// 17: each side's station doctrine and its levels under way, seen by all; the market part, the siege shield and its zone.
     /// 18: the escape pod (a ship class, its crew's class with its record) and what befalls its crew (CrewNews).
+    /// 19: the bombardment (an order of the viewer's ships) and a siege shell's burst (a kind of strike landing).
     /// </summary>
-    public const ushort Version = 18;
+    public const ushort Version = 19;
     /// <summary>In a stance's byte: the ship is falling back to be repaired (Mending). The flags have no bit left, and few ships are.</summary>
     const byte MendingBit = 0x80;
     const uint Magic = 0x504E5353;
@@ -814,6 +816,8 @@ public static partial class Snapshot
         Delivered d => shown.Contains(d.Id),
         Researched r => Allies(world, r.Side, viewer),
         AbilityUsed a => a.Id == AbilityId.StarLance || Allies(world, a.Side, viewer) || shown.Contains(a.EntityId),
+        // A siege shell's burst only for its gun's team, even in the fog, and where the team sees it: not what it hit.
+        StrikeLanded { Strike: { Kind: StrikeKind.Shell } s } => Allies(world, s.Side, viewer) || sight.Sees(s.X, s.Y),
         StrikeLanded or Victory or RaidWon => true,
         // The battle modes' news: waves, beacons, flagships and the assault's clock are everyone's.
         WaveIncoming or WaveCleared or BeaconTaken or BeaconLost or FlagshipLost or ClockWarning => true,

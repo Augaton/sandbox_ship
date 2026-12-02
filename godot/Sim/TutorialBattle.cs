@@ -50,7 +50,7 @@ public static class TutorialBattle
     public static string? Taught(Command c) => c switch
     {
         Command.SetStance => "stance",
-        Command.Patrol or Command.Guard or Command.Move { Queued: true } or Command.Attack { Queued: true } => "orders",
+        Command.Patrol or Command.Guard or Command.Bombard or Command.Move { Queued: true } or Command.Attack { Queued: true } => "orders",
         Command.Move m => m.AttackMove ? "attack" : "move",
         Command.Attack => "attack",
         Command.PlaceStructure { Type: BuildableType.Mine } => "mine",

@@ -188,6 +188,7 @@ public partial class BattleScreen : Node
         }
         if (Dev.At is Vector2 at) CenterOn(at.X, at.Y);
         if (Dev.Veterans is { } which && own is not null && o.Net is null) ShowVeterans(own, which);
+        if (Dev.Bombard is { } shelling && own is not null && o.Net is null) ShowBombard(own, shelling == "aim");
         // Checking the codex over a battle (--codex): from the pause menu, as a player opens it.
         if (Dev.Codex is { } codex && Dev.Start != "menu") Callable.From(() =>
         {
@@ -326,6 +327,48 @@ public partial class BattleScreen : Node
         Sink.Send(new Command.Patrol(ids, [new Point(c.X + ahead, c.Y), new Point(c.X + ahead, c.Y + 450)]));
         Sink.Send(new Command.Move(ids, c.X, c.Y - 350, Queued: true));
         CenterOn(c.X + ahead / 4.0, c.Y + 100);
+    }
+
+    /// <summary>
+    /// --bombard: three siege guns of the player's within 1 300 of the foe's station, out of sight of it in the fog,
+    /// selected, shelling it blind, played ahead to a shell about to burst in the fog and two more on their way.
+    /// With aim, the order being aimed instead, the pointer past their reach.
+    /// </summary>
+    void ShowBombard(FactionState own, bool aim)
+    {
+        own.AI = null;
+        var foe = World.Entities.FirstOrDefault(e => e.Type == "station" && Worlds.Foes(World, e.Side, Opts.Player));
+        if (Worlds.StationOf(World, Opts.Player) is not { } home || foe is null) return;
+        var (dx, dy) = (home.X - foe.X, home.Y - foe.Y);
+        var len = Math.Sqrt(dx * dx + dy * dy);
+        (dx, dy) = (dx / len, dy / len);
+        var reach = Ships.Defs[ShipClass.Artillery].AreaRange;
+        var guns = new List<Entity>();
+        for (var i = 0; i < 3; i++)
+        {
+            var side = (i - 1) * 110.0;
+            guns.Add(Worlds.SpawnShip(World, Opts.Player, ShipClass.Artillery, foe.X + dx * (reach - 40) - dy * side, foe.Y + dy * (reach - 40) + dx * side, Math.Atan2(-dy, -dx)));
+        }
+        Selected.Clear();
+        foreach (var g in guns) Selected.Add(g.Id);
+        // The guns and their spot in the room right of the selection panel, at the bottom left.
+        void Frame(double x, double y)
+        {
+            if (Dev.At is null) CenterOn((guns.Average(g => g.X) + x) / 2 - 190 / Zoom, (guns.Average(g => g.Y) + y) / 2 + 20 / Zoom);
+        }
+        if (aim)
+        {
+            Controls.SetMode(new BombardMode());
+            Controls.Hover = new Vector2((float)(foe.X - dx * 300 + dy * 200), (float)(foe.Y - dy * 300 - dx * 200));
+            Frame(Controls.Hover.X, Controls.Hover.Y);
+            return;
+        }
+        Sink.Send(new Command.Bombard([.. guns.Select(g => g.Id)], foe.X, foe.Y));
+        // Played ahead to a shell about to burst and two on their way, still in the guns' sight.
+        var flight = (reach - 40) / Ships.Defs[ShipClass.Artillery].Weapons[0].ProjectileSpeed - 0.25;
+        for (var i = 0; i < guns.Count; i++) guns[i].Weapons[0].Cooldown = i == 0 ? 0 : flight - 0.4 - (i - 1) * 0.9;
+        Steps.Run(World, flight);
+        Frame(foe.X, foe.Y);
     }
 
     public override void _ExitTree()
@@ -753,6 +796,19 @@ public partial class BattleScreen : Node
     /// <summary>Whether the player sees this entity right now (always true for their own).</summary>
     public bool CanSee(Entity e) => Reveal || Vision.IsVisible(World, Opts.Player, e);
 
+    /// <summary>Whether the player's side sees this spot: an eye of its own or of an ally's on it, or no fog.</summary>
+    public bool InSight(double x, double y)
+    {
+        if (Reveal || !World.Fog) return true;
+        foreach (var e in World.Entities)
+        {
+            if (!Worlds.Allies(World, e.Side, Opts.Player)) continue;
+            var r = Vision.VisionOf(e);
+            if (r > 0 && (e.X - x) * (e.X - x) + (e.Y - y) * (e.Y - y) <= r * r) return true;
+        }
+        return false;
+    }
+
     /// <summary>A replay watched through a side's eyes, or (null) with no fog at all. The world's own fog, which the battle plays by, is left alone.</summary>
     public void ViewAs(Side? side)
     {
@@ -903,9 +959,12 @@ public partial class BattleScreen : Node
                     }
                     if (a.Id == AbilityId.Jam && OnScreen(a.Tx, a.Ty)) JamShown(a.Tx, a.Ty, Abilities.Defs[AbilityId.Jam].Radius!.Value);
                     break;
+                // A foe's siege shell bursting where the player sees nothing: as a host would not send it.
+                case StrikeLanded { Strike: { Kind: StrikeKind.Shell } shell } when !Worlds.Allies(w, shell.Side, Opts.Player) && !InSight(shell.X, shell.Y):
+                    break;
                 case StrikeLanded s:
                     StrikeShown(s.Strike);
-                    Play(s.Strike.Kind == StrikeKind.Orbital ? Sound.BigExplosion : Sound.Beam, s.Strike.X2, s.Strike.Y2);
+                    Play(s.Strike.Kind switch { StrikeKind.Orbital => Sound.BigExplosion, StrikeKind.Shell => Sound.Explosion, _ => Sound.Beam }, s.Strike.X2, s.Strike.Y2);
                     break;
                 default:
                     if (!Opts.Demo) ShowModeEvent(ev);

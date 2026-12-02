@@ -243,7 +243,8 @@ public static class AbilitySystem
         }
     }
 
-    static void Land(World world, Strike s)
+    /// <summary>A blow landing: on every foe within it, by the size of each (Strike.Mult); a siege shell's burst too (Combat.Shell).</summary>
+    internal static void Land(World world, Strike s)
     {
         var reach = s.Kind != StrikeKind.Beam ? s.Radius : Hypot(s.X2 - s.X, s.Y2 - s.Y) / 2 + s.Radius;
         var cx = (s.X + s.X2) / 2;
@@ -263,7 +264,7 @@ public static class AbilitySystem
         foreach (var t in hit)
         {
             if (t.Kind == EntityKind.Hardpoint || !struck.Add(t)) continue;
-            Hurt(world, t, s.Damage, s.Side, by: by);
+            Hurt(world, t, s.Damage * s.Mult.Of(t.Size), s.Side, by: by);
         }
         foreach (var t in hit)
         {
@@ -272,10 +273,10 @@ public static class AbilitySystem
             // A ship only grazed by the blow takes it all the same.
             if (owner.Kind == EntityKind.Ship)
             {
-                if (struck.Add(owner)) Hurt(world, owner, s.Damage, s.Side, by: by);
+                if (struck.Add(owner)) Hurt(world, owner, s.Damage * s.Mult.Of(owner.Size), s.Side, by: by);
                 if (owner.Shield > 0) continue;
             }
-            Hurt(world, t, s.Damage * Abilities.PartShare, s.Side, by: by);
+            Hurt(world, t, s.Damage * s.Mult.Of(t.Size) * Abilities.PartShare, s.Side, by: by);
         }
         world.Events.Add(new StrikeLanded(s));
     }

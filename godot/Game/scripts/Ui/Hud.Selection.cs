@@ -66,7 +66,7 @@ public partial class Hud
     /// <summary>
     /// For the selected own ships: their stance, four buttons on one line with the one they all have
     /// marked (dimly when only some have it); under them the patrol and guard orders, a click from their
-    /// mode, and for one ship alone, piloting it.
+    /// mode, with artillery among them bombarding a zone, and for one ship alone, piloting it.
     /// </summary>
     List<Part> OrderParts(List<Entity> ents)
     {
@@ -76,6 +76,8 @@ public partial class Hud
         var c = scene.Controls;
         // Piloting takes one ship, as its key does (Selection.TogglePilot).
         var pilot = ents.Count == 1;
+        var reach = ships.Max(e => Ships.Defs[e.Cls].AreaRange);
+        var bombard = reach > 0;
         return
         [
             GapPart(6),
@@ -97,11 +99,13 @@ public partial class Hud
                 }
             }),
             GapPart(4),
-            new Part(pilot ? "orders:pilot" : "orders", () =>
+            new Part($"orders{(bombard ? ":bombard" : "")}{(pilot ? ":pilot" : "")}", () =>
             {
                 var flow = Flow(4);
                 flow.AddChild(CommandButton("", c.ArmPatrol, "Clic : où patrouiller ; Maj + clics : plusieurs points"));
                 flow.AddChild(CommandButton("", c.ArmGuard, "Clic sur un allié à garder ou escorter"));
+                if (bombard) flow.AddChild(CommandButton("", c.ArmBombard,
+                    $"Clic : où pilonner, même dans le brouillard, jusqu'à {N(reach)} (plus loin, elle s'approche) ; plus c'est loin, moins c'est précis. Ennemis seulement"));
                 if (pilot) flow.AddChild(CommandButton("", c.TogglePilot, $"Piloter le vaisseau sélectionné : {Bindings.Movement()} ou flèches, clic gauche pour tirer"));
                 return flow;
             }, n =>
@@ -111,8 +115,14 @@ public partial class Hud
                 guard.Text = $"Garder ({Bindings.Label(Bindings.Guard)})";
                 Outline(patrol, c.Mode is PatrolMode ? Palette.Accent : null);
                 Outline(guard, c.Mode is GuardMode ? Palette.Accent : null);
+                if (bombard)
+                {
+                    var shell = n.GetChild<Button>(2);
+                    shell.Text = $"Bombarder une zone ({Bindings.Label(Bindings.Bombard)})";
+                    Outline(shell, c.Mode is BombardMode ? Palette.Accent : null);
+                }
                 if (!pilot) return;
-                var fly = n.GetChild<Button>(2);
+                var fly = n.GetChild<Button>(bombard ? 3 : 2);
                 fly.Text = $"Piloter ({Bindings.Label(Bindings.Pilot)})";
                 Outline(fly, c.PilotId is not null ? Palette.Accent : null);
             }),
@@ -189,8 +199,9 @@ public partial class Hud
     }, n =>
     {
         var ships = ents.Where(e => e.Side == Player && e.Kind == EntityKind.Ship && !e.Launched).ToList();
-        var (back, fight) = (ships.Count(e => e.Mending), ships.Count(e => !e.Mending && (e.TargetId is not null || e.Order?.Type == OrderType.Attack)));
-        var way = ships.Count(e => !e.Mending && e.TargetId is null && e.Order is { Type: not OrderType.Attack });
+        // Shelling a spot is fighting, from wherever it is.
+        var (back, fight) = (ships.Count(e => e.Mending), ships.Count(e => !e.Mending && (e.TargetId is not null || e.Order?.Type is OrderType.Attack or OrderType.Bombard)));
+        var way = ships.Count(e => !e.Mending && e.TargetId is null && e.Order is { Type: not (OrderType.Attack or OrderType.Bombard) });
         void Show(int i, string text, int count)
         {
             var label = n.GetChild<Label>(i);

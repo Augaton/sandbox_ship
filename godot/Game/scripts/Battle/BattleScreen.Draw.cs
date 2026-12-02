@@ -915,6 +915,23 @@ public partial class BattleScreen
             Shake(250, 0.004);
             return;
         }
+        if (s.Kind == StrikeKind.Shell)
+        {
+            // A siege shell's burst; its side sees it in the fog too, its blast ringed above the veil.
+            Boom(s.X, s.Y, s.Radius * 1.6 / 64, 1.4, 500);
+            Ripple(s.X, s.Y, s.Radius, Palette.Hex(0xe8a13a));
+            if (Worlds.Allies(World, s.Side, Opts.Player) && !InSight(s.X, s.Y))
+            {
+                var z = Zoom;
+                Add(topList, 700, (g, k) =>
+                {
+                    var a = (float)(1 - k);
+                    Draw.Disc(g, s.X, s.Y, s.Radius * 0.55 * (1 - 0.6 * k), Palette.Hex(0xfff2d0, 0.75f * a * a), z);
+                    Draw.Ring(g, s.X, s.Y, s.Radius * (0.4 + 0.6 * k), Palette.Hex(0xe8a13a, 0.9f * a), 2.5 / z, z);
+                });
+            }
+            return;
+        }
         Add(fxList, 600, (g, k) =>
         {
             var a = (float)(1 - EaseInCubic(k));
@@ -1171,6 +1188,7 @@ public partial class BattleScreen
             if (t is not null) Draw.Ring(g, t.X, t.Y, t.Radius + 6 / z, red with { A = p.Firing ? 1 : 0.6f }, 2 / z, z);
         }
         if (ctl.Mode is AbilityMode am) DrawAiming(g, am.Id, z);
+        if (ctl.Mode is BombardMode) DrawBombardAim(g, z);
         // A patrol being picked: from the ships through its points so far to the pointer, and back.
         if (ctl.Mode is PatrolMode picking)
         {
@@ -1245,6 +1263,31 @@ public partial class BattleScreen
             Draw.Ring(g, t.X, t.Y, t.Radius + 10 / z, color with { A = 0.9f }, 2 / z, z);
     }
 
+    /// <summary>
+    /// Bombarding a zone under the cursor: the area reach of each selected gun; from the nearest, how
+    /// far off its shells may land (dashed) and their blast; past its reach, that it will close in first.
+    /// </summary>
+    void DrawBombardAim(CanvasItem g, double z)
+    {
+        var h = Controls.Hover;
+        var guns = Controls.Gunners();
+        if (guns.Count == 0) return;
+        var color = Palette.Hex(0xe05a4a);
+        foreach (var s in guns) Draw.Ring(g, s.X, s.Y, Combat.AreaReach(s), color with { A = 0.25f }, 1.5 / z, z);
+        var gun = guns.MinBy(s => (s.X - h.X) * (s.X - h.X) + (s.Y - h.Y) * (s.Y - h.Y))!;
+        var (d, reach) = (Math.Sqrt((gun.X - h.X) * (gun.X - h.X) + (gun.Y - h.Y) * (gun.Y - h.Y)), Combat.AreaReach(gun));
+        var spread = Combat.ShellSpread * Math.Min(d, reach);
+        Draw.Disc(g, h.X, h.Y, Combat.ShellBlast, color with { A = 0.1f }, z);
+        Draw.Ring(g, h.X, h.Y, Combat.ShellBlast, color with { A = 0.6f }, 1.5 / z, z);
+        Draw.DashedRing(g, h.X, h.Y, spread, color with { A = 0.9f }, 2 / z, z);
+        if (d > reach)
+        {
+            Draw.Line(g, gun.X, gun.Y, h.X, h.Y, color with { A = 0.3f }, 1 / z);
+            Draw.Text(g, UiTheme.Mono, Lang.T("hors de portée : elle s'approchera"), h.X, h.Y - Math.Max(spread, Combat.ShellBlast) - 8 / z, 14, color,
+                z, Palette.Hex(0x0b0d12, 0.85f));
+        }
+    }
+
     /// <summary>The fleets whose way DrawPlan showed this frame.</summary>
     readonly HashSet<MoveGroup> planned = [];
 
@@ -1260,8 +1303,14 @@ public partial class BattleScreen
         {
             IPoint? t = o.Type is OrderType.Attack or OrderType.Guard ? World.Entities.Get(o.TargetId) : new Point(o.X, o.Y);
             if (t is null) return;
-            var c = o.Type switch { OrderType.Move => green, OrderType.Attack => red, OrderType.Guard => blue, _ => amber };
+            var c = o.Type switch { OrderType.Move => green, OrderType.Attack or OrderType.Bombard => red, OrderType.Guard => blue, _ => amber };
             Draw.Line(g, x, y, t.X, t.Y, c with { A = alpha }, 1 / z);
+            // A spot shelled: how far off the shells may land, from where the gun fires, in dashes.
+            if (o.Type == OrderType.Bombard)
+            {
+                var from = Math.Min(Math.Sqrt((t.X - x) * (t.X - x) + (t.Y - y) * (t.Y - y)), Combat.AreaReach(e));
+                Draw.DashedRing(g, t.X, t.Y, Math.Max(Combat.ShellSpread * from, Combat.ShellBlast), red with { A = alpha + 0.2f }, 1.5 / z, z);
+            }
             (x, y) = (t.X, t.Y);
         }
         var order = e.Order!;
