@@ -75,12 +75,14 @@ public static class Battle
     /// <summary>
     /// A side's ships round (x, y), facing `angle`. Under the world's fleet cap, only those that
     /// open the battle (Opening): the others wait in its reserve, with the veterans among them and
-    /// the fleet's wear. With `jump`, the opening ships come in by hyperspace instead, there.
+    /// the fleet's wear. With `jump`, the opening ships come in by hyperspace instead, there. No
+    /// more of a class than a reserve holds, nor a reserve of more (Reserves.MaxReserve, as a
+    /// snapshot reads it), whatever the fleets of a forged save add up to; none below zero.
     /// </summary>
     internal static void PlaceShips(World world, BattleSide side, double x, double y, double angle, bool jump = false)
     {
         var list = side.Heroes.Select(h => new ReserveShip(Data.Heroes.Defs[h].Base, h))
-            .Concat(Data.Ships.All.SelectMany(c => Enumerable.Repeat(new ReserveShip(c), side.Ships.Of(c))))
+            .Concat(Data.Ships.All.SelectMany(c => Enumerable.Repeat(new ReserveShip(c), Math.Clamp(side.Ships.Of(c), 0, Reserves.MaxReserve))))
             // Heavy ships in the middle, as for a move order.
             .OrderByDescending(k => Data.Ships.Defs[k.Cls].Radius).ToList();
         // Survival's waves and the assault's fleets come here too, never under a cap.
@@ -90,7 +92,10 @@ public static class Battle
         var taken = new ShipCounts();
         foreach (var k in list)
         {
-            if (k.Hero is null && quota is not null && taken.Of(k.Cls) >= quota.Of(k.Cls)) f!.Reserve.Add(k);
+            if (k.Hero is null && quota is not null && taken.Of(k.Cls) >= quota.Of(k.Cls))
+            {
+                if (f!.Reserve.Count < Reserves.MaxReserve) f.Reserve.Add(k);
+            }
             else
             {
                 opening.Add(k);
@@ -141,7 +146,8 @@ public static class Battle
     {
         var room = cap - side.Heroes.Sum(h => Reserves.Points(Data.Heroes.Defs[h].Base));
         var classes = Data.Ships.All.Where(c => side.Ships.Of(c) > 0).OrderByDescending(c => Data.Ships.Defs[c].Radius).ToList();
-        var total = classes.Sum(c => Reserves.Points(c) * side.Ships.Of(c));
+        // In long: the fleets of a forged save would add up past int and let them all in at once.
+        var total = classes.Sum(c => (long)Reserves.Points(c) * side.Ships.Of(c));
         if (total <= room) return side.Ships.Clone();
         var quota = new ShipCounts();
         foreach (var c in classes)

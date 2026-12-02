@@ -170,7 +170,7 @@ public static class GalaxySave
     public static Galaxy? Deserialize(string text)
     {
         var s = Parse(text);
-        if (s is null || s.Version != Version || s.Planets.Count == 0) return null;
+        if (s is null || s.Version != Version || s.Planets.Count == 0 || !Sane(s)) return null;
         var g = new Galaxy
         {
             Time = s.Time, Player = s.Player, W = s.W, H = s.H, Planets = s.Planets, Lanes = s.Lanes, NextId = s.NextId, Seed = s.Seed, Winner = s.Winner,
@@ -202,6 +202,65 @@ public static class GalaxySave
         }
         Galaxies.SaneTalks(g);
         return g;
+    }
+
+    /// <summary>
+    /// The map as a game leaves it, whatever the file says. Planets in their order, at places that
+    /// are numbers; what they hold within what a game reaches, as a snapshot reads it: a station
+    /// past its last level brought down the battle fought there, a billion platforms froze it and
+    /// the map, which draws a mark a level. Lanes, rally points, fleets and random events between
+    /// planets that exist, the others left out; a fleet's ships within a battle's reserve, never
+    /// below zero; times, costs and shares that are numbers. False for a map that cannot be read.
+    /// </summary>
+    static bool Sane(SavedGalaxy s)
+    {
+        if (!double.IsFinite(s.W) || !double.IsFinite(s.H) || s.W <= 0 || s.H <= 0) return false;
+        var n = s.Planets.Count;
+        bool Known(int planet) => (uint)planet < (uint)n;
+        static int Count(int v) => Math.Clamp(v, 0, GalaxySnapshot.MaxLevel);
+        static double Amount(double v) => double.IsFinite(v) ? Math.Max(0, v) : 0;
+        static double Share(double v, double otherwise) => double.IsFinite(v) ? Math.Clamp(v, 0, 1) : otherwise;
+        static void Ships(ShipCounts ships)
+        {
+            foreach (var (c, count) in ships.ToList())
+            {
+                if (count <= 0) ships.Remove(c);
+                else ships[c] = Math.Min(count, Reserves.MaxReserve);
+            }
+        }
+        for (var i = 0; i < n; i++)
+        {
+            var p = s.Planets[i];
+            if (p.Id != i || !double.IsFinite(p.X) || !double.IsFinite(p.Y)) return false;
+            p.Station = Math.Clamp(p.Station, 0, Station.Levels.Count);
+            // A battle may leave the platforms a level above what the map builds.
+            p.PlatformTier = Math.Clamp(p.PlatformTier, 1, 1 + Buildables.Defs[BuildableType.Platform].Tiers!.Count);
+            (p.Platforms, p.Mines, p.MineSlots) = (Count(p.Platforms), Count(p.Mines), Count(p.MineSlots));
+            (p.Lab, p.RepairDock, p.IonCannon, p.StarLance) = (Count(p.Lab), Count(p.RepairDock), Count(p.IonCannon), Count(p.StarLance));
+            (p.Income, p.LanceCharge, p.Raising) = (Amount(p.Income), Amount(p.LanceCharge), Amount(p.Raising));
+            if (p.Rally is int rally && !Known(rally)) p.Rally = null;
+            if (p.Occupation is { } o && !double.IsFinite(o.Remaining)) p.Occupation = null;
+            foreach (var queue in new[] { p.Units, p.Buildings })
+            {
+                if (queue.Count > Buildables.MaxQueue) queue.RemoveRange(Buildables.MaxQueue, queue.Count - Buildables.MaxQueue);
+                foreach (var q in queue) (q.Remaining, q.Total, q.Cost) = (Amount(q.Remaining), Amount(q.Total), Amount(q.Cost));
+            }
+            p.Repeat = [.. p.Repeat.Distinct()];
+        }
+        s.Lanes.RemoveAll(l => !Known(l.A) || !Known(l.B));
+        s.Fleets.RemoveAll(f => !Known(f.From) || !Known(f.Came) || f.At is int at && !Known(at) || f.To is int to && !Known(to) || !f.Path.TrueForAll(Known));
+        foreach (var f in s.Fleets)
+        {
+            Ships(f.Ships);
+            f.Heroes = [.. f.Heroes.Distinct()];
+            (f.Progress, f.Condition) = (Share(f.Progress, 0), Share(f.Condition, 1));
+            f.ArrivedAt = Amount(f.ArrivedAt);
+            // Battles are not saved (Serialize): their fleets fight again from the map.
+            f.BattleId = null;
+        }
+        s.Ongoing.RemoveAll(i => !Known(i.Planet) || i.Other != -1 && !Known(i.Other) || !double.IsFinite(i.Remaining));
+        foreach (var i in s.Ongoing) Ships(i.Ships);
+        return true;
     }
 
     /// <summary>

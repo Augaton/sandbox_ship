@@ -293,6 +293,50 @@ public class GalaxyTests
     }
 
     [Fact]
+    public void A_forged_save_comes_back_within_bounds_and_its_battle_plays()
+    {
+        // A station past its last level brought down the battle fought there (its level's table);
+        // a billion platforms or frigates froze it, and the map draws a mark a station level.
+        var g = CreateGalaxy(Faction.Klaed, [Faction.Nairan], false);
+        var kaldra = g.Planets[Id("Kaldra")];
+        kaldra.Owner = Faction.Nairan;
+        (kaldra.Station, kaldra.Platforms, kaldra.PlatformTier, kaldra.Mines, kaldra.MineSlots) = (9, 1_000_000_000, -4, int.MaxValue, -2);
+        (kaldra.RepairDock, kaldra.IonCannon, kaldra.Income, kaldra.Rally) = (1_000_000_000, -1, -50, 99_999);
+        kaldra.Buildings.Add(new GalaxyQueueItem { Kind = GalaxyBuildKind.Mine, Remaining = -1e300, Total = 10, Cost = 100 });
+        var fleet = FirstFleet(g, West, Faction.Klaed);
+        fleet.Ships[ShipClass.Frigate] = 1_000_000_000;
+        fleet.Ships[ShipClass.Fighter] = -5;
+        fleet.Condition = 7;
+        SendFleet(g, fleet.Id, kaldra.Id);
+        // What leads nowhere: a lane and a fleet to a planet that does not exist.
+        g.Lanes.Add(new Lane(0, 99_999));
+        var lost = new Fleet { Id = g.NextId++, Side = Faction.Klaed, Ships = new ShipCounts { [ShipClass.Frigate] = 1 }, At = 99_999 };
+        g.Fleets[lost.Id] = lost;
+
+        var back = GalaxySave.Deserialize(GalaxySave.Serialize(g))!;
+        var p = back.Planets[kaldra.Id];
+        Assert.Equal((Station.Levels.Count, GalaxySnapshot.MaxLevel, 1, GalaxySnapshot.MaxLevel, 0), (p.Station, p.Platforms, p.PlatformTier, p.Mines, p.MineSlots));
+        Assert.Equal((GalaxySnapshot.MaxLevel, 0, 0.0, (int?)null), (p.RepairDock, p.IonCannon, p.Income, p.Rally));
+        Assert.Equal(0, p.Buildings.Single().Remaining);
+        var sent = back.Fleets[fleet.Id];
+        Assert.Equal(Reserves.MaxReserve, sent.Ships.Of(ShipClass.Frigate));
+        Assert.False(sent.Ships.ContainsKey(ShipClass.Fighter));
+        Assert.Equal(1, sent.Condition);
+        Assert.DoesNotContain(back.Lanes, l => l.B == 99_999);
+        Assert.False(back.Fleets.ContainsKey(lost.Id));
+
+        // The fleet gets there, the battle starts and plays, its reserve no larger than a battle's.
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        for (var i = 0; i < 120 && back.Battles.Count == 0; i++) RunGalaxy(back, 1);
+        var b = Assert.Single(back.Battles);
+        Assert.InRange(b.World.Factions[Faction.Klaed].Reserve.Count, 1, Reserves.MaxReserve);
+        Assert.Equal(Station.Levels.Count, Worlds.StationOf(b.World, Faction.Nairan)!.Level);
+        Assert.True(Enum.IsDefined(OutlookOf(b, Faction.Klaed)));
+        Steps.Run(b.World, 2);
+        Assert.True(clock.Elapsed.TotalSeconds < 30, $"{clock.Elapsed.TotalSeconds:F1} s");
+    }
+
+    [Fact]
     public void Saves_reject_what_is_not_a_save()
     {
         Assert.Null(GalaxySave.Deserialize("not json"));

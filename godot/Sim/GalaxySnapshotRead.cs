@@ -136,8 +136,8 @@ public static partial class GalaxySnapshot
         return n is >= 0 and <= MaxLevel ? n : throw new InvalidDataException($"Niveau {n}");
     }
 
-    /// <summary>Far above any level or count a planet reaches (its platforms: 2 a station level, 2 more on a fortress).</summary>
-    const int MaxLevel = 64;
+    /// <summary>Far above any level or count a planet reaches (its platforms: 2 a station level, 2 more on a fortress); a save's too (GalaxySave).</summary>
+    public const int MaxLevel = 64;
 
     /// <summary>A sum the view divides or prints (a side's power, a price asked): finite and not negative.</summary>
     static float Amount(BinaryReader r)
