@@ -314,11 +314,12 @@ tests de `FixtureTests` et `CrossTests` les listent.
   0,1 point/s à son camp tant qu'il a une station ; le premier au score (100) gagne, détruire les stations aussi.
   L'IA envoie ses vaisseaux inactifs à la balise la plus proche qu'elle ne tient pas. Entre IA : 8 à 14 min.
 - Assaut : l'équipe 1 tient une forteresse (station niveau 4, trois plateformes niveau 3, canon ionique, 9 vaisseaux),
-  l'équipe 2 arrive d'une tête de pont (station niveau 3 nue) avec une flotte de 14 000 cr (20 vaisseaux) et 30 cr/s
+  l'équipe 2 arrive d'une tête de pont (station niveau 3 nue) avec une flotte (9 frégates, 4 torpilleurs, 4 bombardiers,
+  2 soutiens, 3 croiseurs, 2 artilleries) et 30 cr/s
   de plus. La défense gagne si une station tient au bout du temps (15 min), l'attaque en les détruisant toutes. L'IA
   défend sans sortir ; en attaque, une vague dès 5 000 cr de vaisseaux prêts (oisifs ou encore en route vers le point
-  de ralliement), tout dans les 3 dernières minutes. Entre IA : 114 victoires de la défense, 102 de l'attaque sur 216
-  (équilibrage du 2026-11-04).
+  de ralliement), tout dans les 3 dernières minutes. Entre IA : 54 victoires de la défense, 54 de l'attaque sur 108
+  (« Équilibrage », 2026-12-02).
 - Régicide : chaque camp commence avec son amiral (héros) pour vaisseau amiral, couronné, connu de tous sur la
   minicarte, jamais reconstruit ; le perdre élimine le camp, dont tout s'autodétruit sans prime. La dernière équipe
   avec un vaisseau amiral gagne, les stations ne décident rien. L'IA le garde à 900 de sa station, sur le flanc
@@ -2237,6 +2238,99 @@ tests de `FixtureTests` et `CrossTests` les listent.
     - Tests, en échec sans leur correctif : `GalaxyTests` (une sauvegarde forgée revient dans ses bornes, sa bataille commence et
       se joue en moins de 30 s, sa réserve bornée), `BattleSaveTests` (ordres hors de la carte, files qui ne sont pas des
       nombres).
+- Équilibrage (2026-12-02, à la demande de l'utilisateur ; branche `equilibrage`) : un coup d'équilibrage après les rangs
+  refaits, les doctrines d'élite, l'équipage rescapé, le bombardement de zone, les niveaux des structures, les puits à la
+  place des champs de mines et le bouclier de coque (ce dernier ne touche que le rendu). Mesuré, réglé, remesuré, en Release
+  sous `nice -n 15`, sur une machine partagée avec une autre session (parties identiques, durées non comparables). Tranché
+  par l'utilisateur et gardé : la campagne n'est pas rallongée, pas d'avance de plus pour la Difficile, le bombardement garde
+  ses choix (à l'aveugle, sans tir ami, 1 300, imprécision 0,155 × la distance), les doctrines gardent leurs effets (aucun
+  chiffre de doctrine touché).
+  - Assaut (`Assault.Armada`) : la défense gagnait 58 parties sur 72 (graines 1 à 12 ; 20 sur 24 au banc par défaut) ; la
+    flotte de départ perdait le premier choc sous la forteresse, puis chaque vague y mourait (trace : à 2 min, flotte de la
+    défense 0,5 à 7 000 cr contre 10 à 15 000 ; l'attaque remonte à 20 ou 35 000 cr vers 10 min sans jamais prendre la
+    forteresse ; les deux camps prennent le Comptoir). Un troisième croiseur dans l'armada : défense 54, attaque 54 sur 108
+    (graines 1 à 18 ; 19 sur 36 sur les graines 13 à 18, jamais réglées) ; Kla'ed 47 %, Nairan 53 %, Nautolan 50 %.
+    Écartés (72 parties) : dixième frégate, défense 36 (races 60, 42, 48 %) ; onzième, 40 ; deux frégates de moins à la
+    garnison, 50.
+  - Vétérans (`Veterans.cs`) : un bâtiment, ou une de ses tourelles, n'enseigne que le quart de ce qu'il prend, coup de
+    grâce compris (`StructureShare`) ; le coup de grâce rapporte toute la robustesse de la cible (`KillShare` 0,5 → 1) ;
+    élite des petits 16 → 12, rang 1 des grands 1,5 → 2 et leur élite 8 → 7 ; Provocation ×3 → ×4, part du transporteur
+    25 → 20 %. Le codex dit ce que vaut le coup de grâce et un bâtiment. Où l'Artillerie prenait son expérience (sonde
+    jetée, 18 escarmouches, moyenne par artillerie construite) : 2,4 des bâtiments (dégâts 1,7, coups de grâce 0,7), 1,5
+    des vaisseaux ; torpilleur et croiseur furtif ensuite (0,6 et 1,1 des bâtiments). L'élite au total ne passait pas 2,4 %
+    par les seuils seuls : la queue des petits est mince (97e centile des éclaireurs vers 10), et l'Artillerie en faisait
+    les trois cinquièmes. Le coup de grâce doublé va aux vaisseaux qui durent : il épaissit le haut sans gonfler le rang 1.
+    Répartition par classe (`VETERANS=1 SEEDS=6`, 36 escarmouches ; le banc prend maintenant `SEEDS`), avant (5ca8300) →
+    après :
+
+    | Classe | Construits | Rang 1+ | Élite |
+    |---|---|---|---|
+    | Éclaireur | 1262 → 1288 | 26,2 → 27,2 % | 0,9 → 4,9 % |
+    | Chasseur | 484 → 624 | 30,8 → 39,1 % | 1 → 5 % |
+    | Bombardier | 1374 → 1323 | 25,5 → 29,2 % | 2,3 → 6,3 % |
+    | Soutien | 186 → 214 | 15,1 → 16,8 % | 0,5 → 0 % |
+    | Torpilleur | 237 → 236 | 42,6 → 32,6 % | 2,5 → 2,5 % |
+    | Frégate | 745 → 794 | 18,8 → 20,3 % | 0 → 0,1 % |
+    | Croiseur | 253 → 299 | 43,1 → 36,1 % | 0,4 → 1,7 % |
+    | Rempart | 95 → 99 | 49,5 → 34,3 % | 2,1 → 0 % |
+    | Transporteur | 86 → 98 | 50 → 34,7 % | 0 → 0 % |
+    | Cuirassé | 101 → 91 | 48,5 → 45,1 % | 2 → 1,1 % |
+    | Titan | 42 → 46 | 69 → 50 % | 0 → 0 % |
+    | Artillerie | 729 → 861 | 52,3 → 41,7 % | 12,3 → 5,7 % |
+    | Corvette | 416 → 480 | 22,6 → 30,6 % | 0,2 → 2,1 % |
+    | Brouilleur | 45 → 59 | 40 → 39 % | 2,2 → 1,7 % |
+    | Croiseur furtif | 69 → 76 | 31,9 → 21,1 % | 1,4 → 1,3 % |
+    | Total | 6 126 → 6 593 | 30,9 → 31 % | 2,5 → 3,8 % |
+
+    Essais écartés (18 escarmouches, sauf mention) : élite des petits à 14 avec le reste gardé, 36 escarmouches, élites
+    3,0 % au total (au bord de la cible ; 12 : 3,8 %) ; bâtiments à 0,3 et rang 1 des grands à 2,5 : Artillerie 46 % et
+    8,3 %, aucun rempart classé ; bâtiments à 0,2, Provocation ×4 et grands à 2,5 : Artillerie 43 % et 2,3 %, élites 2,7 %,
+    remparts 5 %, transporteurs 20 %. Estimée hors partie d'après la sonde, l'élite des petits à 14 seule donnait 2,6 % d'élites,
+    l'Artillerie toujours à 12,5 %.
+  - Personnalités (`Personalities.cs`) : l'économe gagnait 81 % de ses batailles et la défensive 31 % (80 parties, après
+    les vétérans ; sur les 40 du banc par défaut avant tout réglage : équilibrée 56 %, agressive 31 %, défensive 19 %,
+    économe 88 %, technologique 44 %, 2 nuls). L'économe prend 3 avant-postes au plus, à 0,25 de chances (4 à 0,5) ; la
+    défensive va au tout-pour-le-tout à 35 min (40). Sur 80 parties (`SEEDS=4`) : équilibrée 56 → 63 %, agressive 34 → 38 %,
+    défensive 31 → 34 %, économe 81 → 63 %, technologique 44 → 53 %, nuls 1 → 0 ; sur 120 (`SEEDS=6`) : 54, 33, 35, 71,
+    54 %, un nul, médiane 39 min. Le banc prend `SEEDS` et joue ses parties en parallèle. Écartés (80 parties) : économe à
+    5 mines, 88 % ; défensive à 2 plateformes par niveau et 0,25 de chances d'en monter une, 22 % ; défensive à une vague de
+    1,25 au lieu de 1,5, 28 %. Comme avant (entrées du 2026-11-24), une épargne moindre ou un comptoir plus faible ne
+    servaient pas : c'est l'expansion de l'économe qui faisait son avance.
+  - `PersonalityTests` : la recherche de la technologique se compte sur ses dix premières minutes (`ResearchWindow`).
+    Sur tout le quart d'heure, la mesure suivait la durée de la partie contre un joueur qui ne fait rien, et le réglage des
+    vétérans, qui laisse les dix premières minutes identiques, la mettait sous l'équilibrée (0,26 contre 0,31 niveau par
+    minute ; 0,28 contre 0,29 sur cinq graines). Sur dix minutes, elle mène (0,33 contre 0,27 et 0,30), avant comme après.
+  - Contrôles, avant (5ca8300) → après :
+
+    | Mesure | Avant | Après |
+    |---|---|---|
+    | Races (`BALANCE=1 SEEDS=12`, 72 parties) | Kla'ed 42 %, Nairan 56 %, Nautolan 52 %, 0 nul, 36 min | 42 %, 60 %, 48 %, 0 nul, 38 min |
+    | Races (`SEEDS=18`, 108 parties) | | 44 %, 56 %, 50 %, 0 nul, 38 min (graines 13 à 18 : 12, 11, 13 sur 24) |
+    | Assaut (24, banc par défaut) | défense 20, attaque 4 | défense 13, attaque 11 |
+    | Assaut (72, graines 1 à 12) | défense 58, attaque 14 | défense 35, attaque 37 |
+    | Zones (24) | aux points 24 ; Kla'ed 6, Nairan 11, Nautolan 7 ; 13 min | aux points 23, par destruction 1 ; 5, 9, 10 ; 11 min |
+    | Chasse au Colosse (24) | 24 au Colosse ; 10, 8, 6 ; 33 min | 24 au Colosse ; 7, 11, 6 ; 33 min |
+    | Convoi (24) | escorte 15, défense 9 ; 7 min | escorte 15, défense 9 ; 7 min |
+    | Attrition (24) | 0 nul ; 12, 4, 8 ; 11 min | 0 nul ; 10, 7, 7 ; 13 min |
+    | Régicide (15) | 6, 2, 7 ; 33 min | 2, 6, 7 ; 33 min |
+    | Survie (24) | vague moyenne 15,5 ; 18 min | 16,5 ; 20 min |
+    | Difficile contre Normale (revenu égal, 48 puis 96 parties) | 41 (85 %), 1 nul ; 81 (84 %), 1 nul | 44 (92 %), 0 nul ; 85 (89 %), 0 nul |
+    | Campagnes entre IA (`CAMPAIGN=1`, 36) | 36 finies, médiane 13 min, moyenne 16,5, de 4 à 43 | 36 finies, médiane 13 min, moyenne 17,8, de 4 à 52 |
+    | Personnalités (40, banc par défaut) | 56, 31, 19, 88, 44 %, 2 nuls, 40 min | 69, 38, 38, 56, 50 %, 0 nul, 41 min |
+
+    Les « 75 % » de la Difficile cités à l'ouverture dataient du 2026-11-24 ; sur 5ca8300 elle en était déjà à 84 ou 85 %.
+    Après le réglage, 4 parties de plus sur 96 (+5 points, un écart-type et demi) : les vétérans profitent un peu plus au camp
+    qui gagne ses combats, sans que rien ne soit donné à la Difficile. Campagnes : même médiane ; la moyenne prend 1,3 min,
+    tirée par des grandes galaxies à deux qui s'allongent (24 → 40, 25 → 52, 31 → 45 min) quand d'autres raccourcissent
+    (28 → 13, 20 → 9) ; 13 campagnes sur 36 finissent à la même minute. Les races : Nairan à 60 % sur 72 parties
+    après les vétérans, mais 56 % sur 108, et les graines 13 à 18 donnent 12, 11 et 13 victoires sur 24 : le bruit de 48
+    parties par race (±7 points).
+  - Bancs finis à 14 h 26 (le dernier : races sur 108 parties) ; suite complète verte avant le dernier commit (979 tests).
+  - Ouvert : cuirassés (45 %) et Titans (50 %, 46 construits) restent au-dessus de 40 % de rang 1 ou plus ; un rang 1 des
+    grands plus haut ferait tomber remparts et transporteurs (à 2,5 : aucun rempart classé). L'économe reste la plus forte
+    (63 à 71 %) et l'agressive la plus faible (33 à 38 %). La Difficile gagne un peu plus contre la Normale (84 → 89 % sur
+    96 parties) et les campagnes les plus longues s'allongent (moyenne +1,3 min, médiane inchangée) : dans le bruit, à
+    surveiller. Frégates (0,1 %) et soutiens (0 %) n'ont presque jamais d'élite.
 
 ## Ce qui change de technique
 
