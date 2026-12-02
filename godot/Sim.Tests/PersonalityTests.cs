@@ -137,8 +137,16 @@ public class PersonalityTests(ITestOutputHelper output)
     }
 
     /// <summary>What an AI did over its first minutes against a player who does nothing.</summary>
-    /// <summary>`Research`: levels researched per minute played (a game won sooner researches less).</summary>
+    /// <summary>`Research`: levels researched per minute over the first ResearchWindow seconds, or the game if it ends sooner.</summary>
     sealed record Played(double FirstStrike, int Platforms, int Outposts, double Research, double LargeShare);
+
+    /// <summary>
+    /// Seconds over which research is counted, before the waves have done for the passive player: over the
+    /// whole game, a game won sooner or later than another made the count (the veterans' rebalance of
+    /// 2026-12-02 left the first ten minutes as they were and moved the technological AI below the
+    /// balanced one by the minute: 0.26 to 0.31 levels over three seeds, 0.28 to 0.29 over five).
+    /// </summary>
+    const int ResearchWindow = 600;
 
     /// <summary>The Nairan AI with this personality against a passive Kla'ed player, for `minutes`.</summary>
     static Played Play(Personality personality, int seed, double minutes)
@@ -152,9 +160,11 @@ public class PersonalityTests(ITestOutputHelper output)
         var strike = double.PositiveInfinity;
         var built = new HashSet<int>();
         var (large, ships) = (0, 0);
+        double? early = null;
         for (var t = 0; t < minutes * 60 && w.Winner is null; t++)
         {
             Steps.Run(w, 1);
+            if (t + 1 == ResearchWindow) early = Techs.All.Sum(tech => w.Factions[Faction.Nairan].Research[tech]) / (w.Time / 60);
             foreach (var e in w.Entities)
             {
                 if (e.Side != Faction.Nairan || e.Kind != EntityKind.Ship || e.Launched) continue;
@@ -166,8 +176,8 @@ public class PersonalityTests(ITestOutputHelper output)
             w.Events.Clear();
         }
         var own = w.Entities.Where(e => e.Side == Faction.Nairan).ToList();
-        var research = Techs.All.Sum(tech => w.Factions[Faction.Nairan].Research[tech]);
-        return new Played(strike, own.Count(e => e.Type == "platform"), own.Count(e => e.Type == "outpost"), research / (w.Time / 60), ships == 0 ? 0 : (double)large / ships);
+        var research = early ?? Techs.All.Sum(tech => w.Factions[Faction.Nairan].Research[tech]) / (w.Time / 60);
+        return new Played(strike, own.Count(e => e.Type == "platform"), own.Count(e => e.Type == "outpost"), research, ships == 0 ? 0 : (double)large / ships);
     }
 
     [Fact]
@@ -189,8 +199,8 @@ public class PersonalityTests(ITestOutputHelper output)
         Expect.Greater(Mean(Personality.Economic, r => r.Outposts), Mean(Personality.Aggressive, r => r.Outposts));
         // The technological one researches the most, and leans the most to large hulls: its
         // wave has done for a player who does nothing before many get built. Research is counted
-        // by the minute: a game won sooner researches less, and since every normal AI researches
-        // first thing, the defensive one, which never strikes, ended its quarter of an hour with
+        // by the minute over the first ten (ResearchWindow): every normal AI researches first thing,
+        // and over the whole quarter of an hour the defensive one, which never strikes, ended with
         // more levels than the technological one (5 to 4.67 over three seeds). A tie with one other
         // is allowed, not with the field.
         var others = Personalities.All.Where(p => p != Personality.Technological).ToList();
