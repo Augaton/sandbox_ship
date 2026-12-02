@@ -2216,11 +2216,26 @@ tests de `FixtureTests` et `CrossTests` les listent.
     simulation n'a pas changé) ; export release, `--start=stress --measure` dézoomé en plein combat, ancien et nouvel export
     (octets par image, sonde « views », appels de dessin) ; durée du chargement, dont le calcul des champs de distance
     (`Assets.HullFields`, 1,4 s mesurée en Debug sur une machine saturée, que le chargement attend avant de faire les icônes).
-  - Vérification : suite complète (982 tests), `dotnet build` du jeu, `lang.py --check` à 0.
-  - Ouvert, antérieur à la série : les champs des planètes d'une sauvegarde de galaxie (niveau de station, plateformes, palier)
-    ne sont pas bornés à la lecture : d'après le code (non essayé), une planète à la station niveau 9, ou à un milliard de
-    plateformes, ferait tomber ou figer la bataille qui s'y livre (`SpawnStation`, boucle des plateformes de `CreatePlanetBattle`) ; les points des ordres et les temps des files d'une sauvegarde de bataille ne sont pas vérifiés
-    par `Check` (non essayé : seule la vue des chantiers en dépendait dans le code neuf, et elle est bornée).
+  - Vérification : suite complète (984 tests), `dotnet build` du jeu, `lang.py --check` à 0.
+  - Fermé ensuite, antérieur à la série (à la demande de l'utilisateur, qui voulait tout sécurisé) :
+    - Sauvegardes de galaxie, grave : les champs des planètes se lisaient tels quels. Une station niveau 9 faisait tomber la
+      bataille livrée là (`SpawnStation` indexe la table des niveaux), un milliard de plateformes ou de frégates la figeait, et la
+      carte dessine une marque par niveau de station. `GalaxySave.Sane` : planètes dans l'ordre, à des places qui sont des
+      nombres, sinon la sauvegarde est refusée ; station de 0 au dernier niveau, palier des plateformes de 1 au dernier (une
+      bataille peut le laisser un cran au-dessus de ce que bâtit la carte), comptes de bâtiments et d'emplacements de 0 à 64
+      (`GalaxySnapshot.MaxLevel`, la borne des instantanés) ; revenu, charge de la Lance, temps et coûts des files finis et
+      jamais sous zéro, files à `Buildables.MaxQueue` ; ralliement, voies, flottes et événements vers une planète qui n'existe
+      pas retirés ; vaisseaux d'une flotte ou d'un événement de 1 à `Reserves.MaxReserve` par classe ; usure et progression
+      entre 0 et 1 ; aucune flotte en bataille, les batailles n'étant pas sauvées. Plusieurs flottes d'un camp s'additionnent
+      sur une planète : `PlaceShips` ne prend jamais plus d'une réserve par classe ni ne fait une réserve plus grande (la borne
+      de l'instantané), ni un compte sous zéro (`Enumerable.Repeat` levait une exception) ; `Opening` compte les points en
+      `long`, car des flottes forgées les faisaient déborder et entrer toutes d'un coup. Rien ne change pour une vraie partie.
+    - Sauvegardes de bataille : `Check` vérifie aussi le point de chaque ordre, de sa patrouille et des ordres en file, le
+      ralliement et l'arrivée (sur la carte, à la marge près, qui couvre la place d'une garde à côté de son protégé), et les
+      secondes et crédits des files de vaisseaux, de travaux et de recherche (des nombres, jamais sous zéro).
+    - Tests, en échec sans leur correctif : `GalaxyTests` (une sauvegarde forgée revient dans ses bornes, sa bataille commence et
+      se joue en moins de 30 s, sa réserve bornée), `BattleSaveTests` (ordres hors de la carte, files qui ne sont pas des
+      nombres).
 
 ## Ce qui change de technique
 
