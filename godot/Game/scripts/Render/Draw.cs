@@ -102,7 +102,8 @@ public static class Draw
     public static void Triangle(CanvasItem g, Vector2 a, Vector2 b, Vector2 c, Color color)
     {
         if (BatchOf(g) is { } batch) batch.Triangle(a, b, c, color);
-        else g.DrawColoredPolygon([a, b, c], color);
+        // The span overload, its points on the stack: the array one made an array of every triangle.
+        else g.DrawColoredPolygon([a, b, c], color, ReadOnlySpan<Vector2>.Empty, null);
     }
 
     /// <summary>

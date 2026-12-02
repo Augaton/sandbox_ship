@@ -479,6 +479,12 @@ public static partial class GalaxySnapshot
     /// <summary>n classes, each: u8 class, n of rank 1, 2, 3. Classes without veterans are left out, and none beyond `ships`.</summary>
     static void WriteRanks(BinaryWriter w, RankCounts ranks, ShipCounts ships)
     {
+        // Most fleets have none: no copy of nothing, fleet after fleet, snapshot after snapshot.
+        if (ranks.Count == 0)
+        {
+            w.Write7BitEncodedInt(0);
+            return;
+        }
         var fit = ranks.Clone();
         fit.Fit(ships);
         var classes = Ships.All.Where(c => fit.Of(c) > 0).ToList();

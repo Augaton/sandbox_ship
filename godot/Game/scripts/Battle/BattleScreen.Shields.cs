@@ -4,7 +4,8 @@
 // Tuned with the user in the workshop page "Bouclier de coque" (direction Film). A ship or
 // structure struck gets a sprite of its hull's distance field (Assets.Field) under its view,
 // drawn among the effects by ShieldShader with its last strikes: kept in the field's pixels, the
-// sprite turns, rolls and stretches with the hull it hugs.
+// sprite turns, rolls and stretches with the hull it hugs. The shader ages the strikes and the
+// break from the time it is given each frame: the rest of its parameters go only when they change.
 using Godot;
 using SandboxShip.Core;
 using SandboxShip.Render;
@@ -27,8 +28,9 @@ public partial class BattleScreen
     const int ShieldShards = 36, MaxShards = 360;
 
     /// <summary>
-    /// A hull's field drawn as its shield. Distances and sizes in world units; strikes as
-    /// (x, y) in the texture's pixels, age in seconds, strength (ShieldStrength).
+    /// A hull's field drawn as its shield. Distances and sizes in world units; strikes as (x, y) in
+    /// the texture's pixels, when they landed, strength (ShieldStrength); times in seconds since
+    /// shieldEpoch, `now` the frame's.
     /// </summary>
     const string ShieldShader = """
         shader_type canvas_item;
@@ -36,7 +38,7 @@ public partial class BattleScreen
         // The field's bytes: 127.5 + 127.5 * distance / RANGE pixels (Sim/DistanceField.cs).
         const float RANGE = 16.0;
         const float THICK = 1.2, SPREAD = 16.0, GROW = 0.8, FADE = 1.6, HEART = 3.5, HEART_GLOW = 0.9;
-        const float VEIL = 0.25, VEIL_IN = 4.0, FLARE = 1.2, CELL = 6.0, LIFE = 0.45;
+        const float VEIL = 0.25, VEIL_IN = 4.0, FLARE = 1.2, CELL = 6.0, LIFE = 0.45, BREAK = 0.8;
         const vec3 TINT = vec3(0.486, 0.769, 1.0), WHITE = vec3(0.894, 0.953, 1.0), SPENT = vec3(1.0, 0.604, 0.353);
         const vec2 HEX = vec2(1.0, 1.7320508);
         uniform float gap;
@@ -46,7 +48,8 @@ public partial class BattleScreen
         uniform int count;
         uniform float spent;
         uniform float crackle;
-        uniform float broke = -1.0;
+        uniform float now;
+        uniform float broke_at = -1e9;
         varying float shown;
         vec4 cell(vec2 p) {
             vec4 c = floor(vec4(p, p - vec2(0.5, 1.0)) / HEX.xyxy) + 0.5;
@@ -65,7 +68,7 @@ public partial class BattleScreen
             float lit = 0.0, heart = 0.0;
             for (int i = 0; i < count; i++) {
                 vec4 h = hits[i];
-                float k = h.z / LIFE;
+                float k = (now - h.z) / LIFE;
                 if (k >= 1.0) continue;
                 float r = length(px - h.xy) * scale, m = min(h.w, 1.6);
                 float sp = SPREAD * sqrt(h.w) * (1.0 + GROW * k), hr = HEART * sqrt(h.w);
@@ -74,7 +77,8 @@ public partial class BattleScreen
             }
             float a = band * lit + veil * VEIL * lit + heart * HEART_GLOW;
             float white = 0.0;
-            if (broke >= 0.0) {
+            float broke = (now - broke_at) / BREAK;
+            if (broke >= 0.0 && broke < 1.0) {
                 // Broken: the whole line flares, its cells going out one by one.
                 float alive = step(broke, 0.15 + 0.85 * hash(cell(px * scale / CELL).zw));
                 a += FLARE * (band * (1.0 - broke) * alive * 1.5 + veil * (1.0 - broke) * (1.0 - broke) * 0.6);
@@ -87,7 +91,12 @@ public partial class BattleScreen
 
     static Shader? shieldShader;
     static readonly StringName GapParam = "gap", ScaleParam = "scale", ZoomParam = "zoom", HitsParam = "hits", CountParam = "count",
-        SpentParam = "spent", CrackleParam = "crackle", BrokeParam = "broke";
+        SpentParam = "spent", CrackleParam = "crackle", NowParam = "now", BrokeAtParam = "broke_at";
+
+    /// <summary>The shader's times count from here, in seconds: small enough for its floats to keep the milliseconds.</summary>
+    readonly double shieldEpoch = Now;
+
+    float ShieldTime(double ms) => (float)((ms - shieldEpoch) / 1000);
 
     /// <summary>A shield's sprite under its view, and the strikes it shows.</summary>
     sealed class ShieldFx
@@ -102,6 +111,12 @@ public partial class BattleScreen
         public readonly List<(float X, float Y, double At, float Strength)> Strikes = [];
         public readonly Vector4[] Buffer = new Vector4[ShieldStrikes];
         public double BrokeAt = double.NegativeInfinity;
+        /// <summary>
+        /// What the shader was last given: the strikes again once one more landed (an array goes to
+        /// the engine as a new packed array each time), the rest once it changed; whether it shows.
+        /// </summary>
+        public bool Struck, Shown;
+        public float Zoom = float.NaN, Spent = float.NaN, Crackle = float.NaN;
     }
 
     /// <summary>Shields lit now, by entity id; those whose break was shown, until they are up again.</summary>
@@ -172,6 +187,7 @@ public partial class BattleScreen
         if (fx.Strikes.Count == ShieldStrikes) fx.Strikes.RemoveAt(0);
         // In the shader's pixels, which run from a pixel's corner.
         fx.Strikes.Add(((float)sx + 0.5f, (float)sy + 0.5f, Now, ShieldStrength(kind)));
+        fx.Struck = true;
         litShields[id] = fx;
     }
 
@@ -181,6 +197,7 @@ public partial class BattleScreen
         if (Worlds.ShieldBreak(e.Size) - e.ShieldDown > 0.3 || brokenShields.Contains(e.Id) || ShieldOf(e, v) is not { } fx) return;
         brokenShields.Add(e.Id);
         fx.BrokeAt = Now;
+        fx.Material.SetShaderParameter(BrokeAtParam, ShieldTime(fx.BrokeAt));
         litShields[e.Id] = fx;
         if (Zoom < LodSimple) return;
         // Shards leave from points of the shield's line, outward along the field.
@@ -198,7 +215,7 @@ public partial class BattleScreen
         }
     }
 
-    /// <summary>Every frame: each lit shield given its strikes, its charge and its break; those gone dark hidden.</summary>
+    /// <summary>Every frame: each lit shield given the time, and its strikes and charge when they changed; those gone dark hidden.</summary>
     void SyncShields()
     {
         for (var i = brokenShields.Count - 1; i >= 0; i--)
@@ -221,25 +238,31 @@ public partial class BattleScreen
             var flare = (now - fx.BrokeAt) / ShieldBreakMs;
             if (fx.Strikes.Count == 0 && flare >= 1)
             {
-                fx.Sprite.Visible = false;
+                fx.Sprite.Visible = fx.Shown = false;
                 litShields.Remove(id);
                 continue;
             }
-            Array.Clear(fx.Buffer);
-            for (var i = 0; i < fx.Strikes.Count; i++)
-            {
-                var s = fx.Strikes[i];
-                fx.Buffer[i] = new Vector4(s.X, s.Y, (float)((now - s.At) / 1000), s.Strength);
-            }
-            var spent = e.MaxShield > 0 && e.ShieldDown <= 0 ? Math.Clamp((ShieldSpent - e.Shield / e.MaxShield) / ShieldSpent, 0, 1) : 0;
             var m = fx.Material;
-            m.SetShaderParameter(HitsParam, fx.Buffer);
-            m.SetShaderParameter(CountParam, fx.Strikes.Count);
-            m.SetShaderParameter(ZoomParam, zoom);
-            m.SetShaderParameter(SpentParam, spent);
-            m.SetShaderParameter(CrackleParam, spent > 0 && random.NextDouble() < 0.35 ? 0.35 * spent : 0);
-            m.SetShaderParameter(BrokeParam, flare < 1 ? flare : -1);
-            fx.Sprite.Visible = true;
+            // The strikes once one more landed: those that expired since, the shader passes over.
+            if (fx.Struck)
+            {
+                Array.Clear(fx.Buffer);
+                for (var i = 0; i < fx.Strikes.Count; i++)
+                {
+                    var s = fx.Strikes[i];
+                    fx.Buffer[i] = new Vector4(s.X, s.Y, ShieldTime(s.At), s.Strength);
+                }
+                m.SetShaderParameter(HitsParam, fx.Buffer);
+                m.SetShaderParameter(CountParam, fx.Strikes.Count);
+                fx.Struck = false;
+            }
+            m.SetShaderParameter(NowParam, ShieldTime(now));
+            if (zoom != fx.Zoom) m.SetShaderParameter(ZoomParam, fx.Zoom = zoom);
+            var spent = (float)(e.MaxShield > 0 && e.ShieldDown <= 0 ? Math.Clamp((ShieldSpent - e.Shield / e.MaxShield) / ShieldSpent, 0, 1) : 0);
+            if (spent != fx.Spent) m.SetShaderParameter(SpentParam, fx.Spent = spent);
+            var crackle = (float)(spent > 0 && random.NextDouble() < 0.35 ? 0.35 * spent : 0);
+            if (crackle != fx.Crackle) m.SetShaderParameter(CrackleParam, fx.Crackle = crackle);
+            if (!fx.Shown) fx.Sprite.Visible = fx.Shown = true;
         }
     }
 
@@ -265,7 +288,7 @@ public partial class BattleScreen
     {
         foreach (var fx in litShields.Values)
         {
-            if (GodotObject.IsInstanceValid(fx.Sprite)) fx.Sprite.Visible = false;
+            if (GodotObject.IsInstanceValid(fx.Sprite)) fx.Sprite.Visible = fx.Shown = false;
         }
         litShields.Clear();
         brokenShields.Clear();

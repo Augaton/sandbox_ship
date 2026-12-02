@@ -852,9 +852,11 @@ public partial class Hud : CanvasLayer
                     : points > room
                     ? $"{name} ({points} points de flotte) : plafond de flotte atteint, il attend qu'une place se libère sur le terrain."
                     : $"{name} ({points} points de flotte sur {cap}) : glisse-le sur la carte, ou clique ici puis sur la carte (Maj : plusieurs) ; clic droit : tous au point de ralliement. Il arrive par l'hyperespace près de tes forces ou à ton bord de la carte.";
-                var veterans = ship.Hero is null ? ReserveVeterans(f, ship.Cls, count) : [];
-                b.TooltipText = veterans.Count > 0 ? $"{tip}\nVétérans, les meilleurs d'abord : {string.Join(", ", veterans)}." : tip;
-                n.GetChild<InsigniaIcon>(n.GetChildCount() - 1).Rank = ship.Hero is null ? f.ReserveRanks.RankOf(ship.Cls, Jumping(ship.Cls)) : 0;
+                // A skirmish's reserve has no veterans: nothing to count, ten times a second.
+                var ranked = ship.Hero is null && f.ReserveRanks.Count > 0;
+                var veterans = ranked ? ReserveVeterans(f, ship.Cls, count) : null;
+                b.TooltipText = veterans is { Count: > 0 } ? $"{tip}\nVétérans, les meilleurs d'abord : {string.Join(", ", veterans)}." : tip;
+                n.GetChild<InsigniaIcon>(n.GetChildCount() - 1).Rank = ranked ? f.ReserveRanks.RankOf(ship.Cls, Jumping(ship.Cls)) : 0;
                 b.Disabled = waits;
                 b.Marked = held;
                 b.Paint();
