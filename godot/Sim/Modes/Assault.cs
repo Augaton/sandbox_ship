@@ -25,11 +25,13 @@ public static class Assault
     // The opening clash mostly decides an assault between AIs, and it tips sharply: with 6
     // frigates here (12 700 credits), the defense won 79 games of 108; with 8 (14 000), 58; with
     // 6 frigates and a third battlecruiser, 42; with a fourth, 14. Then taunts and strikes changed:
-    // with 8 the defense won 72 of 108, with 9, 58; with 10, 38.
+    // with 8 the defense won 72 of 108, with 9, 58; with 10, 38. Then veterans, station doctrines
+    // and the AI of 2026-11-24: with 9 frigates and 2 battlecruisers it won 58 of 72; with a tenth
+    // frigate, 36; an eleventh, 40; a third battlecruiser, 35, the races closest (2026-12-02).
     static readonly (ShipClass Cls, int Count)[] Armada =
     [
         (ShipClass.Frigate, 9), (ShipClass.Torpedo, 4), (ShipClass.Bomber, 4), (ShipClass.Support, 2),
-        (ShipClass.Battlecruiser, 2),
+        (ShipClass.Battlecruiser, 3),
         // Against platforms three times as sturdy as when the rest was measured: siege guns.
         (ShipClass.Artillery, 2),
     ];
