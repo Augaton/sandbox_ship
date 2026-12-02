@@ -279,7 +279,7 @@ public static partial class Snapshot
             queue.Add(new QueueItem
             {
                 Kind = r.ReadEnum<QueueKind>(), Cls = r.ReadEnum<ShipClass>(), TargetId = r.ReadVarint(), Hero = ReadHero(r),
-                Remaining = r.ReadSingle(), Total = r.ReadSingle(), Cost = r.ReadSingle(),
+                Remaining = Amount(r), Total = Amount(r), Cost = Amount(r),
             });
         }
         return queue;
@@ -288,8 +288,8 @@ public static partial class Snapshot
     static ResearchJob ReadJob(BinaryReader r)
     {
         var tech = r.ReadEnum<TechId>();
-        var remaining = r.ReadSingle();
-        return new ResearchJob { Tech = tech, Remaining = remaining, Total = r.ReadSingle(), Cost = r.ReadSingle() };
+        var remaining = Amount(r);
+        return new ResearchJob { Tech = tech, Remaining = remaining, Total = Amount(r), Cost = Amount(r) };
     }
 
     /// <summary>A hero: one of the game's, or none (the default value, on an order that is no hero).</summary>
@@ -339,6 +339,12 @@ public static partial class Snapshot
     }
 
     static float Finite(BinaryReader r) => r.ReadSingle() is var v && float.IsFinite(v) ? v : throw new InvalidDataException("Nombre illisible");
+
+    /// <summary>A number of seconds, credits or a radius: finite, never below zero. A site's progress ring counts its points from one.</summary>
+    static float Amount(BinaryReader r) => Finite(r) is var v && v >= 0 ? v : throw new InvalidDataException($"Valeur {v}");
+
+    /// <summary>A pod's crew: the class of the warship it came out of, never a pod.</summary>
+    static ShipClass Crew(BinaryReader r) => r.ReadEnum<ShipClass>() is var c && c != ShipClass.EscapePod ? c : throw new InvalidDataException("Équipage d'une capsule");
 
     /// <summary>
     /// The entities (see WriteDelta): the baseline's, but those left out, merged in id order with
@@ -479,6 +485,8 @@ public static partial class Snapshot
         e.Race = r.ReadEnum<Faction>();
         e.Radius = (double)r.ReadHalf();
         e.Level = r.ReadVarint();
+        // The view looks its next level up in the tables by it.
+        if (!Structures.LevelFits(e)) throw new InvalidDataException($"{e.Type} niveau {e.Level}");
         e.ParentId = (head & HasParent) != 0 ? r.ReadVarint() : null;
         if ((head & Follows) != 0)
         {
@@ -488,7 +496,7 @@ public static partial class Snapshot
         }
         e.Hero = (head & HasHero) != 0 ? ReadHero(r) : null;
         // By its type as read, not as the entity may have cached it.
-        e.Crew = e.Kind == EntityKind.Ship && e.Type == PodType ? r.ReadEnum<ShipClass>() : default;
+        e.Crew = e.Kind == EntityKind.Ship && e.Type == PodType ? Crew(r) : default;
         return head;
     }
 
@@ -573,7 +581,8 @@ public static partial class Snapshot
         else e.Pilot = null;
         if ((has & Has.Order) != 0)
         {
-            var (type, x, y, target) = (r.ReadEnum<OrderType>(), r.ReadSingle(), r.ReadSingle(), r.ReadVarint());
+            // Spots that are numbers: the view draws the way there, and a shelled spot's scatter, from them.
+            var (type, x, y, target) = (r.ReadEnum<OrderType>(), Finite(r), Finite(r), r.ReadVarint());
             // The same order as before keeps its object: no garbage for every own ship at every snapshot.
             if (e.Order is not { } o || o.Type != type || o.X != x || o.Y != y || o.TargetId != target
                 || (has & Has.Plan) == 0 && o.Route is not null) e.Order = new Order(type, x, y, target);
@@ -609,7 +618,7 @@ public static partial class Snapshot
         var n = r.ReadVarint();
         if (n is < 0 or > Movement.MaxRoute) throw new InvalidDataException($"Patrouille de {n} points");
         Span<Point> route = stackalloc Point[Movement.MaxRoute];
-        for (var i = 0; i < n; i++) route[i] = new Point(r.ReadSingle(), r.ReadSingle());
+        for (var i = 0; i < n; i++) route[i] = new Point(Finite(r), Finite(r));
         if (n > 0)
         {
             var leg = r.ReadVarint();
@@ -621,7 +630,7 @@ public static partial class Snapshot
         if (queued is < 0 or > Movement.MaxQueue) throw new InvalidDataException($"{queued} ordres en attente");
         e.Queue ??= [];
         e.Queue.Clear();
-        for (var i = 0; i < queued; i++) e.Queue.Add(new Order(r.ReadEnum<OrderType>(), r.ReadSingle(), r.ReadSingle(), r.ReadVarint()));
+        for (var i = 0; i < queued; i++) e.Queue.Add(new Order(r.ReadEnum<OrderType>(), Finite(r), Finite(r), r.ReadVarint()));
     }
 
     static bool Same(ReadOnlySpan<Point> a, IReadOnlyList<Point> b)
@@ -676,7 +685,7 @@ public static partial class Snapshot
                 continue;
             }
             if (id == change) b++;
-            shots.Add(new(change, r.ReadSide().Id, (byte)r.ReadEnum<WeaponKind>(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle()));
+            shots.Add(new(change, r.ReadSide().Id, (byte)r.ReadEnum<WeaponKind>(), Finite(r), Finite(r), Finite(r), Finite(r)));
             change = --changes > 0 ? NextId(r, change) : int.MaxValue;
         }
         if (gone != removed.Count || shots.Count != count) throw new InvalidDataException("Tirs mal formés");
@@ -706,8 +715,8 @@ public static partial class Snapshot
     static Strike ReadStrike(BinaryReader r) => new()
     {
         Kind = r.ReadEnum<StrikeKind>(), Side = r.ReadSide(),
-        X = r.ReadSingle(), Y = r.ReadSingle(), X2 = r.ReadSingle(), Y2 = r.ReadSingle(),
-        Radius = r.ReadSingle(), Damage = r.ReadSingle(), Delay = r.ReadSingle(), Total = r.ReadSingle(),
+        X = Finite(r), Y = Finite(r), X2 = Finite(r), Y2 = Finite(r),
+        Radius = Amount(r), Damage = Finite(r), Delay = Finite(r), Total = Finite(r),
     };
 
     static string ReadType(BinaryReader r)
@@ -749,7 +758,7 @@ public static partial class Snapshot
         Tag.ClockWarning => new ClockWarning(r.ReadSingle()),
         Tag.Intercepted => new Intercepted(r.ReadSingle(), r.ReadSingle(), r.ReadSide()),
         Tag.Promoted => new Promoted(r.ReadVarint(), r.ReadSide(), r.ReadByte() is var rank && rank is >= 1 and <= Veterans.MaxRank ? rank : throw new InvalidDataException($"Rang {rank}")),
-        Tag.CrewNews => new CrewNews(r.ReadVarint(), r.ReadSide(), r.ReadEnum<ShipClass>(), r.ReadEnum<CrewFate>()),
+        Tag.CrewNews => new CrewNews(r.ReadVarint(), r.ReadSide(), Crew(r), r.ReadEnum<CrewFate>()),
         var tag => throw new InvalidDataException($"Événement inconnu : {tag}"),
     };
 }

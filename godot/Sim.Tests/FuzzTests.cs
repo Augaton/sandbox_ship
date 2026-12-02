@@ -235,6 +235,51 @@ public class FuzzTests
         return w;
     }
 
+    /// <summary>
+    /// A battle of what came after the second pass, without fog so that all of it goes in a
+    /// snapshot: elites and their doctrines, an escape pod and a rescued crew, each side's station
+    /// doctrine and a level under way, artillery shelling a spot with its shell in flight, veterans
+    /// waiting in the reserve.
+    /// </summary>
+    internal static World Seasoned(int seed)
+    {
+        var w = Scenario.CreateSkirmish(new SkirmishOptions { Player = Faction.Klaed, Enemies = [Faction.Nairan], EnemyAI = true, Seed = seed, Size = MapSize.Small });
+        w.Fog = false;
+        foreach (var (side, doctrine) in new[] { (Faction.Klaed, StationDoctrine.Fortress), (Faction.Nairan, StationDoctrine.Trade) })
+        {
+            w.Factions[side].Credits = 100_000;
+            while (Worlds.StationOf(w, side)!.Level < StationDoctrines.MinStationLevel)
+            {
+                Assert.True(Structures.EnqueueUpgrade(w, side).Ok);
+                w.Factions[side].BuildQueue[^1].Remaining = 0;
+                Structures.UpdateProduction(w, Steps.Step);
+            }
+            Assert.True(Structures.ChooseDoctrine(w, side, doctrine).Ok);
+            Assert.True(Structures.EnqueueUpgrade(w, side).Ok);
+        }
+        var home = Worlds.StationOf(w, Faction.Klaed)!;
+        var elite = Worlds.SpawnShip(w, Faction.Klaed, ShipClass.Frigate, home.X + 300, home.Y);
+        Veterans.Promote(w, elite, Veterans.MaxRank);
+        Veterans.Doctrine(w, elite, EliteDoctrine.Gunner);
+        // The enemy AI's elite takes its doctrine as it is promoted.
+        Veterans.Promote(w, Worlds.SpawnShip(w, Faction.Nairan, ShipClass.Battlecruiser, home.X + 700, home.Y), Veterans.MaxRank);
+        var lost = Worlds.SpawnShip(w, Faction.Klaed, ShipClass.Battlecruiser, home.X + 900, home.Y + 300);
+        Veterans.Promote(w, lost, Veterans.MaxRank);
+        lost.Hull = 0;
+        Worlds.RemoveDead(w);
+        var f = w.Factions[Faction.Klaed];
+        f.Crews.Add(ShipClass.Corvette, Rescues.CrewRank);
+        f.Reserve.AddRange([new ReserveShip(ShipClass.Frigate), new ReserveShip(ShipClass.Frigate)]);
+        f.ReserveRanks.Add(ShipClass.Frigate, 2);
+        var gun = Worlds.SpawnShip(w, Faction.Klaed, ShipClass.Artillery, home.X + 200, home.Y - 300);
+        Movement.IssueBombard(w, [gun.Id], gun.X + 900, gun.Y);
+        gun.Weapons[0].Cooldown = 0;
+        Steps.Run(w, 0.5);
+        Assert.Contains(w.Entities, e => e.Pod);
+        Assert.Contains(w.Projectiles, p => p.Blast > 0);
+        return w;
+    }
+
     [Fact]
     public void Battle_snapshots_whole_and_in_parts()
     {
@@ -263,6 +308,13 @@ public class FuzzTests
         using var cs = new MemoryStream();
         using (var bw = new BinaryWriter(cs, Encoding.UTF8, true)) Snapshot.Write(capped, Faction.Klaed, bw, capped.Events.ToList());
         Survives("Snapshot.Read (plafond de flotte, arrivée, réserve en séries)", [cs.ToArray()], bytes => Snapshot.Read(new BinaryReader(new MemoryStream(bytes)), new World()));
+        // Elites and doctrines, a pod and its crew, station doctrines and levels under way, a bombardment.
+        var seasoned = Seasoned(5);
+        using var ss = new MemoryStream();
+        using (var bw = new BinaryWriter(ss, Encoding.UTF8, true)) Snapshot.Write(seasoned, Faction.Klaed, bw, seasoned.Events.ToList());
+        Survives("Snapshot.Read (rangs, capsule, doctrines, travaux, bombardement)", [ss.ToArray()], bytes => Snapshot.Read(new BinaryReader(new MemoryStream(bytes)), new World()));
+        var seasonedParts = Snapshot.WriteParts(seasoned, Faction.Klaed, seasoned.Events.ToList(), null, new SnapshotFrames());
+        Survives("Snapshot.ReadPart (rangs, capsule, doctrines, travaux, bombardement)", seasonedParts.Take(4), bytes => Snapshot.ReadPart(new BinaryReader(new MemoryStream(bytes)), new World(), new SnapshotFrames()));
     }
 
     [Fact]
@@ -376,7 +428,7 @@ public class FuzzTests
             new Command.Move(ids, 5, 6, Queued: true), new Command.Patrol(ids, [new Point(1, 2), new Point(300, 400)], true),
             new Command.Guard(ids, ids[0], true), new Command.SetStance(ids, Stance.Hold), new Command.ChooseEliteDoctrine(ids, EliteDoctrine.Gunner),
             new Command.Attack(ids, ids[0], Queued: true), new Command.SetRally(10, 20), new Command.PilotInput(ids[0], 1, -1, 30, 40, true),
-            new Command.Bombard(ids, 700.5, 800, true),
+            new Command.Bombard(ids, 700.5, 800, true), new Command.UpgradeStructures(ids), new Command.ChooseStationDoctrine(StationDoctrine.Arsenal),
         ];
         Survives("Commands.ReadCommand", commands.Select(c => Bytes(bw => Commands.Write(bw, c))), bytes => Commands.ReadCommand(new BinaryReader(new MemoryStream(bytes))));
     }
@@ -505,6 +557,45 @@ public class FuzzTests
         }
         Assert.Null(BattleSaveTests.Diff(w, BattleSaves.Read(new MemoryStream(Seal(raw))).World));
         Survives("BattleSaves (monde forgé)", [raw], b => Play(BattleSaves.Read(new MemoryStream(Seal(b))).World));
+    }
+
+    [Fact]
+    public void Battle_saves_of_elites_pods_doctrines_works_and_shells()
+    {
+        var w = Seasoned(6);
+        using var file = new MemoryStream();
+        BattleSaves.Write(file, w, new BattleSaveHead(Faction.Klaed, "0123456789abcdef", false, new BattleView(1, 2, 1, new Dictionary<int, int[]>()), "0.5.0", 1, "Nom"));
+        var bytes = file.ToArray();
+        var stream = new MemoryStream(bytes);
+        BattleSaves.ReadInfo(stream);
+        var head = bytes[..(int)stream.Position];
+        var raw = StateWire.Write(w);
+        byte[] Seal(byte[] world)
+        {
+            using var ms = new MemoryStream();
+            using (var z = new System.IO.Compression.BrotliStream(ms, System.IO.Compression.CompressionLevel.Fastest, true)) z.Write(world);
+            var packed = ms.ToArray();
+            return Bytes(bw =>
+            {
+                bw.Write(head);
+                bw.Write7BitEncodedInt(world.Length);
+                bw.Write(System.Security.Cryptography.SHA256.HashData(world));
+                bw.Write7BitEncodedInt(packed.Length);
+                bw.Write(packed);
+            });
+        }
+        Assert.Null(BattleSaveTests.Diff(w, BattleSaves.Read(new MemoryStream(Seal(raw))).World));
+        // What reads plays on, its levels, works and shells as the view will draw them.
+        Survives("BattleSaves (monde forgé, nouveautés)", [raw], b =>
+        {
+            var world = BattleSaves.Read(new MemoryStream(Seal(b))).World;
+            Assert.All(world.Entities, e => Assert.True(Structures.LevelFits(e), $"{e.Type} niveau {e.Level}"));
+            for (var i = 0; i < BattleSaves.TrialSteps; i++)
+            {
+                Steps.StepWorld(world);
+                world.Events.Clear();
+            }
+        });
     }
 
     [Fact]

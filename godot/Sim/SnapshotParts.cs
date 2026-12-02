@@ -332,7 +332,8 @@ public static partial class Snapshot
             }
             if (!In(change)) throw new InvalidDataException($"Tir {change} hors de sa partie");
             if (id == change) b++;
-            shots.Add(new(change, r.ReadVarint(), r.ReadByte(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle()));
+            // As a whole snapshot reads them: a side and a weapon the game knows (the view's sound of a shot is by weapon), numbers.
+            shots.Add(new(change, r.ReadSide().Id, (byte)r.ReadEnum<WeaponKind>(), Finite(r), Finite(r), Finite(r), Finite(r)));
             change = --changes > 0 ? NextId(r, change) : int.MaxValue;
         }
         if (gone != removed.Count || shots.Count - before != count) throw new InvalidDataException("Tirs mal formés");

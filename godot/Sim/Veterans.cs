@@ -198,16 +198,19 @@ public static class Veterans
 /// A campaign fleet's veterans (not in the web version): for each class, how many of its ships
 /// are of rank 1, 2 and 3; the others are rookies. A fleet that loses ships loses its rookies
 /// first (Fit), and ships that leave it take its best, or its rookies if so ordered (Take).
-/// Counts as a save may hold them, of any length or below zero, read as none.
+/// Counts as a save may hold them, of any length or below zero, read as none; sums stop at
+/// int.MaxValue rather than wrap round below zero, where Fit would no longer bound them.
 /// </summary>
 public sealed class RankCounts : Dictionary<ShipClass, int[]>
 {
     public int Of(ShipClass c, int rank) => TryGetValue(c, out var n) && rank >= 1 && rank <= n.Length ? Math.Max(0, n[rank - 1]) : 0;
 
     /// <summary>All the veterans of a class.</summary>
-    public int Of(ShipClass c)
+    public int Of(ShipClass c) => Capped(Sum(c));
+
+    long Sum(ShipClass c)
     {
-        var all = 0;
+        var all = 0L;
         for (var rank = 1; rank <= Veterans.MaxRank; rank++) all += Of(c, rank);
         return all;
     }
@@ -215,17 +218,19 @@ public sealed class RankCounts : Dictionary<ShipClass, int[]>
     /// <summary>The veterans of every class of rank `rank`; with 0, of every rank.</summary>
     public int Total(int rank = 0)
     {
-        var all = 0;
+        var all = 0L;
         foreach (var c in Keys) all += rank == 0 ? Of(c) : Of(c, rank);
-        return all;
+        return Capped(all);
     }
+
+    static int Capped(long n) => (int)Math.Clamp(n, int.MinValue, int.MaxValue);
 
     public void Add(ShipClass c, int rank, int count = 1)
     {
         if (rank < 1 || rank > Veterans.MaxRank || count == 0) return;
         var n = new int[Veterans.MaxRank];
         for (var r = 1; r <= Veterans.MaxRank; r++) n[r - 1] = Of(c, r);
-        n[rank - 1] += count;
+        n[rank - 1] = Capped((long)n[rank - 1] + count);
         if (n.All(x => x <= 0)) Remove(c);
         else this[c] = n;
     }
@@ -250,10 +255,10 @@ public sealed class RankCounts : Dictionary<ShipClass, int[]>
     {
         foreach (var c in Keys.ToList())
         {
-            var over = Of(c) - ships.Of(c);
+            var over = Sum(c) - Math.Max(0, ships.Of(c));
             for (var rank = 1; rank <= Veterans.MaxRank && over > 0; rank++)
             {
-                var gone = Math.Min(over, Of(c, rank));
+                var gone = (int)Math.Min(over, Of(c, rank));
                 Add(c, rank, -gone);
                 over -= gone;
             }

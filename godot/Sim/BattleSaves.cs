@@ -192,7 +192,8 @@ public static class BattleSaves
     /// <summary>
     /// What the battle takes for granted of its world, which a forged save could break: no null where
     /// none goes, the map's size, every side owning something there, entities on the map with a known
-    /// type, found under their own id. A game of another version was refused before (StateWire).
+    /// type and a level they may have, found under their own id; a shell fired at a spot bursting on
+    /// the map. A game of another version was refused before (StateWire).
     /// </summary>
     static void Check(World w, BattleSaveInfo info)
     {
@@ -207,9 +208,9 @@ public static class BattleSaves
         var sane = GalaxySave.Complete(w) && w.Origin is not null
             && w.Width is >= 1000 and <= 50_000 && w.Height is >= 1000 and <= 50_000 && Finite(w.Time) && w.Time >= 0 && w.StepCount >= 0
             && w.Factions.ContainsKey(info.Player) && w.Factions.All(f => f.Key == f.Value.Id && Finite(f.Value.Credits))
-            && w.Entities.Consistent() && w.Entities.All(e => e.Id > 0 && e.Id < w.NextId && Known(e) && w.Factions.ContainsKey(e.Side)
+            && w.Entities.Consistent() && w.Entities.All(e => e.Id > 0 && e.Id < w.NextId && Known(e) && w.Factions.ContainsKey(e.Side) && Structures.LevelFits(e)
                 && OnMap(e.X, e.Y) && e.Radius is > 0 and <= 2000 && Finite(e.Angle) && Finite(e.Speed) && Finite(e.Hull) && Finite(e.MaxHull) && Finite(e.Shield))
-            && w.Projectiles.TrueForAll(p => OnMap(p.X, p.Y) && Finite(p.Vx) && Finite(p.Vy) && Finite(p.Speed))
+            && w.Projectiles.TrueForAll(p => OnMap(p.X, p.Y) && Finite(p.Vx) && Finite(p.Vy) && Finite(p.Speed) && (p.Blast == 0 || p.Blast is > 0 and <= 5000 && OnMap(p.Gx, p.Gy)))
             && w.Jumps.TrueForAll(j => OnMap(j.X, j.Y) && w.Factions.ContainsKey(j.Side))
             && w.Fields.TrueForAll(f => OnMap(f.X, f.Y) && f.Radius is > 0 and <= 5000)
             && w.Terrain.Count <= Terrains.MaxPieces && w.Terrain.TrueForAll(t => OnMap(t.X, t.Y) && OnMap(t.X2, t.Y2) && t.Radius is > 0 and <= 5000);

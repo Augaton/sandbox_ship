@@ -437,6 +437,18 @@ public static class Structures
         return best;
     }
 
+    /// <summary>How many levels a structure has: the station's, a building's tiers and one; 1 for anything else.</summary>
+    public static int LevelsOf(Entity e) =>
+        e.Type == "station" ? Station.Levels.Count
+        : e.Kind == EntityKind.Structure && BuildableOf(e) is { } def ? 1 + (def.Tiers?.Count ?? 0)
+        : 1;
+
+    /// <summary>
+    /// Whether an entity's level is one it may have: a structure's from 1 to its last, no more than 1
+    /// for anything else. A level read from a file or the network indexes the tables of levels.
+    /// </summary>
+    public static bool LevelFits(Entity e) => e.Level >= (e.Kind == EntityKind.Structure ? 1 : 0) && e.Level <= LevelsOf(e);
+
     /// <summary>Whether this building is taking its next level now.</summary>
     public static bool Upgrading(FactionState f, int id) => f.BuildQueue.Exists(q => q.Kind == QueueKind.Tier && q.TargetId == id);
 

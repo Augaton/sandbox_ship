@@ -16,16 +16,10 @@ public partial class BattleScreen
     const int WorkDrones = 3;
     static readonly Color HoloTint = new(0.62f, 0.88f, 1f);
 
-    /// <summary>How many levels a structure has: the station's, a building's tiers and one; 1 for anything else.</summary>
-    static int LevelsOf(Entity e) =>
-        e.Type == "station" ? Station.Levels.Count
-        : e.Kind == EntityKind.Structure && Ids.IsBuildable(e.Type, out var type) ? 1 + (Buildables.Defs[type].Tiers?.Count ?? 0)
-        : 1;
-
     /// <summary>A diamond per level centred on (x, y), those reached filled; nothing for a structure of one level.</summary>
     static void LevelMarks(CanvasItem g, Entity e, double x, double y, double z)
     {
-        var levels = LevelsOf(e);
+        var levels = Structures.LevelsOf(e);
         if (levels < 2) return;
         var (r, gap) = (3.2 / z, 9 / z);
         var left = x - gap * (levels - 1) / 2;
@@ -62,7 +56,8 @@ public partial class BattleScreen
             {
                 var e = work.Kind == QueueKind.Upgrade ? Worlds.StationOf(World, f.Id) : World.Entities.Get(work.TargetId);
                 if (e is null || !rect.HasPoint(new Vector2((float)e.X, (float)e.Y)) || !CanSee(e)) continue;
-                DrawSite(g, e, work.Total > 0 ? 1 - work.Remaining / work.Total : 0);
+                // Within its bounds whatever a save or a host says: the ring's points are counted from it.
+                DrawSite(g, e, work.Total > 0 ? Math.Clamp(1 - work.Remaining / work.Total, 0, 1) : 0);
             }
             if (f.Doctrine == StationDoctrine.Fortress && Worlds.StationOf(World, f.Id) is { } station && rect.HasPoint(new Vector2((float)station.X, (float)station.Y)) && CanSee(station))
                 DrawHalo(g, station);

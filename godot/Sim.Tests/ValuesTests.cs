@@ -89,6 +89,24 @@ public class ValuesTests
         var w = Small();
         w.Projectiles.Add(new Projectile { Id = w.NextId++, Side = Faction.Nairan, Kind = (WeaponKind)77, X = 100, Y = 100, Speed = 1 });
         Refused(Write(w, Faction.Klaed));
+        // In parts too, as a whole snapshot: the view sounds each new shot by its weapon, and a byte
+        // that named none brought it down (the parts read the weapon and the side unchecked).
+        void PartsRefused()
+        {
+            var parts = Snapshot.WriteParts(w, Faction.Klaed, [], null, new SnapshotFrames());
+            var (replica, frames) = (new World(), new SnapshotFrames());
+            Assert.Throws<InvalidDataException>(() =>
+            {
+                foreach (var part in parts) Snapshot.ReadPart(new BinaryReader(new MemoryStream(part)), replica, frames);
+            });
+        }
+        PartsRefused();
+        w.Projectiles[0].Kind = WeaponKind.Laser;
+        w.Projectiles[0].Side = new Side(40);
+        PartsRefused();
+        w.Projectiles[0].Side = Faction.Nairan;
+        w.Projectiles[0].Vx = double.NaN;
+        PartsRefused();
         w.Projectiles.Clear();
 
         w.Strikes.Add(new Strike { Kind = (StrikeKind)50, Side = Faction.Nairan, X = 1, Y = 1, Radius = 10, Delay = 1, Total = 1 });
@@ -103,6 +121,55 @@ public class ValuesTests
         Refused(Write(w, Faction.Klaed, [new Researched(Faction.Klaed, (TechId)99)]));
         Refused(Write(w, Faction.Klaed, [new Victory(new Side(12), 3)]));
         Snapshot.Read(new BinaryReader(new MemoryStream(Write(w, Faction.Klaed, [new Researched(Faction.Klaed, TechId.Weapons)]))), new World());
+    }
+
+    [Fact]
+    public void A_host_that_sends_a_level_a_work_a_spot_or_a_crew_out_of_bounds_is_refused()
+    {
+        var w = Small();
+        // The view looks a structure's next level up in the tables by its level: none below the
+        // first, none past the last (a station at level 0 brought down the panel and its site).
+        var station = Worlds.StationOf(w, Faction.Nairan)!;
+        foreach (var level in new[] { 0, -1, Station.Levels.Count + 1 })
+        {
+            station.Level = level;
+            Refused(Write(w, Faction.Klaed));
+        }
+        station.Level = 1;
+
+        // Another side's level under way shows as a ring whose points are counted from its progress:
+        // a time far below zero asked the view for billions of them.
+        var work = new QueueItem { Kind = QueueKind.Upgrade, Remaining = -1e30, Total = 60, Cost = 1000 };
+        w.Factions[Faction.Nairan].BuildQueue.Add(work);
+        Refused(Write(w, Faction.Klaed));
+        work.Remaining = 30;
+        work.Total = double.NaN;
+        Refused(Write(w, Faction.Klaed));
+        work.Total = 60;
+
+        // A shelled spot and a blow landing: numbers, a blast of no less than nothing.
+        var ship = w.Entities.First(e => e.Kind == EntityKind.Ship && e.Side == Faction.Klaed);
+        ship.Order = Order.Bombard(double.NaN, 100);
+        Refused(Write(w, Faction.Klaed));
+        ship.Order = null;
+        var burst = new Strike { Kind = StrikeKind.Shell, Side = Faction.Klaed, X = double.PositiveInfinity, Y = 1, X2 = 1, Y2 = 1, Radius = Combat.ShellBlast };
+        Refused(Write(w, Faction.Klaed, [new StrikeLanded(burst)]));
+        burst.X = 1;
+        burst.Radius = -5;
+        Refused(Write(w, Faction.Klaed, [new StrikeLanded(burst)]));
+        burst.Radius = Combat.ShellBlast;
+
+        // A pod's crew is a warship's, never a pod's.
+        var pod = Worlds.SpawnShip(w, Faction.Klaed, ShipClass.EscapePod, 500, 500);
+        pod.Crew = ShipClass.EscapePod;
+        Refused(Write(w, Faction.Klaed));
+        pod.Crew = ShipClass.Frigate;
+        Refused(Write(w, Faction.Klaed, [new CrewNews(pod.Id, Faction.Klaed, ShipClass.EscapePod, CrewFate.Ejected)]));
+
+        // Untouched, it reads.
+        var replica = new World();
+        Snapshot.Read(new BinaryReader(new MemoryStream(Write(w, Faction.Klaed, [new StrikeLanded(burst), new CrewNews(pod.Id, Faction.Klaed, ShipClass.Frigate, CrewFate.Ejected)]))), replica);
+        Assert.Equal(30, replica.Factions[Faction.Nairan].BuildQueue.Single().Remaining);
     }
 
     [Fact]
@@ -136,8 +203,11 @@ public class ValuesTests
         var w = FuzzTests.Battle(5);
         var whole = Write(w, Faction.Klaed, w.Events.ToList());
         var parts = Snapshot.WriteParts(w, Faction.Klaed, w.Events.ToList(), null, new SnapshotFrames());
+        // Elites, a pod, station doctrines, levels under way, a bombardment.
+        var seasoned = FuzzTests.Seasoned(5);
+        var novel = Write(seasoned, Faction.Klaed, seasoned.Events.ToList());
         var read = 0;
-        foreach (var input in FuzzTests.Mutations(whole, 0).Prepend(whole))
+        foreach (var input in FuzzTests.Mutations(whole, 0).Prepend(whole).Concat(FuzzTests.Mutations(novel, 1).Prepend(novel)))
         {
             var replica = new World();
             if (!Reads(() => Snapshot.Read(new BinaryReader(new MemoryStream(input)), replica))) continue;
@@ -145,7 +215,7 @@ public class ValuesTests
             read++;
         }
         var salt = 0;
-        foreach (var part in parts.Take(4))
+        foreach (var part in parts.Take(4).Concat(Snapshot.WriteParts(seasoned, Faction.Klaed, seasoned.Events.ToList(), null, new SnapshotFrames()).Take(4)))
         {
             foreach (var input in FuzzTests.Mutations(part, salt++))
             {
@@ -203,12 +273,23 @@ public class ValuesTests
         }
     }
 
-    /// <summary>A battle as read: every value known, every entity's type fit for its kind, its side listed or a race's own.</summary>
+    /// <summary>
+    /// A battle as read: every value known, every entity's type fit for its kind and its level in the
+    /// tables, its side listed or a race's own, a pod's crew a warship's; works and research of
+    /// times, totals and costs that are numbers, none below zero.
+    /// </summary>
     static void Known(World w, string what)
     {
         Walk(w, what);
+        foreach (var f in w.Factions.Values)
+        {
+            foreach (var q in f.Queue.Concat(f.BuildQueue))
+                Assert.True(q.Remaining >= 0 && q.Total >= 0 && q.Cost >= 0 && double.IsFinite(q.Remaining + q.Total + q.Cost), $"{what} : travaux {q.Remaining} / {q.Total}");
+        }
         foreach (var e in w.Entities)
         {
+            Assert.True(Structures.LevelFits(e), $"{what} : {e.Type} niveau {e.Level}");
+            Assert.True(!e.Pod || e.Crew != ShipClass.EscapePod, $"{what} : équipage d'une capsule");
             var fits = e.Kind switch
             {
                 EntityKind.Ship => Ids.IsShip(e.Type),

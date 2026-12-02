@@ -177,6 +177,42 @@ public class BattleSaveTests(ITestOutputHelper output)
         Assert.Equal(BattleSaves.Damaged, Assert.IsType<InvalidDataException>(e).Message);
     }
 
+    [Fact]
+    public void A_save_with_a_level_out_of_the_tables_or_a_shell_bursting_off_the_map_is_refused()
+    {
+        void Refused(World w)
+        {
+            var e = Record.Exception(() => BattleSaves.Read(new MemoryStream(File(w))));
+            Assert.Equal(BattleSaves.Damaged, Assert.IsType<InvalidDataException>(e).Message);
+        }
+        // A level indexes the tables of levels: a platform at level 0 got through its trial second,
+        // then brought down its panel, its next level's card and its upgrade order (tiers[-1]).
+        var w = Battle(BattleMode.Standard, 9);
+        var station = StationOf(w, Player)!;
+        var platform = SpawnStructure(w, Player, BuildableType.Platform, station.X + 400, station.Y);
+        BattleSaves.Read(new MemoryStream(File(w)));
+        foreach (var (e, level) in new[] { (platform, 0), (platform, -3), (platform, 99), (station, 0), (station, Data.Station.Levels.Count + 1) })
+        {
+            var was = e.Level;
+            e.Level = level;
+            Refused(w);
+            e.Level = was;
+        }
+        var ship = SpawnShip(w, Player, ShipClass.Frigate, station.X + 600, station.Y);
+        ship.Level = 2;
+        Refused(w);
+        ship.Level = 0;
+        // A shell fired at a spot bursts there: on the map, of a blast that is a number.
+        var shell = new Projectile { Id = w.NextId++, Side = Player, Kind = WeaponKind.Bullet, From = ship.Id, X = ship.X, Y = ship.Y, Vx = 380, Speed = 380, Ttl = 2, Blast = Combat.ShellBlast, Gx = double.NaN, Gy = ship.Y };
+        w.Projectiles.Add(shell);
+        Refused(w);
+        shell.Gx = ship.X + 760;
+        shell.Blast = double.PositiveInfinity;
+        Refused(w);
+        shell.Blast = Combat.ShellBlast;
+        BattleSaves.Read(new MemoryStream(File(w)));
+    }
+
     /// <summary>A world's bytes taken apart: its table (each type's name and fields, name and type), then the values.</summary>
     static (List<(string Type, List<(string Name, string Type)> Fields)> Table, byte[] Values) Apart(byte[] raw)
     {

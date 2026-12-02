@@ -258,4 +258,28 @@ public class CampaignVeteransTests
         var back = GalaxySave.Deserialize(GalaxySave.Serialize(g, 1))!;
         Assert.Equal(f.Ships.Of(cls), back.Fleets[f.Id].Ranks.Of(cls, 3));
     }
+
+    [Fact]
+    public void Veterans_too_many_to_add_up_still_fit_the_ships()
+    {
+        // Two ranks of int.MaxValue each once added up to -2: Fit saw fewer veterans than ships and
+        // left them all, in a save, a snapshot or the reserve of a battle.
+        var r = Ranks(ShipClass.Frigate, int.MaxValue, int.MaxValue, 1);
+        Assert.Equal(int.MaxValue, r.Of(ShipClass.Frigate));
+        Assert.Equal(int.MaxValue, r.Total());
+        r.Add(ShipClass.Frigate, 1, int.MaxValue);
+        Assert.Equal(int.MaxValue, r.Of(ShipClass.Frigate, 1));
+        r.Fit(new ShipCounts { [ShipClass.Frigate] = 3 });
+        Assert.Equal((0, 2, 1), ByRank(r, ShipClass.Frigate));
+        // Ships below zero, as a forged save may count them: no veterans.
+        r.Fit(new ShipCounts { [ShipClass.Frigate] = int.MinValue });
+        Assert.Equal(0, r.Of(ShipClass.Frigate));
+
+        var g = Quiet();
+        var f = Home(g);
+        var cls = f.Ships.Keys.First();
+        f.Ranks = Ranks(cls, int.MaxValue, int.MaxValue);
+        var back = GalaxySave.Deserialize(GalaxySave.Serialize(g, 1))!;
+        Assert.Equal(f.Ships.Of(cls), back.Fleets[f.Id].Ranks.Of(cls));
+    }
 }
