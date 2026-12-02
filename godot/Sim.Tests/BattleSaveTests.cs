@@ -213,6 +213,46 @@ public class BattleSaveTests(ITestOutputHelper output)
         BattleSaves.Read(new MemoryStream(File(w)));
     }
 
+    [Fact]
+    public void A_save_with_an_order_off_the_map_or_a_queue_of_no_number_is_refused()
+    {
+        void Refused(World w)
+        {
+            var e = Record.Exception(() => BattleSaves.Read(new MemoryStream(File(w))));
+            Assert.Equal(BattleSaves.Damaged, Assert.IsType<InvalidDataException>(e).Message);
+        }
+        var w = Battle(BattleMode.Standard, 9);
+        var station = StationOf(w, Player)!;
+        var ship = SpawnShip(w, Player, ShipClass.Frigate, station.X + 600, station.Y);
+        // Where a ship is ordered, along its patrol and in the orders queued after it: on the map.
+        foreach (var order in new[] { Order.Bombard(double.NaN, 100), new Order(OrderType.Move, 1e12, 100), Order.Patrol([new Point(100, 100), new Point(double.PositiveInfinity, 5)]) })
+        {
+            ship.Order = order;
+            Refused(w);
+        }
+        ship.Order = null;
+        ship.Queue = [new Order(OrderType.Move, 100, double.NaN)];
+        Refused(w);
+        ship.Queue = null;
+        var f = w.Factions[Player];
+        var rally = (f.RallyX, f.RallyY);
+        f.RallyX = double.NaN;
+        Refused(w);
+        (f.RallyX, f.RallyY) = rally;
+        // A queue's seconds and credits: the view draws a site's progress from them, a refund adds them up.
+        var work = new QueueItem { Kind = QueueKind.Upgrade, Remaining = -1e30, Total = 60, Cost = 1000 };
+        f.BuildQueue.Add(work);
+        Refused(w);
+        (work.Remaining, work.Cost) = (30, double.NaN);
+        Refused(w);
+        f.BuildQueue.Remove(work);
+        var research = f.Researching;
+        f.Researching = new ResearchJob { Tech = TechId.Weapons, Remaining = double.PositiveInfinity, Total = 30, Cost = 100 };
+        Refused(w);
+        f.Researching = research;
+        BattleSaves.Read(new MemoryStream(File(w)));
+    }
+
     /// <summary>A world's bytes taken apart: its table (each type's name and fields, name and type), then the values.</summary>
     static (List<(string Type, List<(string Name, string Type)> Fields)> Table, byte[] Values) Apart(byte[] raw)
     {

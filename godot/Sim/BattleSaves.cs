@@ -193,7 +193,8 @@ public static class BattleSaves
     /// What the battle takes for granted of its world, which a forged save could break: no null where
     /// none goes, the map's size, every side owning something there, entities on the map with a known
     /// type and a level they may have, found under their own id; a shell fired at a spot bursting on
-    /// the map. A game of another version was refused before (StateWire).
+    /// the map; orders and rally points on it, queues of times and costs that are numbers, none below
+    /// zero. A game of another version was refused before (StateWire).
     /// </summary>
     static void Check(World w, BattleSaveInfo info)
     {
@@ -205,11 +206,20 @@ public static class BattleSaves
             EntityKind.Hardpoint => Ids.IsRole(e.Type),
             _ => e.Type == "station" || Ids.IsBuildable(e.Type, out _),
         };
+        // An order's spot, its patrol's and those of the orders queued after it (a guard's is its place beside its ward).
+        bool Spot(Order o) => OnMap(o.X, o.Y) && (o.Route is null || o.Route.All(p => OnMap(p.X, p.Y)));
+        // A queue's seconds and credits: the view draws a site's progress from them, a refund adds them up.
+        static bool Time(double remaining, double total, double cost) => remaining >= 0 && total >= 0 && cost >= 0 && Finite(remaining + total + cost);
+        bool Queues(FactionState f) =>
+            f.Queue.TrueForAll(q => Time(q.Remaining, q.Total, q.Cost)) && f.BuildQueue.TrueForAll(q => Time(q.Remaining, q.Total, q.Cost))
+            && (f.Researching is not { } job || Time(job.Remaining, job.Total, job.Cost)) && f.ResearchQueue.TrueForAll(j => Time(j.Remaining, j.Total, j.Cost))
+            && OnMap(f.RallyX, f.RallyY) && (f.Arrival is not Point a || OnMap(a.X, a.Y));
         var sane = GalaxySave.Complete(w) && w.Origin is not null
             && w.Width is >= 1000 and <= 50_000 && w.Height is >= 1000 and <= 50_000 && Finite(w.Time) && w.Time >= 0 && w.StepCount >= 0
-            && w.Factions.ContainsKey(info.Player) && w.Factions.All(f => f.Key == f.Value.Id && Finite(f.Value.Credits))
+            && w.Factions.ContainsKey(info.Player) && w.Factions.All(f => f.Key == f.Value.Id && Finite(f.Value.Credits) && Queues(f.Value))
             && w.Entities.Consistent() && w.Entities.All(e => e.Id > 0 && e.Id < w.NextId && Known(e) && w.Factions.ContainsKey(e.Side) && Structures.LevelFits(e)
-                && OnMap(e.X, e.Y) && e.Radius is > 0 and <= 2000 && Finite(e.Angle) && Finite(e.Speed) && Finite(e.Hull) && Finite(e.MaxHull) && Finite(e.Shield))
+                && OnMap(e.X, e.Y) && e.Radius is > 0 and <= 2000 && Finite(e.Angle) && Finite(e.Speed) && Finite(e.Hull) && Finite(e.MaxHull) && Finite(e.Shield)
+                && (e.Order is null || Spot(e.Order)) && (e.Queue is null || e.Queue.TrueForAll(Spot)))
             && w.Projectiles.TrueForAll(p => OnMap(p.X, p.Y) && Finite(p.Vx) && Finite(p.Vy) && Finite(p.Speed) && (p.Blast == 0 || p.Blast is > 0 and <= 5000 && OnMap(p.Gx, p.Gy)))
             && w.Jumps.TrueForAll(j => OnMap(j.X, j.Y) && w.Factions.ContainsKey(j.Side))
             && w.Fields.TrueForAll(f => OnMap(f.X, f.Y) && f.Radius is > 0 and <= 5000)
