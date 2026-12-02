@@ -2213,11 +2213,53 @@ tests de `FixtureTests` et `CrossTests` les listent.
     pendant la visée, ou pour l'artillerie sélectionnée qui bombarde), `PlanUpgrades` à chaque rafraîchissement du panneau,
     `LabSpeed` qui parcourt les entités pour chaque camp qui cherche, sans la sortie anticipée de l'ancien `HasLab` (environ
     10 µs d'un pas de 2 ms, sous le bruit du banc).
-  - Mesures : à faire. La machine est restée chargée par les bancs d'équilibrage d'une autre session (charge sur une minute de 3
-    à 14). À refaire au calme : banc `PERF=1 -c Release` sur 5ca8300 et sur la branche (temps par pas, et empreintes égales : la
-    simulation n'a pas changé) ; export release, `--start=stress --measure` dézoomé en plein combat, ancien et nouvel export
-    (octets par image, sonde « views », appels de dessin) ; durée du chargement, dont le calcul des champs de distance
-    (`Assets.HullFields`, 1,4 s mesurée en Debug sur une machine saturée, que le chargement attend avant de faire les icônes).
+  - Mesures (refaites au calme le même jour, 5ca8300 contre c4901c9 ; un cœur sur quatre restait pris par un autre programme
+    de l'utilisateur, d'où les lancements alternés ; médiane et extrêmes) :
+    - Simulation, banc `PERF=1 -c Release` sous `nice -n 15`, six lancements de chaque côté (trois paires avant-après, trois
+      après-avant). Empreintes, états complets et allocations identiques dans les douze lancements, monde par monde : rien n'a
+      changé dans la simulation. Les temps ne bougent pas au-delà du bruit (entre son lancement le plus rapide et le plus lent, le même
+      binaire varie de 25 à 85 % selon le monde, et les cas penchent tantôt d'un côté, tantôt de l'autre) :
+
+      | ms par pas | Avant | Après |
+      |---|---|---|
+      | Mesure (`--start=stress`) | 1,54 (1,29-1,91) | 1,67 (1,40-2,31) |
+      | Terrain dense | 1,49 (1,24-1,91) | 1,49 (1,32-2,17) |
+      | Campagne, plafond Élevé | 2,36 (2,01-2,88) | 2,44 (1,95-3,25) |
+      | Campagne sans plafond | 3,93 (3,63-5,16) | 3,93 (3,15-5,82) |
+      | Six camps, 30 min | 0,30 (0,27-0,33) | 0,30 (0,28-0,36) |
+      | Bac à sable plein | 3,34 (2,78-4,66) | 3,33 (2,97-3,99) |
+
+    - Jeu, exports release ancien et nouveau, gamescope sans écran en 1280×800, `-r 240` (sans lui, gamescope plafonne à 60
+      images par seconde et le temps d'image ne dit plus rien : vues 0,92 ms des deux côtés sous ce plafond), dossier de données
+      vide à chaque lancement, `--start=stress --measure --frames=900`, trois paires alternées par cas ; même bataille à l'image
+      près (somme de contrôle de la sonde) :
+
+      | | Avant | Après |
+      |---|---|---|
+      | Zoom 1 : image (ms) | 12,38 (12,03-12,85) | 12,14 (11,91-12,35) |
+      | Zoom 1 : vues (ms) | 0,89 (0,88-0,92) | 0,83 (0,81-0,84) |
+      | Zoom 1 : vues, Kio alloués par image | 2,11 (2,09-2,12) | 0,63 (0,63-0,63) |
+      | Zoom 1 : fil principal, Kio par image | 12,5 (12,5-12,6) | 11,0 (10,9-11,0) |
+      | Zoom 0,5 : image (ms) | 14,55 (13,08-15,26) | 13,66 (13,59-14,41) |
+      | Zoom 0,5 : vues (ms) | 1,55 (1,37-1,62) | 1,40 (1,38-1,45) |
+      | Zoom 0,5 : vues, Kio par image | 2,76 (2,73-2,84) | 0,76 (0,76-0,76) |
+      | Zoom 0,5 : fil principal, Kio par image | 13,1 (12,9-13,2) | 11,9 (11,8-11,9) |
+      | Appels de dessin (zoom 1 / 0,5) | 167 / 169 | 168 / 171 |
+
+      Les boucliers allouent de 1,5 à 2 Kio de moins par image (les vues 70 % de moins, le fil principal 10 %) ; en temps, les vues
+      gagnent 0,06 ms au zoom 1, de justesse (fourchettes disjointes), rien de sûr au zoom 0,5 ni sur l'image entière. Les appels
+      de dessin ne bougent pas : un matériau par bouclier allumé reste le choix du rendu.
+    - Cartes de la réserve, la même bataille en campagne sous plafond (`--fleet-cap=normal`, 763 entités, trois paires) : la HUD
+      alloue 282 Kio par seconde avant (278-283), 261 après (259-265), environ 2 Kio de moins à chacun de ses dix rafraîchissements ;
+      image 8,70 contre 8,71 ms, rien en temps.
+    - Instantané de galaxie (grande galaxie jouée 900 s, test temporaire non gardé, allocations exactes) : 7 656 octets alloués
+      avant, 7 376 après (−4 %), mêmes 930 octets écrits (même empreinte) ; la galaxie n'a que 4 flottes, dont une sans vétérans,
+      l'IA regroupant les siennes. Gain marginal. L'insigne d'élite des marques de flotte n'est pas mesuré (pas de sonde sur la
+      carte) : à l'estime, dix tableaux de trois points en moins par flotte d'élite et par image.
+    - Chargement (chronomètre temporaire dans `Assets.Load`, le même dans les deux exports, retiré ensuite) : 4,1 à 5,4 s pour les
+      images, dont 0,17 à 0,37 s pour les champs de distance (`Assets.HullFields`), autant des deux côtés (code inchangé) ; 6,5
+      à 8,4 s du lancement à la fin du chargement. Les 1,4 s du Debug sur machine saturée ne se retrouvent pas dans l'export :
+      rien à gagner à faire les icônes pendant ce calcul.
   - Vérification : suite complète (984 tests), `dotnet build` du jeu, `lang.py --check` à 0.
   - Fermé ensuite, antérieur à la série (à la demande de l'utilisateur, qui voulait tout sécurisé) :
     - Sauvegardes de galaxie, grave : les champs des planètes se lisaient tels quels. Une station niveau 9 faisait tomber la
