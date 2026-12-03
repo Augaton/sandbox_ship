@@ -47,6 +47,8 @@ public static class Assets
     /// <summary>Animations by strip, looping and pace: a key with no string to build, as a shot asks for one when it is fired.</summary>
     static readonly Dictionary<(string Key, bool Loop, double Fps), SpriteFrames> anims = [];
     static readonly Dictionary<string, double> opaque = [];
+    static readonly Dictionary<string, Rect2I> boxes = [];
+    static readonly Dictionary<string, Flame> flames = [];
     static readonly Dictionary<string, HullField> fields = [];
     static readonly Dictionary<(Faction, ShipClass), Look> ships = [];
     static readonly Dictionary<string, Look> structures = [];
@@ -152,6 +154,7 @@ public static class Assets
         foreach (var key in strips.Keys) OpaqueSize(key);
         StructureLooks(works, built);
         await HullFields(NextFrame);
+        Flames();
         foreach (var ((f, _), look) in ships) if (f != Faction.Errant) Icon(look, f);
         // Drawn in each race's own colors: none of these takes a side's.
         foreach (var look in stations.Values.Concat(buildings.Values).Concat(lances.Values)) Icon(look, Faction.Errant);
@@ -503,7 +506,82 @@ public static class Assets
         }
         double size = maxX < 0 ? Math.Max(s.FrameW, s.FrameH) : Math.Max(maxX - minX + 1, maxY - minY + 1);
         opaque[key] = size;
+        if (maxX >= 0) boxes[key] = new Rect2I(minX, minY, maxX - minX + 1, maxY - minY + 1);
         return size;
+    }
+
+    /// <summary>The opaque part of a sprite's first frame, in texture pixels: a turret's barrels are the front half of it (BattleScreen.Abilities.cs).</summary>
+    public static Rect2I? OpaqueBox(string key) => boxes.TryGetValue(key, out var b) ? b : null;
+
+    /// <summary>
+    /// Where a ship's engine flames leave its hull, in the pixels of its sprite: each nozzle's
+    /// middle and width, the row its flames start from (Top) and the row past the last one any frame
+    /// draws (End). An afterburner draws what lies under Top longer (BattleScreen.Abilities.cs).
+    /// </summary>
+    public sealed record Flame(int Top, int End, IReadOnlyList<(double X, double W)> Nozzles);
+
+    /// <summary>The flames of an engine strip, by its key; none when it is not drawn over a hull of its size.</summary>
+    public static Flame? FlameOf(string engineKey) => flames.GetValueOrDefault(engineKey);
+
+    /// <summary>
+    /// Each ship's engine flames found while the pixels are at hand: the pixels its strip draws,
+    /// in any frame, where its hull draws nothing; each nozzle a run of columns, its top where its
+    /// flame first shows.
+    /// </summary>
+    static void Flames()
+    {
+        foreach (var look in ships.Values)
+        {
+            if (look.Engine is not string ek || flames.ContainsKey(ek) || !pixels.TryGetValue(ek, out var eng) || !pixels.TryGetValue(look.Layers[0].Key, out var hullImg)) continue;
+            var (es, hs) = (strips[ek], strips[look.Layers[0].Key]);
+            var (w, h) = (hs.FrameW, hs.FrameH);
+            if (es.FrameW != w || es.FrameH != h) continue;
+            if (eng.GetFormat() != Image.Format.Rgba8) eng.Convert(Image.Format.Rgba8);
+            if (hullImg.GetFormat() != Image.Format.Rgba8) hullImg.Convert(Image.Format.Rgba8);
+            using var hullFrame = hullImg.GetRegion(new Rect2I(0, 0, w, h));
+            var hull = hullFrame.GetData();
+            var lit = new bool[w * h];
+            var end = -1;
+            for (var f = 0; f < es.Frames; f++)
+            {
+                using var frame = eng.GetRegion(new Rect2I(f * w, 0, w, h));
+                var px = frame.GetData();
+                for (var i = 0; i < w * h; i++)
+                {
+                    if (px[i * 4 + 3] > 40) end = Math.Max(end, i / w + 1);
+                    if (px[i * 4 + 3] > 60 && hull[i * 4 + 3] < 40) lit[i] = true;
+                }
+            }
+            var tops = new int[w];
+            for (var x = 0; x < w; x++)
+            {
+                tops[x] = -1;
+                for (var y = 0; y < h; y++)
+                {
+                    if (!lit[y * w + x]) continue;
+                    tops[x] = y;
+                    break;
+                }
+            }
+            var nozzles = new List<(double X, double W)>();
+            var top = int.MaxValue;
+            for (var x = 0; x < w;)
+            {
+                if (tops[x] < 0)
+                {
+                    x++;
+                    continue;
+                }
+                var x1 = x;
+                var t = tops[x];
+                while (x1 + 1 < w && tops[x1 + 1] >= 0) t = Math.Min(t, tops[++x1]);
+                nozzles.Add(((x + x1 + 1) / 2.0, x1 - x + 1));
+                top = Math.Min(top, t);
+                x = x1 + 1;
+            }
+            if (nozzles.Count == 0 || end <= top) continue;
+            flames[ek] = new Flame(top, end, nozzles);
+        }
     }
 
 

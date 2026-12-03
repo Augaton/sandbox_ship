@@ -583,6 +583,7 @@ public partial class BattleScreen : Node
         t = StressProbe.Start();
         SyncViews(delta);
         SyncShields();
+        SyncAbilities(delta);
         StressProbe.Stop("views", t);
         t = StressProbe.Start();
         SyncShots();
@@ -843,6 +844,7 @@ public partial class BattleScreen : Node
             arrivals.Clear();
             rifts.Clear();
             ClearShields();
+            ClearAbilityFx();
         }
         seekTo = target;
     }
@@ -952,10 +954,15 @@ public partial class BattleScreen : Node
                     if (lance.Side != Opts.Player) Alert("Frappe stellaire", lance.Tx, lance.Ty, true);
                     break;
                 case AbilityUsed a:
-                    if (w.Entities.Get(a.EntityId) is { } e && CanSee(e))
+                    if (w.Entities.Get(a.EntityId) is { } e)
                     {
-                        AbilityShown(e, a.Id);
-                        Play(Sound.Ability, e.X, e.Y);
+                        // A mark shows on its target, seen or not its hunter.
+                        if (a.Id == AbilityId.HuntMark || CanSee(e)) AbilityFx(a, e);
+                        if (CanSee(e))
+                        {
+                            AbilityShown(e, a.Id);
+                            Play(Sound.Ability, e.X, e.Y);
+                        }
                     }
                     if (a.Id == AbilityId.Jam && OnScreen(a.Tx, a.Ty)) JamShown(a.Tx, a.Ty, Abilities.Defs[AbilityId.Jam].Radius!.Value);
                     break;

@@ -20,6 +20,12 @@ public static class AbilitySystem
     /// <summary>Corrosion eats this share of the hull per second, within bounds.</summary>
     const double CorrosionShare = 0.03, CorrosionMin = 10, CorrosionMax = 90;
     const double GraftRegen = 0.03;
+    /// <summary>
+    /// A broadside rolls from bow to stern: each part that carries guns, from the foremost (the
+    /// ship's own guns counted amidships), reloads this many seconds after the one before it
+    /// (chosen with the user in the workshop page "Capacités sur la coque").
+    /// </summary>
+    public const double BroadsideStagger = 0.07;
     /// <summary>How often the AI weighs using an ability, in seconds.</summary>
     const double AiThink = 0.5;
 
@@ -164,8 +170,16 @@ public static class AbilitySystem
                 e.Shield = e.MaxShield;
                 break;
             case AbilityId.Broadside:
-                foreach (var part in ChildrenOf(world, e.Id).Prepend(e)) foreach (var w in part.Weapons) w.Cooldown = 0;
+            {
+                var step = 0;
+                foreach (var part in ChildrenOf(world, e.Id).Prepend(e).OrderByDescending(p => p == e ? 0 : p.Ox))
+                {
+                    if (part.Weapons.Count == 0) continue;
+                    foreach (var w in part.Weapons) w.Cooldown = step * BroadsideStagger;
+                    step++;
+                }
                 break;
+            }
             case AbilityId.Spinal:
             {
                 var a = Math.Atan2(p.Y - e.Y, p.X - e.X);

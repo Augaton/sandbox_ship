@@ -51,6 +51,11 @@ public partial class BattleScreen
         public int Synced;
         /// <summary>Its shield along the hull, made the first time it is struck (BattleScreen.Shields.cs).</summary>
         public ShieldFx? Shield;
+        /// <summary>Its hull's sprites, which ripple as it cloaks; and its abilities' effects, made the first time one shows (BattleScreen.Abilities.cs).</summary>
+        public readonly List<CanvasItem> Hull = [];
+        public HullFx? Fx;
+        /// <summary>How much darker it is drawn: stunned, it and its parts go dim.</summary>
+        public float Dark;
     }
 
     /// <summary>A shot's sprite, and the frame it was last seen alive.</summary>
@@ -206,6 +211,7 @@ public partial class BattleScreen
         partLamps = Layer(Depth.Hardpoint + 0.5, "lamps", g => DrawLamps(g, true));
         lod = Layer(Depth.Shot, "lod", DrawLod);
         fx = Layer(Depth.Fx, "effects", DrawEffects);
+        BuildAbilityLayers();
         transientsFx = Layer(Depth.Fx, "transients", g =>
         {
             PaintTransients(g, fxList);
@@ -282,6 +288,8 @@ public partial class BattleScreen
         riftLayer.QueueRedraw();
         worksLayer.QueueRedraw();
         heatLayer.QueueRedraw();
+        abilityLights.QueueRedraw();
+        abilitySmoke.QueueRedraw();
         transientsFx.QueueRedraw();
         transientsTop.QueueRedraw();
         overlay.QueueRedraw();
@@ -369,12 +377,14 @@ public partial class BattleScreen
         }
         var engine = look.Engine is string ek ? Sprite(ek, scale, null) : null;
         if (engine is not null) root.AddChild(engine);
+        var hull = new List<CanvasItem>();
         foreach (var l in look.Layers)
         {
             var key = l.Key;
             var s = (Node2D)Sprite(key, LayerScale(e, key, l.Size), tint);
             s.Position = new Vector2((float)(l.X * e.Radius), (float)(l.Y * e.Radius));
             root.AddChild(s);
+            hull.Add(s);
         }
         var gun = look.Gun is { } g ? (Node2D)Sprite(g.Key, LayerScale(e, g.Key, g.Size), tint) : null;
         if (gun is not null) root.AddChild(gun);
@@ -384,6 +394,7 @@ public partial class BattleScreen
             Root = root, Engine = engine, Look = look, Scale = scale, Level = e.Level, ShipPart = e.Kind == EntityKind.Hardpoint && parent?.Kind == EntityKind.Ship,
             Gun = gun, Spin = look.Spin, Shadow = shadow,
         };
+        view.Hull.AddRange(hull);
         if (e.Kind == EntityKind.Ship)
         {
             // Craft fly high and bank hard; warships ride low, and the biggest barely lean.
@@ -394,8 +405,12 @@ public partial class BattleScreen
                 _ => (4 + e.Radius * 0.06, 0.07f),
             };
             view.MaxTurn = Ships.Defs.TryGetValue(e.Cls, out var def) && def.TurnRate > 0 ? def.TurnRate : 1;
-            // A craft launched from its hangar takes off from it.
-            if (e.Launched && e.Size == SizeClass.Small && syncPass > 1) climbs[e.Id] = Now;
+            // A craft launched from its hangar takes off from it; with a streak down the deck while its carrier's catapults run.
+            if (e.Launched && e.Size == SizeClass.Small && syncPass > 1)
+            {
+                climbs[e.Id] = Now;
+                if (Movement.CarrierOf(World, e) is { } carrier && Running(carrier, AbilityId.Launch).Amp > 0) LaunchShown(e, carrier);
+            }
         }
         views[e.Id] = view;
         return view;
@@ -539,7 +554,10 @@ public partial class BattleScreen
             var cloaked = Vision.Cloaked(e);
             // A stealth cruiser that has not fired shows faint to the eyes it hides from: a foe sees it only up close.
             var veiled = !cloaked && Vision.Veiled(World, e);
-            var alpha = remembered ? 0.45 : cloaked ? 0.35 : veiled ? 0.55 : e.Build < 1 ? 0.4 + 0.4 * e.Build : 1;
+            var alpha = remembered ? 0.45 : cloaked ? CloakAlpha(e) : veiled ? 0.55 : e.Build < 1 ? 0.4 + 0.4 * e.Build : 1;
+            // Stunned, a ship and its parts go dim.
+            var stunned = seen && (e.Kind == EntityKind.Ship ? Stunned(e) : v.ShipPart && World.Entities.Get(e.ParentId) is { } stunHull && Stunned(stunHull));
+            var dark = stunned ? (float)StunDark : 0f;
             // Out of hyperspace: stretched along its course, it brakes hard on its point. A craft
             // taking off grows a little as it climbs, its shadow drawing away.
             var grow = 1f;
@@ -564,12 +582,13 @@ public partial class BattleScreen
                 v.Root.Scale = new Vector2(grow * roll / MathF.Sqrt(stretch), grow * stretch);
             }
             if (v.Shadow is not null) PlaceShadow(v, lift, simple);
-            if ((float)alpha != v.Alpha)
+            if ((float)alpha != v.Alpha || dark != v.Dark)
             {
-                v.Alpha = (float)alpha;
-                v.Root.Modulate = new Color(1, 1, 1, (float)alpha);
+                (v.Alpha, v.Dark) = ((float)alpha, dark);
+                v.Root.Modulate = new Color(1 - dark, 1 - dark, 1 - dark, (float)alpha);
             }
-            var engineOn = e.Speed > 5 && !simple;
+            // Off when stunned, or when its afterburner draws the flame instead.
+            var engineOn = e.Speed > 5 && !simple && !stunned && v.Fx is not { Burning: true };
             if (v.Engine is not null && engineOn != v.EngineOn)
             {
                 v.EngineOn = engineOn;
@@ -681,8 +700,8 @@ public partial class BattleScreen
             if (p.Id <= lastShot) continue;
             newest = Math.Max(newest, p.Id);
             Play(ShotSoundOf(p), p.X, p.Y, p.Kind == WeaponKind.Missile ? 0.35 : 0.7);
-            // The muzzle flashes where the shot is first seen, at the end of its gun.
-            Spark(p.X, p.Y);
+            // The muzzle flashes where the shot is first seen, at the end of its gun: a cone of pixels under a firing ability.
+            if (!ShotFlash(p)) Spark(p.X, p.Y);
         }
         lastShot = newest;
         HumBeams();
@@ -704,6 +723,12 @@ public partial class BattleScreen
                     // This version's: missiles are small torpedoes, ion bolts pale blue lasers.
                     img.Modulate = p.Kind == WeaponKind.Ion ? IonTint : tint ? Palette.Of(race) : Colors.White;
                     img.Scale = Vector2.One * (p.Kind == WeaponKind.Missile ? 0.6f : 1);
+                    // Fired under a barrage or a broadside: heavier, hotter.
+                    if (Heavy(p) is double weight)
+                    {
+                        img.Scale *= (float)weight;
+                        img.Modulate = img.Modulate.Lerp(C8(255, 168, 90), 0.55f);
+                    }
                     shots[p.Id] = shot = new Shot(img);
                 }
                 shot.Seen = frame;
@@ -808,7 +833,7 @@ public partial class BattleScreen
         Add(fxList, ms, (g, k) => Draw.Sprite(g, tex, x, y, 0, scale * (1 + (grow - 1) * k), new Color(1, 1, 1, alpha * (float)(1 - k))));
     }
 
-    /// <summary>The ability's name rises above the ship, and an area ability ripples out to its reach.</summary>
+    /// <summary>The ability's name rises above the player's own ship, and an area ability ripples out to its reach (a repair and an EMP show their own, BattleScreen.Abilities.cs).</summary>
     void AbilityShown(Entity e, AbilityId id)
     {
         var def = Abilities.Defs[id];
@@ -817,7 +842,7 @@ public partial class BattleScreen
         recent.RemoveAll(r => now - r.Time >= 600);
         var echo = recent.Exists(r => r.Id == id && Worlds.Hypot(r.X - e.X, r.Y - e.Y) < 300);
         if (!echo) recent.Add((id, e.X, e.Y, now));
-        if (!echo && callouts < MaxCallouts)
+        if (!echo && callouts < MaxCallouts && e.Side == Opts.Player)
         {
             callouts++;
             var (x, y) = (e.X, e.Y - Above(e) - 10 / z);
@@ -830,7 +855,7 @@ public partial class BattleScreen
                 Draw.Text(g, UiTheme.Mono, name, x, y - 40 / z * c, 14, color with { A = (float)(1 - c) }, z, Palette.Bg with { A = (float)(1 - c) });
             }, () => callouts--);
         }
-        if (def.Target == AbilityTarget.Self && def.Radius is double radius && def.Duration == 0) Ripple(e.X, e.Y, radius, Palette.Hex(def.Color));
+        if (def.Target == AbilityTarget.Self && def.Radius is double radius && def.Duration == 0 && id is not (AbilityId.Repair or AbilityId.Emp)) Ripple(e.X, e.Y, radius, Palette.Hex(def.Color));
     }
 
     /// <summary>
@@ -1023,14 +1048,8 @@ public partial class BattleScreen
         var rect = ViewRect();
         DrawShards(g, z, now);
         var pulse = 0.5 + 0.5 * Math.Sin(now / 160);
-        foreach (var zone in World.Zones)
-        {
-            // An admiral's command shows only while the admiral is selected (see the overlay).
-            if (zone.Kind == ZoneKind.Command) continue;
-            var color = zone.Kind is ZoneKind.Dome or ZoneKind.Siege ? 0x5aa9e6u : 0x6fd08cu;
-            Draw.Disc(g, zone.X, zone.Y, zone.R, Palette.Hex(color, 0.07f), z);
-            Draw.Ring(g, zone.X, zone.Y, zone.R, Palette.Hex(color, (float)(0.45 + 0.25 * pulse)), 2 / z, z);
-        }
+        // Domes, grafts and the abilities running on the ships show on them (BattleScreen.Abilities.cs);
+        // an admiral's command only while the admiral is selected (see the overlay).
         foreach (var s in World.Strikes)
         {
             var k = 1 - s.Delay / s.Total;
@@ -1054,14 +1073,7 @@ public partial class BattleScreen
         DrawBeams(g, z, now);
         foreach (var e in World.Entities)
         {
-            if (!rect.Grow((float)e.Radius).HasPoint(new Vector2((float)e.X, (float)e.Y)) || !CanSee(e)) continue;
-            var ring = 7 / z;
-            foreach (var a in e.Abilities)
-            {
-                if (a.Active <= 0) continue;
-                HullRing(g, e, ring, Palette.Hex(Abilities.Defs[a.Id].Color, (float)(0.4 + 0.5 * pulse)), 2 / z, z);
-                ring += 4 / z;
-            }
+            if (e.Type != "starLance" || !rect.Grow((float)e.Radius).HasPoint(new Vector2((float)e.X, (float)e.Y)) || !CanSee(e)) continue;
             // A star lance shows its charge to whoever sees it: an arc filling up, a pulsing ring once ready.
             if (e.Type == "starLance" && e.Build >= 1 && e.Abilities.Count > 0)
             {
@@ -1076,25 +1088,6 @@ public partial class BattleScreen
                 }
                 else Draw.Arc(g, e.X, e.Y, e.Radius + 14 / z, -Math.PI / 2, -Math.PI / 2 + charge * Math.Tau, 48, star with { A = 0.85f }, 4 / z);
             }
-            var fxs = e.Effects;
-            var r = e.Radius + 11 / z;
-            if (fxs.Marked > 0)
-            {
-                var red = Palette.Hex(0xe05a4a, 0.9f);
-                Draw.Ring(g, e.X, e.Y, r, red, 2 / z, z);
-                for (var i = 0; i < 4; i++)
-                {
-                    var c = Math.Cos(i * Math.PI / 2);
-                    var n = Math.Sin(i * Math.PI / 2);
-                    Draw.Line(g, e.X + c * (r - 5 / z), e.Y + n * (r - 5 / z), e.X + c * (r + 7 / z), e.Y + n * (r + 7 / z), red, 2 / z);
-                }
-            }
-            // Crackling: a ring that flickers between two sizes.
-            if (fxs.Stunned > 0) Draw.Ring(g, e.X, e.Y, r + (pulse > 0.5 ? 3 : -2) / z, Palette.Hex(0x9fd4ff, (float)(0.5 + 0.5 * pulse)), 2 / z, z);
-            if (fxs.Corroded > 0) HullDisc(g, e, 0, Palette.Hex(0x6fd08c, (float)(0.25 + 0.2 * pulse)), z);
-            // Taunted: a red thread to the bulwark it cannot help shooting at.
-            if (fxs.Taunted > 0 && World.Entities.Get(fxs.TauntedBy) is { } taunter)
-                Draw.Line(g, e.X, e.Y, taunter.X, taunter.Y, Palette.Hex(0xe05a4a, (float)(0.15 + 0.15 * pulse)), 1.5 / z);
         }
     }
 
@@ -1144,11 +1137,9 @@ public partial class BattleScreen
                 continue;
             }
             if (!CanSee(e)) continue;
-            if (e.Hero is HeroId hero)
-            {
-                HullRing(g, e, 9 / z, amber with { A = 0.8f }, 1.5 / z, z);
-                if (z >= LodIcons || e.Size != SizeClass.Small) Draw.Text(g, UiTheme.Mono, Heroes.Defs[hero].Name, e.X, e.Y - Above(e) - 14 / z, 13, amber, z);
-            }
+            // A hero wears its star on its hull (BattleScreen.Abilities.cs); its name shows while it is selected.
+            if (e.Hero is HeroId hero && sel && (z >= LodIcons || e.Size != SizeClass.Small))
+                Draw.Text(g, UiTheme.Mono, Heroes.Defs[hero].Name, e.X, e.Y - Above(e) - 14 / z, 13, amber, z);
             // Structures and station parts wear their side's ring; ship parts go without, their ship shows.
             var fixedPart = e.Kind == EntityKind.Structure || (e.Kind == EntityKind.Hardpoint && World.Entities.Get(e.ParentId)?.Kind != EntityKind.Ship);
             if (fixedPart) Draw.Ring(g, e.X, e.Y, e.Radius + 2 / z, Palette.Of(World, e.Side, 0.45f), 1.5 / z, z);

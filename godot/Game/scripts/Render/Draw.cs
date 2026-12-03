@@ -99,6 +99,24 @@ public static class Draw
         else g.DrawColoredPolygon(pts, color, ReadOnlySpan<Vector2>.Empty, null);
     }
 
+    /// <summary>
+    /// A soft light: `color` at its centre, 40 % of it a third of the way out, nothing at its rim.
+    /// Batched only (the ability effects' layers are); on a canvas without a batch, a faint disc.
+    /// </summary>
+    public static void Glow(CanvasItem g, double x, double y, double r, Color color, double zoom)
+    {
+        if (r <= 0 || color.A <= 0.004f) return;
+        if (BatchOf(g) is { } b) b.Glow(new Vector2((float)x, (float)y), (float)r, color, Math.Max(10, Segments(r, zoom) / 2));
+        else Disc(g, x, y, r * 0.5, color with { A = color.A * 0.5f }, zoom);
+    }
+
+    /// <summary>Four corners in turn: a pixel of a sprite drawn where it lies, turned with it.</summary>
+    public static void Quad(CanvasItem g, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color color)
+    {
+        if (BatchOf(g) is { } batch) batch.Convex([a, b, c, d], color);
+        else g.DrawColoredPolygon([a, b, c, d], color, ReadOnlySpan<Vector2>.Empty, null);
+    }
+
     public static void Triangle(CanvasItem g, Vector2 a, Vector2 b, Vector2 c, Color color)
     {
         if (BatchOf(g) is { } batch) batch.Triangle(a, b, c, color);
@@ -262,6 +280,29 @@ public sealed class ShapeBatch
         var i = Reserve(n, (n - 2) * 3);
         foreach (var p in polygon) Point(p, color);
         for (var k = 1; k < n - 1; k++) Tri(i, i + k, i + k + 1);
+    }
+
+    /// <summary>A disc fading from its centre out: a ring of points at a third of its radius, one at its rim.</summary>
+    public void Glow(Vector2 c, float r, Color color, int n)
+    {
+        var i = Reserve(1 + 2 * n, n * 9);
+        Point(c, color);
+        var (mid, rim) = (color with { A = color.A * 0.4f }, color with { A = 0 });
+        for (var k = 0; k < n; k++)
+        {
+            var d = new Vector2(Mathf.Cos(k * Mathf.Tau / n), Mathf.Sin(k * Mathf.Tau / n));
+            Point(c + d * r * 0.35f, mid);
+            Point(c + d * r, rim);
+        }
+        for (var k = 0; k < n; k++)
+        {
+            var (m0, o0) = (i + 1 + 2 * k, i + 2 + 2 * k);
+            var k1 = (k + 1) % n;
+            var (m1, o1) = (i + 1 + 2 * k1, i + 2 + 2 * k1);
+            Tri(i, m0, m1);
+            Tri(m0, o0, o1);
+            Tri(m0, o1, m1);
+        }
     }
 
     /// <summary>A stroke `width` wide, as draw_line makes it.</summary>

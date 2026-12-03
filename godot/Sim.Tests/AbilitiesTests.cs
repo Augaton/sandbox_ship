@@ -169,6 +169,24 @@ public class AbilitiesTests
         Assert.Equal(Abilities.Defs[AbilityId.StarLance].Cooldown, lance.Abilities[0].Cooldown);
     }
 
+    [Fact]
+    public void A_broadside_reloads_its_guns_from_bow_to_stern_one_part_after_the_other()
+    {
+        var w = NewWorld();
+        var ship = SpawnShip(w, Faction.Klaed, ShipClass.Dreadnought, 2000, 2000);
+        var armed = ChildrenOf(w, ship.Id).Prepend(ship).Where(p => p.Weapons.Count > 0).ToList();
+        foreach (var part in armed) foreach (var gun in part.Weapons) gun.Cooldown = 99;
+        Assert.True(UseAbility(w, ship, AbilityId.Broadside, null).Ok);
+        // Bow first: the further forward a part, the sooner its guns are ready; the ship's own count amidships.
+        var order = armed.OrderBy(p => p.Weapons[0].Cooldown).ToList();
+        Assert.True(order.Count > 2);
+        for (var i = 0; i < order.Count; i++)
+        {
+            foreach (var gun in order[i].Weapons) Expect.Close(i * BroadsideStagger, gun.Cooldown, 6);
+            if (i > 0) Assert.True((order[i - 1] == ship ? 0 : order[i - 1].Ox) >= (order[i] == ship ? 0 : order[i].Ox));
+        }
+    }
+
     // Hero powers.
 
     [Fact]
