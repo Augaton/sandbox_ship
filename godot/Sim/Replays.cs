@@ -177,7 +177,7 @@ public static class Replays
         }
         return new Replay
         {
-            Options = options, SandboxTools = tools, Sandbox = sandbox ?? PlayedAsSandbox(options, tools), Player = player, Version = version, SavedAt = savedAt, Length = length,
+            Options = options, SandboxTools = tools, Sandbox = sandbox ?? PlayedAsSandbox(options, tools), Player = player, Version = version, SavedAt = SaneTime(savedAt), Length = length,
             Winner = winner >= 0 ? new Side(winner) : null, Digest = digest, CommandCount = count, Commands = commands,
         };
     }
@@ -221,6 +221,17 @@ public static class Replays
         w.Write((byte)o.Terrain);
         w.Write(o.WaveStrength);
     }
+
+    /// <summary>The latest time a file may say it was written: the first day of the year 9999.</summary>
+    static readonly long LatestTime = new DateTimeOffset(9999, 1, 1, 0, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
+
+    /// <summary>
+    /// When a replay or a save says it was written (milliseconds since 1970), kept within what a
+    /// date can show: a file that says year 30 000 or before 1970 would make the list of saves,
+    /// and the home screen that shows the latest, fail as they write its date. A year to spare
+    /// before the last day a date can hold, for the local time zone.
+    /// </summary>
+    public static long SaneTime(long savedAt) => Math.Clamp(savedAt, 0, LatestTime);
 
     internal static SkirmishOptions ReadOptions(BinaryReader r, int format)
     {
