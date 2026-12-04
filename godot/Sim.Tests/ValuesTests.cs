@@ -102,6 +102,40 @@ public class ValuesTests
     }
 
     [Fact]
+    public void A_host_that_sends_a_broken_size_or_place_is_refused()
+    {
+        // The view sizes a unit's sprites and the corners of its selection by its radius, and puts them where it is:
+        // a radius the simulation never holds, or a place that is not a number, would reach the renderer.
+        var w = Small();
+        var ship = w.Entities.First(e => e.Kind == EntityKind.Ship && e.Side == Faction.Klaed);
+        var (radius, x, y) = (ship.Radius, ship.X, ship.Y);
+        foreach (var bad in new[] { double.NaN, double.PositiveInfinity, -5, 0, 5000 })
+        {
+            ship.Radius = bad;
+            Refused(Write(w, Faction.Klaed));
+        }
+        ship.Radius = radius;
+        ship.X = double.NaN;
+        Refused(Write(w, Faction.Klaed));
+        ship.X = x;
+        ship.Y = double.PositiveInfinity;
+        Refused(Write(w, Faction.Klaed));
+        ship.Y = y;
+
+        // A ship's part goes by its offset on the ship.
+        var part = w.Entities.First(e => e.Kind == EntityKind.Hardpoint && w.Entities.Get(e.ParentId)?.Kind == EntityKind.Ship);
+        var (ox, oy) = (part.Ox, part.Oy);
+        part.Ox = double.NaN;
+        Refused(Write(w, Faction.Klaed));
+        part.Ox = ox;
+        part.Oy = double.NegativeInfinity;
+        Refused(Write(w, Faction.Klaed));
+        part.Oy = oy;
+
+        Snapshot.Read(new BinaryReader(new MemoryStream(Write(w, Faction.Klaed))), new World());
+    }
+
+    [Fact]
     public void A_host_that_sends_an_unknown_weapon_strike_or_event_value_is_refused()
     {
         var w = Small();

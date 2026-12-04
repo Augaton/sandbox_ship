@@ -514,7 +514,7 @@ public static partial class GalaxyAi
     /// </summary>
     static (int Staging, int Target)? Offensive(Galaxy g, Side side, GalaxyAIState ai, List<Planet> own)
     {
-        bool Rival(Planet t) => t.Owner is Side o && g.Factions.ContainsKey(o) && AtWar(g, side, o);
+        bool Rival(Planet t) => t.Owner is Side o && g.Factions.ContainsKey(o) && AtWar(g, side, o) && !TutorialGalaxy.Spares(g, side, t.Id);
         bool Base(Planet p) => p.Owner is Side o && Allies(g, side, o);
         // A staging planet its strongest fleet cannot reach through friendly planets gathers nobody, and the offensive
         // held for good: in an immense galaxy (seed 10), half an hour on one target, its fleet of 280 000 waiting elsewhere.
@@ -696,6 +696,7 @@ public static partial class GalaxyAi
             double Bar(Planet p) => Guard(p) * (p.Owner == Faction.Errant ? 1.4 : Edge(ai)) + 300;
             var targets = near
                 .Where(p => (EnemyPlanet(g, side, p) || Threat(g, p, side) > 0) && (ai.Regroup <= 0 || !Rival(p))
+                    && !TutorialGalaxy.Spares(g, side, p.Id)
                     && !g.Courtships.Exists(c => c.Side == side && c.Planet == p.Id)
                     && value >= Bar(p))
                 .OrderByDescending(p => cunning ? Worth(p) / (Guard(p) + 500) : Worth(p)).ToList();

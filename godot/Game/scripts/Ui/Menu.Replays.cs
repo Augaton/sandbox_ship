@@ -15,8 +15,8 @@ public partial class Menu
 
     void ReplaysScreen()
     {
-        Titled("Profil", "Chaque bataille jouée depuis un salon s'enregistre ; les 30 dernières restent. Échap : retour");
-        header.AddChild(ProfileTabs());
+        Titled("Profil", "Chaque bataille jouée depuis un salon s'enregistre ; les 30 dernières restent.");
+        header.AddChild(Spaced(ProfileTabs(), 14, 0));
         if (replayProblem is not null) body.AddChild(Paragraph(replayProblem, Palette.Danger, 14));
         var entries = ReplayStore.List();
         if (entries.Count == 0) body.AddChild(Paragraph("Aucune rediffusion pour l'instant : la prochaine bataille jouée apparaîtra ici.", Palette.Muted, 14));
@@ -24,7 +24,7 @@ public partial class Menu
         list.AddThemeConstantOverride("separation", 8);
         foreach (var e in entries) list.AddChild(ReplayRow(e));
         body.AddChild(list);
-        footer.AddChild(Btn("Retour", Back));
+        Footer(("Échap", "retour"));
     }
 
     Control ReplayRow(ReplayStore.Entry e)

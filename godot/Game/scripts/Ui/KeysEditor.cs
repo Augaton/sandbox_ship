@@ -1,4 +1,4 @@
-// The keys on the menu's controls screen: each command with a button showing its key. A click on
+// The keys on the menu's controls screen: each command with its key drawn as a cap. A click on
 // it, then the new key (with Ctrl, Maj or Alt if wanted), changes it; Échap or a click elsewhere
 // keeps the old one. A key that another command of the same place already has is said beside
 // both. A button puts every key back as it was.
@@ -16,16 +16,17 @@ public partial class KeysEditor : VBoxContainer
 
     public KeysEditor()
     {
-        AddThemeConstantOverride("separation", 16);
+        AddThemeConstantOverride("separation", 0);
+        var firstGroup = true;
         foreach (var (where, title) in new[] { (Bindings.Where.Both, "Partout"), (Bindings.Where.Battle, "En bataille"), (Bindings.Where.Galaxy, "Sur la carte galactique") })
         {
-            var part = new VBoxContainer();
-            part.AddThemeConstantOverride("separation", 6);
-            var heading = UiTheme.Text(title, Palette.Text, 15);
-            heading.AddThemeFontOverride("font", HudKit.Bold);
-            part.AddChild(heading);
-            foreach (var b in Bindings.All.Where(b => b.Where == where)) part.AddChild(Row(b));
-            AddChild(part);
+            var head = new MarginContainer();
+            head.AddThemeConstantOverride("margin_top", firstGroup ? 6 : 18);
+            head.AddThemeConstantOverride("margin_bottom", 2);
+            head.AddChild(UiTheme.Text(title, Palette.Muted, 13));
+            AddChild(head);
+            firstGroup = false;
+            foreach (var b in Bindings.All.Where(b => b.Where == where)) AddChild(Row(b));
         }
         var foot = new HBoxContainer();
         foot.AddThemeConstantOverride("separation", 12);
@@ -46,31 +47,45 @@ public partial class KeysEditor : VBoxContainer
         notice.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         notice.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         foot.AddChild(notice);
-        AddChild(foot);
+        var spaced = new MarginContainer();
+        spaced.AddThemeConstantOverride("margin_top", 16);
+        spaced.AddChild(foot);
+        AddChild(spaced);
         Refresh();
     }
 
-    /// <summary>A command's name, its key's button, and what else its key does, if anything.</summary>
+    /// <summary>A command's name, and under it what else its key does, if anything; on the right, its key as a cap; a line under it.</summary>
     Control Row(Bindings.Binding b)
     {
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 12);
+        var row = new VBoxContainer();
+        row.AddThemeConstantOverride("separation", 0);
+        var pad = new MarginContainer();
+        pad.AddThemeConstantOverride("margin_top", 5);
+        pad.AddThemeConstantOverride("margin_bottom", 5);
+        var line = new HBoxContainer();
+        line.AddThemeConstantOverride("separation", 16);
+        var words = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        words.AddThemeConstantOverride("separation", 0);
         var name = UiTheme.Text(b.Name);
-        name.CustomMinimumSize = new Vector2(390, 0);
         name.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        row.AddChild(name);
-        // Passing the mouse on lets the wheel scroll the panel over the buttons, as the menu's do.
-        // Wide enough for the longest key name ("Retour arrière"): the column of keys stays aligned.
-        var key = new Button { CustomMinimumSize = new Vector2(170, 36), FocusMode = FocusModeEnum.All, MouseFilter = MouseFilterEnum.Pass, AccessibilityName = b.Name };
-        key.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        key.Pressed += () => Capture(b.Id);
-        row.AddChild(key);
-        var warning = UiTheme.Text("", Palette.Danger, 13);
+        name.CustomMinimumSize = new Vector2(200, 0);
+        words.AddChild(name);
+        var warning = UiTheme.Text("", Palette.Danger, 12);
         warning.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        warning.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        warning.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        row.AddChild(warning);
+        warning.CustomMinimumSize = new Vector2(200, 0);
+        words.AddChild(warning);
+        line.AddChild(words);
+        // Passing the mouse on lets the wheel scroll the panel over the caps, as the menu's buttons do.
+        var key = new Button
+        {
+            ThemeTypeVariation = Menu.Cap, CustomMinimumSize = new Vector2(58, 32), FocusMode = FocusModeEnum.All, MouseFilter = MouseFilterEnum.Pass,
+            AccessibilityName = b.Name, SizeFlagsVertical = SizeFlags.ShrinkCenter,
+        };
+        key.Pressed += () => Capture(b.Id);
+        line.AddChild(key);
+        pad.AddChild(line);
+        row.AddChild(pad);
+        row.AddChild(new ColorRect { Color = Palette.Line with { A = 0.7f }, CustomMinimumSize = new Vector2(0, 1), MouseFilter = MouseFilterEnum.Ignore });
         rows[b.Id] = (key, warning);
         return row;
     }
@@ -120,9 +135,9 @@ public partial class KeysEditor : VBoxContainer
         {
             var clash = Bindings.Conflicts(id).Select(o => o.Name).ToList();
             key.Text = id == capturing ? "Appuie sur une touche…" : Bindings.Label(id);
+            key.ThemeTypeVariation = id == capturing ? Menu.CapWait : clash.Count > 0 ? Menu.CapClash : Menu.Cap;
             warning.Text = clash.Count == 0 ? "" : $"Aussi : {string.Join(", ", clash)}";
-            if (clash.Count > 0) key.AddThemeColorOverride("font_color", Palette.Danger);
-            else key.RemoveThemeColorOverride("font_color");
+            warning.Visible = clash.Count > 0;
         }
     }
 }

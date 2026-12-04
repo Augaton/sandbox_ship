@@ -52,7 +52,9 @@ La version web reste la référence du port, mais ces règles s'en écartent vol
 tests de `FixtureTests` et `CrossTests` les listent.
 
 - Les vaisseaux ordonnés ensemble avancent en flotte : au pas du plus lent, les traînards
-  rattrapent, les vaisseaux de ligne devant, petits et soutiens derrière.
+  rattrapent. Ils se rangent par rôle (`Formations`, « Placement des flottes », 2026-12-04) : lourds
+  devant, le Rempart au centre ; ligne et soutiens ; écran ; artillerie en retrait et étalée ;
+  transporteurs au fond ; appareils sur les ailes, éclaireurs devant. Un petit pas garde le cap.
 - Les appareils lancés escortent leur porteur et attaquent sa cible ; le transporteur se tient à 550 de
   ce qu'il combat et les y laisse aller (« IA tactique », 2026-11-20).
 - Postures par vaisseau (`Stance`, défensive par défaut, le comportement d'avant) : agressive (cherche
@@ -2440,6 +2442,230 @@ tests de `FixtureTests` et `CrossTests` les listent.
     0,6 Kio de plus par image au zoom 0,5 en D : la liste des particules, désormais des valeurs, grandit une fois par
     bataille, pas à chaque image.
   - Vérification : suite complète (988 tests), `dotnet build` du jeu sans avertissement, `lang.py --check` à 0.
+- Sélection en équerres (2026-12-04, demandée par l'utilisateur : « pas un rond vert sur l'unité »). Il a choisi la direction
+  C de l'atelier « Sélection des unités », avec les réglages de départ. Une unité sélectionnée porte quatre coins autour de
+  la partie opaque de ses sprites (toutes les couches du look, `Assets.OpaqueBox`). Ils tournent avec la coque, s'étroitisent
+  quand elle s'incline et la suivent hors de l'hyperspace ; une station et ses bâtiments les ont droits. Ils se referment en
+  0,22 s depuis 14 px plus loin. Écart 4 px, trait 1,5 px, branches d'un quart du plus petit côté (5 à 40 px à l'écran).
+  Le survol n'en montre que deux, pâles (avant gauche, arrière droit). Le vaisseau piloté, sa cible et la cible d'une
+  capacité prennent la même marque. Les anneaux restent pour les zones et les portées, l'anneau de camp des bâtiments et
+  le marqueur d'arrêt. Code : `HullBox` et `Brackets` dans `BattleScreen.Draw.cs`.
+  - Vérification : `dotnet build` sans avertissement ; captures headless avec `--veterans` aux zooms 2,6, 1, 0,6 et 0,3,
+    puis toute la base sélectionnée par un patch temporaire (retiré). Rien ne touche la simulation : pas de test xUnit.
+- Passe de sécurité et de performance (2026-12-04, demandée par l'utilisateur) sur la sélection en équerres.
+  - Sécurité : un défaut réel, à la lecture.
+    - Faible, client : le rayon, la position et le décalage des pièces d'une unité se lisaient crus de l'instantané de
+      l'hôte (`ReadHalf`, `ReadSingle`). Les équerres en tirent leur taille et leur place, comme les sprites : un NaN, un
+      infini ou un rayon négatif envoyait des sommets NaN au rendu. Ces valeurs sont refusées à la lecture, comme tout
+      instantané cassé. Le rayon doit tenir dans ]0 ; 2000], comme `BattleSaves.Check` le demande d'une sauvegarde ; la
+      position et le décalage doivent être finis.
+    - Test, en échec sans son correctif : `ValuesTests.A_host_that_sends_a_broken_size_or_place_is_refused`.
+    - Vérifiés sains : les boucles des équerres sont bornées (quatre coins, les couches du look) ; le `Math.Clamp` des
+      branches ne peut pas lever (5 / z reste sous 40 / z) ; `selectedSince` ne garde jamais plus d'entrées que la sélection.
+    - Remarqué, hors sujet : les balises du mode Zones se lisent crues elles aussi (`X`, `Y`, `Progress`).
+  - Performance, trouvé et corrigé :
+    - La boîte d'une unité (couches du look, `Assets.OpaqueBox`, taille de la texture) se recalculait à chaque image pour
+      chaque unité sélectionnée. Elle se calcule maintenant une fois par vue (`View.Box`) : c'était le gros du coût.
+    - L'heure se lisait une fois par unité sélectionnée, soit un appel au moteur chaque fois ; elle se lit une fois par image.
+    - Les équerres d'un gros vaisseau au bord de l'écran disparaissaient avant lui : la découpe se faisait au rayon plus
+      12 px, alors que le sprite va jusqu'à 1,25 rayon. La marge couvre maintenant le sprite et les coins qui se referment.
+  - Mesures : exports release, gamescope sans écran en 1280×800, `-r 240`, dossier de données vide à chaque lancement,
+    `--start=stress --measure --frames=900`, trois tours alternés ; médiane et extrêmes. Les trois exports portent le même
+    patch temporaire, qui sélectionne tous les vaisseaux de la scène (1 414 entités) : c'est le pire cas, puisque les
+    équerres ne coûtent que sur les unités sélectionnées. A = c8db4ee (les anneaux), B = le portage sans la passe (jamais
+    commité), C = la passe. Les 18 lancements jouent la même bataille (état 9D7D8EDC).
+
+    | Zoom 1 | A | B | C |
+    |---|---|---|---|
+    | Image (ms) | 21,58 (19,01-27,17) | 30,22 (23,95-32,67) | 21,29 (19,29-22,34) |
+    | Calque `overlay` (ms) | 1,25 (1,10-1,50) | 2,18 (1,98-2,26) | 1,41 (1,34-1,58) |
+    | `overlay`, Kio par image | 10,96 | 21,33 | 11,05 |
+    | Fil principal, Kio par image | 73,4 (68,1-77,7) | 92,1 (85,3-94,6) | 72,2 (67,4-72,2) |
+    | Appels de dessin | 193 (185-197) | 181 (179-188) | 193 (191-197) |
+
+    | Zoom 0,5 | A | B | C |
+    |---|---|---|---|
+    | Image (ms) | 22,43 (20,69-28,10) | 22,02 (19,77-27,82) | 23,67 (17,01-26,94) |
+    | Calque `overlay` (ms) | 1,45 (1,35-1,74) | 2,19 (1,97-2,66) | 1,87 (1,33-2,04) |
+    | `overlay`, Kio par image | 10,96 | 31,78 | 11,05 |
+    | Fil principal, Kio par image | 73,7 (72,9-78,7) | 96,2 (91,8-101,0) | 75,8 (67,3-80,6) |
+    | Appels de dessin | 206 (200-209) | 206 (198-212) | 203 (199-219) |
+
+    Le portage doublait, voire triplait, ce que le calque alloue. La passe le ramène au niveau des anneaux (11,05 Kio
+    contre 10,96). Le calque reste un peu plus lent que les anneaux : 0,16 ms de plus au zoom 1, 0,42 ms au zoom 0,5, soit
+    huit traits par unité au lieu d'un arc, avec toute une bataille sélectionnée. L'image entière ne bouge pas au-delà du
+    bruit, qui va de 17 à 28 ms d'un lancement à l'autre.
+  - Vérification : suite complète (989 tests), `dotnet build` du jeu sans avertissement, `lang.py --check` à 0.
+- Puits gravitationnel (2026-12-04, à la demande de l'utilisateur ; branche `puits`) : l'effet « faisait très arcade ».
+  Atelier « Puits gravitationnel » sur Claude Design (https://claude.ai/artifact/22uLuaSqr6dUL2NHNMUskJ) : le puits actuel et
+  quatre pistes (Lentille, Disque, Courants, Voile), toutes tirées d'un seul shader dont les poids se règlent. L'utilisateur a
+  choisi D, Courants, aux réglages de départ : lentille 0,25, torsion 0,2, voile 0,3, lisière 0,3, cœur 1, teinte bleue.
+  - Rendu : plus de halo, de disque noir ni d'arcs (le calque `terrain` et `PaintTerrainLive` sont retirés). Chaque puits a un
+    `Sprite2D` sur son carré, avec `WellShader`. Le shader relit l'écran (`hint_screen_texture`) : il courbe un peu la lumière
+    du fond vers le cœur et la tourne, fait frémir la lisière, assombrit et rougit vers le centre. Puis il pose des filets de
+    poussière qui spiralent vers un cœur noir cerclé d'un fil de lumière. Le zoom se déduit du carré lui-même (dérivées de `UV`
+    et de `SCREEN_UV`) : rien n'est réglé à chaque image, et le processeur n'a plus rien à faire par image (l'ancien calque se
+    redessinait à chaque image). Le bruit se lit dans une texture de 256 px en demi-flottants (`WellNoise`, 32 × 32 cellules
+    qui se répètent), deux tranches par lecture. La simulation ne change pas : rediffusions, instantanés et protocole sont
+    intacts. La minicarte garde ses deux cercles.
+  - Mesures : `--start=stress --terrain=dense --zoom=1.6 --at=3841,1026 --measure`, un puits qui remplit l'écran (le pire cas),
+    Intel HD 620, 500 à 600 images par série. La machine était chargée par d'autres sessions (charge de 19 à 23 pour 4 cœurs) :
+    les chiffres sont bruités, à refaire machine au repos.
+
+    | Version | GPU par image (ms) |
+    |---|---|
+    | Ancien puits | 2,86 / 3,02 |
+    | Premier portage (bruit calculé par hachage) | 7,79 / 8,30 |
+    | Bruit en texture, frémissement calculé sur le bord seul | 6,13 / 6,05 |
+    | Et sans `atan` ni `pow`, anneau calculé près du cœur seul, sans mélange (retenu) | 5,75 / 5,64 |
+
+    Diagnostic : sans puits à l'écran, environ 2,7 ms ; avec la seule copie de l'écran et une lecture sur le carré, 4,6 ms.
+    L'essentiel du surcoût restant est donc du trafic mémoire (la copie de l'écran, le remplissage du carré), pas du calcul :
+    c'est le prix de la lentille. Le temps d'image reste dicté par la simulation, côté processeur.
+  - Pièges Godot : `return` est interdit dans `fragment()`. Le shader ne compile pas, et le puits n'est pas dessiné, sans que
+    la compilation C# le signale (seul le journal du jeu affiche « SHADER ERROR »). `pow` d'une base négative et `smoothstep`
+    inversé sont indéfinis.
+  - Vérification : `dotnet build` du jeu sans avertissement. Captures sans fenêtre aux zooms 0,15, 0,7 et 1,6, et sous le
+    brouillard de guerre.
+- Refonte des menus (2026-12-04, maquette jouable « Refonte des menus, Sandbox Ship » validée par l'utilisateur ; branche
+  `menus`) : tous les écrans du menu principal suivent la maquette ; rien de ce que les anciens offraient n'est perdu.
+  - Accueil : une colonne de 420 px sur la bataille de fond. Logo, carte « Continuer » (la sauvegarde la plus récente,
+    bataille ou campagne, avec son vaisseau ou sa planète animée et sa date), puis les entrées en trois groupes : jouer,
+    apprendre, le jeu. Ce qu'ouvre l'entrée visée ou focalisée se lit sous la colonne. « Charger une partie » paraît dès
+    qu'une sauvegarde existe, « Didacticiel » tant qu'aucune bataille n'est jouée. Sous 760 px de haut, la colonne se
+    resserre pour tenir sans barre de défilement.
+  - Les autres écrans : un panneau large (1 150 px au plus, 130 px de bataille gardés à droite), un fil d'Ariane cliquable
+    au-dessus du titre, et au pied les touches de l'écran en capsules ambre (↑ ↓, Entrée, Échap) avec « Retour ». Les
+    « Échap : retour » ont quitté les notes.
+  - Nouvelle partie : les modes en liste, groupés (Campagne, Bataille, Entraînement), avec leur nombre de joueurs. À droite,
+    une scène dessinée (étoiles, halo, le vaisseau du mode ou la planète de la campagne), puis la description, les équipes,
+    le salon par défaut et le bouton du mode. Un nouveau venu voit d'abord le didacticiel.
+  - Salon : une rangée par place, à la couleur de la place. Race et couleur s'ouvrent en fenêtres flottantes (l'éclaireur
+    et le trait de chaque race ; les neuf couleurs, celles prises grisées), les équipes sont des pastilles. La carte est à
+    droite, avec la graine éditable et « Nouvelle carte » ; les règles en grille, chacune avec son aide. « Plus de
+    réglages » disparaît : tout se voit.
+  - Charger une partie : un seul écran pour les sauvegardes de campagne et de bataille, la plus récente en premier. À
+    droite, l'aperçu (la galaxie de la sauvegarde, ou la carte de départ de la bataille), les faits, « Charger », et
+    « Supprimer » en deux temps.
+  - Options : les pages en colonne (Général, Affichage, Son, Accessibilité, Commandes). Chaque réglage est une rangée,
+    libellé à gauche et contrôle à droite : interrupteurs, pastilles pour les choix courts, listes pour les longs, aide sous
+    le libellé. Commandes : les touches en capsules, un conflit en rouge. Le dialogue des options en bataille et en galaxie
+    prend le même thème.
+  - Multijoueur : la liste des parties encadrée à gauche ; « Par adresse » et « Héberger » à droite.
+  - Thème : `Menu.Screens` (nouveau), posé sur `Menu.Look`, qui reste celui des dialogues de bataille et de galaxie.
+  - Vérification : captures sans écran de chaque écran en 1280×800, 1280×720 et 1920×1080. Les sauvegardes de test sont
+    écrites par un programme jetable dans un dossier de données à part. Les fenêtres flottantes et le dialogue des options
+    en bataille ont été ouverts par un patch temporaire, retiré depuis. `lang.py --check` à 0 (59 textes ajoutés, 38
+    devenus orphelins retirés). Rapport `--lang-report` en anglais sur les écrans du menu. Suite complète, `dotnet build`
+    du jeu sans avertissement.
+- Placement des flottes (2026-12-04, demandé par l'utilisateur, choix faits avec lui sur une maquette jouable : canevas privé
+  « Placement des flottes — formations par rôle », https://claude.ai/artifact/6aiCzmdVDLpDSiR41YtQWJ). Première partie :
+  ce qui tient dans `Movement.Formation`, sans toucher aux commandes ni à l'état (`Sim/Formations.cs`).
+  - Avant : un seul écart pour tous, le plus gros rayon × 2,4 (avec un Titan, 365 entre deux chasseurs) ; des rangées
+    carrées ; les vaisseaux de guerre triés par robustesse, si bien que l'artillerie (650) tombait entre frégates et
+    torpilleurs, en deuxième ou troisième rangée, serrée ; chaque place donnée par rang de robustesse, quelle que soit la
+    position, d'où des vaisseaux qui traversaient la flotte pour la rejoindre.
+  - Rangs, de l'avant vers l'arrière (`Formations.RankOf`) : lourds (le Rempart au centre, `Taunt`, puis les plus
+    robustes) ; ligne, les soutiens glissés dans ses trous ; écran (corvettes, brouilleurs) étalé sur 1,25 fois la largeur
+    du front ; artillerie (`AreaRange` > 0) à 330 au moins derrière le front, 150 entre deux coques (deux fois
+    `Combat.ShellBlast` plus 10 : un obus n'en touche qu'une), en quinconce, rangées assez loin pour que la diagonale tienne
+    aussi ; transporteurs au fond, à 300 au moins. Appareils en deux ailes, chacune prenant ceux de son côté, escadrilles
+    ensemble ; éclaireurs 240 devant le front.
+  - Écart propre à chaque coque (les deux rayons plus 26) ; front large plutôt que carré (1,9 fois la racine de la somme
+    des carrés des largeurs, entre 420 et 1 600) ; une rangée pleine passe à la suivante.
+  - Places : dans chaque rangée, celui qui est à gauche prend la place de gauche ; puis deux vaisseaux de même classe
+    échangent leurs places quand la somme des carrés de leurs trajets baisse (8 passes au plus ; à 64 places au plus l'une
+    de l'autre dans la liste de la classe, `Formations.Reach`).
+  - Petit pas : un ordre à moins de 350 du centre de la flotte garde la direction où elle va (le groupe de l'ordre en cours,
+    ou le dernier de la file avec Maj), sinon l'angle moyen des vaisseaux, au lieu de la retourner. Les vaisseaux ne pivotent
+    pas à l'arrivée et gardent le cap de leur trajet.
+  - Coques longues (Titan, Léviathan, Colosse) comptées à leur rayon : elles arrivent de biais, leur largeur réelle varie.
+  - Ni commandes, ni instantanés, ni protocole changés : l'hôte calcule les places. Une rediffusion d'avant où une flotte se
+    déplace peut ne plus rejouer la même bataille, et le dit (condensat).
+  - Tests : `FormationTests` (artillerie en retrait et jamais deux pièces sous un obus, écart de chaque coque, rangée prise de
+    son côté, aucun échange de places qui raccourcirait les trajets, éclaireurs devant et appareils sur les ailes, petit pas
+    contre grand pas), tous en échec avec l'ancienne règle. `FleetTests` : le test du pas du plus lent prend des frégates au
+    lieu d'éclaireurs, désormais devant.
+  - Maquette : la démo de séparation gardait les coques à distance stricte et des vaisseaux restaient bloqués derrière une
+    rangée formée ; avec les règles de `Movement.Separate` (chevauchement de 10 %, petits appareils au-dessus), plus aucun.
+  - Didacticiel : il promettait que le rival laissait les deux voisins du joueur tranquilles, mais seules leurs garnisons
+    l'en empêchaient, et par chance : avec les formations, le même rival défensif monte à 37 vaisseaux et prend Maru à
+    16 minutes (`TutorialGalaxyTests`). Choix de l'utilisateur : une règle explicite, `TutorialGalaxy.Spares` ; dans le
+    didacticiel seulement, le rival ne frappe jamais Orin ni Maru (`GalaxyAi` : ni frappe d'une flotte proche, ni cible
+    d'offensive). Test : un rival renforcé de 12 croiseurs et 30 frégates frappe l'un d'eux en 20 minutes sans la règle,
+    jamais avec.
+  - `RelationsTests` : le test où les IA rallient des indépendants prend la graine 4 au lieu de 1. Sur les graines 1 à 8,
+    les IA courtisent dans trois parties avant (1, 4, 6), dans une après (4), une ou deux fois chacune : la campagne entière
+    diverge dès qu'une bataille tourne autrement.
+  - Mesures entre IA (`BALANCE=1 SEEDS=18`, 108 parties de difficulté normale, c8db4ee contre cette branche) : Kla'ed
+    43 → 47 %, Nairan 51 → 61 %, Nautolan 54 → 42 %, nuls 1 → 0, médiane 37 min des deux côtés (11-59 → 17-54 min).
+    Face à face, Nairan contre Nautolan 16-20 → 21-15. Par blocs de six graines, les Nairan gagnent 19, 8 puis 17 parties
+    sur 24 (avant 13, 14, 10) ; sur 36 parties seulement (graines 1 à 6), l'écart paraissait deux fois plus grand (79 et
+    29 %). Une erreur type vaut 6 points par race : l'écart est d'une à deux, dans le même sens sur deux blocs sur trois.
+  - Performance (machine prise par une autre session, charge 11 à 18 : mesures alternées, ordres de grandeur seulement).
+    En jeu, rien de visible : le placement ne se calcule qu'à l'ordre donné, et le poste « ia » du banc `PERF=1` (l'IA de
+    bataille donne les siens) reste sous 0,03 ms par pas, 0,08 sur la bataille de mesure, avant comme après. Les temps par
+    pas bougent de −32 à +25 % selon le monde, mais ce sont d'autres batailles (états différents), pas le coût du code.
+    Un ordre à une très grande flotte (test temporaire, sept tirages, médianes) : 100 vaisseaux mêlés 0,3 → 0,8 ms ;
+    1 000 mêlés 3,4 → 55 ms d'abord, d'où deux changements : les échanges de places se cherchent classe par classe (mêmes
+    places au millième près, 21 ms), puis à 64 places au plus dans la liste de la classe (`Formations.Reach` : 10 ms ;
+    1 000 frégates, 35-90 → environ 20 ms ; rien ne change pour une classe de 65 vaisseaux ou moins). Avec la portée, les
+    108 parties entre IA finissent toutes de même, et cinq mondes du banc `PERF=1` sur six aboutissent au même état ; seul
+    le bac à sable plein, où les IA ordonnent plus de 65 vaisseaux d'une classe, diverge.
+  - `FuzzTests.Battle_saves` a échoué deux fois dans la suite complète, sur sa limite d'une seconde par lecture (2,5 s deux
+    fois de suite), la machine chargée ; il passe seul, cinq fois de chaque côté. Ses lectures ne sont pas plus lentes
+    (800 mondes forgés, sonde temporaire) : pire 351 → 240 ms, 99e centile 179 → 112 ms. Fragilité d'avant : la suite
+    lance ses classes en parallèle, et sous forte charge une lecture de 0,3 s passe la seconde.
+  - Vérification, après fusion de `dev` : suite complète (996 tests ; `Battle_saves` à part, voir plus haut), `dotnet build`
+    du jeu sans avertissement, `lang.py --check` à 0 (aucun texte nouveau).
+  - Ouvert, choix de l'utilisateur : rééquilibrer les races après la deuxième partie, qui changera encore les batailles.
+  - Reste (deuxième partie, à faire valider) : arrivée ensemble (une allure par vaisseau, donc un champ d'état), clic droit
+    glissé pour tracer le front avec l'aperçu des places (commandes, protocole, `en.po`), formes Coin et Cercle.
+- Passe de sécurité et de performance (2026-12-04, demandée par l'utilisateur) sur « Refonte des menus » (06e6a7b). Revue
+  de sécurité faite par un agent à part, sur le diff seul ; chaque défaut relu dans le code avant d'être corrigé.
+  - Sécurité : un défaut nouveau, deux anciens que la refonte montre davantage. Tous viennent de fichiers forgés.
+    - Moyen, nouveau : « Charger une partie » montre la carte de la sauvegarde la plus récente dès qu'il s'ouvre, donc lit sa
+      galaxie entière. La lecture vérifiait chaque promesse, pacte et cour contre toute la liste des camps. Une campagne
+      forgée avec des milliers de camps vides et autant de promesses figeait le jeu 8,5 s (0,77 Mo), 51 s (1,5 Mo), des
+      minutes au-delà, à chaque ouverture de l'écran ; avant la refonte, seulement au chargement de cette sauvegarde.
+      `GalaxySave.Sane` refuse désormais plus de camps qu'une galaxie n'en a (`Lobby.MaxSeats` : les Errants tiennent leurs
+      planètes sans camp à eux).
+    - Élevé, ancien : une campagne dont le joueur n'a pas de camp (sa race devenait son numéro, inconnu de
+      `Factions.Defs`), ou une date hors calendrier (`savedAt` au plus grand, dans une campagne ou une tête de bataille),
+      levait une exception pendant la construction de l'accueil : ni entrées ni pied, à chaque lancement. `GalaxySave.Info`
+      refuse une race inconnue ; `Replays.SaneTime` garde la date lue (campagnes, batailles, rediffusions) entre 1970 et
+      l'an 9999.
+    - Faible, ancien : le nom d'une campagne et ceux des autres joueurs n'avaient pas de longueur à la lecture, et la refonte
+      les montre en grand (titre de l'aperçu, « Avec »). `Info` les coupe comme le jeu les écrit : 60 lettres, 20 par
+      joueur, pas plus de joueurs que de places. Un fichier de campagne de plus de 4 Mio n'est plus lu (`GalaxySave.MaxBytes`).
+      Sous cette borne, le pire fichier forgé (123 195 promesses) coûte de 0,4 à 1,8 s à `Info` et de 0,4 à 0,8 s à `Load`
+      en Release ; une vraie sauvegarde pèse quelques dizaines de Kio (chronique bornée à `ChronicleMax`).
+    - Vérifiés sains : les options d'une tête de bataille (`Replays.ReadOptions`, les contrôles d'un vrai chargement) ;
+      la suppression (des ids énumérés dans le dossier, rien d'écrit) ; les fenêtres de race et de couleur (un salon passé
+      par `Lobby.Sane`) ; les lignes de la liste multijoueur (des Labels, des textes de 200 octets au plus) ; aucun
+      `RichTextLabel` ni `string.Format` ; les champs de saisie, inchangés.
+    - Tests : `MenuSecurityTests`, chaque partie en échec sans son correctif (essayé un correctif à la fois).
+  - Performance, trouvé et corrigé :
+    - La scène de « Nouvelle partie » se redessinait à chaque image pour faire flotter son vaisseau, fond et 120 étoiles
+      compris, alors que sa hauteur au pixel ne change que deux ou trois fois par seconde. Elle ne se redessine plus qu'à ce
+      changement.
+    - `Spin` (la planète qui tourne) convertissait `"default"` en `StringName` deux fois par image : le nom est fait une
+      fois, le nombre d'images lu une fois.
+  - Vérifiés sans changement, mesurés en Release : l'aperçu du salon refait sa carte à chaque reconstruction, comme avant la
+    refonte (`CreateSkirmish` de 0,3 à 0,5 ms, un plan de galaxie de 0,6 à 4,8 ms) ; l'accueil lit chaque campagne
+    (1 à 2 ms l'une) ; le cache des aperçus de Charger (10 à 15 Kio par galaxie) ; le curseur de volume (une écriture par
+    cran de 5, comme avant).
+  - Mesures : sondes temporaires (chronomètres, octets alloués par le fil principal), retirées depuis ; build Debug,
+    gamescope sans écran en 1280×800, 60 images par seconde, machine partagée avec d'autres sessions.
+
+    | | Avant | Après |
+    |---|---|---|
+    | Scène de « Nouvelle partie » : dessins en 600 images | 600 | 34 (51 la première fois, mise en place comprise) |
+    | Scène de « Nouvelle partie » : temps de dessin en 600 images | 642 à 646 ms | 57 ms (174 ms la première fois) |
+    | `Spin` : octets alloués en 600 images | 115 200 | 0 |
+
+  - Vérification, après rebase sur `dev` : suite complète (999 tests), `dotnet build` du jeu sans avertissement,
+    `lang.py --check` à 0, captures de « Nouvelle partie » et de l'accueil.
 - Fonds de bataille en roulement (2026-12-04, à la demande de l'utilisateur ; branche `fonds`) : chaque bataille prend le
   fond suivant de l'atelier « Fond de bataille », dans l'ordre A, G, H, I, J, K, L, puis de nouveau A.
   - A : le fond d'aujourd'hui, inchangé. G à K : cinq ciels faits des seuls calques du pack Void Environment de Foozle (CC0,
@@ -2498,7 +2724,9 @@ tests de `FixtureTests` et `CrossTests` les listent.
     sprites ont le même ciel, au même pixel près (aucun décalage), à un niveau d'arrondi près sur les bords de texels.
   - Vérification : suite complète (1 020 tests), `dotnet build` du jeu sans avertissement, `lang.py --check` à 0 ; captures
     sans écran de chaque lettre, de L sur trois graines (doubles en origine, trou en cendre, trou en braise), de G et J au
-    zoom 0,5 ; deux batailles de suite avec un dossier de données vide font passer `BackdropTurn` de 0 à 1 puis à 2.
+    zoom 0,5 ; deux batailles de suite avec un dossier de données vide font passer `BackdropTurn` de 0 à 1 puis à 2. Après la
+    fusion de `dev` : suite complète (1 031 tests), `dotnet build` sans avertissement, `lang.py --check` à 0, captures d'une
+    bataille sur I et de l'accueil refait sur J.
 
 ## Ce qui change de technique
 

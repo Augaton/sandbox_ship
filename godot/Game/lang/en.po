@@ -29,6 +29,9 @@ msgstr "address:{0}"
 msgid "aucun"
 msgstr "none"
 
+msgid "aucune"
+msgstr "none"
+
 #. GalaxyHud.DiplomacyScreen.cs, what an AI is: "IA équilibrée, normale"
 msgid "IA {0}, {1}"
 msgstr "{0} AI, {1}"
@@ -51,6 +54,22 @@ msgstr "technological"
 #. Menu.cs, who fights behind the menu
 msgid "contre"
 msgstr "versus"
+
+#. Menu.cs, the keys under a screen: "↑ ↓ parcourir"
+msgid "parcourir"
+msgstr "browse"
+
+msgid "choisir"
+msgstr "choose"
+
+msgid "charger"
+msgstr "load"
+
+msgid "retour"
+msgstr "back"
+
+msgid "pages"
+msgstr "pages"
 
 #. Sim/Data/Heroes.cs, the heroes' titles
 msgid "amiral"
@@ -112,6 +131,10 @@ msgstr "zintoki"
 
 msgid "Ctrl + A"
 msgstr "Ctrl + A"
+
+#. Bindings.Label, the default key of the combat ships (KeysEditor)
+msgid "Ctrl + Maj + A"
+msgstr "Ctrl + Shift + A"
 
 #. Godot's own, already English
 msgid "Search"
@@ -2057,14 +2080,6 @@ msgid "Héberger en local"
 msgstr "Host locally"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Choisis le mode : ta partie s'affiche chez tous les joueurs, par le serveur en ligne. Échap : retour"
-msgstr "Pick the mode: your game shows up for every player, through the online server. Esc: back"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Choisis le mode : les joueurs te rejoignent dans son salon. Échap : retour"
-msgstr "Pick the mode: players join you in its lobby. Esc: back"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Mot de passe de la partie, facultatif"
 msgstr "Game password, optional"
 
@@ -2077,16 +2092,8 @@ msgid "Nouvelle partie"
 msgstr "New game"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Choisis un mode. Échap : retour"
-msgstr "Pick a mode. Esc: back"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
 msgid "{0}, {1} planète{2}{3}, le {4}"
 msgstr "{0}, {1} planet{2:s}{3}, {4}"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Reprendre la campagne : {0}"
-msgstr "Resume the campaign: {0}"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Reprendre la campagne"
@@ -2095,14 +2102,6 @@ msgstr "Resume the campaign"
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "{0}. Chacun reprend sa place en rejoignant sous le même nom."
 msgstr "{0}. Everyone takes back their seat by joining under the same name."
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "{0} Échap : retour"
-msgstr "{0} Esc: back"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Joueurs · {0} sur {1}"
-msgstr "Players · {0} of {1}"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "La galaxie, les camps et la partie de la campagne sauvegardée par l'hôte, là où elle s'était arrêtée."
@@ -2121,10 +2120,6 @@ msgid "Équipe"
 msgstr "Team"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Race de la place {0}"
-msgstr "Race of seat {0}"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Défense"
 msgstr "Defense"
 
@@ -2141,20 +2136,8 @@ msgid "Équipe 3"
 msgstr "Team 3"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Équipe de la place {0}"
-msgstr "Team of seat {0}"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
 msgid "En survie, tout le monde fait équipe contre les vagues."
 msgstr "In survival, everyone teams up against the waves."
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Couleur de la place {0}"
-msgstr "Color of seat {0}"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Déjà prise"
-msgstr "Already taken"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Retirer la place"
@@ -2249,20 +2232,16 @@ msgid "Aperçu de la galaxie : chaque place a sa capitale, à son numéro et à 
 msgstr "Galaxy preview: each seat has its capital, with its number and its color"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
-msgid " La carte classique est faite pour deux."
-msgstr " The classic map is made for two."
+msgid "La carte classique est faite pour deux."
+msgstr "The classic map is made for two."
 
 #: Game/scripts/Ui/Menu.Lobby.cs
-msgid " La galaxie classique a sa taille."
-msgstr " The classic galaxy has its own size."
+msgid "La galaxie classique a sa taille."
+msgstr "The classic galaxy has its own size."
 
 #: Game/scripts/Ui/Menu.Lobby.cs
-msgid "La même graine redonne la même carte.{0}"
-msgstr "The same seed gives the same map again.{0}"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Nouvelle graine"
-msgstr "New seed"
+msgid "La même graine redonne la même carte."
+msgstr "The same seed gives the same map again."
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Durée de l'assaut"
@@ -2313,28 +2292,12 @@ msgid "chacun pour soi"
 msgstr "each for themselves"
 
 #: Game/scripts/Ui/Menu.Network.cs
-msgid "{0}{1}{2}. Échap : quitter"
-msgstr "{0}{1}{2}. Esc: leave"
-
-#: Game/scripts/Ui/Menu.Network.cs
-msgid "{0} Échap : fermer la partie"
-msgstr "{0} Esc: close the game"
-
-#: Game/scripts/Ui/Menu.Network.cs
-msgid "Partie en ligne : tous les joueurs la trouvent dans « Multijoueur », sans rien ouvrir{0}. Échap : fermer la partie"
-msgstr "Online game: every player finds it in \"Multiplayer\", nothing to open{0}. Esc: close the game"
-
-#: Game/scripts/Ui/Menu.Network.cs
 msgid " à l'adresse {0}"
 msgstr " at address {0}"
 
 #: Game/scripts/Ui/Menu.Network.cs
 msgid " sur le port {0}"
 msgstr " on port {0}"
-
-#: Game/scripts/Ui/Menu.Network.cs
-msgid "Partie hébergée{0} : les joueurs la trouvent dans « Multijoueur ». Échap : fermer la partie"
-msgstr "Game hosted{0}: players find it in \"Multiplayer\". Esc: close the game"
 
 #: Game/scripts/Ui/Menu.Network.cs
 msgid "Prêt · annuler"
@@ -2363,10 +2326,6 @@ msgstr "Online"
 #: Game/scripts/Ui/Menu.Network.cs
 msgid "Serveur dédié"
 msgstr "Dedicated server"
-
-#: Game/scripts/Ui/Menu.Network.cs
-msgid "Rejoins une partie de la liste, ou héberge la tienne. Échap : retour"
-msgstr "Join a game from the list, or host your own. Esc: back"
 
 #: Game/scripts/Ui/Menu.Network.cs
 msgid "Demande la liste au serveur en ligne ; elle se met aussi à jour d'elle-même"
@@ -2465,10 +2424,6 @@ msgid "Indique l'adresse de l'hôte."
 msgstr "Enter the host's address."
 
 #: Game/scripts/Ui/Menu.Replays.cs
-msgid "Chaque bataille jouée depuis un salon s'enregistre ; les 30 dernières restent. Échap : retour"
-msgstr "Every battle played from a lobby is recorded; the last 30 are kept. Esc: back"
-
-#: Game/scripts/Ui/Menu.Replays.cs
 msgid "Aucune rediffusion pour l'instant : la prochaine bataille jouée apparaîtra ici."
 msgstr "No replays for now: the next battle played will show up here."
 
@@ -2483,10 +2438,6 @@ msgstr "Delete for good"
 #: Game/scripts/Ui/Menu.Replays.cs
 msgid "Supprimer cette rediffusion"
 msgstr "Delete this replay"
-
-#: Game/scripts/Ui/Menu.cs
-msgid "Clique une touche, puis appuie sur la nouvelle. Échap : retour"
-msgstr "Click a command, then press the new key. Esc: back"
 
 #: Game/scripts/Ui/Menu.cs
 msgid "Souris et touches fixes, en bataille"
@@ -2509,10 +2460,6 @@ msgid "Fait avec Godot Engine. Logo Godot : Andrea Calabró, CC BY 4.0 ; son tex
 msgstr "Made with Godot Engine. Godot logo: Andrea Calabró, CC BY 4.0; its text is lightened for the dark background."
 
 #: Game/scripts/Ui/Menu.cs
-msgid "Échap : retour"
-msgstr "Esc: back"
-
-#: Game/scripts/Ui/Menu.cs
 msgid "Sandbox Ship"
 msgstr "Sandbox Ship"
 
@@ -2527,14 +2474,6 @@ msgstr "Continue the campaign"
 #: Game/scripts/Ui/Menu.cs
 msgid "Charger une partie"
 msgstr "Load a game"
-
-#: Game/scripts/Ui/Menu.cs
-msgid "{0}, {1} planète{2}, le {3}"
-msgstr "{0}, {1} planet{2:s}, {3}"
-
-#: Game/scripts/Ui/Menu.cs
-msgid "La plus récente en premier. Échap : retour"
-msgstr "The most recent first. Esc: back"
 
 #: Game/scripts/Ui/Menu.cs
 msgid "Sauvegarde automatique"
@@ -2585,16 +2524,8 @@ msgid "Mes vaisseaux utilisent leurs capacités seuls quand c'est utile"
 msgstr "My ships use their abilities by themselves when it helps"
 
 #: Game/scripts/Ui/Options.cs
-msgid "Couper le son (touche {0} en bataille)"
-msgstr "Mute the sound (key {0} in battle)"
-
-#: Game/scripts/Ui/Options.cs
 msgid "Accessibilité"
 msgstr "Accessibility"
-
-#: Game/scripts/Ui/Options.cs
-msgid "Réduire les animations : ouverture, menus, secousses de la vue"
-msgstr "Reduce animations: opening, menus, view shakes"
 
 #: Game/scripts/Ui/Options.cs
 msgid "Volume de la musique"
@@ -2635,10 +2566,6 @@ msgstr "Frames per second"
 #: Game/scripts/Ui/Options.cs
 msgid "Sans limite"
 msgstr "No limit"
-
-#: Game/scripts/Ui/Options.cs
-msgid "Synchronisation verticale (évite les déchirures de l'image)"
-msgstr "Vertical sync (avoids image tearing)"
 
 #: Game/scripts/Ui/Options.cs
 msgid "Volume des effets"
@@ -4081,10 +4008,6 @@ msgid "English"
 msgstr "English"
 
 #: Game/scripts/Ui/Options.cs
-msgid "Langue"
-msgstr "Language"
-
-#: Game/scripts/Ui/Options.cs
 msgid "Affichage"
 msgstr "Display"
 
@@ -4596,10 +4519,6 @@ msgstr "Watch again: {0}, {1}"
 msgid "Version {0}"
 msgstr "Version {0}"
 
-#: Game/scripts/Ui/Menu.cs
-msgid "Charger : {0}"
-msgstr "Load: {0}"
-
 #: Game/scripts/Ui/Names.cs
 msgid "{0} hangars"
 msgstr "{0} hangars"
@@ -4891,10 +4810,6 @@ msgstr "Campaign battles"
 #: Game/scripts/Ui/Menu.Profile.cs
 msgid "Profil"
 msgstr "Profile"
-
-#: Game/scripts/Ui/Menu.Profile.cs
-msgid "Tes parties sur cette machine. Échap : retour"
-msgstr "Your games on this machine. Esc: back"
 
 #: Game/scripts/Ui/Menu.Profile.cs
 msgid "Batailles jouées"
@@ -5243,10 +5158,6 @@ msgstr "{0} games"
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Avec les couleurs adaptées, chaque place a la sienne (Options, Accessibilité)."
 msgstr "With adapted colors, each seat has its own (Options, Accessibility)."
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Adaptée"
-msgstr "Adapted"
 
 #: Game/scripts/Ui/Menu.cs
 msgid "Nouvelle version {0} disponible"
@@ -5727,8 +5638,8 @@ msgid "Dense"
 msgstr "Dense"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
-msgid " Nébuleuses, astéroïdes, mines et puits gravitationnels : chaque place a le même terrain autour d'elle."
-msgstr " Nebulae, asteroids, mines and gravity wells: every seat has the same terrain around it."
+msgid "Nébuleuses, astéroïdes, mines et puits gravitationnels : chaque place a le même terrain autour d'elle."
+msgstr "Nebulae, asteroids, mines and gravity wells: every seat has the same terrain around it."
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "sans terrain"
@@ -5953,15 +5864,6 @@ msgstr "Training"
 msgid "Une bataille guidée, une chose à la fois : sélectionner, produire, attaquer."
 msgstr "A guided battle, one thing at a time: select, build, attack."
 
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "{0}, 1 joueur : {1}"
-msgstr "{0}, 1 player: {1}"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Moins de réglages"
-msgstr "Fewer settings"
-
 
 
 #: Game/scripts/Ui/Menu.Lobby.cs
@@ -5988,11 +5890,6 @@ msgstr "Normal"
 msgid "Féroces ({0} %)"
 msgstr "Fierce ({0} %)"
 
-#: Game/scripts/Ui/Menu.Lobby.cs
-#: Game/scripts/Ui/Menu.cs
-msgid "Les changements s'appliquent tout de suite. Échap : retour"
-msgstr "Changes apply at once. Escape: back"
-
 #: Game/scripts/Ui/Menu.cs
 msgid "Statistiques et succès"
 msgstr "Statistics and achievements"
@@ -6011,28 +5908,6 @@ msgstr "The waves' strength goes from {0} to {1} %"
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "vagues à {0} %"
 msgstr "waves at {0} %"
-
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "carte classique"
-msgstr "classic map"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "carte aléatoire"
-msgstr "random map"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "terrain léger"
-msgstr "light terrain"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "graine {0}"
-msgstr "seed {0}"
-
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Plus de réglages"
-msgstr "More settings"
 
 #: Game/scripts/Ui/Controls.cs
 msgid "Déplacer, ou attaquer la cible visée ; station sélectionnée : point de ralliement"
@@ -8447,10 +8322,6 @@ msgstr "Command: within {0} of it, allies deal more damage and fly faster."
 msgid "Qui bat qui : chaque classe, ses armes et ses contres"
 msgstr "Who beats whom: each class, its weapons and its counters"
 
-#: Game/scripts/Ui/Menu.cs
-msgid "Qui bat qui : chaque classe, ses armes et ses contres. Échap : retour"
-msgstr "Who beats whom: each class, its weapons and its counters. Esc: back"
-
 #: Game/scripts/Galaxy/GalaxyHud.cs
 msgid "Le didacticiel ne se sauvegarde pas : tes sauvegardes de campagne restent telles quelles."
 msgstr "The tutorial is never saved: your campaign saves stay as they are."
@@ -8585,10 +8456,6 @@ msgstr "Continue the battle"
 #: Game/scripts/Ui/Menu.cs
 msgid "Aucune sauvegarde. Une campagne se sauvegarde seule en cours de partie, une bataille quand on la quitte ; « Sauvegarder », dans leur menu, en garde une de plus."
 msgstr "No saves. A campaign saves itself as it goes, a battle when you leave it; “Save”, in their menu, keeps one more."
-
-#: Game/scripts/Ui/Menu.cs
-msgid "Campagne : {0}, {1} planète{2}, le {3}"
-msgstr "Campaign: {0}, {1} planet{2:s}, {3}"
 
 #: Sim/BattleSaves.cs
 msgid "Ce fichier n'est pas une sauvegarde de bataille."
@@ -9501,3 +9368,239 @@ msgstr "No ship in the selection can bombard an area"
 #: Game/scripts/Ui/Hud.cs
 msgid "Bombardement"
 msgstr "Bombarding"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "tous ensemble contre les vagues"
+msgstr "all together against the waves"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "défense contre attaque"
+msgstr "defense against attack"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "défense contre escorte"
+msgstr "defense against escort"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "libres, ou chacun pour soi"
+msgstr "free, or every side for itself"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Choisir ce mode"
+msgstr "Choose this mode"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Choisis le mode : ta partie s'affiche chez tous les joueurs, par le serveur en ligne."
+msgstr "Choose the mode: your game shows up for every player, through the online server."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Choisis le mode : les joueurs te rejoignent dans son salon."
+msgstr "Choose the mode: the players join you in its lobby."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Lancer le didacticiel"
+msgstr "Start the tutorial"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Équipes"
+msgstr "Teams"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Salon"
+msgstr "Lobby"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "{0} (par défaut)"
+msgstr "{0} (default)"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Campagne sauvegardée"
+msgstr "Saved campaign"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Race de la place {0} : {1}"
+msgstr "Race of seat {0}: {1}"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Équipe de la place {0} : {1}"
+msgstr "Team of seat {0}: {1}"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Couleur de la place {0} : adaptée"
+msgstr "Color of seat {0}: adapted"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Couleur de la place {0} : {1}"
+msgstr "Color of seat {0}: {1}"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "{0} : déjà prise"
+msgstr "{0}: already taken"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Une nouvelle graine, sur une carte aléatoire"
+msgstr "A new seed, on a random map"
+
+#: Game/scripts/Ui/Menu.Network.cs
+msgid "Partie en ligne : tous les joueurs la trouvent dans « Multijoueur », sans rien ouvrir{0}."
+msgstr "Online game: every player finds it in “Multiplayer”, with nothing to open{0}."
+
+#: Game/scripts/Ui/Menu.Network.cs
+msgid "Partie hébergée{0} : les joueurs la trouvent dans « Multijoueur »."
+msgstr "Game hosted{0}: the players find it in “Multiplayer”."
+
+#: Game/scripts/Ui/Menu.Network.cs
+msgid "Rejoins une partie de la liste, ou héberge la tienne."
+msgstr "Join a game from the list, or host your own."
+
+#: Game/scripts/Ui/Menu.Profile.cs
+msgid "Tes parties sur cette machine."
+msgstr "Your games on this machine."
+
+#: Game/scripts/Ui/Menu.Replays.cs
+msgid "Chaque bataille jouée depuis un salon s'enregistre ; les 30 dernières restent."
+msgstr "Every battle played from a lobby is recorded; the last 30 stay."
+
+#: Game/scripts/Ui/Menu.cs
+msgid "Accueil"
+msgstr "Home"
+
+#: Game/scripts/Ui/Menu.cs
+msgid "Campagne, batailles, didacticiels et bac à sable."
+msgstr "Campaign, battles, tutorials and sandbox."
+
+#: Game/scripts/Ui/Menu.cs
+msgid "Toutes tes sauvegardes, de campagne et de bataille."
+msgstr "All your saves, campaign and battle."
+
+#: Game/scripts/Ui/Menu.cs
+msgid "Une bataille guidée, une chose à la fois."
+msgstr "A guided battle, one thing at a time."
+
+#: Game/scripts/Ui/Menu.cs
+msgid "Rejoindre une partie en réseau, ou héberger la tienne."
+msgstr "Join a network game, or host your own."
+
+#: Game/scripts/Ui/Menu.cs
+msgid "Statistiques, succès et rediffusions."
+msgstr "Statistics, achievements and replays."
+
+#: Game/scripts/Ui/Menu.cs
+msgid "Affichage, son, accessibilité et commandes."
+msgstr "Display, sound, accessibility and controls."
+
+#: Game/scripts/Ui/Menu.cs
+msgid "Fermer le jeu."
+msgstr "Close the game."
+
+#: Game/scripts/Ui/Menu.cs
+msgid "Reprendre la dernière partie là où tu l'as laissée."
+msgstr "Pick up the last game where you left it."
+
+#: Game/scripts/Ui/Menu.cs
+msgid "le {0} à {1}"
+msgstr "on {0} at {1}"
+
+#: Game/scripts/Ui/Menu.cs
+msgid "{0}, {1} planète{2}"
+msgstr "{0}, {1} planet{2:s}"
+
+#: Game/scripts/Ui/Menu.cs
+msgid "La plus récente en premier"
+msgstr "Most recent first"
+
+#: Game/scripts/Ui/Menu.cs
+msgid "{0}, {1} de jeu, {2}"
+msgstr "{0}, {1} played, {2}"
+
+#: Game/scripts/Ui/Menu.cs
+msgid "{0} de jeu, {1}"
+msgstr "{0} played, {1}"
+
+#: Game/scripts/Ui/Menu.cs
+msgid "Aperçu de la galaxie : chaque planète à la couleur de son camp"
+msgstr "Preview of the galaxy: each planet in its side's color"
+
+#: Game/scripts/Ui/Menu.cs
+msgid "Aperçu de la carte au départ de la bataille"
+msgstr "Preview of the map at the start of the battle"
+
+#: Game/scripts/Ui/Menu.cs
+msgid "Planètes"
+msgstr "Planets"
+
+#: Game/scripts/Ui/Menu.cs
+msgid "Avec"
+msgstr "With"
+
+#: Game/scripts/Ui/Menu.cs
+msgid "Sauvegardée"
+msgstr "Saved"
+
+#: Game/scripts/Ui/Menu.cs
+msgid "Durée"
+msgstr "Duration"
+
+#: Game/scripts/Ui/Menu.cs
+msgid "Version"
+msgstr "Version"
+
+#: Game/scripts/Ui/Menu.cs
+msgid "Problème"
+msgstr "Problem"
+
+#: Game/scripts/Ui/Menu.cs
+msgid "Charger"
+msgstr "Load"
+
+#: Game/scripts/Ui/Menu.cs
+msgid "Confirmer la suppression"
+msgstr "Confirm deletion"
+
+#: Game/scripts/Ui/Menu.cs
+msgid "Clique une touche, puis appuie sur la nouvelle."
+msgstr "Click a key, then press the new one."
+
+#: Game/scripts/Ui/Menu.cs
+msgid "Les changements s'appliquent tout de suite."
+msgstr "Changes apply at once."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Celui que voient les autres joueurs."
+msgstr "The one the other players see."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Grandes batailles"
+msgstr "Large battles"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Couper le son"
+msgstr "Mute sound"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Touche {0} en bataille."
+msgstr "Key {0} in battle."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Réduire les animations"
+msgstr "Reduce motion"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Ouverture, menus, secousses de la vue."
+msgstr "Opening, menus, view shake."
+
+#: Game/scripts/Ui/Options.cs
+msgid "En fenêtre seulement."
+msgstr "Windowed only."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Synchronisation verticale"
+msgstr "Vertical sync"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Évite les déchirures de l'image."
+msgstr "Avoids screen tearing."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Ignorée avec la synchronisation verticale."
+msgstr "Ignored with vertical sync."

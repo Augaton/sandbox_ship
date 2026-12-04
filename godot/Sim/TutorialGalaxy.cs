@@ -3,8 +3,8 @@
 // between the two keeps the rival from attacking, no incident strikes, and under the lowest fleet
 // cap the player's fleet, bigger than it, leaves a reserve in its first battle. The rival is easy
 // and defensive, and the player's two neighbours well guarded: a balanced AI swept the galaxy to
-// them in four minutes, ten with their garrisons; a defensive one, not in half an hour. It is
-// never saved (Galaxy.Tutorial): the player's campaign stays as it was. Not in the web version.
+// them in four minutes, ten with their garrisons. The rival leaves them alone for good (Spares). It
+// is never saved (Galaxy.Tutorial): the player's campaign stays as it was. Not in the web version.
 using SandboxShip.Sim.Data;
 
 namespace SandboxShip.Sim;
@@ -42,6 +42,14 @@ public static class TutorialGalaxy
     {
         [ShipClass.Battlecruiser] = 1, [ShipClass.Frigate] = 6, [ShipClass.Corvette] = 4, [ShipClass.Support] = 1,
     };
+
+    /// <summary>
+    /// Whether `side` leaves `planet` alone in `g`: in the tutorial, the rival never strikes the
+    /// player's two neighbours, whatever its odds there. Their garrisons alone held only by luck:
+    /// with the fleet formations by role (2026-12-04), the same defensive rival grew to 37 ships and
+    /// took the courted planet at 16 minutes.
+    /// </summary>
+    public static bool Spares(Galaxy g, Side side, int planet) => g.Tutorial && side == Rival && planet is Target or Courted;
 
     /// <summary>Seconds the fleets' list stays open before the step that asks for it is done: time to read it.</summary>
     public const double ListRead = 4;

@@ -486,7 +486,9 @@ public static partial class Snapshot
         if (!Fits(e.Kind, e.Type)) throw new InvalidDataException($"{e.Kind} de type {e.Type}");
         e.Side = r.ReadSide();
         e.Race = r.ReadEnum<Faction>();
+        // A size the simulation can hold (as BattleSaves.Check asks of a save): the view sizes its sprites and marks by it.
         e.Radius = (double)r.ReadHalf();
+        if (e.Radius is not (> 0 and <= 2000)) throw new InvalidDataException($"Rayon {e.Radius}");
         e.Level = r.ReadVarint();
         // The view looks its next level up in the tables by it.
         if (!Structures.LevelFits(e)) throw new InvalidDataException($"{e.Type} niveau {e.Level}");
@@ -494,8 +496,8 @@ public static partial class Snapshot
         if ((head & Follows) != 0)
         {
             if (e.ParentId is null) throw new InvalidDataException($"Pièce {e.Id} sans vaisseau");
-            e.Ox = r.ReadSingle();
-            e.Oy = r.ReadSingle();
+            e.Ox = Finite(r);
+            e.Oy = Finite(r);
         }
         e.Hero = (head & HasHero) != 0 ? ReadHero(r) : null;
         // By its type as read, not as the entity may have cached it.
@@ -505,8 +507,8 @@ public static partial class Snapshot
 
     static void ReadMotion(BinaryReader r, Entity e, bool remembered)
     {
-        e.X = r.ReadSingle();
-        e.Y = r.ReadSingle();
+        e.X = Finite(r);
+        e.Y = Finite(r);
         if (remembered) return;
         e.Angle = r.ReadUInt16() * AngleUnit;
         e.Speed = (double)r.ReadHalf();

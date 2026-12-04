@@ -230,18 +230,18 @@ public partial class Menu
     {
         if (Session.Current is not { Room: not null } s) return null;
         var path = s.Path is { } p ? $" ({p})" : "";
-        if (!s.Hosting) return $"{s.Game}{(s.Watching ? " : tu regardes, sans place" : s.Leads ? " : tu as la main sur le salon" : ", réglée par l'hôte")}{path}. Échap : quitter";
+        if (!s.Hosting) return $"{s.Game}{(s.Watching ? " : tu regardes, sans place" : s.Leads ? " : tu as la main sur le salon" : ", réglée par l'hôte")}{path}.";
         if (s.Online)
         {
-            return s.Status.Length > 0 ? $"{s.Status} Échap : fermer la partie"
-                : $"Partie en ligne : tous les joueurs la trouvent dans « Multijoueur », sans rien ouvrir{path}. Échap : fermer la partie";
+            return s.Status.Length > 0 ? s.Status
+                : $"Partie en ligne : tous les joueurs la trouvent dans « Multijoueur », sans rien ouvrir{path}.";
         }
         // The home network's addresses first: 172.16 to 172.31 are as often a container's bridge.
         static int Rank(string a) => a.StartsWith("192.168.", StringComparison.Ordinal) ? 0 : a.StartsWith("10.", StringComparison.Ordinal) ? 1 : a.StartsWith("172.", StringComparison.Ordinal) ? 3 : 2;
         var ips = IP.GetLocalAddresses().Where(a => a.Contains('.') && !a.StartsWith("127.", StringComparison.Ordinal) && !a.StartsWith("169.254.", StringComparison.Ordinal))
             .OrderBy(Rank).Take(2).ToList();
         var at = ips.Count > 0 ? $" à l'adresse {string.Join(" ou ", ips.Select(ip => $"{ip}:{s.Port}"))}" : $" sur le port {s.Port}";
-        return $"Partie hébergée{at} : les joueurs la trouvent dans « Multijoueur ». Échap : fermer la partie";
+        return $"Partie hébergée{at} : les joueurs la trouvent dans « Multijoueur ».";
     }
 
     /// <summary>A player's "ready", once seated in a host's lobby.</summary>
@@ -294,66 +294,79 @@ public partial class Menu
     };
 
     /// <summary>The list's columns after the game's name: mode, players, kind, ping.</summary>
-    static readonly float[] ColumnWidths = [170, 80, 130, 70];
+    static readonly float[] ColumnWidths = [190, 80, 130, 60];
 
     void MultiplayerScreen()
     {
-        Titled("Multijoueur", "Rejoins une partie de la liste, ou héberge la tienne. Échap : retour");
+        Titled("Multijoueur", "Rejoins une partie de la liste, ou héberge la tienne.");
         listener ??= new BeaconListener();
         master ??= new MasterList(Session.MasterAddress, Now);
+        var (games, side) = Panes(null, 340, 40);
+        games.AddThemeConstantOverride("separation", 10);
+        side.AddThemeConstantOverride("separation", 26);
 
-        var status = new HBoxContainer();
-        status.AddThemeConstantOverride("separation", 12);
-        masterLine = Paragraph("", Palette.Muted, 14);
-        masterLine.CustomMinimumSize = new Vector2(280, 0);
+        // The games within reach: the online server's line, the list, the direct link.
+        var top = new HBoxContainer();
+        top.AddThemeConstantOverride("separation", 14);
+        var heading = Heading("Parties");
+        heading.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        top.AddChild(heading);
+        masterLine = Paragraph("", Palette.Muted, 13);
+        masterLine.CustomMinimumSize = new Vector2(200, 0);
         masterLine.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         masterLine.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-        status.AddChild(masterLine);
+        top.AddChild(masterLine);
         var refresh = Btn("Actualiser", () =>
         {
             master?.Refresh(Now);
             ShowMaster();
         }, key: "act:refresh");
+        refresh.CustomMinimumSize = new Vector2(0, 34);
         refresh.TooltipText = "Demande la liste au serveur en ligne ; elle se met aussi à jour d'elle-même";
-        status.AddChild(refresh);
-
+        top.AddChild(refresh);
+        games.AddChild(top);
+        games.AddChild(Columns());
+        var frame = new PanelContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 160) };
+        frame.AddThemeStyleboxOverride("panel", Flat(Palette.Bg with { A = 0.5f }, Palette.Line, 0, 0));
         gamesBox = new VBoxContainer();
-        gamesBox.AddThemeConstantOverride("separation", 4);
+        gamesBox.AddThemeConstantOverride("separation", 0);
+        frame.AddChild(gamesBox);
+        games.AddChild(frame);
         var direct = HudKit.Check("Accepter la liaison directe quand l'hôte d'une partie en ligne la propose", acceptDirect, on => acceptDirect = on,
             "Plus rapide : la partie passe sans le serveur en ligne, mais l'hôte voit alors ton adresse IP, et toi la sienne. "
             + "Sans elle, tout passe par le serveur en ligne, qui ne donne l'adresse de personne.");
         direct.FocusMode = Control.FocusModeEnum.All;
         direct.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        body.AddChild(Section("Parties", status, Legend(), Columns(), gamesBox, direct));
+        games.AddChild(direct);
 
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 8);
+        // Joining by address, the names above the fields.
         var input = new LineEdit
         {
-            Text = Settings.Current.JoinAddress, PlaceholderText = $"adresse:{Protocol.DefaultPort}", CustomMinimumSize = new Vector2(280, 40),
+            Text = Settings.Current.JoinAddress, PlaceholderText = $"adresse:{Protocol.DefaultPort}", CustomMinimumSize = new Vector2(0, 38),
             AccessibilityName = "Adresse de l'hôte",
         };
         input.TextSubmitted += text => JoinAt(text);
-        row.AddChild(input);
-        row.AddChild(Btn("Rejoindre", () => JoinAt(input.Text), key: "act:address"));
+        var joins = new HBoxContainer();
+        joins.AddThemeConstantOverride("separation", 8);
+        joins.AddChild(Btn("Rejoindre", () => JoinAt(input.Text), key: "act:address"));
         // Cut off from a game: back in it, at the seat kept under this name while the game lasts.
         if (Session.Current is null && Session.Rejoin is { } rejoin)
         {
-            row.AddChild(Btn($"Revenir dans {Session.RejoinName}", () =>
+            joins.AddChild(Btn($"Revenir dans {Session.RejoinName}", () =>
             {
                 joinStatus = rejoin();
                 seenChanges = -1;
             }, key: "act:rejoin"));
         }
-        body.AddChild(Section("Par adresse", row,
-            PasswordField("Mot de passe, pour une partie qui en demande un", joinPassword, "aucun", text => joinPassword = text)));
+        side.AddChild(Section("Par adresse", Labelled("Adresse de l'hôte", input),
+            PasswordField("Mot de passe, pour une partie qui en demande un", joinPassword, "aucun", text => joinPassword = text, true), joins));
 
         var hosts = new HBoxContainer();
         hosts.AddThemeConstantOverride("separation", 8);
         hosts.AddChild(Btn("Héberger en local", () => OpenModes(true), key: "act:host-local"));
         onlineButton = Btn("Héberger en ligne", () => OpenModes(true, true), key: "act:host-online");
         hosts.AddChild(onlineButton);
-        body.AddChild(Section("Héberger", hosts, Note($"En local : les joueurs de ton réseau te trouvent dans cette liste ; par Internet, ouvre le port {Protocol.DefaultPort} "
+        side.AddChild(Section("Héberger", hosts, Small($"En local : les joueurs de ton réseau te trouvent dans cette liste ; par Internet, ouvre le port {Protocol.DefaultPort} "
             + $"(UDP) vers ta machine. En ligne : ta partie passe par le serveur en ligne, rien à ouvrir. Tu joues sous le nom « {Session.PlayerName} » : "
             + $"il se change dans les options{(OS.IsDebugBuild() ? ", comme l'adresse du serveur en ligne" : "")}.")));
 
@@ -368,50 +381,48 @@ public partial class Menu
         footer.AddChild(watchButton);
         joinButton = Btn("Rejoindre la partie", () => JoinPicked(), Primary, "act:join");
         footer.AddChild(joinButton);
+        first = refresh;
         FillGames(true);
         ShowMaster();
-    }
-
-    /// <summary>The three kinds of games, in their colors.</summary>
-    static HBoxContainer Legend()
-    {
-        var box = new HBoxContainer();
-        box.AddThemeConstantOverride("separation", 18);
-        foreach (var f in new[] { Found.Lan, Found.Online, Found.Dedicated })
-        {
-            var (name, color) = KindOf(f);
-            var item = new HBoxContainer();
-            item.AddThemeConstantOverride("separation", 6);
-            item.AddChild(new ColorRect { Color = color, CustomMinimumSize = new Vector2(12, 12), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter });
-            item.AddChild(UiTheme.Text(name, Palette.Muted, 13));
-            box.AddChild(item);
-        }
-        return box;
     }
 
     /// <summary>The list's heading: the columns' names, over the rows'.</summary>
     static Control Columns()
     {
         var pad = new MarginContainer();
-        pad.AddThemeConstantOverride("margin_left", 18);
+        pad.AddThemeConstantOverride("margin_left", 16);
         pad.AddThemeConstantOverride("margin_right", 12);
-        pad.AddChild(Cells(["Partie", "Mode", "Joueurs", "Type", "Ping"], Palette.Muted, 13));
+        pad.AddChild(Cells(["Partie", "Mode", "Joueurs", "Type", "Ping"], Palette.Muted, 12));
         return pad;
     }
 
-    /// <summary>A row of the list: the name taking what is left, the other columns at their width.</summary>
+    /// <summary>
+    /// A row of the list: the name taking what is left, the other columns at their width. A game's
+    /// row (`kind`, its color): its name in bold, its kind after a square of its color, its ping in grey.
+    /// </summary>
     static HBoxContainer Cells(string[] texts, Color color, int size, Color? kind = null)
     {
         var cells = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        cells.AddThemeConstantOverride("separation", 10);
+        cells.AddThemeConstantOverride("separation", 8);
         for (var i = 0; i < texts.Length; i++)
         {
-            var cell = UiTheme.Text(texts[i], i == 3 && kind is { } k ? k : color, size);
+            var cell = UiTheme.Text(texts[i], color, size);
             cell.ClipText = true;
             cell.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
             if (i == 0) cell.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            else cell.CustomMinimumSize = new Vector2(ColumnWidths[i - 1], 0);
-            if (i == 4) cell.HorizontalAlignment = HorizontalAlignment.Right;
+            if (i == 0 && kind is not null) cell.AddThemeFontOverride("font", Bold);
+            if (i == 4 && kind is not null) cell.AddThemeColorOverride("font_color", Palette.Muted);
+            if (i == 3 && kind is { } k)
+            {
+                var both = new HBoxContainer { CustomMinimumSize = new Vector2(ColumnWidths[2], 0), MouseFilter = Control.MouseFilterEnum.Ignore };
+                both.AddThemeConstantOverride("separation", 6);
+                both.AddChild(new ColorRect { Color = k, CustomMinimumSize = new Vector2(8, 8), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, MouseFilter = Control.MouseFilterEnum.Ignore });
+                cell.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                both.AddChild(cell);
+                cells.AddChild(both);
+                continue;
+            }
+            if (i > 0) cell.CustomMinimumSize = new Vector2(ColumnWidths[i - 1], 0);
             cells.AddChild(cell);
         }
         return cells;
@@ -474,7 +485,12 @@ public partial class Menu
         if (picked is not null && games.All(g => g.Key != picked)) picked = null;
         if (games.Count == 0)
         {
-            gamesBox.AddChild(Note(listener?.Problem ?? "Aucune partie pour l'instant : celles du réseau local et du serveur en ligne apparaissent ici d'elles-mêmes."));
+            var none = Note(listener?.Problem ?? "Aucune partie pour l'instant : celles du réseau local et du serveur en ligne apparaissent ici d'elles-mêmes.");
+            none.HorizontalAlignment = HorizontalAlignment.Center;
+            none.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+            none.VerticalAlignment = VerticalAlignment.Center;
+            gamesBox.AddChild(Spaced(none, 24, 24, 24));
+            gamesBox.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
         }
         foreach (var g in games) gamesBox.AddChild(Row(g));
         if (focused is not null && rows.TryGetValue(focused, out var again)) again.Button.GrabFocus(!viaKeys);
@@ -486,40 +502,32 @@ public partial class Menu
         var why = Unjoinable(l);
         var (kind, color) = KindOf(l.Kind);
         var mode = ModeName(l.Game.Mode);
-        var tile = new MarginContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        var button = Btn("", () => Choose(l.Key), key: l.Key);
-        button.CustomMinimumSize = new Vector2(0, 38);
+        var name = (why ?? Busy(l)) is { } note ? $"{l.Game.Name} · {note}" : l.Game.Name;
+        var face = (MarginContainer)Rich(l.Key, l.Key == picked ? ListRowOn : ListRow, () => Choose(l.Key), "", col =>
+        {
+            var cells = Cells([name, mode, $"{l.Game.Taken} / {l.Game.Seats}", kind, l.Ping >= 0 ? $"{l.Ping} ms" : "—"], why is null ? Palette.Text : Palette.Muted, 15, color);
+            // A padlock before the name of a game that asks for a password: the name gives it the room.
+            if (l.Game.Locked)
+            {
+                var padlock = new TextureRect { Texture = Padlock, MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+                cells.AddChild(padlock);
+                cells.MoveChild(padlock, 0);
+            }
+            col.AddChild(cells);
+        }, 9, 12);
+        var button = keyed[l.Key];
         button.Disabled = why is not null;
         button.AccessibilityName = $"{l.Game.Name}, {mode}, {l.Game.Taken} joueurs sur {l.Game.Seats}, {kind}{(l.Ping >= 0 ? $", {l.Ping} ms" : "")}{(why is not null ? $", {why}" : "")}";
+        if (l.Game.Locked) button.AccessibilityName += ", protégée par un mot de passe";
+        if (l.Game.Direct) button.AccessibilityName += ", liaison directe proposée";
         button.TooltipText = l.Kind != Found.Online ? l.Address : l.Game.Direct ? "Par le serveur en ligne ; l'hôte propose la liaison directe" : "Par le serveur en ligne";
         // A double click joins at once.
         button.GuiInput += e =>
         {
             if (e is InputEventMouseButton { DoubleClick: true, ButtonIndex: MouseButton.Left } && why is null) Callable.From(() => JoinListed(l)).CallDeferred();
         };
-        tile.AddChild(button);
-        var line = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        line.AddThemeConstantOverride("separation", 0);
-        line.AddChild(new ColorRect { Color = color, CustomMinimumSize = new Vector2(4, 0), MouseFilter = Control.MouseFilterEnum.Ignore });
-        var pad = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        pad.AddThemeConstantOverride("margin_left", 14);
-        pad.AddThemeConstantOverride("margin_right", 12);
-        var name = (why ?? Busy(l)) is { } note ? $"{l.Game.Name} · {note}" : l.Game.Name;
-        var cells = Cells([name, mode, $"{l.Game.Taken} / {l.Game.Seats}", kind, l.Ping >= 0 ? $"{l.Ping} ms" : "—"], why is null ? Palette.Text : Palette.Muted, 15, color);
-        // A padlock before the name of a game that asks for a password: the name gives it the room.
-        if (l.Game.Locked)
-        {
-            var padlock = new TextureRect { Texture = Padlock, MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-            cells.AddChild(padlock);
-            cells.MoveChild(padlock, 0);
-            button.AccessibilityName += ", protégée par un mot de passe";
-        }
-        if (l.Game.Direct) button.AccessibilityName += ", liaison directe proposée";
-        pad.AddChild(cells);
-        line.AddChild(pad);
-        tile.AddChild(line);
         rows[l.Key] = (button, l);
-        return tile;
+        return face;
     }
 
     /// <summary>A row clicked picks its game; Enter on the game picked joins it.</summary>
@@ -537,7 +545,7 @@ public partial class Menu
     /// <summary>The game picked, outlined; "Rejoindre la partie" lit for it.</summary>
     void Picked()
     {
-        foreach (var (key, (button, _)) in rows) button.ThemeTypeVariation = key == picked ? On : "";
+        foreach (var (key, (button, _)) in rows) button.ThemeTypeVariation = key == picked ? ListRowOn : ListRow;
         if (joinButton is null || !IsInstanceValid(joinButton)) return;
         joinButton.Disabled = picked is null;
         joinButton.TooltipText = picked is null ? "Choisis d'abord une partie dans la liste (un double clic la rejoint aussi)"
@@ -599,13 +607,13 @@ public partial class Menu
         seenChanges = -1;
     }
 
-    /// <summary>A password typed in, its letters hidden; kept in memory only, never in the settings.</summary>
-    static VBoxContainer PasswordField(string label, string text, string placeholder, Action<string> set)
+    /// <summary>A password typed in, its letters hidden, its name above it; kept in memory only, never in the settings. `wide`: as wide as its column.</summary>
+    static VBoxContainer PasswordField(string label, string text, string placeholder, Action<string> set, bool wide = false)
     {
         var input = new LineEdit
         {
-            Text = text, Secret = true, PlaceholderText = placeholder, MaxLength = Passwords.MaxPassword, CustomMinimumSize = new Vector2(280, 40),
-            SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin, AccessibilityName = label,
+            Text = text, Secret = true, PlaceholderText = placeholder, MaxLength = Passwords.MaxPassword, CustomMinimumSize = new Vector2(wide ? 0 : 280, 38),
+            SizeFlagsHorizontal = wide ? Control.SizeFlags.Fill : Control.SizeFlags.ShrinkBegin, AccessibilityName = label,
         };
         input.TextChanged += t => set(t);
         return Labelled(label, input);

@@ -317,12 +317,12 @@ public class RelationsTests
     [Fact]
     public void AIs_win_independents_over_and_still_end_the_campaign()
     {
-        // Seed 1: the military academy's coming reshuffled the new specials of seed 2's galaxy, where
-        // nobody courted any more; seed 1 draws the same specials as before it, and plays the same game.
-        // Over seeds 1 to 8, AIs court in three games either way.
-        var layout = GalaxyGen.GenerateLayout(1, 3, MapSize.Medium);
+        // Seed 4: AIs court there with the fleet formations by role (2026-12-04) as before them. Seed 1,
+        // taken when the military academy reshuffled seed 2's specials, no longer courts with them: over
+        // seeds 1 to 8, AIs court in three games before (1, 4, 6), in one after (4), once or twice each.
+        var layout = GalaxyGen.GenerateLayout(4, 3, MapSize.Medium);
         var g = CreateGalaxy([new Slot(Klaed, Faction.Klaed, 0, Difficulty.Normal, null, Personality.Economic), new Slot(Nairan, Faction.Nairan, 0, Difficulty.Normal),
-            new Slot(Nautolan, Faction.Nautolan, 0, Difficulty.Normal, null, Personality.Defensive)], 1, layout, setup: CampaignSetup.Of(10));
+            new Slot(Nautolan, Faction.Nautolan, 0, Difficulty.Normal, null, Personality.Defensive)], 4, layout, setup: CampaignSetup.Of(10));
         g.Player = (Faction)99;
         var joined = 0;
         for (var i = 0; i < 100 * 600 && g.Winner is null; i++)

@@ -116,7 +116,7 @@ public static class BattleSaves
         if (r.BaseStream.Length < 8 || r.ReadUInt32() != Magic) throw new InvalidDataException(NotASave);
         if (r.ReadInt32() != FormatVersion) throw new InvalidDataException(OtherVersion);
         var version = r.ReadText(64);
-        var savedAt = r.ReadInt64();
+        var savedAt = Replays.SaneTime(r.ReadInt64());
         var name = r.ReadText(MaxName * 4);
         var battle = r.ReadText(64);
         var player = r.ReadSide();

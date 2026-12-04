@@ -737,39 +737,8 @@ public static class Movement
     static MoveGroup? GroupOf(World world, List<Entity> ships, double dirX, double dirY) =>
         ships.Count < 2 ? null : new MoveGroup(ships.Min(s => CruiseSpeed(world, s)), dirX, dirY);
 
-    /// <summary>Small craft and support ships keep behind the warships.</summary>
-    static bool Rear(Entity s) => s.Size == SizeClass.Small || Ships.Defs[s.Cls].Repair is not null;
-
-    static double Toughness(Entity s) => s.MaxHull + s.MaxShield;
-
     /// <summary>
-    /// Places of a fleet formation as (forward, lateral) offsets: the `front` ships' rows first,
-    /// then the `back` ones' rows behind them; each row fills from its middle outwards.
-    /// </summary>
-    public static List<(double Forward, double Lateral)> FleetSlots(int front, int back, double spacing)
-    {
-        var rows = new List<int>();
-        void Rows(int n)
-        {
-            var cols = (int)Math.Ceiling(Math.Sqrt(n));
-            for (var left = n; left > 0; left -= cols) rows.Add(Math.Min(cols, left));
-        }
-        Rows(front);
-        Rows(back);
-        var out_ = new List<(double, double)>();
-        for (var k = 0; k < rows.Count; k++)
-        {
-            var forward = ((rows.Count - 1) / 2.0 - k) * spacing;
-            var m = rows[k];
-            foreach (var j in Enumerable.Range(0, m).OrderBy(j => Math.Abs(j - (m - 1) / 2.0)).ThenBy(j => j))
-                out_.Add((forward, (j - (m - 1) / 2.0) * spacing));
-        }
-        return out_;
-    }
-
-    /// <summary>
-    /// Sends ships to a point in formation, facing the way they go: warships in the front rows,
-    /// toughest in the middle, small craft and support ships behind them, all at the pace of
+    /// Sends ships to a point in formation (Formations), facing the way they go, all at the pace of
     /// the slowest. `queued` (Shift): once what they were told before is done.
     /// </summary>
     public static void IssueMove(World world, IEnumerable<int> ids, double x, double y, bool attackMove = false, bool queued = false)
@@ -789,22 +758,43 @@ public static class Movement
 
     /// <summary>
     /// The fleet's heading to (x, y), and the places in it, (forward, lateral), of `ships`, sorted
-    /// in place to fill them: from where they stand, or with `queued` where their orders leave them.
+    /// in place to fill them (Formations.Place): from where they stand, or with `queued` where their
+    /// orders leave them. A short step keeps the way the fleet faces rather than turning it round.
     /// </summary>
     static (double Dx, double Dy, List<(double Forward, double Lateral)> Slots) Formation(World world, List<Entity> ships, double x, double y, bool queued)
     {
-        var spacing = ships.Max(s => s.Radius) * 2.4;
-        var (cx, cy) = Centre(world, ships, queued);
-        var heading = Hypot(x - cx, y - cy) > 1
-            ? Math.Atan2(y - cy, x - cx)
-            : Math.Atan2(ships.Sum(s => Math.Sin(s.Angle)), ships.Sum(s => Math.Cos(s.Angle)));
-        // Stable sorts: equals keep the order they were selected in.
-        var front = ships.Where(s => !Rear(s)).OrderByDescending(Toughness).ToList();
-        var back = ships.Where(Rear).OrderByDescending(Toughness).ToList();
+        var from = ships.Select(s => queued ? PlanEnd(world, s) : new Point(s.X, s.Y)).ToList();
+        var (cx, cy) = (from.Average(p => p.X), from.Average(p => p.Y));
+        var heading = Hypot(x - cx, y - cy) >= Formations.ShortStep ? Math.Atan2(y - cy, x - cx) : Facing(ships, queued);
+        var (dx, dy) = (Math.Cos(heading), Math.Sin(heading));
+        var placed = Formations.Place(ships, from, x, y, dx, dy);
         ships.Clear();
-        ships.AddRange(front);
-        ships.AddRange(back);
-        return (Math.Cos(heading), Math.Sin(heading), FleetSlots(front.Count, back.Count, spacing));
+        ships.AddRange(placed.Select(p => p.Ship));
+        return (dx, dy, placed.Select(p => (p.Forward, p.Lateral)).ToList());
+    }
+
+    /// <summary>
+    /// The way a fleet faces: where its moves take it (with `queued`, its last ones), else where
+    /// its ships point. Ships keep the heading they arrive with, that of their way to their place.
+    /// </summary>
+    static double Facing(List<Entity> ships, bool queued)
+    {
+        double sx = 0, sy = 0;
+        foreach (var s in ships)
+        {
+            var o = queued && s.Queue is { Count: > 0 } q ? q[^1] : s.Order;
+            if (o is { Group: { } g, Type: OrderType.Move or OrderType.AttackMove or OrderType.Patrol })
+            {
+                sx += g.DirX;
+                sy += g.DirY;
+            }
+            else
+            {
+                sx += Math.Cos(s.Angle);
+                sy += Math.Sin(s.Angle);
+            }
+        }
+        return Math.Atan2(sy, sx);
     }
 
     /// <summary>The middle of a fleet: of where its ships stand, or with `queued` of where their orders leave them.</summary>
