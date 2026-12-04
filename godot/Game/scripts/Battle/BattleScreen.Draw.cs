@@ -56,6 +56,9 @@ public partial class BattleScreen
         public HullFx? Fx;
         /// <summary>How much darker it is drawn: stunned, it and its parts go dim.</summary>
         public float Dark;
+        /// <summary>The opaque part of its sprites in its own frame, before it turns or banks (HullBox), for the radius it was worked out at.</summary>
+        public Rect2? Box;
+        public double BoxRadius = double.NaN;
     }
 
     /// <summary>A shot's sprite, and the frame it was last seen alive.</summary>
@@ -451,31 +454,40 @@ public partial class BattleScreen
     /// </summary>
     (Vector2 Middle, Vector2 Ux, Vector2 Uy, double Hx, double Hy) HullBox(Entity e)
     {
-        if (views.TryGetValue(e.Id, out var v))
+        if (views.TryGetValue(e.Id, out var v) && LocalBox(e, v) is { } box)
         {
-            var (x0, y0, x1, y1) = (double.MaxValue, double.MaxValue, double.MinValue, double.MinValue);
-            foreach (var l in v.Look.Layers)
-            {
-                if (Assets.OpaqueBox(l.Key) is not { } b) continue;
-                var size = Assets.Frame(l.Key).GetSize();
-                var s = LayerScale(e, l.Key, l.Size);
-                var (ox, oy) = (l.X * e.Radius - size.X / 2 * s, l.Y * e.Radius - size.Y / 2 * s);
-                (x0, y0) = (Math.Min(x0, ox + b.Position.X * s), Math.Min(y0, oy + b.Position.Y * s));
-                (x1, y1) = (Math.Max(x1, ox + b.End.X * s), Math.Max(y1, oy + b.End.Y * s));
-            }
-            if (x1 > x0)
-            {
-                var turn = e.Kind == EntityKind.Hardpoint ? 0 : v.Rotation;
-                var (ux, uy) = (Vector2.Right.Rotated(turn), Vector2.Down.Rotated(turn));
-                var rs = v.Root.Scale;
-                var middle = v.Position + ux * (float)((x0 + x1) / 2 * rs.X) + uy * (float)((y0 + y1) / 2 * rs.Y);
-                var (hx, hy) = ((x1 - x0) / 2 * rs.X, (y1 - y0) / 2 * rs.Y);
-                if (e.Kind == EntityKind.Hardpoint) hx = hy = Math.Max(hx, hy);
-                return (middle, ux, uy, hx, hy);
-            }
+            var turn = e.Kind == EntityKind.Hardpoint ? 0 : v.Rotation;
+            var (ux, uy) = (Vector2.Right.Rotated(turn), Vector2.Down.Rotated(turn));
+            var rs = v.Root.Scale;
+            var c = box.GetCenter();
+            var middle = v.Position + ux * (c.X * rs.X) + uy * (c.Y * rs.Y);
+            var (hx, hy) = (box.Size.X / 2 * rs.X, box.Size.Y / 2 * rs.Y);
+            if (e.Kind == EntityKind.Hardpoint) hx = hy = Math.Max(hx, hy);
+            return (middle, ux, uy, hx, hy);
         }
         var a = (float)(e.Angle + Facing);
         return (new Vector2((float)e.X, (float)e.Y), Vector2.Right.Rotated(a), Vector2.Down.Rotated(a), e.Radius, e.Radius);
+    }
+
+    /// <summary>
+    /// The opaque part of all a view's layers, in its root's frame: worked out once for its radius
+    /// and kept on the view, which is made again when its look changes.
+    /// </summary>
+    static Rect2? LocalBox(Entity e, View v)
+    {
+        if (v.BoxRadius == e.Radius) return v.Box;
+        var (x0, y0, x1, y1) = (double.MaxValue, double.MaxValue, double.MinValue, double.MinValue);
+        foreach (var l in v.Look.Layers)
+        {
+            if (Assets.OpaqueBox(l.Key) is not { } b) continue;
+            var size = Assets.Frame(l.Key).GetSize();
+            var s = LayerScale(e, l.Key, l.Size);
+            var (ox, oy) = (l.X * e.Radius - size.X / 2 * s, l.Y * e.Radius - size.Y / 2 * s);
+            (x0, y0) = (Math.Min(x0, ox + b.Position.X * s), Math.Min(y0, oy + b.Position.Y * s));
+            (x1, y1) = (Math.Max(x1, ox + b.End.X * s), Math.Max(y1, oy + b.End.Y * s));
+        }
+        v.BoxRadius = e.Radius;
+        return v.Box = x1 > x0 ? new Rect2((float)x0, (float)y0, (float)(x1 - x0), (float)(y1 - y0)) : null;
     }
 
     /// <summary>
@@ -1193,13 +1205,15 @@ public partial class BattleScreen
         // Green for the player's own, red for a foe, grey for an ally: neither to command nor to strike.
         Color Whose(Entity e) => e.Side == player ? green : Worlds.Foes(World, e.Side, player) ? red : Palette.Muted;
         planned.Clear();
-        foreach (var id in Selected) selectedSince.TryAdd(id, Now);
+        var now = Now;
+        foreach (var id in Selected) selectedSince.TryAdd(id, now);
         if (selectedSince.Count > Selected.Count)
             foreach (var id in selectedSince.Keys.Where(id => !Selected.Contains(id)).ToList()) selectedSince.Remove(id);
         DrawFlagships(g, rect, z);
         foreach (var e in World.Entities)
         {
-            var r = e.Radius + 12 / z;
+            // Far enough for its sprite (up to 1.25 radii) and its corners closing in.
+            var r = e.Radius * 1.3 + 30 / z;
             var sel = Selected.Contains(e.Id);
             if (e.X + r < rect.Position.X || e.X - r > rect.End.X || e.Y + r < rect.Position.Y || e.Y - r > rect.End.Y)
             {
@@ -1218,7 +1232,7 @@ public partial class BattleScreen
             if (e.Pod) Draw.Ring(g, e.X, e.Y, e.Radius + 1 / z, Palette.Of(World, e.Side, 0.85f), 1.5 / z, z);
             if (sel)
             {
-                var k = EaseOutCubic(Math.Min(1, (Now - selectedSince.GetValueOrDefault(e.Id)) / BracketInMs));
+                var k = EaseOutCubic(Math.Min(1, (now - selectedSince.GetValueOrDefault(e.Id)) / BracketInMs));
                 Brackets(g, e, (BracketGap + (1 - k) * BracketIn) / z, Whose(e) with { A = (float)k }, BracketStroke / z, AllCorners, z);
             }
             if (sel && e.Order is not null) DrawPlan(g, e, z, green, red, amber);

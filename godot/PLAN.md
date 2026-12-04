@@ -2450,6 +2450,51 @@ tests de `FixtureTests` et `CrossTests` les listent.
   le marqueur d'arrêt. Code : `HullBox` et `Brackets` dans `BattleScreen.Draw.cs`.
   - Vérification : `dotnet build` sans avertissement ; captures headless avec `--veterans` aux zooms 2,6, 1, 0,6 et 0,3,
     puis toute la base sélectionnée par un patch temporaire (retiré). Rien ne touche la simulation : pas de test xUnit.
+- Passe de sécurité et de performance (2026-12-04, demandée par l'utilisateur) sur la sélection en équerres.
+  - Sécurité : un défaut réel, à la lecture.
+    - Faible, client : le rayon, la position et le décalage des pièces d'une unité se lisaient crus de l'instantané de
+      l'hôte (`ReadHalf`, `ReadSingle`). Les équerres en tirent leur taille et leur place, comme les sprites : un NaN, un
+      infini ou un rayon négatif envoyait des sommets NaN au rendu. Ces valeurs sont refusées à la lecture, comme tout
+      instantané cassé. Le rayon doit tenir dans ]0 ; 2000], comme `BattleSaves.Check` le demande d'une sauvegarde ; la
+      position et le décalage doivent être finis.
+    - Test, en échec sans son correctif : `ValuesTests.A_host_that_sends_a_broken_size_or_place_is_refused`.
+    - Vérifiés sains : les boucles des équerres sont bornées (quatre coins, les couches du look) ; le `Math.Clamp` des
+      branches ne peut pas lever (5 / z reste sous 40 / z) ; `selectedSince` ne garde jamais plus d'entrées que la sélection.
+    - Remarqué, hors sujet : les balises du mode Zones se lisent crues elles aussi (`X`, `Y`, `Progress`).
+  - Performance, trouvé et corrigé :
+    - La boîte d'une unité (couches du look, `Assets.OpaqueBox`, taille de la texture) se recalculait à chaque image pour
+      chaque unité sélectionnée. Elle se calcule maintenant une fois par vue (`View.Box`) : c'était le gros du coût.
+    - L'heure se lisait une fois par unité sélectionnée, soit un appel au moteur chaque fois ; elle se lit une fois par image.
+    - Les équerres d'un gros vaisseau au bord de l'écran disparaissaient avant lui : la découpe se faisait au rayon plus
+      12 px, alors que le sprite va jusqu'à 1,25 rayon. La marge couvre maintenant le sprite et les coins qui se referment.
+  - Mesures : exports release, gamescope sans écran en 1280×800, `-r 240`, dossier de données vide à chaque lancement,
+    `--start=stress --measure --frames=900`, trois tours alternés ; médiane et extrêmes. Les trois exports portent le même
+    patch temporaire, qui sélectionne tous les vaisseaux de la scène (1 414 entités) : c'est le pire cas, puisque les
+    équerres ne coûtent que sur les unités sélectionnées. A = c8db4ee (les anneaux), B = le portage sans la passe (jamais
+    commité), C = la passe. Les 18 lancements jouent la même bataille (état 9D7D8EDC).
+
+    | Zoom 1 | A | B | C |
+    |---|---|---|---|
+    | Image (ms) | 21,58 (19,01-27,17) | 30,22 (23,95-32,67) | 21,29 (19,29-22,34) |
+    | Calque `overlay` (ms) | 1,25 (1,10-1,50) | 2,18 (1,98-2,26) | 1,41 (1,34-1,58) |
+    | `overlay`, Kio par image | 10,96 | 21,33 | 11,05 |
+    | Fil principal, Kio par image | 73,4 (68,1-77,7) | 92,1 (85,3-94,6) | 72,2 (67,4-72,2) |
+    | Appels de dessin | 193 (185-197) | 181 (179-188) | 193 (191-197) |
+
+    | Zoom 0,5 | A | B | C |
+    |---|---|---|---|
+    | Image (ms) | 22,43 (20,69-28,10) | 22,02 (19,77-27,82) | 23,67 (17,01-26,94) |
+    | Calque `overlay` (ms) | 1,45 (1,35-1,74) | 2,19 (1,97-2,66) | 1,87 (1,33-2,04) |
+    | `overlay`, Kio par image | 10,96 | 31,78 | 11,05 |
+    | Fil principal, Kio par image | 73,7 (72,9-78,7) | 96,2 (91,8-101,0) | 75,8 (67,3-80,6) |
+    | Appels de dessin | 206 (200-209) | 206 (198-212) | 203 (199-219) |
+
+    Le portage doublait, voire triplait, ce que le calque alloue. La passe le ramène au niveau des anneaux (11,05 Kio
+    contre 10,96). Le calque reste un peu plus lent que les anneaux : 0,16 ms de plus au zoom 1, 0,42 ms au zoom 0,5, soit
+    huit traits par unité au lieu d'un arc, avec toute une bataille sélectionnée. L'image entière ne bouge pas au-delà du
+    bruit, qui va de 17 à 28 ms d'un lancement à l'autre.
+  - Vérification : suite complète (989 tests), `dotnet build` du jeu sans avertissement, `lang.py --check` à 0.
+
 ## Ce qui change de technique
 
 | Web | Godot |
