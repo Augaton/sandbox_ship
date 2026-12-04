@@ -2494,6 +2494,37 @@ tests de `FixtureTests` et `CrossTests` les listent.
     huit traits par unité au lieu d'un arc, avec toute une bataille sélectionnée. L'image entière ne bouge pas au-delà du
     bruit, qui va de 17 à 28 ms d'un lancement à l'autre.
   - Vérification : suite complète (989 tests), `dotnet build` du jeu sans avertissement, `lang.py --check` à 0.
+- Puits gravitationnel (2026-12-04, à la demande de l'utilisateur ; branche `puits`) : l'effet « faisait très arcade ».
+  Atelier « Puits gravitationnel » sur Claude Design (https://claude.ai/artifact/22uLuaSqr6dUL2NHNMUskJ) : le puits actuel et
+  quatre pistes (Lentille, Disque, Courants, Voile), toutes tirées d'un seul shader dont les poids se règlent. L'utilisateur a
+  choisi D, Courants, aux réglages de départ : lentille 0,25, torsion 0,2, voile 0,3, lisière 0,3, cœur 1, teinte bleue.
+  - Rendu : plus de halo, de disque noir ni d'arcs (le calque `terrain` et `PaintTerrainLive` sont retirés). Chaque puits a un
+    `Sprite2D` sur son carré, avec `WellShader`. Le shader relit l'écran (`hint_screen_texture`) : il courbe un peu la lumière
+    du fond vers le cœur et la tourne, fait frémir la lisière, assombrit et rougit vers le centre. Puis il pose des filets de
+    poussière qui spiralent vers un cœur noir cerclé d'un fil de lumière. Le zoom se déduit du carré lui-même (dérivées de `UV`
+    et de `SCREEN_UV`) : rien n'est réglé à chaque image, et le processeur n'a plus rien à faire par image (l'ancien calque se
+    redessinait à chaque image). Le bruit se lit dans une texture de 256 px en demi-flottants (`WellNoise`, 32 × 32 cellules
+    qui se répètent), deux tranches par lecture. La simulation ne change pas : rediffusions, instantanés et protocole sont
+    intacts. La minicarte garde ses deux cercles.
+  - Mesures : `--start=stress --terrain=dense --zoom=1.6 --at=3841,1026 --measure`, un puits qui remplit l'écran (le pire cas),
+    Intel HD 620, 500 à 600 images par série. La machine était chargée par d'autres sessions (charge de 19 à 23 pour 4 cœurs) :
+    les chiffres sont bruités, à refaire machine au repos.
+
+    | Version | GPU par image (ms) |
+    |---|---|
+    | Ancien puits | 2,86 / 3,02 |
+    | Premier portage (bruit calculé par hachage) | 7,79 / 8,30 |
+    | Bruit en texture, frémissement calculé sur le bord seul | 6,13 / 6,05 |
+    | Et sans `atan` ni `pow`, anneau calculé près du cœur seul, sans mélange (retenu) | 5,75 / 5,64 |
+
+    Diagnostic : sans puits à l'écran, environ 2,7 ms ; avec la seule copie de l'écran et une lecture sur le carré, 4,6 ms.
+    L'essentiel du surcoût restant est donc du trafic mémoire (la copie de l'écran, le remplissage du carré), pas du calcul :
+    c'est le prix de la lentille. Le temps d'image reste dicté par la simulation, côté processeur.
+  - Pièges Godot : `return` est interdit dans `fragment()`. Le shader ne compile pas, et le puits n'est pas dessiné, sans que
+    la compilation C# le signale (seul le journal du jeu affiche « SHADER ERROR »). `pow` d'une base négative et `smoothstep`
+    inversé sont indéfinis.
+  - Vérification : `dotnet build` du jeu sans avertissement. Captures sans fenêtre aux zooms 0,15, 0,7 et 1,6, et sous le
+    brouillard de guerre.
 
 ## Ce qui change de technique
 
