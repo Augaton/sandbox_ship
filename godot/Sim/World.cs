@@ -552,6 +552,8 @@ public sealed class World
 {
     public double Time;
     public double Width, Height;
+    /// <summary>The sides a map may have, as a save or a host's snapshot is read: the camera's bounds and the backdrop's middle come from them.</summary>
+    public const double MinSide = 1000, MaxSide = 50_000;
     public readonly EntityStore Entities = new();
     public List<Projectile> Projectiles = [];
     /// <summary>Beams holding on their targets this step (not in the web version).</summary>

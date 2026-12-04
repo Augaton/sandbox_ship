@@ -55,11 +55,14 @@ public static partial class Snapshot
         ReadTail(r, replica);
     }
 
+    /// <summary>A side of the map, within those a save may have: NaN or infinite, it would carry into the view and the backdrop.</summary>
+    static double MapSide(double d) => d is >= World.MinSide and <= World.MaxSide ? d : throw new InvalidDataException($"Côté de carte de {d}");
+
     /// <summary>The world, after its time (see WriteWorld): its size and flags, the mode's state, the sides, the fields.</summary>
     static void ReadWorld(BinaryReader r, World replica)
     {
-        replica.Width = r.ReadDouble();
-        replica.Height = r.ReadDouble();
+        replica.Width = MapSide(r.ReadDouble());
+        replica.Height = MapSide(r.ReadDouble());
         var flags = r.ReadByte();
         replica.Fog = (flags & 1) != 0;
         replica.SandboxTools = (flags & 2) != 0;

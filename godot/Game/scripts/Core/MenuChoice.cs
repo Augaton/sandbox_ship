@@ -159,6 +159,8 @@ public static class Dev
     public static string? SfxDump, UpdateUrl;
     /// <summary>--colors=standard|adapted: the sides' colors for this run, the options left as they are.</summary>
     public static SideColors? Colors;
+    /// <summary>--backdrop=A|G|H|I|J|K|L: the battle's backdrop by its letter (Sim.Backdrops), the turn left where it was.</summary>
+    public static BackdropKind? Backdrop;
     /// <summary>--say=TEXT: a dev run writes this line in the chat once in the lobby.</summary>
     public static string? Say;
     /// <summary>--password=WORD: the game a dev run or a dedicated server hosts is locked with it; a dev run that joins answers with it.</summary>
@@ -227,6 +229,7 @@ public static class Dev
                 case "--sfx-dump": SfxDump = value; break;
                 case "--update-url": UpdateUrl = value; break;
                 case "--colors": Colors = Enum.Parse<SideColors>(value, true); break;
+                case "--backdrop": Backdrop = Backdrops.FromLetter(value) ?? throw new ArgumentException($"--backdrop={value}: A, G, H, I, J, K or L"); break;
                 case "--music-record": MusicRecord = value; break;
                 case "--server": Server = true; break;
                 case "--join": Join = value; break;

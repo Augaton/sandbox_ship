@@ -34,6 +34,24 @@ public class ValuesTests
     }
 
     [Fact]
+    public void A_host_that_sends_a_map_without_a_sane_size_is_refused()
+    {
+        var w = Small();
+        var (width, height) = (w.Width, w.Height);
+        foreach (var bad in new[] { double.NaN, double.PositiveInfinity, double.NegativeInfinity, 0, -4000, World.MinSide - 1, World.MaxSide + 1 })
+        {
+            w.Width = bad;
+            Refused(Write(w, Faction.Klaed));
+            (w.Width, w.Height) = (width, bad);
+            Refused(Write(w, Faction.Klaed));
+            w.Height = height;
+        }
+        var replica = new World();
+        Snapshot.Read(new BinaryReader(new MemoryStream(Write(w, Faction.Klaed))), replica);
+        Assert.Equal((width, height), (replica.Width, replica.Height));
+    }
+
+    [Fact]
     public void A_host_that_sends_an_unknown_race_side_type_or_hero_is_refused()
     {
         var w = Small();
