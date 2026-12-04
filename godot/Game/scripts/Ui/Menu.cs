@@ -1230,9 +1230,12 @@ public partial class Menu : Node
     /// <summary>A sprite strip played round and round (the galaxy's planet), `box` pixels square; still with calmer motion asked for.</summary>
     sealed partial class Spin : Control
     {
+        /// <summary>The strip's animation, a name made once: a string given for it would make a new one each frame.</summary>
+        static readonly StringName Default = "default";
         readonly SpriteFrames? frames;
         readonly Texture2D still;
         readonly double turn;
+        readonly int count;
         int shown = -1;
 
         public Spin(string key, float box, double secondsPerTurn)
@@ -1240,18 +1243,17 @@ public partial class Menu : Node
             still = Assets.Frame(key);
             if (Assets.Frames(key) > 1) frames = Assets.Anim(key, true);
             turn = secondsPerTurn;
+            count = frames?.GetFrameCount(Default) ?? 1;
             CustomMinimumSize = new Vector2(box, box);
             MouseFilter = MouseFilterEnum.Ignore;
             TextureFilter = TextureFilterEnum.Nearest;
             SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         }
 
-        int Count => frames?.GetFrameCount("default") ?? 1;
-
         public override void _Process(double delta)
         {
             if (frames is null || Settings.Current.ReduceMotion) return;
-            var at = (int)(Time.GetTicksMsec() / 1000.0 / turn * Count) % Count;
+            var at = (int)(Time.GetTicksMsec() / 1000.0 / turn * count) % count;
             if (at == shown) return;
             shown = at;
             QueueRedraw();
@@ -1259,7 +1261,7 @@ public partial class Menu : Node
 
         public override void _Draw()
         {
-            var tex = frames is not null && shown >= 0 ? frames.GetFrameTexture("default", shown) : still;
+            var tex = frames is not null && shown >= 0 ? frames.GetFrameTexture(Default, shown) : still;
             DrawTextureRect(tex, new Rect2(Vector2.Zero, Size), false);
         }
     }

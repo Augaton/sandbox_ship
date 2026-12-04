@@ -215,6 +215,11 @@ public static class GalaxySave
     static bool Sane(SavedGalaxy s)
     {
         if (!double.IsFinite(s.W) || !double.IsFinite(s.H) || s.W <= 0 || s.H <= 0) return false;
+        // No more sides than a galaxy holds, a lobby's seats (the Errants hold their planets without
+        // one): the promises, pacts and courtships are each checked against the sides below, and a
+        // file with thousands of them froze the game for minutes as it read (the load screen reads
+        // the latest save as it opens).
+        if (s.Factions.Count > Lobby.MaxSeats) return false;
         var n = s.Planets.Count;
         bool Known(int planet) => (uint)planet < (uint)n;
         static int Count(int v) => Math.Clamp(v, 0, GalaxySnapshot.MaxLevel);
@@ -285,11 +290,18 @@ public static class GalaxySave
         }
     }
 
+    /// <summary>
+    /// The most a save may weigh. A real one stays within tens of kilobytes, the chronicle kept
+    /// short (GalaxyAccords.ChronicleMax); past this, the file is not read at all, since the list of
+    /// saves and the home screen read every save whole.
+    /// </summary>
+    public const long MaxBytes = 4 << 20;
+
     static string? Read(string path)
     {
         try
         {
-            return File.Exists(path) ? File.ReadAllText(path) : null;
+            return File.Exists(path) && new FileInfo(path).Length <= MaxBytes ? File.ReadAllText(path) : null;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -304,9 +316,15 @@ public static class GalaxySave
         var s = Read(path) is string text ? Parse(text) : null;
         if (s is null || s.Version != Version) return null;
         var race = s.Sides ? s.Factions.Find(f => f.Id == s.Player)?.Race ?? (Faction)s.Player.Id : (Faction)s.Player.Id;
-        var others = string.Join(", ", s.Humans.Where(h => h.Key != s.Player).Select(h => h.Value));
-        return new SaveInfo(s.SavedAt, s.Player, race, s.Planets.Count(p => p.Owner == s.Player), others, s.Name);
+        // A side without a race of the game (a forged file): the list would fail as it names it.
+        if (!Enum.IsDefined(race)) return null;
+        // What the list shows, no longer than the game writes it: a save's name as one is typed, the
+        // other players' names as a lobby takes them, as many as its seats.
+        var others = string.Join(", ", s.Humans.Where(h => h.Key != s.Player).Take(Lobby.MaxSeats - 1).Select(h => Clip(h.Value, Net.LobbyRoom.MaxName)));
+        return new SaveInfo(Replays.SaneTime(s.SavedAt), s.Player, race, s.Planets.Count(p => p.Owner == s.Player), others, s.Name is null ? null : Clip(s.Name, BattleSaves.MaxName));
     }
+
+    static string Clip(string s, int most) => s.Length <= most ? s : s[..most];
 
     public static void Clear(string path)
     {

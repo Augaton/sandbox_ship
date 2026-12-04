@@ -261,6 +261,8 @@ public partial class Menu
         readonly int scale;
         readonly Spin? planet;
         readonly (Vector2 At, float Size, float Alpha)[] stars;
+        /// <summary>How high the ship floats, in whole pixels: the scene is drawn again only when it changes, a few times a second.</summary>
+        int lift;
 
         public Scene(string? art, bool turning, string players, int seed)
         {
@@ -297,7 +299,11 @@ public partial class Menu
 
         public override void _Process(double delta)
         {
-            if (sprite is not null && !Settings.Current.ReduceMotion) QueueRedraw();
+            if (sprite is null || Settings.Current.ReduceMotion) return;
+            var now = (int)Mathf.Round(-3 + 3 * Math.Cos(Time.GetTicksMsec() / 1000.0 * Math.Tau / 5));
+            if (now == lift) return;
+            lift = now;
+            QueueRedraw();
         }
 
         public override void _Draw()
@@ -312,8 +318,7 @@ public partial class Menu
             if (sprite is not null)
             {
                 var drawn = sprite.GetSize() * scale;
-                var bob = Settings.Current.ReduceMotion ? 0 : (float)(-3 + 3 * Math.Cos(Time.GetTicksMsec() / 1000.0 * Math.Tau / 5));
-                var at = ((size - drawn) / 2).Floor() + new Vector2(0, Mathf.Round(bob));
+                var at = ((size - drawn) / 2).Floor() + new Vector2(0, Settings.Current.ReduceMotion ? 0 : lift);
                 DrawTextureRect(sprite, new Rect2(at + new Vector2(0, 10), drawn), false, new Color(0.02f, 0.024f, 0.04f, 0.6f));
                 DrawTextureRect(sprite, new Rect2(at, drawn), false);
             }

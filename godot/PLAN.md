@@ -2621,6 +2621,51 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - Ouvert, choix de l'utilisateur : rééquilibrer les races après la deuxième partie, qui changera encore les batailles.
   - Reste (deuxième partie, à faire valider) : arrivée ensemble (une allure par vaisseau, donc un champ d'état), clic droit
     glissé pour tracer le front avec l'aperçu des places (commandes, protocole, `en.po`), formes Coin et Cercle.
+- Passe de sécurité et de performance (2026-12-04, demandée par l'utilisateur) sur « Refonte des menus » (06e6a7b). Revue
+  de sécurité faite par un agent à part, sur le diff seul ; chaque défaut relu dans le code avant d'être corrigé.
+  - Sécurité : un défaut nouveau, deux anciens que la refonte montre davantage. Tous viennent de fichiers forgés.
+    - Moyen, nouveau : « Charger une partie » montre la carte de la sauvegarde la plus récente dès qu'il s'ouvre, donc lit sa
+      galaxie entière. La lecture vérifiait chaque promesse, pacte et cour contre toute la liste des camps. Une campagne
+      forgée avec des milliers de camps vides et autant de promesses figeait le jeu 8,5 s (0,77 Mo), 51 s (1,5 Mo), des
+      minutes au-delà, à chaque ouverture de l'écran ; avant la refonte, seulement au chargement de cette sauvegarde.
+      `GalaxySave.Sane` refuse désormais plus de camps qu'une galaxie n'en a (`Lobby.MaxSeats` : les Errants tiennent leurs
+      planètes sans camp à eux).
+    - Élevé, ancien : une campagne dont le joueur n'a pas de camp (sa race devenait son numéro, inconnu de
+      `Factions.Defs`), ou une date hors calendrier (`savedAt` au plus grand, dans une campagne ou une tête de bataille),
+      levait une exception pendant la construction de l'accueil : ni entrées ni pied, à chaque lancement. `GalaxySave.Info`
+      refuse une race inconnue ; `Replays.SaneTime` garde la date lue (campagnes, batailles, rediffusions) entre 1970 et
+      l'an 9999.
+    - Faible, ancien : le nom d'une campagne et ceux des autres joueurs n'avaient pas de longueur à la lecture, et la refonte
+      les montre en grand (titre de l'aperçu, « Avec »). `Info` les coupe comme le jeu les écrit : 60 lettres, 20 par
+      joueur, pas plus de joueurs que de places. Un fichier de campagne de plus de 4 Mio n'est plus lu (`GalaxySave.MaxBytes`).
+      Sous cette borne, le pire fichier forgé (123 195 promesses) coûte de 0,4 à 1,8 s à `Info` et de 0,4 à 0,8 s à `Load`
+      en Release ; une vraie sauvegarde pèse quelques dizaines de Kio (chronique bornée à `ChronicleMax`).
+    - Vérifiés sains : les options d'une tête de bataille (`Replays.ReadOptions`, les contrôles d'un vrai chargement) ;
+      la suppression (des ids énumérés dans le dossier, rien d'écrit) ; les fenêtres de race et de couleur (un salon passé
+      par `Lobby.Sane`) ; les lignes de la liste multijoueur (des Labels, des textes de 200 octets au plus) ; aucun
+      `RichTextLabel` ni `string.Format` ; les champs de saisie, inchangés.
+    - Tests : `MenuSecurityTests`, chaque partie en échec sans son correctif (essayé un correctif à la fois).
+  - Performance, trouvé et corrigé :
+    - La scène de « Nouvelle partie » se redessinait à chaque image pour faire flotter son vaisseau, fond et 120 étoiles
+      compris, alors que sa hauteur au pixel ne change que deux ou trois fois par seconde. Elle ne se redessine plus qu'à ce
+      changement.
+    - `Spin` (la planète qui tourne) convertissait `"default"` en `StringName` deux fois par image : le nom est fait une
+      fois, le nombre d'images lu une fois.
+  - Vérifiés sans changement, mesurés en Release : l'aperçu du salon refait sa carte à chaque reconstruction, comme avant la
+    refonte (`CreateSkirmish` de 0,3 à 0,5 ms, un plan de galaxie de 0,6 à 4,8 ms) ; l'accueil lit chaque campagne
+    (1 à 2 ms l'une) ; le cache des aperçus de Charger (10 à 15 Kio par galaxie) ; le curseur de volume (une écriture par
+    cran de 5, comme avant).
+  - Mesures : sondes temporaires (chronomètres, octets alloués par le fil principal), retirées depuis ; build Debug,
+    gamescope sans écran en 1280×800, 60 images par seconde, machine partagée avec d'autres sessions.
+
+    | | Avant | Après |
+    |---|---|---|
+    | Scène de « Nouvelle partie » : dessins en 600 images | 600 | 34 (51 la première fois, mise en place comprise) |
+    | Scène de « Nouvelle partie » : temps de dessin en 600 images | 642 à 646 ms | 57 ms (174 ms la première fois) |
+    | `Spin` : octets alloués en 600 images | 115 200 | 0 |
+
+  - Vérification, après rebase sur `dev` : suite complète (999 tests), `dotnet build` du jeu sans avertissement,
+    `lang.py --check` à 0, captures de « Nouvelle partie » et de l'accueil.
 
 ## Ce qui change de technique
 
