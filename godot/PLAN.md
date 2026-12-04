@@ -2440,7 +2440,16 @@ tests de `FixtureTests` et `CrossTests` les listent.
     0,6 Kio de plus par image au zoom 0,5 en D : la liste des particules, désormais des valeurs, grandit une fois par
     bataille, pas à chaque image.
   - Vérification : suite complète (988 tests), `dotnet build` du jeu sans avertissement, `lang.py --check` à 0.
-
+- Sélection en équerres (2026-12-04, demandée par l'utilisateur : « pas un rond vert sur l'unité »). Il a choisi la direction
+  C de l'atelier « Sélection des unités », avec les réglages de départ. Une unité sélectionnée porte quatre coins autour de
+  la partie opaque de ses sprites (toutes les couches du look, `Assets.OpaqueBox`). Ils tournent avec la coque, s'étroitisent
+  quand elle s'incline et la suivent hors de l'hyperspace ; une station et ses bâtiments les ont droits. Ils se referment en
+  0,22 s depuis 14 px plus loin. Écart 4 px, trait 1,5 px, branches d'un quart du plus petit côté (5 à 40 px à l'écran).
+  Le survol n'en montre que deux, pâles (avant gauche, arrière droit). Le vaisseau piloté, sa cible et la cible d'une
+  capacité prennent la même marque. Les anneaux restent pour les zones et les portées, l'anneau de camp des bâtiments et
+  le marqueur d'arrêt. Code : `HullBox` et `Brackets` dans `BattleScreen.Draw.cs`.
+  - Vérification : `dotnet build` sans avertissement ; captures headless avec `--veterans` aux zooms 2,6, 1, 0,6 et 0,3,
+    puis toute la base sélectionnée par un patch temporaire (retiré). Rien ne touche la simulation : pas de test xUnit.
 ## Ce qui change de technique
 
 | Web | Godot |

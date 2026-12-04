@@ -69,6 +69,8 @@ public partial class BattleScreen
 
     /// <summary>When each ship of the reserve came out of hyperspace, by id: it races in to its point (BattleScreen.Reserve.cs).</summary>
     readonly Dictionary<int, double> arrivals = [];
+    /// <summary>When each selected unit was picked, by id: its corners close in on it (Brackets).</summary>
+    readonly Dictionary<int, double> selectedSince = [];
     /// <summary>When each launched craft took off, by id: it climbs to its height.</summary>
     readonly Dictionary<int, double> climbs = [];
     const double ClimbMs = 900;
@@ -431,6 +433,72 @@ public partial class BattleScreen
     {
         if (e.Beam > 0) Draw.CapsuleDisc(g, e.X, e.Y, e.Angle, e.Radius - e.Beam, e.Beam + pad, color, z);
         else Draw.Disc(g, e.X, e.Y, e.Radius + pad, color, z);
+    }
+
+    /// <summary>
+    /// The corners that mark a unit selected or aimed at, chosen in the workshop « Sélection des
+    /// unités » (direction C): off the hull by a gap, a stroke wide, in screen pixels; once picked,
+    /// they close in from further out over a fifth of a second.
+    /// </summary>
+    const double BracketGap = 4, BracketStroke = 1.5, BracketIn = 14, BracketInMs = 220;
+    /// <summary>Which corners Brackets draws, one bit each from the top left of the sprite (its bow) clockwise.</summary>
+    const int AllCorners = 0b1111, HoverCorners = 0b0101;
+
+    /// <summary>
+    /// The opaque part of a unit's sprites as its view lies now: its middle, the sprite's axes (one
+    /// world unit long) and the half sizes along them. It turns with a ship, narrows as it banks and
+    /// follows it out of hyperspace. A station's turret, turning on its own, gets a square.
+    /// </summary>
+    (Vector2 Middle, Vector2 Ux, Vector2 Uy, double Hx, double Hy) HullBox(Entity e)
+    {
+        if (views.TryGetValue(e.Id, out var v))
+        {
+            var (x0, y0, x1, y1) = (double.MaxValue, double.MaxValue, double.MinValue, double.MinValue);
+            foreach (var l in v.Look.Layers)
+            {
+                if (Assets.OpaqueBox(l.Key) is not { } b) continue;
+                var size = Assets.Frame(l.Key).GetSize();
+                var s = LayerScale(e, l.Key, l.Size);
+                var (ox, oy) = (l.X * e.Radius - size.X / 2 * s, l.Y * e.Radius - size.Y / 2 * s);
+                (x0, y0) = (Math.Min(x0, ox + b.Position.X * s), Math.Min(y0, oy + b.Position.Y * s));
+                (x1, y1) = (Math.Max(x1, ox + b.End.X * s), Math.Max(y1, oy + b.End.Y * s));
+            }
+            if (x1 > x0)
+            {
+                var turn = e.Kind == EntityKind.Hardpoint ? 0 : v.Rotation;
+                var (ux, uy) = (Vector2.Right.Rotated(turn), Vector2.Down.Rotated(turn));
+                var rs = v.Root.Scale;
+                var middle = v.Position + ux * (float)((x0 + x1) / 2 * rs.X) + uy * (float)((y0 + y1) / 2 * rs.Y);
+                var (hx, hy) = ((x1 - x0) / 2 * rs.X, (y1 - y0) / 2 * rs.Y);
+                if (e.Kind == EntityKind.Hardpoint) hx = hy = Math.Max(hx, hy);
+                return (middle, ux, uy, hx, hy);
+            }
+        }
+        var a = (float)(e.Angle + Facing);
+        return (new Vector2((float)e.X, (float)e.Y), Vector2.Right.Rotated(a), Vector2.Down.Rotated(a), e.Radius, e.Radius);
+    }
+
+    /// <summary>
+    /// Corners of a box `gap` round a unit's hull (HullBox), each arm a quarter of the shorter side,
+    /// between 5 and 40 pixels on screen. One arm runs half a stroke past the corner and the other
+    /// stops short of it, so the corner is filled once and a faint color does not double there.
+    /// </summary>
+    void Brackets(CanvasItem g, Entity e, double gap, Color color, double width, int corners, double z)
+    {
+        var (m, ux, uy, hx, hy) = HullBox(e);
+        (hx, hy) = (hx + gap, hy + gap);
+        var arm = (float)Math.Clamp(0.5 * Math.Min(hx, hy), 5 / z, 40 / z);
+        var half = (float)(width / 2);
+        for (var i = 0; i < 4; i++)
+        {
+            if ((corners & (1 << i)) == 0) continue;
+            var (sx, sy) = i switch { 0 => (-1f, -1f), 1 => (1f, -1f), 2 => (1f, 1f), _ => (-1f, 1f) };
+            var corner = m + ux * (float)(sx * hx) + uy * (float)(sy * hy);
+            var (a, b) = (corner - ux * (sx * arm), corner + ux * (sx * half));
+            var (c, d) = (corner - uy * (sy * arm), corner - uy * (sy * half));
+            Draw.Line(g, a.X, a.Y, b.X, b.Y, color, width);
+            Draw.Line(g, c.X, c.Y, d.X, d.Y, color, width);
+        }
     }
 
     /// <summary>A gun's slow sweep with nothing to aim at, in radians either side of where it faces; each its own.</summary>
@@ -1125,6 +1193,9 @@ public partial class BattleScreen
         // Green for the player's own, red for a foe, grey for an ally: neither to command nor to strike.
         Color Whose(Entity e) => e.Side == player ? green : Worlds.Foes(World, e.Side, player) ? red : Palette.Muted;
         planned.Clear();
+        foreach (var id in Selected) selectedSince.TryAdd(id, Now);
+        if (selectedSince.Count > Selected.Count)
+            foreach (var id in selectedSince.Keys.Where(id => !Selected.Contains(id)).ToList()) selectedSince.Remove(id);
         DrawFlagships(g, rect, z);
         foreach (var e in World.Entities)
         {
@@ -1145,7 +1216,11 @@ public partial class BattleScreen
             if (fixedPart) Draw.Ring(g, e.X, e.Y, e.Radius + 2 / z, Palette.Of(World, e.Side, 0.45f), 1.5 / z, z);
             // A pod's edge in its side's color: its forged hull is the same pale one for every side.
             if (e.Pod) Draw.Ring(g, e.X, e.Y, e.Radius + 1 / z, Palette.Of(World, e.Side, 0.85f), 1.5 / z, z);
-            if (sel) HullRing(g, e, 5 / z, Whose(e) with { A = 0.9f }, 2 / z, z);
+            if (sel)
+            {
+                var k = EaseOutCubic(Math.Min(1, (Now - selectedSince.GetValueOrDefault(e.Id)) / BracketInMs));
+                Brackets(g, e, (BracketGap + (1 - k) * BracketIn) / z, Whose(e) with { A = (float)k }, BracketStroke / z, AllCorners, z);
+            }
             if (sel && e.Order is not null) DrawPlan(g, e, z, green, red, amber);
             if ((e.Rank > 0 || e.Pod) && e.Kind == EntityKind.Ship) RankMark(g, e, z);
             if (e.Mending && e.Side == player) MendMark(g, e, z);
@@ -1160,23 +1235,23 @@ public partial class BattleScreen
                 Draw.Mark(g, e.Side, e.X - w / 2 - 6 / z, e.Y - Above(e) - 6 / z, 4 / z, Palette.Of(World, e.Side), z);
             }
         }
-        // Ring under the cursor: green for your units, red for a target, grey for an ally's.
+        // Two corners under the cursor: green for your units, red for a target, grey for an ally's.
         var ctl = Controls;
         var over = ctl.Mode is SelectMode && ctl.PilotId is null && ctl.Box is null && ctl.PointerOver ? ctl.Hovered() : null;
         if (over is not null && !Selected.Contains(over.Id) && CanSee(over))
-            Draw.Ring(g, over.X, over.Y, over.Radius + 5 / z, Whose(over) with { A = 0.5f }, 1.5 / z, z);
+            Brackets(g, over, BracketGap / z, Whose(over) with { A = 0.6f }, BracketStroke * 0.8 / z, HoverCorners, z);
         var piloted = World.Entities.Get(ctl.PilotId);
         if (piloted?.Pilot is Pilot p)
         {
             var t = Combat.AimedTarget(World, piloted, p, piloted.Range);
-            Draw.Ring(g, piloted.X, piloted.Y, piloted.Radius + 6 / z, green with { A = 0.9f }, 2 / z, z);
+            Brackets(g, piloted, BracketGap / z, green with { A = 0.9f }, BracketStroke / z, AllCorners, z);
             var cross = amber with { A = 0.9f };
             Draw.Ring(g, p.AimX, p.AimY, 10 / z, cross, 1.5 / z, z);
             Draw.Line(g, p.AimX - 16 / z, p.AimY, p.AimX - 6 / z, p.AimY, cross, 1.5 / z);
             Draw.Line(g, p.AimX + 6 / z, p.AimY, p.AimX + 16 / z, p.AimY, cross, 1.5 / z);
             Draw.Line(g, p.AimX, p.AimY - 16 / z, p.AimX, p.AimY - 6 / z, cross, 1.5 / z);
             Draw.Line(g, p.AimX, p.AimY + 6 / z, p.AimX, p.AimY + 16 / z, cross, 1.5 / z);
-            if (t is not null) Draw.Ring(g, t.X, t.Y, t.Radius + 6 / z, red with { A = p.Firing ? 1 : 0.6f }, 2 / z, z);
+            if (t is not null) Brackets(g, t, BracketGap / z, red with { A = p.Firing ? 1 : 0.6f }, BracketStroke / z, AllCorners, z);
         }
         if (ctl.Mode is AbilityMode am) DrawAiming(g, am.Id, z);
         if (ctl.Mode is BombardMode) DrawBombardAim(g, z);
@@ -1251,7 +1326,7 @@ public partial class BattleScreen
         }
         if (def.Target == AbilityTarget.Point && def.Radius is double radius) Draw.Ring(g, h.X, h.Y, radius, color with { A = 0.8f }, 2 / z, z);
         if (def.Target == AbilityTarget.Enemy && Controls.Hovered() is { } t && Worlds.Foes(World, t.Side, Opts.Player))
-            Draw.Ring(g, t.X, t.Y, t.Radius + 10 / z, color with { A = 0.9f }, 2 / z, z);
+            Brackets(g, t, BracketGap / z, color with { A = 0.9f }, BracketStroke / z, AllCorners, z);
     }
 
     /// <summary>
