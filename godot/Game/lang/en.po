@@ -9604,3 +9604,19 @@ msgstr "Avoids screen tearing."
 #: Game/scripts/Ui/Options.cs
 msgid "Ignorée avec la synchronisation verticale."
 msgstr "Ignored with vertical sync."
+
+#: Game/scripts/Ui/Intro.cs
+msgid "Bruitages"
+msgstr "Sound effects"
+
+#: Game/scripts/Ui/Intro.cs
+msgid "Kenney"
+msgstr "Kenney"
+
+#: Game/scripts/Ui/Intro.cs
+msgid "Interface Sounds, Sci-Fi Sounds"
+msgstr "Interface Sounds, Sci-Fi Sounds"
+
+#: Game/scripts/Ui/Menu.cs
+msgid "Bruitages : packs Interface Sounds et Sci-Fi Sounds de Kenney, en CC0, et des sons que le jeu synthétise. Merci à Kenney."
+msgstr "Sound effects: the Interface Sounds and Sci-Fi Sounds packs by Kenney, under CC0, and sounds the game synthesizes. Our thanks to Kenney."

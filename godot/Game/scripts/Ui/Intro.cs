@@ -129,6 +129,10 @@ public partial class Intro : CanvasLayer
         Space(10),
         Line("zintoki", Palette.Text, 26, true),
         Line("Space Breaker", Palette.Muted, 14),
+        Space(10),
+        Line("Bruitages", Palette.Muted, 14),
+        Line("Kenney", Palette.Text, 26, true),
+        Line("Interface Sounds, Sci-Fi Sounds", Palette.Muted, 14),
         Space(6),
         Rule(),
         Line("Des packs offerts en CC0 : merci à eux.", Palette.Muted, 13));
