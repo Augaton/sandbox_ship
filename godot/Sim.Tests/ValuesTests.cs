@@ -173,6 +173,52 @@ public class ValuesTests
     }
 
     [Fact]
+    public void A_host_that_sends_an_ability_or_an_effect_of_no_seconds_left_is_refused()
+    {
+        var w = Small();
+        // The view draws a running ability's look, and a stun's or a rust's, from the seconds they
+        // have left: finite, never below zero, as the host keeps them.
+        var ship = w.Entities.First(e => e.Kind == EntityKind.Ship && e.Side == Faction.Klaed);
+        var ability = new AbilityState(AbilityId.Sprint);
+        ship.Abilities = [ability];
+        foreach (var bad in new[] { double.NaN, double.PositiveInfinity, -1 })
+        {
+            ability.Active = bad;
+            Refused(Write(w, Faction.Klaed));
+            ability.Active = 0;
+            ability.Cooldown = bad;
+            Refused(Write(w, Faction.Klaed));
+            ability.Cooldown = 0;
+        }
+        // Effects go only while one of them runs: a mark holds them in the snapshot.
+        var fx = ship.Effects;
+        fx.Marked = 3;
+        foreach (var bad in new[] { double.NaN, double.NegativeInfinity, -2 })
+        {
+            fx.Stunned = bad;
+            Refused(Write(w, Faction.Klaed));
+            fx.Stunned = 0;
+            fx.Corroded = bad;
+            Refused(Write(w, Faction.Klaed));
+            fx.Corroded = 0;
+            fx.Taunted = bad;
+            Refused(Write(w, Faction.Klaed));
+            fx.Taunted = 0;
+        }
+        fx.Marked = double.PositiveInfinity;
+        Refused(Write(w, Faction.Klaed));
+
+        // Untouched, it reads.
+        (fx.Marked, ability.Active, ability.Cooldown) = (3, 2, 5);
+        var replica = new World();
+        Snapshot.Read(new BinaryReader(new MemoryStream(Write(w, Faction.Klaed))), replica);
+        var seen = replica.Entities.Get(ship.Id)!;
+        Assert.Equal(2, seen.Abilities.Single().Active);
+        Assert.Equal(5, seen.Abilities.Single().Cooldown);
+        Assert.Equal(3, seen.Effects.Marked);
+    }
+
+    [Fact]
     public void A_lobby_request_or_a_command_with_an_unknown_value_is_refused_as_it_is_read()
     {
         byte[] Request(LobbyRequest q) => Protocol.Encode(new Message.Ask(q));

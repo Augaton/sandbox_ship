@@ -540,10 +540,10 @@ public static partial class Snapshot
         var fx = e.Effects;
         if ((has & Has.Effects) != 0)
         {
-            fx.Marked = r.ReadSingle();
-            fx.Stunned = r.ReadSingle();
-            fx.Corroded = r.ReadSingle();
-            fx.Taunted = r.ReadSingle();
+            fx.Marked = Amount(r);
+            fx.Stunned = Amount(r);
+            fx.Corroded = Amount(r);
+            fx.Taunted = Amount(r);
             fx.TauntedBy = Optional(r);
         }
         else
@@ -656,8 +656,9 @@ public static partial class Snapshot
                 if (same) list[i] = a;
                 else list.Add(a);
             }
-            a.Cooldown = r.ReadSingle();
-            a.Active = r.ReadSingle();
+            // The view draws a running ability's look from its seconds left: finite, never below zero, as the host keeps them.
+            a.Cooldown = Amount(r);
+            a.Active = Amount(r);
         }
         e.Abilities = list;
     }

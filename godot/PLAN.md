@@ -2373,6 +2373,73 @@ tests de `FixtureTests` et `CrossTests` les listent.
     (63 à 71 %) et l'agressive la plus faible (33 à 38 %). La Difficile gagne un peu plus contre la Normale (84 → 89 % sur
     96 parties) et les campagnes les plus longues s'allongent (moyenne +1,3 min, médiane inchangée) : dans le bruit, à
     surveiller. Frégates (0,1 %) et soutiens (0 %) n'ont presque jamais d'élite.
+- Passe de sécurité et de performance (2026-12-03 et 04, demandée par l'utilisateur) sur « Capacités sur la coque » (21c090f) :
+  effets portés par la coque et les armes, plus d'anneaux, étoile du héros.
+  - Sécurité : un défaut réel, dans la lecture.
+    - Faible, client et fichiers : les secondes des capacités (`Cooldown`, `Active`) et des effets (`Marked`, `Stunned`,
+      `Corroded`, `Taunted`) se lisaient crues d'un instantané de l'hôte ou d'une sauvegarde. Depuis 21c090f, la vue en tire
+      l'éclat de chaque effet (`Running`, les arcs, les spores, la pellicule) : un NaN envoyait des couleurs et des sommets NaN
+      au rendu, une valeur sous zéro ou infinie un effet qui ne s'éteint jamais. Rien de figé ni de tombé : les boucles sont
+      bornées, et sur .NET 10 un NaN converti en entier vaut 0. La simulation garde ces secondes finies et jamais sous zéro
+      (`AbilitySystem`) : `Amount` à la lecture de l'instantané, `Timers` dans `BattleSaves.Check`.
+    - Vérifiés sains : `Abilities.Defs` n'est indexé que par des capacités lues par `ReadEnum` ; toutes les boucles des effets
+      sont bornées (fumée de 17 × 17 pixels au plus, cercles de 12 à 64 segments, filaments de 3 × 40 traits, 48 impacts de
+      dôme, 1 500 particules) ; l'étoile peinte et l'étoile lointaine se font une fois par héros, depuis le champ de distance
+      de la coque, sans `GetImage` sur une page d'atlas ; `Heavy()` ne sert qu'à la création du sprite d'un tir.
+    - Tests, chacun en échec sans son correctif : `ValuesTests` (capacité et effets à NaN, infinis ou négatifs dans un
+      instantané), `BattleSaveTests` (les mêmes dans une sauvegarde).
+  - Performance, trouvé et corrigé :
+    - Le parcours des effets à chaque image gardait pour toujours tout vaisseau qui avait un jour montré un effet
+      (`v.Fx is not null`) ; il ne garde plus que ceux dont un effet tourne ou se voit encore (`HullFx.Lit`).
+    - Allocations par image : un `new[] { -1, 1 }` à chaque lueur de tir, feu de pont et éclair de bouche ; l'éclair d'un
+      vaisseau paralysé en listes recopiées à chaque passe (un seul tableau, mêmes tirages) ; une particule par objet
+      (`Speck` devient un `struct` gardé par valeur : une soudure lance une étincelle par image).
+    - Canons chauds : la chaleur d'un vaisseau détruit restait dans `gunHeat` et `heatedGuns` jusqu'au retour en arrière d'une
+      rediffusion ; elle part avec lui. Plus de `Draw.Flush` avant leurs canons : le calque additionne sa lumière
+      (`blend_add`), l'ordre de ce qu'il ajoute ne se voit pas, et il part en un seul lot (le gros du gain en temps).
+    - Arcs et spores dus bornés à deux : une longue image n'en lâche plus une rafale.
+    - Étoile peinte du héros : la distance à l'étoile ne se calcule plus que dans son carré, la coque testée ensuite. 85 à
+      184 ms par cuirassé avant, 4 à 26 ms après (Debug, chronomètre temporaire retiré), mêmes octets ; c'est un à-coup à la
+      première vue d'un héros.
+  - Vérifiés sans changement : les canons chauds (environ 55 par image dans la mesure, 0,3 ms en Debug pour leurs recherches
+    et leurs appels de dessin) ; le reste de la peinture d'un héros (une trentaine de ms en Debug par cuirassé, une fois).
+  - Mesures : exports release, gamescope sans écran en 1280×800, `-r 240`, dossier de données vide à chaque lancement,
+    `--start=stress --measure --frames=900`, lancements alternés ; médiane et extrêmes. A = 0da8731 (avant le portage), B =
+    21c090f (le portage), C = la passe sans les particules en `struct` ni le flush retiré, D = la passe entière. Deux séries
+    à des moments différents : A, B et C (trois tours), puis C et D (trois tours au zoom 1, deux au zoom 0,5, la série ayant
+    été interrompue). L'image entière de C passe de 18,50 à 20,29 ms d'une série à l'autre : on ne compare qu'à
+    l'intérieur d'une série. A joue une autre bataille (la bordée roule depuis 21c090f) ; B, C et D la même à l'image près.
+
+    | Série 1 | A | B | C |
+    |---|---|---|---|
+    | Zoom 1 : image (ms) | 16,06 (12,13-28,29) | 18,81 (18,78-19,74) | 18,50 (16,45-19,37) |
+    | Zoom 1 : vues (ms) | 0,99 (0,80-1,33) | 1,48 (1,36-1,55) | 1,34 (1,32-1,41) |
+    | Zoom 1 : fil principal, Kio par image | 11,0 (10,4-12,6) | 27,7 (27,5-28,3) | 22,3 (22,0-22,6) |
+    | Zoom 1 : vues, Kio par image | 0,64 | 6,47 (5,79-6,50) | 3,11 (2,41-3,12) |
+    | Zoom 0,5 : image (ms) | 19,34 (17,84-19,68) | 22,97 (21,85-29,09) | 22,70 (21,93-26,69) |
+    | Zoom 0,5 : fil principal, Kio par image | 11,6 (11,5-11,8) | 39,2 (37,3-40,6) | 27,5 (27,2-28,5) |
+    | Zoom 0,5 : vues, Kio par image | 0,76 | 8,19 (7,49-8,20) | 3,36 (3,33-3,37) |
+    | Appels de dessin (zoom 1 / 0,5) | 153 / 154 | 180 / 208 | 182 / 208 |
+
+    | Série 2 | C | D |
+    |---|---|---|
+    | Zoom 1 : image (ms) | 20,29 (16,12-20,94) | 19,48 (19,04-20,53) |
+    | Zoom 1 : calque des lumières (ms) | 1,44 (1,20-1,48) | 0,76 (0,75-0,79) |
+    | Zoom 1 : calque des fumées (ms) | 0,70 (0,66-0,71) | 0,71 (0,70-0,75) |
+    | Zoom 1 : fil principal, Kio par image | 22,4 (22,0-22,8) | 16,3 (15,4-16,5) |
+    | Zoom 1 : lumières, Kio par image | 7,34 (7,18-7,63) | 2,39 (1,48-2,39) |
+    | Zoom 0,5 : image (ms) | 22,42 (18,78-23,49) | 22,23 (21,77-22,69) |
+    | Zoom 0,5 : calque des lumières (ms) | 2,04 (1,66-2,05) | 1,02 (0,98-1,06) |
+    | Zoom 0,5 : fil principal, Kio par image | 27,4 (26,9-28,0) | 17,8 (17,5-18,1) |
+    | Zoom 0,5 : lumières, Kio par image | 9,08 (8,87-10,41) | 2,00 (1,08-2,91) |
+    | Appels de dessin (zoom 1 / 0,5) | 176 / 207 | 147 / 156 |
+
+    Le portage coûtait 17 à 28 Kio de plus par image au fil principal ; la passe en reprend 11 à 21 (de 27,7 à environ 16 au
+    zoom 1, de 39,2 à environ 18 au zoom 0,5). Le calque des lumières coûte moitié moins, et les appels de dessin repassent
+    sous ceux d'avant le portage au zoom 1 (147 contre 153). L'image entière ne bouge pas au-delà du bruit. Les vues allouent
+    0,6 Kio de plus par image au zoom 0,5 en D : la liste des particules, désormais des valeurs, grandit une fois par
+    bataille, pas à chaque image.
+  - Vérification : suite complète (988 tests), `dotnet build` du jeu sans avertissement, `lang.py --check` à 0.
 
 ## Ce qui change de technique
 

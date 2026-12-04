@@ -214,6 +214,40 @@ public class BattleSaveTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void A_save_with_an_ability_or_an_effect_of_no_seconds_left_is_refused()
+    {
+        void Refused(World w)
+        {
+            var e = Record.Exception(() => BattleSaves.Read(new MemoryStream(File(w))));
+            Assert.Equal(BattleSaves.Damaged, Assert.IsType<InvalidDataException>(e).Message);
+        }
+        // The view draws a running ability's look, and a stun's or a rust's, from their seconds left.
+        var w = Battle(BattleMode.Standard, 9);
+        var station = StationOf(w, Player)!;
+        var ship = SpawnShip(w, Player, ShipClass.Frigate, station.X + 600, station.Y);
+        var ability = new AbilityState(AbilityId.Sprint);
+        ship.Abilities = [ability];
+        BattleSaves.Read(new MemoryStream(File(w)));
+        foreach (var bad in new[] { double.NaN, double.PositiveInfinity, -1 })
+        {
+            ability.Active = bad;
+            Refused(w);
+            ability.Active = 0;
+            ability.Cooldown = bad;
+            Refused(w);
+            ability.Cooldown = 0;
+            ship.Effects.Stunned = bad;
+            Refused(w);
+            ship.Effects.Stunned = 0;
+            ship.Effects.Corroded = bad;
+            Refused(w);
+            ship.Effects.Corroded = 0;
+        }
+        (ability.Active, ship.Effects.Marked) = (2, 3);
+        BattleSaves.Read(new MemoryStream(File(w)));
+    }
+
+    [Fact]
     public void A_save_with_an_order_off_the_map_or_a_queue_of_no_number_is_refused()
     {
         void Refused(World w)

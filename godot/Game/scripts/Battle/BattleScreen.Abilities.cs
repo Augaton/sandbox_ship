@@ -349,6 +349,9 @@ public partial class BattleScreen
         public Vector2 BigAt;
         /// <summary>Arcs and spores owed, for an even pace whatever the frame rate.</summary>
         public double Arcs, Spores;
+
+        /// <summary>Whether any of it still shows, to be put out once what lit it is over.</summary>
+        public bool Lit => Rust is { Visible: true } || Veins is { Visible: true } || Film is { Visible: true } || Cloaked || Burner is { Visible: true };
     }
 
     HullFx FxOf(View v) => v.Fx ??= new HullFx { Geo = GeoOf(v.Look.Layers[0].Key) };
@@ -402,9 +405,13 @@ public partial class BattleScreen
 
     enum SpeckKind : byte { Flash, Muzzle, Smoke, Spark, ColdSpark, Pop, Arc, Spore, Weld, Wave, Streak, Tail }
 
-    /// <summary>A bit of light or smoke: where and when it started, how long it lives, and what its kind needs.</summary>
-    sealed class Speck
+    /// <summary>
+    /// A bit of light or smoke: where and when it started, how long it lives, and what its kind needs.
+    /// A struct, kept by value in the list: a battle flings dozens a frame (a weld one spark each).
+    /// </summary>
+    struct Speck
     {
+        public Speck() { }
         public SpeckKind Kind;
         public double T0, Life, X, Y, Vx, Vy, R, A, N, Ps, Seed, G = 1, W;
         public Color C;
@@ -539,7 +546,7 @@ public partial class BattleScreen
             var plate = PlateOf(f.Hull, hv, g);
             var b = g.Box;
             var (c, s) = (Math.Cos(f.Hull.Angle + Facing), Math.Sin(f.Hull.Angle + Facing));
-            foreach (var side in new[] { -1, 1 })
+            for (var side = -1; side <= 1; side += 2)
             {
                 var at = plate.At((b.Position.X + b.End.X) / 2.0 + side * b.Size.X * 0.22, b.Position.Y + b.Size.Y * 0.5);
                 var (ox, oy) = (side * 16 * c - 6 * s, side * 16 * s + 6 * c);
@@ -584,7 +591,8 @@ public partial class BattleScreen
         var kept = 0;
         for (var i = 0; i < specks.Count; i++)
         {
-            if (now - specks[i].T0 < specks[i].Life) specks[kept++] = specks[i];
+            var s = specks[i];
+            if (now - s.T0 < s.Life) specks[kept++] = s;
         }
         specks.RemoveRange(kept, specks.Count - kept);
         ResolveMarks(now);
@@ -612,7 +620,8 @@ public partial class BattleScreen
             HeatGuns(e, delta);
             if (!views.TryGetValue(e.Id, out var v)) continue;
             var fxs = e.Effects;
-            var busy = v.Fx is not null || e.Hero is not null || fxs.Stunned > 0 || fxs.Corroded > 0 || grafted.ContainsKey(e.Id) || HasRunning(e);
+            // Passed over once nothing of it runs or shows: most ships, most of the time.
+            var busy = e.Hero is not null || fxs.Stunned > 0 || fxs.Corroded > 0 || v.Fx is { Lit: true } || grafted.ContainsKey(e.Id) || HasRunning(e);
             if (!busy) continue;
             var fx = FxOf(v);
             if (fx.Geo is not { } g) continue;
@@ -654,7 +663,7 @@ public partial class BattleScreen
             if (fxs.Stunned > 0)
             {
                 // Arcs from one point of its edge to another a fair way along it.
-                fx.Arcs += delta * StunArcs;
+                fx.Arcs = Math.Min(fx.Arcs + delta * StunArcs, 2);
                 var span = g.Opaque;
                 for (; fx.Arcs >= 1; fx.Arcs--)
                 {
@@ -672,7 +681,7 @@ public partial class BattleScreen
             else fx.Arcs = 0;
             if (corroded > 0)
             {
-                fx.Spores += delta * 14 * RustMotes;
+                fx.Spores = Math.Min(fx.Spores + delta * 14 * RustMotes, 2);
                 for (; fx.Spores >= 1; fx.Spores--)
                 {
                     var at = plate.At(g.Inside[random.Next(g.Inside.Length)]);
@@ -680,6 +689,13 @@ public partial class BattleScreen
                     Fling(new Speck { Kind = SpeckKind.Spore, X = at.X, Y = at.Y, Vx = Math.Cos(t) * 9, Vy = Math.Sin(t) * 9, Life = Between(0.8, 1.6), R = Between(0.6, 1.3) });
                 }
             }
+        }
+        // A ship gone while its guns were hot leaves no heat behind.
+        foreach (var id in gunHeat.Keys)
+        {
+            if (World.Entities.Has(id)) continue;
+            gunHeat.Remove(id);
+            heatedGuns.Remove(id);
         }
         SyncDomes(z, rect);
     }
@@ -964,11 +980,13 @@ public partial class BattleScreen
             for (var tx = 0; tx < w; tx++)
             {
                 var (u, v) = ((tx + 0.5) / f, (ty + 0.5) / f);
-                // On the hull only, where its sprite is drawn.
-                if (g.D(u - 0.5, v - 0.5) >= 0) continue;
+                // Near a star (its points within r, its rim one pixel out), and on the hull only, where its sprite is drawn.
                 var sd = double.MaxValue;
-                foreach (var s in stars) sd = Math.Min(sd, StarDistance(u - s.X, v - s.Y, r));
-                if (sd > 1) continue;
+                foreach (var s in stars)
+                {
+                    if (Math.Abs(u - s.X) <= r + 1 && Math.Abs(v - s.Y) <= r + 1) sd = Math.Min(sd, StarDistance(u - s.X, v - s.Y, r));
+                }
+                if (sd > 1 || g.D(u - 0.5, v - 0.5) >= 0) continue;
                 var (nx, ny) = ((int)Math.Floor((u - g.W / 2.0 + nw / 2) / nw * 96), (int)Math.Floor((v - g.H / 2.0 + nw / 2) / nw * 96));
                 var wear = nx is >= 0 and < 96 && ny is >= 0 and < 96 ? Wear[ny * 96 + nx] : 0;
                 var c = StarPixel(sd, 1, wear);
@@ -1022,7 +1040,7 @@ public partial class BattleScreen
                 if (a.Active <= 0 || a.Id is not (AbilityId.ShieldDome or AbilityId.SiegeShield)) continue;
                 (amp, id) = (Running(e, a.Id).Amp, a.Id);
             }
-            var r = Abilities.Defs[id].Radius!.Value;
+            var r = amp > 0 ? Abilities.Defs[id].Radius!.Value : 0;
             var shown = amp > 0 && CanSee(e) && rect.Grow((float)r).HasPoint(new Vector2((float)e.X, (float)e.Y));
             if (!shown)
             {
@@ -1090,23 +1108,22 @@ public partial class BattleScreen
     /// <summary>Lightning by midpoint displacement: irregular at every scale, unlike an even zigzag.</summary>
     Vector2[] Bolt(Vector2 a, Vector2 b, double rough, int depth)
     {
-        var pts = new List<Vector2> { a, b };
+        // Each pass halves every segment, its middle thrown aside by half as much as the pass before.
+        var n = 1 << depth;
+        var pts = new Vector2[n + 1];
+        (pts[0], pts[n]) = (a, b);
         var amp = a.DistanceTo(b) * rough;
-        for (var d = 0; d < depth; d++)
+        for (var step = n; step > 1; step /= 2, amp *= 0.5)
         {
-            var next = new List<Vector2>(pts.Count * 2) { pts[0] };
-            for (var i = 1; i < pts.Count; i++)
+            for (var i = step / 2; i < n; i += step)
             {
-                var (p, q) = (pts[i - 1], pts[i]);
+                var (p, q) = (pts[i - step / 2], pts[i + step / 2]);
                 var len = Math.Max(1e-3f, p.DistanceTo(q));
                 var o = (float)((random.NextDouble() - 0.5) * amp);
-                next.Add((p + q) / 2 + new Vector2(-(q.Y - p.Y), q.X - p.X) / len * o);
-                next.Add(q);
+                pts[i] = (p + q) / 2 + new Vector2(-(q.Y - p.Y), q.X - p.X) / len * o;
             }
-            pts = next;
-            amp *= 0.5;
         }
-        return [.. pts];
+        return pts;
     }
 
     static void Polyline(CanvasItem g, Vector2[] pts, Color c, double width)
@@ -1184,7 +1201,7 @@ public partial class BattleScreen
                     {
                         var y = Math.Floor(y1 + (y0 - y1) * i / (n - 1));
                         var ph = ((t * DeckSpeed - (double)i / n) % 1 + 1) % 1;
-                        foreach (var side in new[] { -1, 1 })
+                        for (var side = -1; side <= 1; side += 2)
                         {
                             var x = Math.Floor(cx + side * 2.5);
                             Pixels(g, p, x, y, 1, 1, C8(255, 190, 110, 0.35 * amp));
@@ -1228,7 +1245,8 @@ public partial class BattleScreen
         }
         var hot = heat * guns;
         var color = HeatColor(hot);
-        Draw.Flush(g);
+        // The barrels go straight to the layer, not into its batch: no need to send the batch first,
+        // since the layer adds its light (blend_add) and the order of what it adds does not show.
         foreach (var id in ids)
         {
             if (World.Entities.Get(id) is not { } gun || !views.TryGetValue(id, out var gv) || !gv.Shown) continue;
@@ -1408,7 +1426,7 @@ public partial class BattleScreen
             Cell(i, -(hw + 0.5), 1, 2 * hw + 1, t < 0.25 ? Palette.Hex(0xfffbe8) : t < 0.6 ? Palette.Hex(0xffd27a) : Palette.Hex(0xff8a3a));
         }
         if (frame != 0) return;
-        foreach (var sg in new[] { -1, 1 })
+        for (var sg = -1; sg <= 1; sg += 2)
         {
             for (var i = 1; i <= Js.Round(len * 0.45); i++) Cell(Js.Round(i * 0.6), sg * i - 0.5, 1, 1, i < 2 ? Palette.Hex(0xfff1c0) : Palette.Hex(0xffb04a));
         }

@@ -210,6 +210,10 @@ public static class BattleSaves
         bool Spot(Order o) => OnMap(o.X, o.Y) && (o.Route is null || o.Route.All(p => OnMap(p.X, p.Y)));
         // A queue's seconds and credits: the view draws a site's progress from them, a refund adds them up.
         static bool Time(double remaining, double total, double cost) => remaining >= 0 && total >= 0 && cost >= 0 && Finite(remaining + total + cost);
+        // Seconds left of abilities and effects: the view draws their look from them.
+        static bool Timers(Entity e) =>
+            e.Abilities.TrueForAll(a => a.Cooldown >= 0 && a.Active >= 0 && Finite(a.Cooldown + a.Active))
+            && e.Effects is var fx && fx.Marked >= 0 && fx.Stunned >= 0 && fx.Corroded >= 0 && fx.Taunted >= 0 && Finite(fx.Marked + fx.Stunned + fx.Corroded + fx.Taunted);
         bool Queues(FactionState f) =>
             f.Queue.TrueForAll(q => Time(q.Remaining, q.Total, q.Cost)) && f.BuildQueue.TrueForAll(q => Time(q.Remaining, q.Total, q.Cost))
             && (f.Researching is not { } job || Time(job.Remaining, job.Total, job.Cost)) && f.ResearchQueue.TrueForAll(j => Time(j.Remaining, j.Total, j.Cost))
@@ -218,7 +222,7 @@ public static class BattleSaves
             && w.Width is >= 1000 and <= 50_000 && w.Height is >= 1000 and <= 50_000 && Finite(w.Time) && w.Time >= 0 && w.StepCount >= 0
             && w.Factions.ContainsKey(info.Player) && w.Factions.All(f => f.Key == f.Value.Id && Finite(f.Value.Credits) && Queues(f.Value))
             && w.Entities.Consistent() && w.Entities.All(e => e.Id > 0 && e.Id < w.NextId && Known(e) && w.Factions.ContainsKey(e.Side) && Structures.LevelFits(e)
-                && OnMap(e.X, e.Y) && e.Radius is > 0 and <= 2000 && Finite(e.Angle) && Finite(e.Speed) && Finite(e.Hull) && Finite(e.MaxHull) && Finite(e.Shield)
+                && OnMap(e.X, e.Y) && e.Radius is > 0 and <= 2000 && Finite(e.Angle) && Finite(e.Speed) && Finite(e.Hull) && Finite(e.MaxHull) && Finite(e.Shield) && Timers(e)
                 && (e.Order is null || Spot(e.Order)) && (e.Queue is null || e.Queue.TrueForAll(Spot)))
             && w.Projectiles.TrueForAll(p => OnMap(p.X, p.Y) && Finite(p.Vx) && Finite(p.Vy) && Finite(p.Speed) && (p.Blast == 0 || p.Blast is > 0 and <= 5000 && OnMap(p.Gx, p.Gy)))
             && w.Jumps.TrueForAll(j => OnMap(j.X, j.Y) && w.Factions.ContainsKey(j.Side))
