@@ -1,6 +1,6 @@
-// The new game's screens: the modes as cards, then the lobby of the one picked (its seats, the
-// map, the rules) that starts the game. The lobby is Sim's (Lobby): the menu shows it, changes
-// it and keeps the last one of each mode in user://lobby.json.
+// The new game's screens: the modes as a list beside the one pointed at, then the lobby of the one
+// picked (its seats, the rules, the map) that starts the game. The lobby is Sim's (Lobby): the menu
+// shows it, changes it and keeps the last one of each mode in user://lobby.json.
 using System.Globalization;
 using System.Text.Json;
 using Godot;
@@ -15,7 +15,7 @@ namespace SandboxShip.Ui;
 
 public partial class Menu
 {
-    /// <summary>Each mode's card: its name and what it is about, in two lines at most.</summary>
+    /// <summary>Each mode: its name and what it is about, in two lines at most.</summary>
     static readonly (LobbyMode Mode, string Name, string Description)[] Modes =
     [
         (LobbyMode.Campaign, "Campagne galactique", "Conquiers une galaxie planète après planète. Chaque rencontre se joue en bataille, ou se résout seule."),
@@ -90,6 +90,7 @@ public partial class Menu
     {
         if (hosting && !HostLobby(m)) return;
         mode = m;
+        peek = $"mode:{m}";
         if (!lobbies.ContainsKey(m)) lobbies[m] = Lobby.Create(m, NewSeed());
         Show(Screen.Lobby);
     }
@@ -108,104 +109,237 @@ public partial class Menu
 
     // The modes.
 
-    void ModeCards()
+    /// <summary>
+    /// An entry of the new game's list: what it is called and what it is about, how many play it
+    /// (in the list, and in full over its picture), how its teams go, what its button says and
+    /// does, its picture (a sprite, or the galaxy's planet turning), its mode if it has a lobby.
+    /// </summary>
+    sealed record Choice(string Key, string Name, string About, string Count, string Players, string? Teams, string Cta, Action Open, string? Art, bool Planet, LobbyMode? Mode);
+
+    /// <summary>The entry shown on the right: the one pointed at or focused last.</summary>
+    string? peek;
+    readonly Dictionary<string, Button> choiceRows = [];
+    VBoxContainer? choiceDetail;
+
+    Choice ModeChoice(LobbyMode m)
     {
-        // Hosting: every mode but the sandbox, whose tools are for a game played alone; and the
-        // campaign saved over the network, to resume with its players.
+        var (_, name, about) = Modes.First(x => x.Mode == m);
+        var teams = m switch
+        {
+            LobbyMode.Survival => "tous ensemble contre les vagues",
+            LobbyMode.Assault => "défense contre attaque",
+            LobbyMode.Convoy => "défense contre escorte",
+            _ => "libres, ou chacun pour soi",
+        };
+        return new Choice($"mode:{m}", name, about, $"{Lobby.MinPlayers(m)}-{Lobby.MaxSeats}", Players(m), teams, "Choisir ce mode",
+            () => OpenLobby(m), ModeArt(m), m == LobbyMode.Campaign, m);
+    }
+
+    /// <summary>
+    /// The modes, grouped: the campaign, the battles, then the training (the tutorials and the
+    /// sandbox). Hosting: every mode but the sandbox, whose tools are for a game played alone; and
+    /// the campaign saved over the network, to resume with its players.
+    /// </summary>
+    void ModesScreen()
+    {
+        var groups = new List<(string Name, List<Choice> Items)>();
         if (hosting)
         {
             Titled(online ? "Héberger en ligne" : "Héberger en local", online
-                ? "Choisis le mode : ta partie s'affiche chez tous les joueurs, par le serveur en ligne. Échap : retour"
-                : "Choisis le mode : les joueurs te rejoignent dans son salon. Échap : retour");
+                ? "Choisis le mode : ta partie s'affiche chez tous les joueurs, par le serveur en ligne."
+                : "Choisis le mode : les joueurs te rejoignent dans son salon.", "Multijoueur");
             body.AddChild(PasswordField("Mot de passe de la partie, facultatif", hostPassword, "aucun : qui la voit peut la rejoindre", text => hostPassword = text));
-            body.AddChild(ResumeCard() is { } resume ? Section("Campagne", ModeCard(Modes[0]), resume) : Section("Campagne", ModeCard(Modes[0])));
+            groups.Add(("Campagne", ResumeChoice() is { } resume ? [ModeChoice(LobbyMode.Campaign), resume] : [ModeChoice(LobbyMode.Campaign)]));
         }
         else
         {
-            Titled("Nouvelle partie", "Choisis un mode. Échap : retour");
-            body.AddChild(Section("Campagne", ModeCard(Modes[0])));
-            // Alone, to learn or to try: none is hosted. Above the battles, whose cards fill more than
-            // a 1280×800 window: a newcomer sees them without scrolling. The two tutorials side by
-            // side, the sandbox across under them.
-            var training = Grid();
-            training.AddChild(TrainingCard("tutorial", "Didacticiel", "Une bataille guidée, une chose à la fois : sélectionner, produire, attaquer.",
-                () => Main.Instance.StartBattle(Tutorial.Options()), Assets.ShipSprite(Faction.Nautolan, ShipClass.Scout)));
-            training.AddChild(TrainingCard("campaign-tutorial", "Didacticiel de campagne", "La galaxie pas à pas : flottes, renforts, diplomatie. Ne touche pas à tes sauvegardes.",
-                Main.Instance.StartCampaignTutorial, Assets.Planet));
-            body.AddChild(Section("Entraînement", training, ModeCard(Modes.First(m => m.Mode == LobbyMode.Sandbox))));
+            Titled("Nouvelle partie");
+            groups.Add(("Campagne", [ModeChoice(LobbyMode.Campaign)]));
         }
-        // The skirmish, the battle most play, across; the other modes under it, two by two.
-        var grid = Grid();
-        foreach (var m in Modes.Where(m => m.Mode is not (LobbyMode.Campaign or LobbyMode.Skirmish or LobbyMode.Sandbox))) grid.AddChild(ModeCard(m));
-        body.AddChild(Section("Bataille", ModeCard(Modes.First(m => m.Mode == LobbyMode.Skirmish)), grid));
-        if (hosting && hostError is not null) body.AddChild(Paragraph(hostError, Palette.Danger, 14));
-        footer.AddChild(Btn("Retour", Back));
-    }
-
-    static GridContainer Grid()
-    {
-        var grid = new GridContainer { Columns = 2 };
-        grid.AddThemeConstantOverride("h_separation", 8);
-        grid.AddThemeConstantOverride("v_separation", 8);
-        return grid;
-    }
-
-    /// <summary>A tutorial, as a card above the sandbox: one thing taught at a time.</summary>
-    Control TrainingCard(string key, string title, string about, Action start, string? art)
-    {
-        return Tile(key, false, start, $"{title}, 1 joueur : {about}", col =>
+        groups.Add(("Bataille", [.. Modes.Where(m => m.Mode is not (LobbyMode.Campaign or LobbyMode.Sandbox)).Select(m => ModeChoice(m.Mode))]));
+        if (!hosting)
         {
-            var name = UiTheme.Text(title);
-            name.AddThemeFontOverride("font", Bold);
-            col.AddChild(name);
-            var line = Small(about);
-            line.CustomMinimumSize = new Vector2(0, 36);
-            col.AddChild(line);
-        }, art, "1 joueur");
+            groups.Add(("Entraînement", [
+                new Choice("tutorial", "Didacticiel", "Une bataille guidée, une chose à la fois : sélectionner, produire, attaquer.", "1", "1 joueur", null,
+                    "Lancer le didacticiel", () => Main.Instance.StartBattle(Tutorial.Options()), Assets.ShipSprite(Faction.Nautolan, ShipClass.Scout), false, null),
+                new Choice("campaign-tutorial", "Didacticiel de campagne", "La galaxie pas à pas : flottes, renforts, diplomatie. Ne touche pas à tes sauvegardes.", "1", "1 joueur", null,
+                    "Lancer le didacticiel", Main.Instance.StartCampaignTutorial, null, true, null),
+                ModeChoice(LobbyMode.Sandbox),
+            ]));
+        }
+        var all = groups.SelectMany(g => g.Items).ToList();
+        // A newcomer is shown the tutorial; the others, the mode they played last, or the skirmish.
+        if (all.All(c => c.Key != peek))
+        {
+            peek = lobbies.ContainsKey(mode) ? $"mode:{mode}" : !hosting && PlayerProfile.Current.Stats.Battles == 0 ? "tutorial" : $"mode:{LobbyMode.Skirmish}";
+        }
+        var (list, detail) = Panes(330, null, 40);
+        list.AddThemeConstantOverride("separation", 16);
+        choiceRows.Clear();
+        foreach (var (name, items) in groups)
+        {
+            var group = new VBoxContainer();
+            group.AddThemeConstantOverride("separation", 0);
+            group.AddChild(Spaced(UiTheme.Text(name, Palette.Muted, 13), 0, 4, 15));
+            foreach (var c in items) group.AddChild(ChoiceEntry(c));
+            list.AddChild(group);
+        }
+        choiceDetail = detail;
+        detail.AddThemeConstantOverride("separation", 14);
+        ShowChoice(all.First(c => c.Key == peek));
+        if (hosting && hostError is not null) body.AddChild(Paragraph(hostError, Palette.Danger, 14));
+        Footer(("↑", null), ("↓", "parcourir"), ("Entrée", "choisir"), ("Échap", "retour"));
+        first = choiceRows.GetValueOrDefault(peek!) ?? first;
     }
 
-    /// <summary>A card's bottom right corner: how many play it, over its picture.</summary>
-    static MarginContainer Corner(string text)
+    /// <summary>An entry of the list: its name, how many play it on the right; pointed at or focused, it shows on the right; pressed, it opens.</summary>
+    Button ChoiceEntry(Choice c)
     {
-        var count = UiTheme.Text(text, Palette.Accent, 13);
-        count.SizeFlagsHorizontal = count.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
-        count.MouseFilter = Control.MouseFilterEnum.Ignore;
-        count.AddThemeConstantOverride("outline_size", 5);
-        count.AddThemeColorOverride("font_outline_color", Palette.Bg);
-        var corner = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        corner.AddThemeConstantOverride("margin_right", 10);
-        corner.AddThemeConstantOverride("margin_bottom", 8);
-        corner.AddChild(count);
-        return corner;
+        var b = Btn("", c.Open, c.Key == peek ? ItemOn : Item, c.Key);
+        b.CustomMinimumSize = new Vector2(0, 38);
+        b.AccessibilityName = $"{c.Name}, {c.Players} : {c.About}";
+        var cells = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        cells.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        cells.OffsetLeft = 15;
+        cells.OffsetRight = -12;
+        var name = UiTheme.Text(c.Name);
+        name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        name.VerticalAlignment = VerticalAlignment.Center;
+        cells.AddChild(name);
+        var count = UiTheme.Text(c.Count, Palette.Muted, 12);
+        count.VerticalAlignment = VerticalAlignment.Center;
+        cells.AddChild(count);
+        b.AddChild(cells);
+        b.MouseEntered += () => Peek(c);
+        b.FocusEntered += () => Peek(c);
+        choiceRows[c.Key] = b;
+        return b;
     }
 
-    /// <summary>The campaign the host saved over the network, as a card that hosts it again; null without one.</summary>
-    Control? ResumeCard()
+    void Peek(Choice c)
+    {
+        if (peek == c.Key) return;
+        peek = c.Key;
+        foreach (var (key, row) in choiceRows) row.ThemeTypeVariation = key == c.Key ? ItemOn : Item;
+        ShowChoice(c);
+    }
+
+    /// <summary>The entry shown: its picture with how many play it, its name, what it is about, how its teams and its lobby go, and its button.</summary>
+    void ShowChoice(Choice c)
+    {
+        if (choiceDetail is null || !IsInstanceValid(choiceDetail)) return;
+        foreach (var child in choiceDetail.GetChildren())
+        {
+            choiceDetail.RemoveChild(child);
+            child.QueueFree();
+        }
+        choiceDetail.AddChild(new Scene(c.Art, c.Planet, c.Players, c.Key.GetHashCode()));
+        var name = UiTheme.Text(c.Name, size: 26);
+        name.AddThemeFontOverride("font", Bold);
+        choiceDetail.AddChild(name);
+        choiceDetail.AddChild(Measure(Paragraph(c.About, Palette.Text, 16)));
+        var facts = new List<(string, string, Color?)>();
+        if (c.Teams is not null) facts.Add(("Équipes", c.Teams, null));
+        if (c.Mode is { } m && !hosting)
+        {
+            facts.Add(("Salon", lobbies.TryGetValue(m, out var kept) ? Summary(kept, false) : $"{Summary(Lobby.Create(m, 1), false)} (par défaut)", null));
+        }
+        if (facts.Count > 0) choiceDetail.AddChild(Facts(facts, 90));
+        var go = Btn(c.Cta, c.Open, Primary, "act:choose");
+        go.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+        choiceDetail.AddChild(Spaced(go, 4, 0));
+    }
+
+    /// <summary>
+    /// An entry's picture: space with its stars, the sprite large in the middle, floating, or the
+    /// galaxy's planet turning; how many play it in the bottom left corner.
+    /// </summary>
+    sealed partial class Scene : Control
+    {
+        const float Height = 300;
+        readonly Texture2D? sprite;
+        readonly int scale;
+        readonly Spin? planet;
+        readonly (Vector2 At, float Size, float Alpha)[] stars;
+
+        public Scene(string? art, bool turning, string players, int seed)
+        {
+            CustomMinimumSize = new Vector2(0, Height);
+            ClipContents = true;
+            MouseFilter = MouseFilterEnum.Ignore;
+            TextureFilter = TextureFilterEnum.Nearest;
+            var rng = new Random(seed);
+            stars = [.. Enumerable.Range(0, 120).Select(_ => (new Vector2((float)rng.NextDouble(), (float)rng.NextDouble()), rng.NextDouble() < 0.15 ? 2f : 1f, 0.15f + 0.6f * (float)rng.NextDouble()))];
+            if (turning)
+            {
+                planet = new Spin(Assets.Planet, 192, 14);
+                planet.SetAnchorsPreset(LayoutPreset.Center);
+                planet.OffsetLeft = planet.OffsetTop = -96;
+                planet.OffsetRight = planet.OffsetBottom = 96;
+                AddChild(planet);
+            }
+            else if (art is not null && Assets.Has(art))
+            {
+                sprite = Assets.Frame(art);
+                var big = Math.Max(sprite.GetSize().X, sprite.GetSize().Y);
+                scale = Math.Max(1, (int)(256 / big));
+            }
+            var badge = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore };
+            var box = Flat(Palette.Bg with { A = 0.85f }, Palette.Line, 8, 2);
+            badge.AddThemeStyleboxOverride("panel", box);
+            badge.AddChild(UiTheme.Text(players, Palette.Accent, 13));
+            badge.SetAnchorsPreset(LayoutPreset.BottomLeft);
+            badge.GrowVertical = GrowDirection.Begin;
+            badge.OffsetLeft = badge.OffsetRight = 14;
+            badge.OffsetTop = badge.OffsetBottom = -12;
+            AddChild(badge);
+        }
+
+        public override void _Process(double delta)
+        {
+            if (sprite is not null && !Settings.Current.ReduceMotion) QueueRedraw();
+        }
+
+        public override void _Draw()
+        {
+            var size = Size;
+            Color top = new(0.055f, 0.07f, 0.11f), bottom = new(0.035f, 0.043f, 0.063f);
+            DrawPolygon([Vector2.Zero, new(size.X, 0), size, new(0, size.Y)], [top, top, bottom, bottom]);
+            foreach (var (at, s, a) in stars) DrawRect(new Rect2((at * size).Floor(), new Vector2(s, s)), new Color(0.85f, 0.88f, 0.95f, a));
+            // A faint light in the middle, under the ship.
+            var mid = size / 2;
+            for (var r = 170f; r > 40; r -= 26) DrawCircle(mid, r, new Color(0.11f, 0.14f, 0.21f, 0.16f));
+            if (sprite is not null)
+            {
+                var drawn = sprite.GetSize() * scale;
+                var bob = Settings.Current.ReduceMotion ? 0 : (float)(-3 + 3 * Math.Cos(Time.GetTicksMsec() / 1000.0 * Math.Tau / 5));
+                var at = ((size - drawn) / 2).Floor() + new Vector2(0, Mathf.Round(bob));
+                DrawTextureRect(sprite, new Rect2(at + new Vector2(0, 10), drawn), false, new Color(0.02f, 0.024f, 0.04f, 0.6f));
+                DrawTextureRect(sprite, new Rect2(at, drawn), false);
+            }
+            DrawRect(new Rect2(0.5f, 0.5f, size.X - 1, size.Y - 1), Palette.Line, false, 1);
+        }
+    }
+
+    /// <summary>The campaign the host saved over the network, to host again; null without one.</summary>
+    Choice? ResumeChoice()
     {
         if (GalaxySave.Info(Campaign.GalaxyScreen.NetSavePath) is not { } save) return null;
         var when = DateTimeOffset.FromUnixTimeMilliseconds(save.SavedAt).ToLocalTime().ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
         var about = $"{Factions.Defs[save.Race].Name}, {save.Planets} planète{(save.Planets > 1 ? "s" : "")}{(save.Others.Length > 0 ? $", avec {save.Others}" : "")}, le {when}";
-        return Tile("resume", false, HostResume, $"Reprendre la campagne : {about}", col =>
-        {
-            var name = UiTheme.Text("Reprendre la campagne");
-            name.AddThemeFontOverride("font", Bold);
-            col.AddChild(name);
-            var line = Small($"{about}. Chacun reprend sa place en rejoignant sous le même nom.");
-            line.CustomMinimumSize = new Vector2(0, 36);
-            col.AddChild(line);
-        }, Assets.Planet);
+        return new Choice("resume", "Reprendre la campagne", $"{about}. Chacun reprend sa place en rejoignant sous le même nom.", "", "Campagne sauvegardée", null,
+            "Reprendre la campagne", HostResume, null, true, null);
     }
 
-    /// <summary>The picture of a mode's card: the galaxy's planet, a ship that says the mode, an asteroid for the sandbox.</summary>
+    /// <summary>The picture of a mode: a ship that says the mode, an asteroid for the sandbox (the campaign turns the galaxy's planet).</summary>
     static string? ModeArt(LobbyMode mode) => mode switch
     {
-        LobbyMode.Campaign => Assets.Planet,
         LobbyMode.Skirmish => Assets.ShipSprite(Faction.Klaed, ShipClass.Frigate),
         LobbyMode.Survival => Assets.ShipSprite(Faction.Nautolan, ShipClass.Bomber),
         LobbyMode.Zones => Assets.ShipSprite(Faction.Nairan, ShipClass.Scout),
         LobbyMode.Assault => Assets.ShipSprite(Faction.Klaed, ShipClass.Battlecruiser),
         LobbyMode.Regicide => Assets.ShipSprite(Faction.Nairan, ShipClass.Dreadnought),
-        // An Errant's bronze and gold: the colossus itself, too long a hull, shows as a sliver in the corner.
+        // An Errant's bronze and gold: the colossus itself is too long a hull for the picture.
         LobbyMode.ColossusHunt => Assets.ShipSprite(Faction.Errant, ShipClass.Dreadnought),
         LobbyMode.Convoy => Assets.ShipSprite(Faction.Nautolan, ShipClass.Carrier),
         LobbyMode.Attrition => Assets.ShipSprite(Faction.Klaed, ShipClass.Dreadnought),
@@ -213,46 +347,45 @@ public partial class Menu
         _ => null,
     };
 
-    /// <summary>A mode's card: its name and what it is about, and in the bottom right corner, over its picture, how many play it.</summary>
-    Control ModeCard((LobbyMode Mode, string Name, string Description) m)
-    {
-        return Tile($"mode:{m.Mode}", false, () => OpenLobby(m.Mode), $"{m.Name}, {Players(m.Mode)} : {m.Description}", col =>
-        {
-            var name = UiTheme.Text(m.Name);
-            name.AddThemeFontOverride("font", Bold);
-            col.AddChild(name);
-            var about = Small(m.Description);
-            // Two lines at least: the wide card keeps the height of the others.
-            about.CustomMinimumSize = new Vector2(0, 36);
-            col.AddChild(about);
-        }, ModeArt(m.Mode), Players(m.Mode));
-    }
-
     // The lobby.
+
+    /// <summary>The seats' columns: number (with the side's mark beside it, adapted colors on), who, a bot's personality, race, team, color, and the remove button.</summary>
+    static float[] SeatColumns => [Palette.Marked ? 40 : 22, 150, 136, 130, 132, 40, 34];
 
     void LobbyScreen()
     {
         var l = Current;
         var (_, name, description) = Modes.First(m => m.Mode == l.Mode);
-        Titled(name, NetTitle() ?? $"{description} Échap : retour");
+        Titled(name, NetTitle() ?? description, Session.Current is not null || hosting ? "Multijoueur" : "Nouvelle partie");
+        var (left, right) = Panes(null, 300, 32);
+        left.AddThemeConstantOverride("separation", 22);
+        right.AddThemeConstantOverride("separation", 16);
 
-        body.AddChild(Section($"Joueurs · {l.Seats.Count} sur {Lobby.MaxSeats}", SeatGrid(l), SeatActions(l)));
+        var players = new VBoxContainer();
+        players.AddThemeConstantOverride("separation", 4);
+        var head = new HBoxContainer();
+        head.AddThemeConstantOverride("separation", 10);
+        head.AddChild(Heading("Joueurs"));
+        var count = UiTheme.Text($"{l.Seats.Count} sur {Lobby.MaxSeats}", Palette.Muted, 13);
+        count.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        head.AddChild(count);
+        players.AddChild(Spaced(head, 0, 2));
+        players.AddChild(SeatHeads());
+        for (var i = 0; i < l.Seats.Count; i++) players.AddChild(SeatRow(l, l.Seats[i], i + 1));
+        players.AddChild(Spaced(SeatActions(l), 4, 0));
+        left.AddChild(players);
         if (Session.Current?.Room?.Members.Where(m => m.Watches).Select(m => m.Name).ToList() is { Count: > 0 } watchers)
         {
-            body.AddChild(Note($"Spectateurs : {string.Join(", ", watchers)}"));
+            left.AddChild(Note($"Spectateurs : {string.Join(", ", watchers)}"));
         }
         // The map and the rules are the host's to set: the others see them. A resumed campaign keeps its own.
-        var rules = RulesSection(l);
-        if (l.Resumed)
-        {
-            body.AddChild(Section("Galaxie", Note("La galaxie, les camps et la partie de la campagne sauvegardée par l'hôte, là où elle s'était arrêtée.")));
-            if (rules is not null) body.AddChild(Locked(rules));
-        }
-        else body.AddChild(Locked(MapSection(l, rules)));
-        if (l.Mode == LobbyMode.Survival) body.AddChild(RecordsSection(l.Seats.Count));
+        if (RulesSection(l) is { } rules) left.AddChild(Locked(rules));
+        if (l.Resumed) right.AddChild(Section("Galaxie", Note("La galaxie, les camps et la partie de la campagne sauvegardée par l'hôte, là où elle s'était arrêtée.")));
+        else right.AddChild(Locked(MapPane(l)));
+        if (l.Mode == LobbyMode.Survival) left.AddChild(RecordsSection(l.Seats.Count));
 
         var problems = l.Problems();
-        var line = Paragraph(problems.Count > 0 ? problems[0] : Summary(l), problems.Count > 0 ? Palette.Danger : Palette.Muted, 13);
+        var line = Paragraph(problems.Count > 0 ? problems[0] : Summary(l), problems.Count > 0 ? Palette.Danger : Palette.Muted, 15);
         // A wrapped label needs a width to measure its height by, or it counts one letter a line.
         line.CustomMinimumSize = new Vector2(280, 0);
         line.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -265,99 +398,282 @@ public partial class Menu
         go.Disabled = problems.Count > 0;
         go.TooltipText = string.Join("\n", problems);
         footer.AddChild(go);
+        // Ready to go as it is: Entrée launches it.
+        if (!go.Disabled) first = go;
     }
 
-    /// <summary>The seats, one row each under the column names: number, who, a bot's personality, race, team, color, and the button that takes it away.</summary>
-    Control SeatGrid(Lobby l)
+    /// <summary>The seats' column names, over their rows.</summary>
+    static Control SeatHeads()
     {
-        var grid = new GridContainer { Columns = 7, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        grid.AddThemeConstantOverride("h_separation", 8);
-        grid.AddThemeConstantOverride("v_separation", 6);
-        foreach (var head in new[] { "", "Place", "Personnalité", "Race", "Équipe", "Couleur", "" }) grid.AddChild(UiTheme.Text(head, Palette.Muted, 13));
-        for (var i = 0; i < l.Seats.Count; i++) SeatRow(grid, l, l.Seats[i], i + 1);
-        return grid;
+        var heads = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        heads.AddThemeConstantOverride("separation", 6);
+        string[] names = ["", "Place", "Personnalité", "Race", "Équipe", "Couleur", ""];
+        var widths = SeatColumns;
+        for (var i = 0; i < names.Length; i++)
+        {
+            var l = UiTheme.Text(names[i], Palette.Muted, 12);
+            l.CustomMinimumSize = new Vector2(widths[i], 0);
+            heads.AddChild(l);
+        }
+        return Spaced(heads, 0, 0, 12);
     }
 
-    void SeatRow(GridContainer grid, Lobby l, Seat seat, int n)
+    /// <summary>
+    /// A seat, as a row lined on its left in the color it will play: number, who, a bot's
+    /// personality, race, team, color, and the button that takes it away.
+    /// </summary>
+    Control SeatRow(Lobby l, Seat seat, int n)
     {
         var key = $"seat:{seat.Id}";
         var plays = seat.Plays;
         // The side the seat will play, and the color it will show there: with adapted colors, its side's.
         Side? side = plays ? Lobby.SideOf(l.Playing.ToList().IndexOf(seat)) : null;
         var shown = side is { } s ? Palette.SideRgb(s, seat.Color) : seat.Color;
+        var widths = SeatColumns;
+
+        var panel = new PanelContainer();
+        panel.AddThemeStyleboxOverride("panel", Flat(new Color(18 / 255f, 22 / 255f, 32 / 255f, 0.92f), Palette.Line, 0, 0, 0));
+        var lined = new HBoxContainer();
+        lined.AddThemeConstantOverride("separation", 0);
+        lined.AddChild(new ColorRect { Color = plays ? Palette.Hex(shown) : Palette.Line, CustomMinimumSize = new Vector2(3, 0), MouseFilter = Control.MouseFilterEnum.Ignore });
+        var pad = new MarginContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        pad.AddThemeConstantOverride("margin_left", 8);
+        pad.AddThemeConstantOverride("margin_right", 8);
+        pad.AddThemeConstantOverride("margin_top", 5);
+        pad.AddThemeConstantOverride("margin_bottom", 5);
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 6);
+        pad.AddChild(row);
+        lined.AddChild(pad);
+        panel.AddChild(lined);
+        T Cell<T>(T c, int column) where T : Control
+        {
+            c.CustomMinimumSize = new Vector2(widths[column], Math.Max(c.CustomMinimumSize.Y, 34));
+            c.SizeFlagsHorizontal = Control.SizeFlags.Fill;
+            c.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+            row.AddChild(c);
+            return c;
+        }
+
         var number = UiTheme.Text(n.ToString(CultureInfo.InvariantCulture), plays ? Palette.Hex(shown) : Palette.Muted, 17);
         number.AddThemeFontOverride("font", Bold);
-        number.CustomMinimumSize = new Vector2(16, 0);
         number.HorizontalAlignment = HorizontalAlignment.Center;
         number.VerticalAlignment = VerticalAlignment.Center;
         if (Palette.Marked && side is { } marked)
         {
-            var cell = new HBoxContainer();
+            var cell = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
             cell.AddThemeConstantOverride("separation", 2);
             cell.AddChild(number);
             cell.AddChild(SideMark(marked, Palette.Hex(shown)));
-            grid.AddChild(cell);
+            Cell(cell, 0);
         }
-        else grid.AddChild(number);
+        else Cell(number, 0);
 
-        grid.AddChild(KindDrop(l, seat, key, n));
-        grid.AddChild(PersonalityDrop(l, seat, key, n));
-
-        var races = Factions.All;
-        var race = Drop($"{key}:race", $"Race de la place {n}", races.Select(f => Factions.Defs[f].Name), races.ToList().IndexOf(seat.Race),
-            i => Edit(new LobbyRequest.SetRace(seat.Id, races[i])), i => Logos.Emblem(races[i], 1, shown));
-        race.Disabled = !plays || !Mine(seat) || l.Resumed;
-        grid.AddChild(race);
-
-        // Survival plays as one team; an assault, as the defense (team 1) against the attack (team 2); a convoy, against the escort.
-        var (teams, labels) = l.Mode switch
-        {
-            LobbyMode.Survival => (new[] { 1 }, new[] { "Ensemble" }),
-            LobbyMode.Assault => (new[] { 1, 2 }, new[] { "Défense", "Attaque" }),
-            LobbyMode.Convoy => (new[] { 1, 2 }, new[] { "Défense", "Escorte" }),
-            _ => (new[] { 0, 1, 2, 3 }, new[] { "Aucune", "Équipe 1", "Équipe 2", "Équipe 3" }),
-        };
-        var team = Drop($"{key}:team", $"Équipe de la place {n}", labels, Math.Max(0, Array.IndexOf(teams, seat.Team)),
-            i => Edit(new LobbyRequest.SetTeam(seat.Id, teams[i])));
-        team.Disabled = !plays || l.TeamsLocked || !Mine(seat) || l.Resumed;
-        if (l.TeamsLocked) team.TooltipText = "En survie, tout le monde fait équipe contre les vagues.";
-        grid.AddChild(team);
-
-        var colors = Lobby.Colors;
-        OptionButton color;
-        if (Palette.Marked)
-        {
-            // Nothing to choose: the list shows the color the seat gets, not the one it would have.
-            color = Drop($"{key}:color", $"Couleur de la place {n}", ["Adaptée"], 0, _ => { }, _ => Swatch(shown));
-            color.Disabled = true;
-            color.TooltipText = "Avec les couleurs adaptées, chaque place a la sienne (Options, Accessibilité).";
-        }
-        else
-        {
-            color = Drop($"{key}:color", $"Couleur de la place {n}", ColorNames, colors.ToList().IndexOf(seat.Color),
-                i => Edit(new LobbyRequest.SetColor(seat.Id, colors[i])), i => Swatch(colors[i]));
-            for (var i = 0; i < colors.Count; i++)
-            {
-                if (l.ColorFree(seat, colors[i])) continue;
-                color.SetItemDisabled(i, true);
-                color.SetItemTooltip(i, "Déjà prise");
-            }
-            color.Disabled = !plays || !Mine(seat) || l.Resumed;
-        }
-        grid.AddChild(color);
+        Cell(KindDrop(l, seat, key, n), 1);
+        Cell(PersonalityDrop(l, seat, key, n), 2);
+        Cell(RacePick(l, seat, key, n), 3);
+        Cell(TeamChips(l, seat, key, n), 4);
+        Cell(ColorPick(l, seat, key, n, shown), 5);
 
         // Once it is gone, the focus goes to the seat that takes its place, or to the one before.
         var at = l.Seats.IndexOf(seat);
         var next = at + 1 < l.Seats.Count ? l.Seats[at + 1] : at > 0 ? l.Seats[at - 1] : null;
         var remove = Btn("×", () => Pick(next is null ? "act:add" : $"seat:{next.Id}:remove", () => Edit(new LobbyRequest.Remove(seat.Id))), key: $"{key}:remove");
-        remove.CustomMinimumSize = new Vector2(40, 40);
         // Your own seat stays: without a seat "Toi" the game does not start (Lobby.Problems), and a
         // server refuses it to any player but its host. Its list still gives it to a bot.
         var yours = seat.Kind == SeatKind.Human && seat.Peer == Me;
         remove.Disabled = yours || l.Seats.Count <= 1 || !Leads || l.Resumed;
         remove.TooltipText = yours ? "Ta place reste : la partie ne se lance pas sans une place « Toi »." : "Retirer la place";
         remove.AccessibilityName = $"Retirer la place {n}";
-        grid.AddChild(remove);
+        Cell(remove, 6);
+        return panel;
+    }
+
+    /// <summary>The seat's race, its scout and its name in its color: a click opens the three races, each with what sets it apart.</summary>
+    Button RacePick(Lobby l, Seat seat, string key, int n)
+    {
+        var def = Factions.Defs[seat.Race];
+        var b = Btn("", () => { }, Picker, $"{key}:race");
+        b.AccessibilityName = $"Race de la place {n} : {def.Name}";
+        b.TooltipText = $"{def.Trait.Name} : {def.Trait.Description}";
+        b.Disabled = !seat.Plays || !Mine(seat) || l.Resumed;
+        var cells = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        cells.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        cells.OffsetLeft = 4;
+        cells.OffsetRight = -8;
+        cells.AddThemeConstantOverride("separation", 8);
+        var icon = Ship(seat.Race, 28, ShipClass.Scout);
+        icon.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        cells.AddChild(icon);
+        var name = UiTheme.Text(def.Name, Palette.Hex(def.Color), 14);
+        name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        name.VerticalAlignment = VerticalAlignment.Center;
+        name.ClipText = true;
+        cells.AddChild(name);
+        var chevron = UiTheme.Text("▾", Palette.Muted, 12);
+        chevron.VerticalAlignment = VerticalAlignment.Center;
+        cells.AddChild(chevron);
+        b.AddChild(cells);
+        b.Pressed += () => Callable.From(() => OpenRaces(seat, b, n, key)).CallDeferred();
+        return b;
+    }
+
+    /// <summary>The three races over the lobby, each with its scout, its name in its color and its trait; the seat's own lit.</summary>
+    void OpenRaces(Seat seat, Button from, int n, string key)
+    {
+        var list = new VBoxContainer { CustomMinimumSize = new Vector2(360, 0) };
+        list.AddThemeConstantOverride("separation", 2);
+        var options = new List<Button>();
+        Button? on = null;
+        foreach (var race in Factions.All)
+        {
+            var def = Factions.Defs[race];
+            var r = race;
+            var option = (MarginContainer)Rich($"{key}:race:{race}", race == seat.Race ? OptionOn : Option, () =>
+            {
+                ClosePopover(false);
+                Pick($"{key}:race", () => Edit(new LobbyRequest.SetRace(seat.Id, r)));
+            }, $"{def.Name} : {def.Trait.Name}, {def.Trait.Description}", col => { }, 6, 8);
+            var button = (Button)option.GetChild(0);
+            // The pad's column holds a row: the scout on its dark square, then the name and the trait.
+            var col = (VBoxContainer)option.GetChild(1).GetChild(0);
+            var line = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+            line.AddThemeConstantOverride("separation", 10);
+            var square = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+            square.AddThemeStyleboxOverride("panel", Flat(new Color(11 / 255f, 14 / 255f, 21 / 255f), null, 0, 0, 0, 0, 0, 0));
+            square.AddChild(Ship(race, 40, ShipClass.Scout));
+            line.AddChild(square);
+            var words = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            words.AddThemeConstantOverride("separation", 0);
+            var title = UiTheme.Text(def.Name, Palette.Hex(def.Color));
+            title.AddThemeFontOverride("font", Bold);
+            words.AddChild(title);
+            var trait = Small($"{def.Trait.Name} : {def.Trait.Description}");
+            trait.AddThemeFontSizeOverride("font_size", 12);
+            trait.CustomMinimumSize = new Vector2(280, 0);
+            words.AddChild(trait);
+            line.AddChild(words);
+            col.AddChild(line);
+            list.AddChild(option);
+            options.Add(button);
+            if (race == seat.Race) on = button;
+        }
+        Ring(options, 1);
+        OpenPopover(from, list, on ?? options[0]);
+    }
+
+    /// <summary>The seat's team as chips: none or one of three, or the two sides of an assault or a convoy, or survival's one team.</summary>
+    Control TeamChips(Lobby l, Seat seat, string key, int n)
+    {
+        var (teams, labels, names) = l.Mode switch
+        {
+            LobbyMode.Survival => (new[] { 1 }, new[] { "Ensemble" }, new[] { "Ensemble" }),
+            LobbyMode.Assault => (new[] { 1, 2 }, new[] { "Défense", "Attaque" }, new[] { "Défense", "Attaque" }),
+            LobbyMode.Convoy => (new[] { 1, 2 }, new[] { "Défense", "Escorte" }, new[] { "Défense", "Escorte" }),
+            _ => (new[] { 0, 1, 2, 3 }, new[] { "—", "1", "2", "3" }, new[] { "Aucune", "Équipe 1", "Équipe 2", "Équipe 3" }),
+        };
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 3);
+        var locked = !seat.Plays || l.TeamsLocked || !Mine(seat) || l.Resumed;
+        for (var i = 0; i < teams.Length; i++)
+        {
+            var team = teams[i];
+            var b = Btn(labels[i], () => Pick($"{key}:team:{team}", () => Edit(new LobbyRequest.SetTeam(seat.Id, team))), seat.Team == team ? On : Seg, $"{key}:team:{team}");
+            b.CustomMinimumSize = new Vector2(0, 34);
+            b.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            b.AddThemeFontSizeOverride("font_size", 13);
+            b.AccessibilityName = $"Équipe de la place {n} : {names[i]}";
+            b.Disabled = locked && seat.Team != team;
+            // Its own team stays lit, but takes no click.
+            if (locked && seat.Team == team) b.MouseFilter = Control.MouseFilterEnum.Ignore;
+            if (l.TeamsLocked) b.TooltipText = "En survie, tout le monde fait équipe contre les vagues.";
+            else if (i > 0 || l.Mode is LobbyMode.Assault or LobbyMode.Convoy) b.TooltipText = names[i];
+            row.AddChild(b);
+        }
+        return row;
+    }
+
+    /// <summary>The seat's color as a swatch: a click opens the nine, those other seats took greyed out.</summary>
+    Button ColorPick(Lobby l, Seat seat, string key, int n, uint shown)
+    {
+        var b = Btn("", () => { }, Picker, $"{key}:color");
+        var square = new ColorRect { Color = Palette.Hex(shown), CustomMinimumSize = new Vector2(18, 18), MouseFilter = Control.MouseFilterEnum.Ignore };
+        square.SetAnchorsPreset(Control.LayoutPreset.Center);
+        square.OffsetLeft = square.OffsetTop = -9;
+        square.OffsetRight = square.OffsetBottom = 9;
+        b.AddChild(square);
+        if (Palette.Marked)
+        {
+            // Nothing to choose: the swatch shows the color the seat gets, not the one it would have.
+            b.Disabled = true;
+            b.AccessibilityName = $"Couleur de la place {n} : adaptée";
+            b.TooltipText = "Avec les couleurs adaptées, chaque place a la sienne (Options, Accessibilité).";
+            return b;
+        }
+        var at = Lobby.Colors.ToList().IndexOf(seat.Color);
+        b.AccessibilityName = $"Couleur de la place {n} : {(at >= 0 ? ColorNames[at] : "")}";
+        b.TooltipText = at >= 0 ? ColorNames[at] : "";
+        b.Disabled = !seat.Plays || !Mine(seat) || l.Resumed;
+        b.Pressed += () => Callable.From(() => OpenColors(l, seat, b, key)).CallDeferred();
+        return b;
+    }
+
+    /// <summary>The nine colors over the lobby, three by three, the seat's own outlined.</summary>
+    void OpenColors(Lobby l, Seat seat, Button from, string key)
+    {
+        var grid = new GridContainer { Columns = 3 };
+        grid.AddThemeConstantOverride("h_separation", 6);
+        grid.AddThemeConstantOverride("v_separation", 6);
+        var colors = Lobby.Colors;
+        var swatches = new List<Button>();
+        Button? on = null;
+        for (var i = 0; i < colors.Count; i++)
+        {
+            var color = colors[i];
+            var free = l.ColorFree(seat, color);
+            var b = Btn("", () =>
+            {
+                ClosePopover(false);
+                Pick($"{key}:color", () => Edit(new LobbyRequest.SetColor(seat.Id, color)));
+            }, color == seat.Color ? SwatchOn : Swatch, $"{key}:color:{i}");
+            b.CustomMinimumSize = new Vector2(32, 32);
+            b.AccessibilityName = ColorNames[i];
+            b.TooltipText = free ? ColorNames[i] : $"{ColorNames[i]} : déjà prise";
+            b.Disabled = !free && color != seat.Color;
+            var square = new ColorRect { Color = Palette.Hex(color) with { A = b.Disabled ? 0.35f : 1 }, MouseFilter = Control.MouseFilterEnum.Ignore };
+            square.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+            square.OffsetLeft = square.OffsetTop = 6;
+            square.OffsetRight = square.OffsetBottom = -6;
+            b.AddChild(square);
+            grid.AddChild(b);
+            swatches.Add(b);
+            if (color == seat.Color) on = b;
+        }
+        Ring(swatches, 3);
+        OpenPopover(from, grid, on ?? swatches[0], true);
+    }
+
+    /// <summary>
+    /// The keys stay in a choice open over the screen: from its last button down to its first,
+    /// along `columns`, and from its last column right back to its first.
+    /// </summary>
+    static void Ring(List<Button> buttons, int columns)
+    {
+        var count = buttons.Count;
+        for (var i = 0; i < count; i++)
+        {
+            var b = buttons[i];
+            var up = i - columns >= 0 ? i - columns : i + (count - 1 - i) / columns * columns;
+            var down = i + columns < count ? i + columns : i % columns;
+            var left = i % columns > 0 ? i - 1 : Math.Min(count - 1, i + columns - 1);
+            var right = i % columns < columns - 1 && i + 1 < count ? i + 1 : i - i % columns;
+            b.FocusNeighborTop = b.GetPathTo(buttons[up]);
+            b.FocusNeighborBottom = b.GetPathTo(buttons[down]);
+            b.FocusNeighborLeft = b.GetPathTo(buttons[left]);
+            b.FocusNeighborRight = b.GetPathTo(buttons[right]);
+            b.FocusNext = b.GetPathTo(buttons[(i + 1) % count]);
+            b.FocusPrevious = b.GetPathTo(buttons[(i + count - 1) % count]);
+        }
     }
 
     /// <summary>
@@ -439,7 +755,7 @@ public partial class Menu
     Control SeatActions(Lobby l)
     {
         var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 16);
+        row.AddThemeConstantOverride("separation", 14);
         var add = Btn("Ajouter un bot", () =>
         {
             var count = l.Seats.Count;
@@ -452,9 +768,10 @@ public partial class Menu
         add.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
         row.AddChild(add);
         var remote = Session.Current is null ? "" : " « Joueur distant » : une place libre pour qui rejoint ; un joueur qui part la libère.";
-        var note = Note(l.Resumed ? "Campagne reprise : chacun retrouve sa place, sa race et son équipe. Une place réservée attend son joueur, "
+        var note = Small(l.Resumed ? "Campagne reprise : chacun retrouve sa place, sa race et son équipe. Une place réservée attend son joueur, "
             + "qui rejoint sous le même nom ; l'hôte peut la donner à un bot." : SeatsNote(l) + remote);
         note.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        note.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         note.CustomMinimumSize = new Vector2(200, 0);
         row.AddChild(note);
         return row;
@@ -474,37 +791,20 @@ public partial class Menu
         return l.Seats.Exists(s => !s.Plays) ? $"{note} Les places ouvertes ou fermées ne jouent pas." : note;
     }
 
-    /// <summary>Whether the map's finer settings (its type, its terrain, its seed) show, or wait behind one button.</summary>
-    bool moreMap;
-
     static readonly (TerrainDensity Value, string Label)[] TerrainNames = [(TerrainDensity.None, "Aucun"), (TerrainDensity.Light, "Léger"), (TerrainDensity.Dense, "Dense")];
 
+    /// <summary>The map's preview's width; its height follows the map's.</summary>
+    const float PreviewWidth = 300;
+
     /// <summary>
-    /// The map and the rules, beside the map's preview. On the left, the map's size, then the
-    /// rules: in a 1280×800 window, everything shows without scrolling. On the right, the
-    /// preview, and under it the map's finer settings (its type, its terrain, its seed), folded
-    /// behind one button.
+    /// The map, on the right: its preview, its seed with a button for a new map, then its size,
+    /// its type and its terrain, each as chips; a note says what holds them back, if anything does.
     /// </summary>
-    Control MapSection(Lobby l, Control? rules)
+    Control MapPane(Lobby l)
     {
         var battle = l.Mode != LobbyMode.Campaign;
-        var settings = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        settings.AddThemeConstantOverride("separation", 8);
-        settings.AddChild(Heading(battle ? "Carte" : "Galaxie"));
-        var classic = l.Map == MapKind.Classic && !battle;
-        settings.AddChild(Labelled(battle ? "Taille de la carte" : "Taille de la galaxie",
-            Group("size", Scenario.MapSizes.Where(s => battle || GalaxyGen.Offers(s.Key)).Select(s => (s.Key, s.Value.Name)),
-                battle ? l.Size : GalaxyGen.Fit(l.Size), v => Set(s => s with { Size = v }), _ => classic)));
-        if (rules is not null)
-        {
-            var apart = new MarginContainer();
-            apart.AddThemeConstantOverride("margin_top", 12);
-            apart.AddChild(rules);
-            settings.AddChild(apart);
-        }
-
-        var side = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd };
-        side.AddThemeConstantOverride("separation", 12);
+        var pane = new VBoxContainer();
+        pane.AddThemeConstantOverride("separation", 16);
         var (mapW, mapH) = battle ? (Scenario.MapSizes[l.Size].W, Scenario.MapSizes[l.Size].H) : (l.Layout().W, l.Layout().H);
         preview = new Control
         {
@@ -515,55 +815,51 @@ public partial class Menu
         };
         var canvas = preview;
         canvas.Draw += () => DrawPreview(canvas, l);
-        side.AddChild(canvas);
-        var more = Btn(moreMap ? "Moins de réglages" : "Plus de réglages", () => Pick("act:more", () => moreMap = !moreMap), key: "act:more");
-        more.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
-        side.AddChild(more);
-        if (!moreMap)
+        var map = new VBoxContainer();
+        map.AddThemeConstantOverride("separation", 8);
+        map.AddChild(canvas);
+        map.AddChild(SeedRow(l));
+        pane.AddChild(map);
+
+        var classic = l.Map == MapKind.Classic && !battle;
+        pane.AddChild(Labelled(battle ? "Taille de la carte" : "Taille de la galaxie",
+            Group("size", Scenario.MapSizes.Where(s => battle || GalaxyGen.Offers(s.Key)).Select(s => (s.Key, s.Value.Name)),
+                battle ? l.Size : GalaxyGen.Fit(l.Size), v => Set(s => s with { Size = v }), _ => classic)));
+        pane.AddChild(Labelled("Type", Group("map", [(MapKind.Random, "Aléatoire"), (MapKind.Classic, "Classique")], l.Map,
+            v => Set(s => s with { Map = v }), v => v == MapKind.Classic && !l.ClassicAllowed)));
+        if (l.HasTerrain) pane.AddChild(Labelled("Terrain", Group("terrain", TerrainNames, l.Terrain, v => Set(s => s with { Terrain = v }))));
+        var why = !l.ClassicAllowed ? "La carte classique est faite pour deux." : classic ? "La galaxie classique a sa taille." : null;
+        var terrain = l.HasTerrain && l.Terrain != TerrainDensity.None
+            ? "Nébuleuses, astéroïdes, mines et puits gravitationnels : chaque place a le même terrain autour d'elle." : null;
+        // A label a sentence: each is translated whole, which two sentences in one text are not.
+        var notes = new VBoxContainer();
+        notes.AddThemeConstantOverride("separation", 4);
+        foreach (var line in new[] { "La même graine redonne la même carte.", why, terrain })
         {
-            // Folded, what they are now under the button, each its own label: each translates whole.
-            var now = new List<string> { l.Map == MapKind.Classic ? "carte classique" : "carte aléatoire" };
-            if (l.HasTerrain) now.Add(l.Terrain switch { TerrainDensity.None => "sans terrain", TerrainDensity.Light => "terrain léger", _ => "terrain dense" });
-            now.Add($"graine {l.Seed}");
-            var flow = Flow();
-            flow.AddThemeConstantOverride("h_separation", 14);
-            flow.AddThemeConstantOverride("v_separation", 2);
-            foreach (var value in now) flow.AddChild(UiTheme.Text(value, Palette.Muted, 13));
-            side.AddChild(flow);
-        }
-        else
-        {
-            side.AddChild(Labelled("Type", Group("map", [(MapKind.Random, "Aléatoire"), (MapKind.Classic, "Classique")], l.Map,
-                v => Set(s => s with { Map = v }), v => v == MapKind.Classic && !l.ClassicAllowed)));
-            if (l.HasTerrain) side.AddChild(Labelled("Terrain", Group("terrain", TerrainNames, l.Terrain, v => Set(s => s with { Terrain = v }))));
-            side.AddChild(SeedRow(l));
-            var why = !l.ClassicAllowed ? " La carte classique est faite pour deux." : classic ? " La galaxie classique a sa taille." : "";
-            var terrain = l.HasTerrain && l.Terrain != TerrainDensity.None
-                ? " Nébuleuses, astéroïdes, mines et puits gravitationnels : chaque place a le même terrain autour d'elle." : "";
-            var note = Note($"La même graine redonne la même carte.{why + terrain}");
+            if (line is null) continue;
+            var note = Small(line);
             // A wrapped label needs a width to measure its height by: the preview's.
             note.CustomMinimumSize = new Vector2(PreviewWidth, 0);
-            side.AddChild(note);
+            notes.AddChild(note);
         }
-        var map = new HBoxContainer();
-        map.AddThemeConstantOverride("separation", 20);
-        map.AddChild(settings);
-        map.AddChild(side);
-        return map;
+        pane.AddChild(notes);
+        return pane;
     }
 
-    /// <summary>The map's preview's width; its height follows the map's.</summary>
-    const float PreviewWidth = 280;
-
+    /// <summary>The map's seed, to type in or to draw again (a new map), under its preview.</summary>
     Control SeedRow(Lobby l)
     {
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 8);
+        var label = UiTheme.Text("Graine", Palette.Muted, 13);
+        label.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        row.AddChild(label);
         var input = new LineEdit
         {
             Text = l.Seed.ToString(CultureInfo.InvariantCulture), MaxLength = 6, Editable = l.Map != MapKind.Classic,
-            CustomMinimumSize = new Vector2(100, 40), AccessibilityName = "Graine",
+            CustomMinimumSize = new Vector2(84, 34), AccessibilityName = "Graine",
         };
+        input.AddThemeFontSizeOverride("font_size", 13);
         input.TextChanged += text =>
         {
             var digits = string.Concat(text.Where(char.IsAsciiDigit));
@@ -576,73 +872,84 @@ public partial class Menu
             preview?.QueueRedraw();
         };
         row.AddChild(input);
-        var reroll = Btn("Nouvelle graine", () => Pick("act:reroll", () => Set(s => s with { Seed = NewSeed(), Map = MapKind.Random })), key: "act:reroll");
-        reroll.Disabled = l.Map == MapKind.Classic;
+        row.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
+        var reroll = Btn("Nouvelle carte", () => Pick("act:reroll", () => Set(s => s with { Seed = NewSeed(), Map = MapKind.Random })), key: "act:reroll");
+        reroll.CustomMinimumSize = new Vector2(0, 34);
+        reroll.TooltipText = "Une nouvelle graine, sur une carte aléatoire";
         row.AddChild(reroll);
-        return Labelled("Graine", row);
+        return row;
     }
 
     /// <summary>
-    /// The mode's own settings (the campaign's opening peace among them), the raid and the fog
-    /// where they apply; over the network, the spectators, and online the direct link. None for
-    /// the sandbox played alone.
+    /// The mode's own settings (the campaign's opening peace among them) in two columns of chips,
+    /// then the raid and the fog where they apply; over the network, the spectators, and online
+    /// the direct link. None for the sandbox played alone.
     /// </summary>
     Control? RulesSection(Lobby l)
     {
-        var items = new List<Control>();
+        var cells = new List<Control>();
+        void Rule(string label, Control chips, string? hint = null)
+        {
+            var cell = Labelled(label, chips);
+            cell.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            if (hint is not null)
+            {
+                var h = Small(hint);
+                h.AddThemeFontSizeOverride("font_size", 12);
+                h.CustomMinimumSize = new Vector2(200, 0);
+                cell.AddChild(h);
+            }
+            cells.Add(cell);
+        }
         if (l.Mode == LobbyMode.Zones)
         {
-            items.Add(Labelled("Objectif", Group("zone", Lobby.ZoneTargets.Select(v => (v, $"{v} points")), l.ZoneTarget, v => Set(s => s with { ZoneTarget = v }))));
+            Rule("Objectif", Group("zone", Lobby.ZoneTargets.Select(v => (v, $"{v} points")), l.ZoneTarget, v => Set(s => s with { ZoneTarget = v })));
         }
         if (l.TwoSided)
         {
-            items.Add(Labelled(l.Mode == LobbyMode.Convoy ? "Durée du convoi" : "Durée de l'assaut", Group("assault", Lobby.AssaultLengths.Select(v => (v, $"{v} min")), l.AssaultMinutes,
-                v => Set(s => s with { AssaultMinutes = v }))));
+            Rule(l.Mode == LobbyMode.Convoy ? "Durée du convoi" : "Durée de l'assaut", Group("assault", Lobby.AssaultLengths.Select(v => (v, $"{v} min")), l.AssaultMinutes,
+                v => Set(s => s with { AssaultMinutes = v })));
         }
         if (l.HasCredits)
         {
-            items.Add(Labelled("Crédits de départ", Group("credits", Lobby.StartCredits.Select(v => (v, HudKit.N(v))), l.Credits,
-                v => Set(s => s with { Credits = v }))));
+            Rule("Crédits de départ", Group("credits", Lobby.StartCredits.Select(v => (v, HudKit.N(v))), l.Credits, v => Set(s => s with { Credits = v })));
         }
         if (l.Mode == LobbyMode.Survival)
         {
-            items.Add(Labelled("Vagues", Group("waves", Lobby.WaveStrengths.Select(v => (v, WavesName(v))), l.WaveStrength,
-                v => Set(s => s with { WaveStrength = v }))));
-            if (l.WaveStrength != 100) items.Add(Note("Les records ne comptent que les parties aux vagues normales."));
+            Rule("Vagues", Group("waves", Lobby.WaveStrengths.Select(v => (v, WavesName(v))), l.WaveStrength, v => Set(s => s with { WaveStrength = v })),
+                l.WaveStrength != 100 ? "Les records ne comptent que les parties aux vagues normales." : null);
         }
         if (l.Mode == LobbyMode.Attrition)
         {
-            items.Add(Labelled("Renforts", Group("waves", Lobby.WaveStrengths.Select(v => (v, ReinforcementsName(v))), l.WaveStrength,
-                v => Set(s => s with { WaveStrength = v }))));
+            Rule("Renforts", Group("waves", Lobby.WaveStrengths.Select(v => (v, ReinforcementsName(v))), l.WaveStrength, v => Set(s => s with { WaveStrength = v })));
         }
-        // The campaign's two settings say in one line what they do, beside the map's preview; the rest is told on their buttons.
+        // The campaign's two settings say in one line what they do; the rest is told on their buttons.
         if (l.Mode == LobbyMode.Campaign && !l.Resumed)
         {
             var peace = Group("peace", CampaignSetup.PeaceMinutes.Order().Select(v => (v, v == 0 ? "Aucune" : $"{v} min")), l.Peace,
                 v => Set(s => s with { Peace = v }));
             Told(peace, _ => "Aucune attaque entre grands camps pendant ce temps. Les planètes libres sont tenues par des indépendants à vaincre, "
                 + "et chaque capitale relève ses plateformes.");
-            items.Add(Labelled("Paix de départ", peace));
-            items.Add(Note("Aucune attaque entre grands camps pendant ce temps."));
+            Rule("Paix de départ", peace, "Aucune attaque entre grands camps pendant ce temps.");
             FleetCap[] caps = [FleetCap.Low, FleetCap.Normal, FleetCap.High];
             var cap = Group("fleetcap", caps.Select(v => (v, FleetCapName(v))), l.FleetCap, v => Set(s => s with { FleetCap = v }));
             Told(cap, i => $"En bataille, chaque camp a au plus {Reserves.CapPoints(caps[i])} points de flotte sur le terrain (un chasseur 1, une frégate 2, "
                 + "un croiseur 4, un cuirassé 6, un Titan 12) ; le reste attend en réserve et saute dès qu'une place se libère. "
                 + caps[i] switch { FleetCap.Low => "Pour une petite machine.", FleetCap.High => "Pour une grosse machine.", _ => "" });
-            items.Add(Labelled("Plafond de flotte", cap));
-            items.Add(Note("Points par camp en bataille ; le reste attend en réserve."));
+            Rule("Plafond de flotte", cap, "Points par camp en bataille ; le reste attend en réserve.");
         }
+        var checks = new List<Control>();
         if (l.HasRaid)
         {
             var raid = Toggle("check:raid", $"Raid : un Colosse neutre ({Raids.Bounty:0} crédits à qui l'abat)", l.Raid, on => Set(s => s with { Raid = on }));
             raid.TooltipText = raid.AccessibilityDescription = $"Un Colosse neutre garde un coin de la carte : {Raids.Bounty:0} crédits au premier qui l'abat.";
-            items.Add(raid);
+            checks.Add(raid);
         }
-        if (l.HasFog) items.Add(Toggle("check:fog", "Brouillard de guerre", l.Fog, on => Set(s => s with { Fog = on })));
+        if (l.HasFog) checks.Add(Toggle("check:fog", "Brouillard de guerre", l.Fog, on => Set(s => s with { Fog = on })));
         // Over the network, a battle may be watched by those without a seat.
         if (Session.Current is { Room: not null } && l.Mode != LobbyMode.Campaign)
         {
-            items.Add(Toggle("check:spectators", "Spectateurs : on peut entrer sans place pour regarder la bataille", l.Spectators,
+            checks.Add(Toggle("check:spectators", "Spectateurs : on peut entrer sans place pour regarder la bataille", l.Spectators,
                 on => Set(s => s with { Spectators = on })));
         }
         // Online, the host may offer the direct link, off by default: it shows addresses.
@@ -652,9 +959,28 @@ public partial class Menu
                 on => Set(s => s with { Direct = on }));
             direct.TooltipText = "Chacun voit alors l'adresse IP de l'autre : toi celle de ces joueurs, eux la tienne. "
                 + "Sans elle, tout passe par le serveur en ligne, qui ne donne l'adresse de personne.";
-            items.Add(direct);
+            checks.Add(direct);
         }
-        return items.Count == 0 ? null : Section("Règles", [.. items]);
+        if (cells.Count == 0 && checks.Count == 0) return null;
+        var section = new VBoxContainer();
+        section.AddThemeConstantOverride("separation", 12);
+        section.AddChild(Heading("Règles"));
+        if (cells.Count > 0)
+        {
+            var grid = new GridContainer { Columns = 2 };
+            grid.AddThemeConstantOverride("h_separation", 24);
+            grid.AddThemeConstantOverride("v_separation", 16);
+            foreach (var cell in cells) grid.AddChild(cell);
+            section.AddChild(grid);
+        }
+        if (checks.Count > 0)
+        {
+            var column = new VBoxContainer();
+            column.AddThemeConstantOverride("separation", 0);
+            foreach (var check in checks) column.AddChild(check);
+            section.AddChild(column);
+        }
+        return section;
     }
 
     /// <summary>What each button of a group does beyond its label: its tooltip, and what a screen reader says of it.</summary>
@@ -675,6 +1001,7 @@ public partial class Menu
         check.MouseFilter = Control.MouseFilterEnum.Pass;
         check.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         check.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        check.CustomMinimumSize = new Vector2(0, 32);
         first ??= check;
         keyed[key] = check;
         return check;
@@ -682,15 +1009,17 @@ public partial class Menu
 
     /// <summary>
     /// A choice among several, as a compact drop-down list: `pick` gets the index chosen, then the
-    /// screen is rebuilt with the focus back on it.
+    /// screen is rebuilt with the focus back on it. Its width is its column's, a long item cut short.
     /// </summary>
     OptionButton Drop(string key, string name, IEnumerable<string> items, int selected, Action<int> pick, Func<int, Texture2D>? icon = null)
     {
         var drop = new OptionButton
         {
-            CustomMinimumSize = new Vector2(0, 40), FocusMode = Control.FocusModeEnum.All, MouseFilter = Control.MouseFilterEnum.Pass,
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, AccessibilityName = name,
+            CustomMinimumSize = new Vector2(0, 34), FocusMode = Control.FocusModeEnum.All, MouseFilter = Control.MouseFilterEnum.Pass,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, AccessibilityName = name, FitToLongestItem = false, ClipText = true,
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
         };
+        drop.AddThemeFontSizeOverride("font_size", 13);
         var i = 0;
         foreach (var item in items)
         {
@@ -711,18 +1040,6 @@ public partial class Menu
         var mark = new Control { CustomMinimumSize = new Vector2(14, 14), MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
         mark.Draw += () => Draw.Mark(mark, side, 7, 7, 5, color, 1);
         return mark;
-    }
-
-    static readonly Dictionary<uint, Texture2D> swatches = [];
-
-    /// <summary>A small square of a color, with a dark edge, for the color list.</summary>
-    static Texture2D Swatch(uint color)
-    {
-        if (swatches.TryGetValue(color, out var tex)) return tex;
-        var img = Image.CreateEmpty(14, 14, false, Image.Format.Rgba8);
-        img.Fill(Palette.Bg);
-        img.FillRect(new Rect2I(1, 1, 12, 12), Palette.Hex(color));
-        return swatches[color] = ImageTexture.CreateFromImage(img);
     }
 
     /// <summary>A waves' strength as the lobby names it.</summary>
@@ -749,8 +1066,8 @@ public partial class Menu
         _ => $"Normal ({Reserves.CapPoints(cap)})",
     };
 
-    /// <summary>The game the lobby makes, in one line beside the launch button.</summary>
-    static string Summary(Lobby l)
+    /// <summary>The game the lobby makes, in one line beside the launch button; `named`: after the mode's name.</summary>
+    static string Summary(Lobby l, bool named = true)
     {
         var playing = l.Playing.ToList();
         if (l.Resumed) return $"Campagne reprise : {Camps(playing)}";
@@ -777,8 +1094,8 @@ public partial class Menu
         if (l.HasFog && !l.Fog) more.Add("sans brouillard");
         if (l.HasTerrain && l.Terrain != TerrainDensity.Light) more.Add(l.Terrain == TerrainDensity.None ? "sans terrain" : "terrain dense");
         if (l.Mode == LobbyMode.Sandbox) more.Add("IA coupée");
-        var name = Modes.First(m => m.Mode == l.Mode).Name;
-        return $"{name} : {who}, {where}{string.Concat(more.Select(m => $", {m}"))}";
+        var rest = $"{who}, {where}{string.Concat(more.Select(m => $", {m}"))}";
+        return named ? $"{Modes.First(m => m.Mode == l.Mode).Name} : {rest}" : rest;
     }
 
     /// <summary>The camps at war, by size ("2 contre 2"); everyone alone past two: "4 joueurs, chacun pour soi".</summary>
@@ -788,6 +1105,8 @@ public partial class Menu
         return sizes.Count > 2 && sizes.TrueForAll(n => n == 1) ? $"{playing.Count} joueurs, chacun pour soi" : string.Join(" contre ", sizes);
     }
 
+    // The maps: the lobby's, before launching, and a save's.
+
     /// <summary>
     /// The map the lobby gives, before launching: the galaxy (planets, lanes, each seat's capital)
     /// or the battlefield (each seat's station, the asteroid fields, the raid's colossus), every
@@ -795,60 +1114,98 @@ public partial class Menu
     /// </summary>
     static void DrawPreview(Control g, Lobby l)
     {
-        var (w, h) = (g.Size.X, g.Size.Y);
-        g.DrawRect(new Rect2(0, 0, w, h), Palette.Bg);
         var slots = l.Slots();
         var playing = l.Playing.ToList();
-        var marks = new List<(Vector2 At, int Slot, bool Capital)>();
+        string Number(int k) => (l.Seats.IndexOf(playing[k]) + 1).ToString(CultureInfo.InvariantCulture);
         if (l.Mode == LobbyMode.Campaign)
         {
             var layout = l.Layout();
-            var (sx, sy) = (w / layout.W, h / layout.H);
+            var (sx, sy) = (g.Size.X / layout.W, g.Size.Y / layout.H);
             Vector2 At(PlanetDef p) => new((float)(p.X * sx), (float)(p.Y * sy));
-            foreach (var lane in layout.Lanes) g.DrawLine(At(layout.Planets[lane.A]), At(layout.Planets[lane.B]), Palette.Line, 1, true);
+            Ground(g);
+            foreach (var lane in layout.Lanes) g.DrawLine(At(layout.Planets[lane.A]), At(layout.Planets[lane.B]), LaneColor, 1, true);
             foreach (var p in layout.Planets) g.DrawCircle(At(p), 3.5f, Palette.Muted, true, -1, true);
-            for (var k = 0; k < Math.Min(slots.Count, layout.Capitals.Count); k++) marks.Add((At(layout.Planets[layout.Capitals[k]]), k, true));
+            for (var k = 0; k < Math.Min(slots.Count, layout.Capitals.Count); k++) Mark(g, At(layout.Planets[layout.Capitals[k]]), slots[k].Side, SlotColor(slots[k]), Number(k), true);
+            Edge(g);
+            return;
         }
-        else
+        // A mode's rules refuse to make a battle that does not hold together yet (a hosted lobby
+        // waiting for its second player): no map until it does, as CreateSkirmish would throw.
+        var o = l.Skirmish();
+        if (o.Mode != BattleMode.Standard && !Scenario.Check(o).Ok)
         {
-            // A mode's rules refuse to make a battle that does not hold together yet (a hosted lobby
-            // waiting for its second player): no map until it does, as CreateSkirmish would throw.
-            var o = l.Skirmish();
-            if (o.Mode != BattleMode.Standard && !Scenario.Check(o).Ok)
-            {
-                g.DrawRect(new Rect2(0.5f, 0.5f, w - 1, h - 1), Palette.Line, false, 1);
-                return;
-            }
-            var world = Scenario.CreateSkirmish(o);
-            var (sx, sy) = (w / world.Width, h / world.Height);
-            foreach (var f in world.Fields)
-            {
-                g.DrawCircle(new Vector2((float)(f.X * sx), (float)(f.Y * sy)), (float)Math.Max(2, f.Radius * sx), Palette.Line, true, -1, true);
-            }
-            Battle.BattleScreen.DrawTerrainMap(g, world.Terrain, sx, sy);
-            foreach (var e in world.Entities)
-            {
-                var at = new Vector2((float)(e.X * sx), (float)(e.Y * sy));
-                if (e.Type == "station" && slots.FindIndex(s => s.Side == e.Side) is var k and >= 0) marks.Add((at, k, false));
-                // The raid's colossus: a gold diamond.
-                if (e.Kind == EntityKind.Ship && e.Side == Faction.Errant && e.Cls == ShipClass.Colossus)
-                {
-                    g.DrawColoredPolygon([at + new Vector2(0, -6), at + new Vector2(6, 0), at + new Vector2(0, 6), at + new Vector2(-6, 0)], Palette.Of(Faction.Errant));
-                }
-            }
+            Ground(g);
+            Edge(g);
+            return;
         }
-        foreach (var (at, k, capital) in marks)
+        DrawBattleMap(g, Scenario.CreateSkirmish(o), slots, Number);
+    }
+
+    /// <summary>The lanes between planets, a little bluer than the panel's lines.</summary>
+    static readonly Color LaneColor = Palette.Hex(0x34405a);
+
+    /// <summary>The color a slot shows, its side's when colors are adapted.</summary>
+    static Color SlotColor(Slot s) => Palette.Hex(Palette.SideRgb(s.Side, s.Color ?? Worlds.DefaultColor(s.Side, s.Race)));
+
+    /// <summary>A battlefield: its asteroid fields and terrain, each slot's station at `label` and in its color, the raid's colossus in gold.</summary>
+    static void DrawBattleMap(Control g, World world, IReadOnlyList<Slot> slots, Func<int, string> label)
+    {
+        Ground(g);
+        var (w, h) = (g.Size.X, g.Size.Y);
+        var (sx, sy) = (w / world.Width, h / world.Height);
+        foreach (var f in world.Fields)
         {
-            var color = Palette.Hex(Palette.SideRgb(slots[k].Side, slots[k].Color ?? Worlds.DefaultColor(slots[k].Side, slots[k].Race)));
-            if (Palette.Marked) Draw.Mark(g, slots[k].Side, at.X, at.Y, 6, color, 1);
-            else if (capital) g.DrawCircle(at, 6, color, true, -1, true);
-            else g.DrawRect(new Rect2(at.X - 5, at.Y - 5, 10, 10), color);
-            // The seat's number, as in its row, beside its mark.
-            var text = (l.Seats.IndexOf(playing[k]) + 1).ToString(CultureInfo.InvariantCulture);
-            var pos = new Vector2(Math.Min(at.X + 8, w - 10), Math.Max(at.Y - 4, 12));
-            g.DrawStringOutline(Bold, pos, text, HorizontalAlignment.Left, -1, 13, 4, Palette.Bg);
-            g.DrawString(Bold, pos, text, HorizontalAlignment.Left, -1, 13, color);
+            g.DrawCircle(new Vector2((float)(f.X * sx), (float)(f.Y * sy)), (float)Math.Max(2, f.Radius * sx), Palette.Line, true, -1, true);
         }
-        g.DrawRect(new Rect2(0.5f, 0.5f, w - 1, h - 1), Palette.Line, false, 1);
+        Battle.BattleScreen.DrawTerrainMap(g, world.Terrain, sx, sy);
+        foreach (var e in world.Entities)
+        {
+            var at = new Vector2((float)(e.X * sx), (float)(e.Y * sy));
+            if (e.Type == "station" && slots.ToList().FindIndex(s => s.Side == e.Side) is var k and >= 0) Mark(g, at, slots[k].Side, SlotColor(slots[k]), label(k), false);
+            // The raid's colossus: a gold diamond.
+            if (e.Kind == EntityKind.Ship && e.Side == Faction.Errant && e.Cls == ShipClass.Colossus)
+            {
+                g.DrawColoredPolygon([at + new Vector2(0, -6), at + new Vector2(6, 0), at + new Vector2(0, 6), at + new Vector2(-6, 0)], Palette.Of(Faction.Errant));
+            }
+        }
+        Edge(g);
+    }
+
+    /// <summary>A saved galaxy: its lanes, its planets in their owners' colors (grey when free), each capital marked.</summary>
+    static void DrawSavedGalaxy(Control g, Galaxy galaxy)
+    {
+        Ground(g);
+        var (sx, sy) = (g.Size.X / galaxy.W, g.Size.Y / galaxy.H);
+        Vector2 At(Planet p) => new((float)(p.X * sx), (float)(p.Y * sy));
+        foreach (var lane in galaxy.Lanes) g.DrawLine(At(galaxy.Planets[lane.A]), At(galaxy.Planets[lane.B]), LaneColor, 1, true);
+        foreach (var p in galaxy.Planets)
+        {
+            var owner = p.Owner is { } side && galaxy.Factions.TryGetValue(side, out var f) ? Palette.Hex(Palette.SideRgb(side, f.Color)) : (Color?)null;
+            g.DrawCircle(At(p), owner is null ? 3 : 4.5f, owner ?? Palette.Muted with { A = 0.7f }, true, -1, true);
+        }
+        Edge(g);
+    }
+
+    /// <summary>A map's ground: the background, lighter toward the middle.</summary>
+    static void Ground(Control g)
+    {
+        var (w, h) = (g.Size.X, g.Size.Y);
+        g.DrawRect(new Rect2(0, 0, w, h), new Color(11 / 255f, 14 / 255f, 21 / 255f));
+        var mid = new Vector2(w / 2, h / 2);
+        var reach = Math.Max(w, h) * 0.6f;
+        for (var i = 0; i < 6; i++) g.DrawCircle(mid, reach * (1 - i / 7f), new Color(20 / 255f, 26 / 255f, 40 / 255f, 0.22f), true, -1, true);
+    }
+
+    static void Edge(Control g) => g.DrawRect(new Rect2(0.5f, 0.5f, g.Size.X - 1, g.Size.Y - 1), Palette.Line, false, 1);
+
+    /// <summary>A seat's mark on a map: a disc for a capital, a square for a station, its shape with adapted colors; its number beside it.</summary>
+    static void Mark(Control g, Vector2 at, Side side, Color color, string text, bool capital)
+    {
+        if (Palette.Marked) Draw.Mark(g, side, at.X, at.Y, 6, color, 1);
+        else if (capital) g.DrawCircle(at, 6, color, true, -1, true);
+        else g.DrawRect(new Rect2(at.X - 5, at.Y - 5, 10, 10), color);
+        var pos = new Vector2(Math.Min(at.X + 8, g.Size.X - 10), Math.Max(at.Y - 4, 12));
+        g.DrawStringOutline(Bold, pos, text, HorizontalAlignment.Left, -1, 13, 4, Palette.Bg);
+        g.DrawString(Bold, pos, text, HorizontalAlignment.Left, -1, 13, color);
     }
 }

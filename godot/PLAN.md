@@ -2525,6 +2525,37 @@ tests de `FixtureTests` et `CrossTests` les listent.
     inversé sont indéfinis.
   - Vérification : `dotnet build` du jeu sans avertissement. Captures sans fenêtre aux zooms 0,15, 0,7 et 1,6, et sous le
     brouillard de guerre.
+- Refonte des menus (2026-12-04, maquette jouable « Refonte des menus, Sandbox Ship » validée par l'utilisateur ; branche
+  `menus`) : tous les écrans du menu principal suivent la maquette ; rien de ce que les anciens offraient n'est perdu.
+  - Accueil : une colonne de 420 px sur la bataille de fond. Logo, carte « Continuer » (la sauvegarde la plus récente,
+    bataille ou campagne, avec son vaisseau ou sa planète animée et sa date), puis les entrées en trois groupes : jouer,
+    apprendre, le jeu. Ce qu'ouvre l'entrée visée ou focalisée se lit sous la colonne. « Charger une partie » paraît dès
+    qu'une sauvegarde existe, « Didacticiel » tant qu'aucune bataille n'est jouée. Sous 760 px de haut, la colonne se
+    resserre pour tenir sans barre de défilement.
+  - Les autres écrans : un panneau large (1 150 px au plus, 130 px de bataille gardés à droite), un fil d'Ariane cliquable
+    au-dessus du titre, et au pied les touches de l'écran en capsules ambre (↑ ↓, Entrée, Échap) avec « Retour ». Les
+    « Échap : retour » ont quitté les notes.
+  - Nouvelle partie : les modes en liste, groupés (Campagne, Bataille, Entraînement), avec leur nombre de joueurs. À droite,
+    une scène dessinée (étoiles, halo, le vaisseau du mode ou la planète de la campagne), puis la description, les équipes,
+    le salon par défaut et le bouton du mode. Un nouveau venu voit d'abord le didacticiel.
+  - Salon : une rangée par place, à la couleur de la place. Race et couleur s'ouvrent en fenêtres flottantes (l'éclaireur
+    et le trait de chaque race ; les neuf couleurs, celles prises grisées), les équipes sont des pastilles. La carte est à
+    droite, avec la graine éditable et « Nouvelle carte » ; les règles en grille, chacune avec son aide. « Plus de
+    réglages » disparaît : tout se voit.
+  - Charger une partie : un seul écran pour les sauvegardes de campagne et de bataille, la plus récente en premier. À
+    droite, l'aperçu (la galaxie de la sauvegarde, ou la carte de départ de la bataille), les faits, « Charger », et
+    « Supprimer » en deux temps.
+  - Options : les pages en colonne (Général, Affichage, Son, Accessibilité, Commandes). Chaque réglage est une rangée,
+    libellé à gauche et contrôle à droite : interrupteurs, pastilles pour les choix courts, listes pour les longs, aide sous
+    le libellé. Commandes : les touches en capsules, un conflit en rouge. Le dialogue des options en bataille et en galaxie
+    prend le même thème.
+  - Multijoueur : la liste des parties encadrée à gauche ; « Par adresse » et « Héberger » à droite.
+  - Thème : `Menu.Screens` (nouveau), posé sur `Menu.Look`, qui reste celui des dialogues de bataille et de galaxie.
+  - Vérification : captures sans écran de chaque écran en 1280×800, 1280×720 et 1920×1080. Les sauvegardes de test sont
+    écrites par un programme jetable dans un dossier de données à part. Les fenêtres flottantes et le dialogue des options
+    en bataille ont été ouverts par un patch temporaire, retiré depuis. `lang.py --check` à 0 (59 textes ajoutés, 38
+    devenus orphelins retirés). Rapport `--lang-report` en anglais sur les écrans du menu. Suite complète, `dotnet build`
+    du jeu sans avertissement.
 
 ## Ce qui change de technique
 
