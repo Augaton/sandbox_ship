@@ -2666,6 +2666,36 @@ tests de `FixtureTests` et `CrossTests` les listent.
 
   - Vérification, après rebase sur `dev` : suite complète (999 tests), `dotnet build` du jeu sans avertissement,
     `lang.py --check` à 0, captures de « Nouvelle partie » et de l'accueil.
+- Bruitages « Packs » (2026-12-04, à la demande de l'utilisateur ; branche `sons`) : atelier « Sons et musique » sur Claude
+  Design (https://claude.ai/artifact/RmHZRXnCKJp5YmviC4Jn6b), cinq directions de bruitages, quatre de musique et le roulement.
+  L'utilisateur a retenu E, « Packs », pour les bruitages seulement. Ni la musique ni les règles de mélange proposées (trois
+  prises par son, distance, musique qui s'efface, couches à la mesure) ne sont portées. La salle propre à chaque son l'est,
+  telle qu'on l'entend sur la planche E (prise 0).
+  - Sons : 19 enregistrés, pris aux packs « Interface Sounds » et « Sci-Fi Sounds » de Kenney (CC0, téléchargés sur
+    OpenGameArt) : toute l'interface (clic, survol, action principale, cases, crans, refus, ouverture, fermeture), les tirs
+    (laser, rayon, ion, missile, torpille), les impacts (coque, bouclier, interception) et les explosions. Torpille et
+    explosion gardent sous l'enregistrement une couche de la synthèse « Coque » (corps grave, crépitements). Le reste vient
+    de cette synthèse : balle, rafale, faisceau et son bourdon, capacité, alerte, construction, saut, corne.
+  - Fichiers : `assets/sounds`, 20 WAV 16 bits mono 44,1 kHz (1,1 Mo), convertis des .ogg par `sox -D` ; les deux
+    thrusterFire sont réduits à 1,2 s. Import en PCM (`compress/mode=0`) : `Sfx` lit leurs échantillons dans
+    `AudioStreamWav.Data`, et le QOA que Godot choisit par défaut ne s'y lit pas. Licence et changements :
+    `assets/credits/LICENSE-kenney.txt`. Crédits : carte « Graphismes » de l'intro (Bruitages, Kenney) et liste du menu.
+  - Rendu : `Sfx.cs` reprend `audio.js` ligne à ligne (mulberry32, condensat FNV-1a du nom pour les tirages, biquad, salle
+    de type Freeverb, lecture interpolée avec fondus). Le rendu du jeu (`--sfx-dump`) et celui de l'atelier ont la même
+    longueur et une corrélation de 1,00000 sur 25 sons sur 27 ; torpille 0,995 et missile 0,990, l'atelier lisant un extrait
+    réencodé en ogg. La salle de chaque son est un flux stéréo à part, joué sur sa propre réserve de 16 lecteurs, au volume
+    et à la hauteur du son sec. Elle n'est pas copiée dans les 9 positions de panoramique (82 Mo sinon).
+  - Niveaux : chaque son vaut celui d'avant à 0,05 dB près, mesuré comme dans l'atelier (RMS de ses 100 ms les plus
+    fortes) ; pic le plus haut à −4,3 dBFS. Une table `Level` en dB remplace `Lift`. En LUFS (`tools/loudness.py`), l'écart
+    avec avant va jusqu'à ±3,9 dB (missile −3,9, ouverture +3,5) : c'est ce que l'utilisateur a entendu sur la planche.
+  - Démarrage : rendus sur le fil principal, les sons retenaient la première image 1,7 à 1,8 s (0,67 à 1,06 s avant ce
+    changement ; machine chargée à 10). Ils se rendent désormais sur un fil d'arrière-plan, comme la musique ; les
+    enregistrements sont lus avant, sur le fil principal. `Sfx.Attach` prend 70 à 88 ms. Les sons sont prêts 8 à 9,6 s
+    après, avant la fin de la forge des sprites (12,5 à 14,3 s), donc avant le menu ; jusque-là, `Play` se tait.
+  - Mémoire : 42,8 Mo de flux de bruitages, contre 17,5.
+  - Vérification : `dotnet build` du jeu sans avertissement, `lang.py --check` à 0 (4 textes ajoutés), capture sans écran
+    de la carte de l'intro. Suite non relancée : elle ne compile que `Sim`, que ce changement ne touche pas.
+    Le portage n'a pas été écouté dans le jeu : il est seulement comparé à la planche.
 - Fonds de bataille en roulement (2026-12-04, à la demande de l'utilisateur ; branche `fonds`) : chaque bataille prend le
   fond suivant de l'atelier « Fond de bataille », dans l'ordre A, G, H, I, J, K, L, puis de nouveau A.
   - A : le fond d'aujourd'hui, inchangé. G à K : cinq ciels faits des seuls calques du pack Void Environment de Foozle (CC0,

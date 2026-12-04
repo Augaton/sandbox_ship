@@ -439,6 +439,7 @@ public partial class Menu : Node
     static readonly string[] Credits =
     [
         "Sprites : packs Void (flottes, environnement, vaisseau principal) de Foozle, et Space Breaker de zintoki, tous en CC0. Merci à eux.",
+        "Bruitages : packs Interface Sounds et Sci-Fi Sounds de Kenney, en CC0, et des sons que le jeu synthétise. Merci à Kenney.",
         "Vaisseaux des Errants, Rempart, Transporteur, Titan, Léviathan, Colosse, Artillerie, Corvette, Brouilleur et Croiseur furtif : dessinés par le jeu dans la manière de ces packs.",
         "Emblèmes, logo et jeu : Sandbox Ship.",
         "Fait avec Godot Engine. Logo Godot : Andrea Calabró, CC BY 4.0 ; son texte est éclairci pour le fond sombre.",

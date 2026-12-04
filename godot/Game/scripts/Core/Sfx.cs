@@ -1,7 +1,9 @@
-// Sound effects, synthesised in code: oscillators and filtered noise, no sound files. Port of
-// src/audio/sfx.ts. The web version builds each sound with Web Audio nodes on every play;
-// here each one is rendered once to 16-bit PCM with the same waveforms, glides, filters and
-// envelopes, in stereo copies at a few pan positions, and played through a pool of players.
+// Sound effects. Recordings from two of Kenney's packs (assets/sounds, CC0) where synthesis
+// sounded thin: the interface, the shots, the hits, the explosions. Synthesis in code for the
+// rest, in the manner called "Coque": a strike, a body and a tail, struck metal, a room behind.
+// Chosen in the workshop "Sons et musique" (direction E), whose engine this ports line for line.
+// Each sound is rendered once at load: its dry part in stereo copies at a few pan positions, its
+// room in one stereo stream played beside it, each through a pool of players.
 using Godot;
 
 namespace SandboxShip.Core;
@@ -46,31 +48,43 @@ public static class Sfx
     };
 
     /// <summary>
-    /// Decibels added to a sound once rendered, its shape kept: the interface's and the notices'
-    /// sounds, ported from the web version's levels, sat 20 to 30 dB under the music. Lifted, at
-    /// the default volumes, the click and the alert come within 1 to 3 LU of the menu's music
-    /// (-26 LUFS), the main action and the boxes beside them, the slider's steps and the hover
-    /// under them. Measured with tools/loudness.py on --sfx-dump and --music-dump. The battle's
-    /// sounds keep the web version's mix: a big battle sits at the menu music's loudness.
+    /// Decibels each sound is brought to once rendered, its room in: the loudness of the sound it
+    /// replaced (the RMS of its loudest 100 ms, as the workshop matched them), so that the mix
+    /// stays as it was tuned. The interface and the notices come within 1 to 3 LU of the menu's
+    /// music (-26 LUFS) at the default volumes, a big battle at the music's loudness; measured
+    /// with tools/loudness.py on --sfx-dump and --music-dump.
     /// </summary>
-    static readonly Dictionary<Sound, double> Lift = new()
+    static readonly Dictionary<Sound, double> Level = new()
     {
-        [Sound.Click] = 20, [Sound.Confirm] = 15, [Sound.ToggleOn] = 19, [Sound.ToggleOff] = 19, [Sound.Tick] = 23,
-        [Sound.Hover] = 22, [Sound.Denied] = 15, [Sound.Open] = 16, [Sound.Close] = 16, [Sound.Alert] = 14, [Sound.Built] = 13,
+        [Sound.Bullet] = -10.0, [Sound.Laser] = -31.1, [Sound.Torpedo] = -19.3, [Sound.Ray] = -19.3, [Sound.Hit] = -26.5, [Sound.Shield] = -37.9,
+        [Sound.Explosion] = -12.8, [Sound.BigExplosion] = -6.0, [Sound.Ability] = -7.2, [Sound.Beam] = -5.9, [Sound.Alert] = 4.4,
+        [Sound.Built] = -1.0, [Sound.Click] = 7.9, [Sound.Warp] = -13.5, [Sound.Horn] = -4.9,
+        [Sound.Burst] = -4.8, [Sound.Missile] = -16.0, [Sound.Ion] = -19.0, [Sound.Intercept] = -27.7,
+        [Sound.Hover] = -13.1, [Sound.Confirm] = -13.5, [Sound.ToggleOn] = -10.5, [Sound.ToggleOff] = -11.4, [Sound.Tick] = 2.0, [Sound.Denied] = -7.5,
+        [Sound.Open] = -12.2, [Sound.Close] = -12.7,
     };
 
+    /// <summary>The hum's level, in decibels, brought to the one it replaced as the sounds are.</summary>
+    const double HumLevel = -2.3;
+
     const int Rate = 44100;
-    /// <summary>Stereo copies of each sound, from hard left to hard right.</summary>
+    /// <summary>Stereo copies of each sound's dry part, from hard left to hard right.</summary>
     const int PanSteps = 9;
     /// <summary>Sounds at once; past that, the oldest is cut.</summary>
     const int Voices = 32;
+    /// <summary>Rooms at once, beside the sounds; past that, the oldest room is cut (its sound plays on).</summary>
+    const int Rooms = 16;
 
     static readonly Limiter limiter = new(Gap);
-    static readonly Dictionary<Sound, float[]> rendered = [];
     static readonly Dictionary<(Sound, int), AudioStreamWav> streams = [];
+    static readonly Dictionary<Sound, AudioStreamWav> roomStreams = [];
     static readonly AudioStreamPlayer[] players = new AudioStreamPlayer[Voices];
     static readonly ulong[] startedAt = new ulong[Voices];
+    static readonly AudioStreamPlayer[] rooms = new AudioStreamPlayer[Rooms];
+    static readonly ulong[] roomStartedAt = new ulong[Rooms];
     static bool attached;
+    /// <summary>Every sound rendered (while the game loads, see Attach); until then, none plays.</summary>
+    static volatile bool ready;
 
     /// <summary>
     /// The held hum of continuous beams: one loop on two players of its own, one heard on the left
@@ -96,16 +110,42 @@ public static class Sfx
             players[i] = new AudioStreamPlayer();
             node.AddChild(players[i]);
         }
+        for (var i = 0; i < Rooms; i++)
+        {
+            rooms[i] = new AudioStreamPlayer();
+            node.AddChild(rooms[i]);
+        }
         var loop = RenderHum();
         for (var i = 0; i < hum.Length; i++)
         {
             hum[i] = new AudioStreamPlayer { Stream = HumStream(loop, right: i == 1) };
             node.AddChild(hum[i]);
         }
-        foreach (var s in Enum.GetValues<Sound>()) rendered[s] = Render(s);
         // Every stereo copy now, while loading: made on first play, each one stalled a frame of
         // the battle (a long sound takes milliseconds) and left a large array to the collector.
-        foreach (var s in Enum.GetValues<Sound>()) for (var step = 0; step < PanSteps; step++) Stream(s, step);
+        // On a thread of their own, as the music: the game waited on them before its first frame.
+        // The recordings are read here first. The rendered samples go once copied; so do the
+        // recordings, read for them alone.
+        var sounds = Enum.GetValues<Sound>();
+        foreach (var r in sounds.SelectMany(s => Make(s).Parts).OfType<Recorded>()) Recording(r.File);
+        new System.Threading.Thread(() =>
+        {
+            try
+            {
+                foreach (var s in sounds)
+                {
+                    var r = Render(s);
+                    for (var step = 0; step < PanSteps; step++) streams[(s, step)] = Wav(Panned(r.Dry, step));
+                    if (r.Left is { } left && r.Right is { } right) roomStreams[s] = Wav(Stereo(left, right));
+                }
+                recordings.Clear();
+                ready = true;
+            }
+            catch (Exception e)
+            {
+                GD.PushError($"Bruitages non rendus : {e.Message}");
+            }
+        }) { IsBackground = true, Priority = System.Threading.ThreadPriority.BelowNormal, Name = "Sfx" }.Start();
         host.GetTree().NodeAdded += Hook;
         host.GetViewport().GuiFocusChanged += Focused;
     }
@@ -190,32 +230,41 @@ public static class Sfx
 
     /// <summary>
     /// Plays a sound, panned from -1 (left) to 1 (right), at a share of the volume (distance,
-    /// size), at a pitch (1 as written). Quiet when muted, and skipped when the same sound just played.
+    /// size), at a pitch (1 as written). Quiet when muted, and skipped when the same sound just
+    /// played, or asked for before the sounds are rendered. Its room, if it has one, plays beside
+    /// it, wherever the sound is.
     /// </summary>
     public static void Play(Sound sound, double pan = 0, double gain = 1, double pitch = 1)
     {
         var settings = Settings.Current;
-        if (!attached || settings.Muted || settings.Volume <= 0) return;
+        if (!ready || settings.Muted || settings.Volume <= 0) return;
         if (!limiter.Allow(sound, Time.GetTicksMsec())) return;
         var level = settings.Volume * gain;
         if (level <= 0) return;
         var step = (int)Math.Round((Math.Clamp(pan, -1, 1) + 1) / 2 * (PanSteps - 1));
+        Start(players, startedAt, streams[(sound, step)], level, pitch);
+        if (roomStreams.TryGetValue(sound, out var room)) Start(rooms, roomStartedAt, room, level, pitch);
+    }
+
+    /// <summary>Plays `stream` on the pool's first free player, else on the one that started first.</summary>
+    static void Start(AudioStreamPlayer[] pool, ulong[] started, AudioStreamWav stream, double level, double pitch)
+    {
         var voice = 0;
-        for (var i = 0; i < Voices; i++)
+        for (var i = 0; i < pool.Length; i++)
         {
-            if (!players[i].Playing)
+            if (!pool[i].Playing)
             {
                 voice = i;
                 break;
             }
-            if (startedAt[i] < startedAt[voice]) voice = i;
+            if (started[i] < started[voice]) voice = i;
         }
-        var p = players[voice];
-        p.Stream = Stream(sound, step);
+        var p = pool[voice];
+        p.Stream = stream;
         p.VolumeDb = Mathf.LinearToDb((float)level);
         p.PitchScale = (float)pitch;
         p.Play();
-        startedAt[voice] = Time.GetTicksMsec();
+        started[voice] = Time.GetTicksMsec();
     }
 
     /// <summary>
@@ -270,31 +319,36 @@ public static class Sfx
     }
 
     /// <summary>
-    /// The hum: two saws a fifth apart (110 and 165 Hz) and a soft 440 Hz, under a 6 Hz throb, low
-    /// passed. Rendered twice over and the second second kept: the filter has settled by then, and
-    /// every partial making whole cycles in a second, its end meets its start.
+    /// The hum: two saws an octave apart (55 and 110 Hz) low passed, a band of noise around 600 Hz,
+    /// under a 4 Hz throb. Rendered twice over and the second second kept: the filters have
+    /// settled by then, and every partial (the noise too, read a second round) making whole
+    /// cycles in a second, its end meets its start.
     /// </summary>
     static float[] RenderHum()
     {
         var n = (int)(HumLength * Rate);
         var buffer = new float[2 * n];
-        var lowpass = new Biquad(Filter.Lowpass, 900);
+        var lowpass = new Biquad(Filter.Lowpass, 700);
+        var band = new Biquad(Filter.Bandpass, 600, 1.2);
+        var gain = Math.Pow(10, HumLevel / 20);
         for (var i = 0; i < buffer.Length; i++)
         {
             var t = (double)i / Rate;
-            var x = 0.6 * Oscillator(Wave.Sawtooth, 110 * t % 1, 110.0 / Rate) + 0.35 * Oscillator(Wave.Sawtooth, 165 * t % 1, 165.0 / Rate)
-                + 0.25 * Math.Sin(Math.Tau * 440 * t);
-            var throb = 0.8 + 0.2 * Math.Sin(Math.Tau * 6 * t);
-            buffer[i] = (float)(lowpass.Process(x) * throb * 0.09);
+            var saws = 0.6 * Oscillator(Wave.Sawtooth, 55 * t % 1, 55.0 / Rate) + 0.4 * Oscillator(Wave.Sawtooth, 110 * t % 1, 110.0 / Rate);
+            var x = lowpass.Process(saws) + 0.3 * band.Process(NoiseFx[i % Rate]);
+            buffer[i] = (float)(x * (0.82 + 0.18 * Math.Sin(Math.Tau * 4 * t)) * 0.12 * gain);
         }
         return buffer[n..];
     }
 
-    /// <summary>--sfx-dump: every sound as a mono WAV file in `dir`, and the hum's loop twice over (its seam shows), to measure them.</summary>
+    /// <summary>
+    /// --sfx-dump: every sound as a mono WAV file in `dir` (its room folded in, as the workshop
+    /// measured it), and the hum's loop twice over (its seam shows), to measure them.
+    /// </summary>
     public static void Dump(string dir)
     {
         System.IO.Directory.CreateDirectory(dir);
-        foreach (var s in Enum.GetValues<Sound>()) WriteWav(System.IO.Path.Combine(dir, $"{s}.wav"), Render(s));
+        foreach (var s in Enum.GetValues<Sound>()) WriteWav(System.IO.Path.Combine(dir, $"{s}.wav"), Render(s).Mono());
         var loop = RenderHum();
         WriteWav(System.IO.Path.Combine(dir, "BeamHum.wav"), [.. loop, .. loop]);
     }
@@ -320,23 +374,33 @@ public static class Sfx
         f.Write(data);
     }
 
-    /// <summary>The sound at one pan step, as the web's equal-power stereo panner places a mono source.</summary>
-    static AudioStreamWav Stream(Sound sound, int step)
+    /// <summary>A dry part at one pan step, as the web's equal-power stereo panner places a mono source: 16-bit stereo samples.</summary>
+    static byte[] Panned(float[] mono, int step)
     {
-        if (streams.TryGetValue((sound, step), out var s)) return s;
         var x = (double)step / (PanSteps - 1);
         var (left, right) = (Math.Cos(x * Math.PI / 2), Math.Sin(x * Math.PI / 2));
-        var mono = rendered[sound];
         var data = new byte[mono.Length * 4];
         for (var i = 0; i < mono.Length; i++)
         {
             Write(data, i * 4, mono[i] * left);
             Write(data, i * 4 + 2, mono[i] * right);
         }
-        s = new AudioStreamWav { Format = AudioStreamWav.FormatEnum.Format16Bits, MixRate = Rate, Stereo = true, Data = data };
-        streams[(sound, step)] = s;
-        return s;
+        return data;
     }
+
+    /// <summary>A room as it comes back, its two sides as they are: 16-bit stereo samples.</summary>
+    static byte[] Stereo(float[] left, float[] right)
+    {
+        var data = new byte[left.Length * 4];
+        for (var i = 0; i < left.Length; i++)
+        {
+            Write(data, i * 4, left[i]);
+            Write(data, i * 4 + 2, right[i]);
+        }
+        return data;
+    }
+
+    static AudioStreamWav Wav(byte[] stereo) => new() { Format = AudioStreamWav.FormatEnum.Format16Bits, MixRate = Rate, Stereo = true, Data = stereo };
 
     static void Write(byte[] data, int at, double v)
     {
@@ -345,121 +409,300 @@ public static class Sfx
         data[at + 1] = (byte)(n >> 8);
     }
 
+    // Recordings.
+
+    static readonly Dictionary<string, float[]> recordings = [];
+
+    /// <summary>
+    /// A recording of assets/sounds as mono samples. Imported as they are (16-bit PCM at the
+    /// effects' rate, their .import files say so); one that is missing or otherwise is silent,
+    /// and said so in the log.
+    /// </summary>
+    static float[] Recording(string file)
+    {
+        if (recordings.TryGetValue(file, out var x)) return x;
+        var path = $"res://assets/sounds/{file}.wav";
+        var s = ResourceLoader.Exists(path) ? GD.Load<AudioStreamWav>(path) : null;
+        if (s is not { Format: AudioStreamWav.FormatEnum.Format16Bits, Stereo: false, MixRate: Rate })
+        {
+            GD.PushError($"Sfx : {path} manque, ou n'est pas en PCM 16 bits mono à {Rate} Hz.");
+            return recordings[file] = [];
+        }
+        var data = s.Data;
+        x = new float[data.Length / 2];
+        for (var i = 0; i < x.Length; i++) x[i] = (short)(data[2 * i] | data[2 * i + 1] << 8) / 32768f;
+        return recordings[file] = x;
+    }
+
     // Synthesis.
 
     enum Wave { Sine, Square, Sawtooth, Triangle }
 
     enum Filter { Lowpass, Highpass, Bandpass }
 
-    /// <summary>A part of a sound; it comes up over `Attack` seconds (a swell for a whoosh, an instant for the rest).</summary>
+    /// <summary>White noise as it is; pink, softer up high; brown, a rumble.</summary>
+    enum Color { White, Pink, Brown }
+
+    /// <summary>
+    /// A part of a sound: up over its attack (each kind has its own when none is given), held
+    /// `Hold` seconds, then faded out by `Length`; `Gain` scales all of it.
+    /// </summary>
     abstract record Part(double At, double Length)
     {
-        public double Attack { get; init; } = 0.005;
+        public double? Attack { get; init; }
+        public double Hold { get; init; }
+        public double Gain { get; init; } = 1;
+        /// <summary>Where the part stops: a little past its fade, as the web version stops its nodes.</summary>
+        public virtual double End => At + Length + Tail;
     }
 
     /// <summary>An oscillator gliding from `From` to `To` Hz, fading out over `Length` seconds.</summary>
     sealed record Tone(double At, Wave Wave, double From, double To, double Length, double Volume, double? Lowpass = null) : Part(At, Length);
 
-    /// <summary>Filtered noise whose filter glides from `From` to `To` Hz, fading out over `Length`.</summary>
-    sealed record Burst(double At, double Length, double Volume, Filter Filter, double From, double To) : Part(At, Length);
-
-    static Part[] Recipe(Sound sound) => sound switch
+    /// <summary>Noise through a filter gliding from `From` to `To` Hz, fading out over `Length`; `Q`, the filter's sharpness when not its default.</summary>
+    sealed record Burst(double At, double Length, double Volume, Filter Filter, double From, double To) : Part(At, Length)
     {
-        Sound.Bullet => [new Burst(0, 0.05, 0.1, Filter.Bandpass, 2600, 2600)],
-        Sound.Laser => [new Tone(0, Wave.Square, 900, 220, 0.12, 0.05, 3000)],
-        Sound.Torpedo => [new Tone(0, Wave.Sawtooth, 160, 60, 0.35, 0.07, 900), new Burst(0, 0.3, 0.06, Filter.Lowpass, 800, 300)],
-        Sound.Ray => [new Tone(0, Wave.Sine, 1300, 260, 0.28, 0.1), new Tone(0, Wave.Triangle, 650, 130, 0.28, 0.06)],
-        Sound.Hit => [new Burst(0, 0.04, 0.06, Filter.Highpass, 1800, 1800)],
-        Sound.Shield => [new Tone(0, Wave.Sine, 700, 1300, 0.09, 0.04)],
-        Sound.Explosion => [new Burst(0, 0.6, 0.3, Filter.Lowpass, 1400, 150), new Tone(0, Wave.Sine, 90, 35, 0.4, 0.25)],
-        Sound.BigExplosion => [new Burst(0, 1.5, 0.45, Filter.Lowpass, 700, 80), new Tone(0, Wave.Sine, 60, 22, 1.1, 0.4)],
-        Sound.Ability => [new Tone(0, Wave.Sine, 523, 523, 0.18, 0.07), new Tone(0.08, Wave.Sine, 784, 784, 0.22, 0.07)],
-        Sound.Beam => [new Tone(0, Wave.Sawtooth, 220, 110, 0.8, 0.1, 1600), new Burst(0, 0.8, 0.12, Filter.Bandpass, 900, 400)],
-        Sound.Alert => [new Tone(0, Wave.Square, 660, 660, 0.12, 0.05, 2000), new Tone(0.16, Wave.Square, 440, 440, 0.16, 0.05, 2000)],
-        Sound.Built => [.. new[] { 523, 659, 784 }.Select((f, i) => new Tone(i * 0.09, Wave.Triangle, f, f, 0.18, 0.06))],
-        // A rising whine, then the rush of the portal opening.
-        Sound.Warp => [new Tone(0, Wave.Sine, 160, 1100, 0.9, 0.07), new Tone(0.1, Wave.Triangle, 80, 550, 0.8, 0.05), new Burst(0.7, 0.7, 0.12, Filter.Bandpass, 2400, 300)],
-        // A brass horn far below: low saws a fifth apart, restruck to hold, under a sub-bass rumble.
-        Sound.Horn =>
+        public double? Q { get; init; }
+        public Color Color { get; init; }
+    }
+
+    /// <summary>Struck modes over `Frequency`: each a ratio, an amplitude and a decay in seconds. It rings seven of its longest decays.</summary>
+    sealed record Strike(double At, double Frequency, (double Ratio, double Amplitude, double Decay)[] Modes, double Volume)
+        : Part(At, Modes.Max(m => m.Decay) * 7);
+
+    /// <summary>
+    /// A recording, read from `From` seconds in at a pitch (by resampling: lower is slower too),
+    /// kept `Length` seconds: up over its attack, faded out over its last `Fade` seconds.
+    /// </summary>
+    sealed record Recorded(string File, double Length, double Pitch = 1) : Part(0, Length)
+    {
+        public double From { get; init; }
+        public double? Fade { get; init; }
+        public override double End => At + Length;
+    }
+
+    /// <summary>
+    /// How a sound is made: its parts; a synthesis laid under its recordings, at a share of their
+    /// loudness; the room behind it, how much of the sound goes there and how long it rings (0 to 1).
+    /// </summary>
+    sealed record Recipe(Part[] Parts, double Room = 0, double Size = 0.5)
+    {
+        public Part[] Under { get; init; } = [];
+        public double UnderShare { get; init; }
+    }
+
+    static Recipe Make(Sound sound) => sound switch
+    {
+        // The interface: Kenney's Interface Sounds.
+        Sound.Click => new([new Recorded("click_002", 0.05)]),
+        Sound.Hover => new([new Recorded("select_002", 0.05)]),
+        Sound.Confirm => new([new Recorded("confirmation_001", 0.3)]),
+        Sound.ToggleOn => new([new Recorded("toggle_001", 0.12)]),
+        Sound.ToggleOff => new([new Recorded("toggle_003", 0.12)]),
+        Sound.Tick => new([new Recorded("tick_001", 0.04)]),
+        Sound.Denied => new([new Recorded("error_004", 0.17)]),
+        Sound.Open => new([new Recorded("open_002", 0.32) { Fade = 0.004 }]),
+        Sound.Close => new([new Recorded("close_002", 0.32)]),
+        // The shots, the hits and the explosions: Kenney's Sci-Fi Sounds.
+        Sound.Laser => new([new Recorded("laserRetro_000", 0.24)], 0.14, 0.4),
+        Sound.Ray => new([new Recorded("laserLarge_000", 0.48)], 0.22, 0.5),
+        Sound.Ion => new([new Recorded("laserSmall_001", 0.26)], 0.14, 0.4),
+        // A thruster's roar, swelling in and dying away.
+        Sound.Missile => new([new Recorded("thrusterFire_000", 0.45) { Attack = 0.03, Fade = 0.3 }], 0.14, 0.45),
+        // The same roar, slower and lower, over Coque's torpedo: a thump and a long rush.
+        Sound.Torpedo => new([new Recorded("thrusterFire_001", 0.6, 0.7) { Attack = 0.06, Fade = 0.35 }], 0.2, 0.5)
+        {
+            Under =
+            [
+                new Tone(0, Wave.Sine, 90, 40, 0.3, 0.25), new Burst(0, 0.08, 0.12, Filter.Bandpass, 800, 400),
+                new Burst(0.03, 0.6, 0.07, Filter.Bandpass, 600, 1800) { Attack = 0.06 },
+                new Tone(0.03, Wave.Sawtooth, 70, 110, 0.55, 0.03, 500) { Attack = 0.05 },
+            ],
+            UnderShare = 0.7,
+        },
+        Sound.Hit => new([new Recorded("impactMetal_000", 0.25)], 0.08, 0.3),
+        // A force field's hum taken past its swell, where it is loudest.
+        Sound.Shield => new([new Recorded("forceField_000", 0.3) { From = 0.1, Attack = 0.004, Fade = 0.2 }], 0.14, 0.4),
+        // A metal impact pitched up: a small bright pop.
+        Sound.Intercept => new([new Recorded("impactMetal_003", 0.12, 1.7)], 0.1, 0.35),
+        // A crunch over Coque's explosion: a crack, a pink roar, a falling thump, debris crackling.
+        Sound.Explosion => new([new Recorded("explosionCrunch_000", 1.1) { Fade = 0.5 }], 0.3, 0.7)
+        {
+            Under =
+            [
+                new Burst(0, 0.06, 0.3, Filter.Bandpass, 2500, 800), new Burst(0, 0.9, 0.32, Filter.Lowpass, 1600, 120) { Color = Color.Pink },
+                new Tone(0, Wave.Sine, 80, 30, 0.6, 0.35), .. Crackle(Draws(sound), 0.12, 0.7, 7, 0.06, 1800),
+            ],
+            UnderShare = 0.5,
+        },
+        // A low blast with a long crunch over it.
+        Sound.BigExplosion => new([new Recorded("lowFrequency_explosion_000", 2) { Fade = 0.9 }, new Recorded("explosionCrunch_004", 2) { Fade = 0.9, Gain = 0.6 }], 0.3, 0.9),
+        // Coque's, synthesised. A round: a crack, a falling thump, a short rumble.
+        Sound.Bullet => new([new Burst(0, 0.04, 0.16, Filter.Bandpass, 2200, 1200) { Q = 1.2 }, new Tone(0, Wave.Sine, 220, 70, 0.06, 0.12), new Burst(0, 0.12, 0.03, Filter.Lowpass, 900, 300)], 0.1, 0.35),
+        // A dry clap over a thump: six of them in half a second make the burst.
+        Sound.Burst => new([new Burst(0, 0.05, 0.2, Filter.Bandpass, 1300, 700) { Q = 1.1 }, new Tone(0, Wave.Square, 140, 60, 0.06, 0.07, 900), new Tone(0, Wave.Sine, 100, 45, 0.08, 0.12)], 0.1, 0.35),
+        // Two saws a fifth apart falling an octave, a band of noise, a low sine.
+        Sound.Beam => new([new Tone(0, Wave.Sawtooth, 110, 55, 0.9, 0.1, 1200), new Tone(0, Wave.Sawtooth, 165, 82, 0.9, 0.06, 1400), new Burst(0, 0.9, 0.1, Filter.Bandpass, 700, 300) { Q = 1.4 }, new Tone(0, Wave.Sine, 55, 40, 0.8, 0.15)], 0.28, 0.55),
+        // A rising saw, two struck notes a fifth apart.
+        Sound.Ability => new([new Tone(0, Wave.Sawtooth, 220, 330, 0.25, 0.04, 1500), new Strike(0, 330, [(1, 1, 0.3), (2, 0.4, 0.2), (3.01, 0.25, 0.1)], 0.08), new Strike(0.1, 495, [(1, 1, 0.35), (2, 0.4, 0.2)], 0.07)], 0.28, 0.55),
+        // Two held notes falling, each two saws beating.
+        Sound.Alert => new(
         [
-            .. new[] { 0.0, 0.55, 1.1 }.SelectMany(at => new Part[]
+            new Tone(0, Wave.Sawtooth, 330, 330, 0.24, 0.06, 1400) { Hold = 0.15 }, new Tone(0, Wave.Sawtooth, 332, 332, 0.24, 0.05, 1400) { Hold = 0.15 },
+            new Tone(0.28, Wave.Sawtooth, 247, 247, 0.3, 0.06, 1200) { Hold = 0.2 }, new Tone(0.28, Wave.Sawtooth, 249, 249, 0.3, 0.05, 1200) { Hold = 0.2 },
+        ], 0.22, 0.5),
+        // A chord struck up, note by note, over a low sine.
+        Sound.Built => new([.. new[] { 262.0, 330, 392 }.Select((f, i) => new Strike(i * 0.12, f, [(1, 1, 0.5), (2, 0.4, 0.3), (3, 0.2, 0.15)], 0.08)), new Tone(0, Wave.Sine, 65, 65, 0.6, 0.08)], 0.28, 0.55),
+        // A whine swelling up, then the portal's blast.
+        Sound.Warp => new(
+        [
+            new Tone(0, Wave.Sawtooth, 40, 160, 1.0, 0.06, 600) { Attack = 0.6 }, new Tone(0, Wave.Sine, 80, 320, 1.0, 0.05) { Attack = 0.7 },
+            new Burst(0, 1.0, 0.07, Filter.Bandpass, 200, 1600) { Attack = 0.8 },
+            new Tone(0.95, Wave.Sine, 70, 25, 0.8, 0.35), new Burst(0.95, 1.0, 0.25, Filter.Lowpass, 2500, 150) { Color = Color.Pink },
+        ], 0.36, 0.75),
+        // A brass horn far below: low saws a fifth apart, sounded twice, over a sub-bass, struck metal and a rumble.
+        Sound.Horn => new(
+        [
+            .. new[] { 0.0, 0.6 }.SelectMany(at => new Part[]
             {
-                new Tone(at, Wave.Sawtooth, 55, 52, 1.6, 0.14, 520),
-                new Tone(at, Wave.Sawtooth, 82.5, 78, 1.6, 0.08, 700),
-                new Tone(at + 0.02, Wave.Square, 110, 104, 1.4, 0.035, 900),
+                new Tone(at, Wave.Sawtooth, 55, 53, 1.9, 0.14, 380) { Attack = 0.18, Hold = 0.5 },
+                new Tone(at, Wave.Sawtooth, 82.5, 79, 1.8, 0.08, 600) { Attack = 0.2, Hold = 0.45 },
+                new Tone(at + 0.03, Wave.Sawtooth, 110.5, 106, 1.6, 0.04, 900) { Attack = 0.25, Hold = 0.4 },
             }),
-            new Tone(0, Wave.Sine, 41, 37, 2.8, 0.24),
-            new Burst(0, 0.7, 0.07, Filter.Lowpass, 420, 120),
-        ],
-        // A short, dry clap with a thump under it: six of them in half a second make the burst.
-        Sound.Burst => [new Burst(0, 0.05, 0.16, Filter.Bandpass, 1500, 900), new Tone(0, Wave.Square, 180, 90, 0.05, 0.05, 1200)],
-        // A rising hiss, a thin whistle over it.
-        Sound.Missile => [new Burst(0, 0.32, 0.08, Filter.Highpass, 2500, 6000), new Tone(0, Wave.Sine, 900, 1900, 0.3, 0.03)],
-        // An electric crack: a falling buzz, crackle over it, a zap after.
-        Sound.Ion => [new Tone(0, Wave.Square, 2400, 300, 0.09, 0.04, 5000), new Burst(0, 0.07, 0.12, Filter.Bandpass, 4200, 1800), new Tone(0.02, Wave.Sawtooth, 1200, 150, 0.08, 0.03, 3000)],
-        // A small bright pop, where a torpedo or a missile is shot down.
-        Sound.Intercept => [new Burst(0, 0.035, 0.08, Filter.Bandpass, 3400, 2200), new Tone(0, Wave.Triangle, 1600, 2400, 0.04, 0.025)],
-        // A soft press: a short falling thump, a tick over it.
-        Sound.Click => [new Tone(0, Wave.Sine, 1100, 620, 0.05, 0.05), new Tone(0, Wave.Triangle, 2400, 2100, 0.025, 0.015), new Burst(0, 0.012, 0.02, Filter.Bandpass, 4200, 3600)],
-        // Barely there: a tiny rising tick and a breath of air.
-        Sound.Hover => [new Tone(0, Wave.Sine, 2600, 2900, 0.03, 0.012), new Burst(0, 0.015, 0.008, Filter.Highpass, 7000, 7000)],
-        // The press, then a fifth rising and ringing a little.
-        Sound.Confirm =>
-        [
-            new Tone(0, Wave.Triangle, 659, 659, 0.1, 0.05), new Tone(0.07, Wave.Triangle, 988, 988, 0.22, 0.055),
-            new Tone(0.07, Wave.Sine, 1976, 1976, 0.16, 0.015), new Burst(0, 0.012, 0.02, Filter.Bandpass, 4200, 3600),
-        ],
-        Sound.ToggleOn => [new Tone(0, Wave.Triangle, 880, 880, 0.05, 0.04), new Tone(0.045, Wave.Triangle, 1320, 1320, 0.08, 0.04)],
-        Sound.ToggleOff => [new Tone(0, Wave.Triangle, 1320, 1320, 0.05, 0.035), new Tone(0.045, Wave.Triangle, 880, 880, 0.08, 0.035)],
-        Sound.Tick => [new Tone(0, Wave.Triangle, 1400, 1400, 0.025, 0.03)],
-        // A dull buzz, two pitches beating against each other.
-        Sound.Denied => [new Tone(0, Wave.Square, 196, 180, 0.13, 0.022, 900), new Tone(0, Wave.Square, 208, 190, 0.13, 0.016, 900)],
-        // A breath of air swelling as the panel slides: rising to open, falling to close.
-        Sound.Open => [new Burst(0, 0.4, 0.05, Filter.Bandpass, 500, 2600) { Attack = 0.16 }, new Tone(0, Wave.Sine, 220, 440, 0.32, 0.02) { Attack = 0.12 }],
-        Sound.Close => [new Burst(0, 0.34, 0.045, Filter.Bandpass, 2400, 450) { Attack = 0.1 }, new Tone(0, Wave.Sine, 400, 200, 0.28, 0.018) { Attack = 0.08 }],
+            new Tone(0, Wave.Sine, 41, 36, 3.0, 0.26) { Attack = 0.2 },
+            new Strike(0.1, 61, [(1, 1, 0.7), (2.71, 0.35, 0.5), (4.4, 0.2, 0.3)], 0.05),
+            new Burst(0, 0.9, 0.07, Filter.Lowpass, 400, 100) { Color = Color.Brown },
+        ], 0.3, 0.85),
         _ => throw new ArgumentOutOfRangeException(nameof(sound)),
     };
 
-    /// <summary>Each part plays this long past its fade, as the web version stops its nodes.</summary>
+    /// <summary>`count` bits of debris crackling between `from` and `to` s: short bands of noise above `low` Hz.</summary>
+    static Part[] Crackle(Func<double> r, double from, double to, int count, double volume, double low)
+    {
+        var parts = new Part[count];
+        for (var i = 0; i < count; i++)
+        {
+            var at = from + (to - from) * r();
+            var length = 0.01 + 0.03 * r();
+            var v = volume * (0.4 + 0.6 * r());
+            parts[i] = new Burst(at, length, v, Filter.Bandpass, low + r() * low * 2, low * 0.7) { Q = 2.5 };
+        }
+        return parts;
+    }
+
+    /// <summary>A sound's random draws, as the workshop drew them for its first take: so it sounds as it was chosen.</summary>
+    static Func<double> Draws(Sound sound)
+    {
+        var h = 2166136261u;
+        foreach (var c in sound.ToString()) h = (h ^ c) * 16777619u;
+        return Mulberry(101u + h);
+    }
+
+    /// <summary>The workshop's random numbers (mulberry32), from 0 to 1.</summary>
+    static Func<double> Mulberry(uint seed)
+    {
+        var a = seed;
+        return () =>
+        {
+            a += 0x6D2B79F5;
+            var t = a;
+            t = (t ^ (t >> 15)) * (t | 1);
+            t ^= t + (t ^ (t >> 7)) * (t | 61);
+            return (t ^ (t >> 14)) / 4294967296.0;
+        };
+    }
+
+    /// <summary>Each synthesised part plays this long past its fade, as the web version stops its nodes.</summary>
     const double Tail = 0.02;
 
-    /// <summary>A sound as mono samples in [-1, 1], at full volume, lifted if it is.</summary>
-    static float[] Render(Sound sound)
+    /// <summary>A rendered sound: its dry part, mono, and its room, two sides, if it has one; at its level.</summary>
+    readonly record struct Rendering(float[] Dry, float[]? Left, float[]? Right)
     {
-        var parts = Recipe(sound);
-        var output = new float[(int)Math.Ceiling(parts.Max(p => p.At + p.Length + Tail) * Rate)];
+        /// <summary>One channel of it, the room's sides halved in, as the workshop measured a sound.</summary>
+        public float[] Mono()
+        {
+            if (Left is null || Right is null) return Dry;
+            var m = new float[Left.Length];
+            for (var i = 0; i < m.Length; i++) m[i] = (i < Dry.Length ? Dry[i] : 0) + 0.5f * (Left[i] + Right[i]);
+            return m;
+        }
+    }
+
+    static Rendering Render(Sound sound)
+    {
+        var recipe = Make(sound);
+        var dry = Mix(recipe.Parts);
+        if (recipe.Under.Length > 0)
+        {
+            var under = Mix(recipe.Under);
+            var k = recipe.UnderShare * Loudness(dry) / Math.Max(1e-6, Loudness(under));
+            var both = new float[Math.Max(dry.Length, under.Length)];
+            dry.CopyTo(both, 0);
+            for (var i = 0; i < under.Length; i++) both[i] += (float)(k * under[i]);
+            dry = both;
+        }
+        (float[]? left, float[]? right) = recipe.Room > 0 ? Room(dry, recipe.Room, recipe.Size) : (null, null);
+        var g = (float)Math.Pow(10, Level[sound] / 20);
+        foreach (var a in new[] { dry, left, right })
+        {
+            if (a is null) continue;
+            for (var i = 0; i < a.Length; i++) a[i] *= g;
+        }
+        return new(dry, left, right);
+    }
+
+    /// <summary>Parts summed, as long as the last one lasts.</summary>
+    static float[] Mix(Part[] parts)
+    {
+        var output = new float[(int)Math.Ceiling(parts.Max(p => p.End) * Rate)];
         foreach (var p in parts)
         {
             var start = (int)Math.Round(p.At * Rate);
-            var n = Math.Min(output.Length - start, (int)Math.Ceiling((p.Length + Tail) * Rate));
-            if (p is Tone t) AddTone(output, start, n, t);
-            else AddBurst(output, start, n, (Burst)p);
-        }
-        if (Lift.TryGetValue(sound, out var db))
-        {
-            var gain = (float)Math.Pow(10, db / 20);
-            for (var i = 0; i < output.Length; i++) output[i] *= gain;
+            var n = Math.Min(output.Length - start, (int)Math.Ceiling((p.End - p.At) * Rate));
+            switch (p)
+            {
+                case Tone t: AddTone(output, start, n, t); break;
+                case Burst b: AddBurst(output, start, n, b); break;
+                case Strike s: AddStrike(output, start, n, s); break;
+                case Recorded r: AddRecorded(output, start, n, r); break;
+            }
         }
         return output;
+    }
+
+    /// <summary>Loudness as tools/loudness.py first read an effect, and as the workshop matched them: the RMS of its loudest 100 ms.</summary>
+    static double Loudness(float[] mono)
+    {
+        var w = (int)(0.1 * Rate);
+        double sum = 0, best = 0;
+        for (var i = 0; i < mono.Length; i++)
+        {
+            sum += mono[i] * mono[i];
+            if (i >= w) sum -= mono[i - w] * mono[i - w];
+            if (sum > best) best = sum;
+        }
+        return Math.Sqrt(best / Math.Max(1, Math.Min(w, mono.Length)));
     }
 
     /// <summary>An exponential glide from `from` to `to` over `length`, then held, as Web Audio ramps a parameter.</summary>
     static double Glide(double from, double to, double length, double t) =>
         t >= length ? Math.Max(1, to) : from * Math.Pow(Math.Max(1, to) / from, t / length);
 
-    /// <summary>Gain: up from silence over `attack`, then an exponential fade to silence at `length`.</summary>
-    static double Envelope(double t, double length, double volume, double attack)
+    /// <summary>Gain: up from silence over `attack`, held `hold`, then an exponential fade to silence at `length`.</summary>
+    static double Envelope(double t, double length, double volume, double attack, double hold)
     {
         const double Floor = 0.0001;
         var peak = Math.Max(0.0002, volume);
         if (t < attack) return Floor * Math.Pow(peak / Floor, t / attack);
-        if (t < length) return peak * Math.Pow(Floor / peak, (t - attack) / (length - attack));
+        if (t < attack + hold) return peak;
+        if (t < length) return peak * Math.Pow(Floor / peak, (t - attack - hold) / (length - attack - hold));
         return Floor;
     }
 
     static void AddTone(float[] output, int start, int n, Tone p)
     {
         var lowpass = p.Lowpass is double cut ? new Biquad(Filter.Lowpass, cut) : null;
+        var attack = p.Attack ?? 0.005;
         var phase = 0.0;
         for (var i = 0; i < n; i++)
         {
@@ -469,38 +712,142 @@ public static class Sfx
             phase += dt;
             phase -= Math.Floor(phase);
             if (lowpass is not null) x = lowpass.Process(x);
-            output[start + i] += (float)(x * Envelope(t, p.Length, p.Volume, p.Attack));
+            output[start + i] += (float)(x * Envelope(t, p.Length, p.Volume, attack, p.Hold) * p.Gain);
         }
     }
 
-    /// <summary>One second of white noise, as the web version's shared buffer.</summary>
-    static readonly float[] Noise = MakeNoise();
+    /// <summary>Four seconds of white noise, read round from 0.3 s in, as the workshop's.</summary>
+    static readonly float[] NoiseFx = MakeNoise();
 
     static float[] MakeNoise()
     {
-        var r = new Random(1);
-        var noise = new float[Rate];
-        for (var i = 0; i < noise.Length; i++) noise[i] = (float)(r.NextDouble() * 2 - 1);
+        var r = Mulberry(7);
+        var noise = new float[4 * Rate];
+        for (var i = 0; i < noise.Length; i++) noise[i] = (float)(r() * 2 - 1);
         return noise;
     }
 
-    /// <summary>
-    /// Where a burst starts in the noise buffer. The web version picks 0 to 0.5 s at random on
-    /// every play, so its longest sounds run out of noise before their fade ends: here, halfway.
-    /// </summary>
-    const double NoiseOffset = 0.25;
+    /// <summary>Where a burst starts in the noise, in samples.</summary>
+    const int NoiseOffset = (int)(0.3 * Rate);
 
     static void AddBurst(float[] output, int start, int n, Burst p)
     {
-        var filter = new Biquad(p.Filter, p.From);
-        var from = (int)(NoiseOffset * Rate);
+        var filter = new Biquad(p.Filter, p.From, p.Q);
+        var attack = p.Attack ?? 0.005;
+        double b0 = 0, b1 = 0, b2 = 0, brown = 0;
         for (var i = 0; i < n; i++)
         {
             var t = (double)i / Rate;
+            double w = NoiseFx[(NoiseOffset + i) % NoiseFx.Length];
+            if (p.Color == Color.Pink)
+            {
+                b0 = 0.99765 * b0 + w * 0.0990460;
+                b1 = 0.96300 * b1 + w * 0.2965164;
+                b2 = 0.57000 * b2 + w * 1.0526913;
+                w = (b0 + b1 + b2 + w * 0.1848) * 0.25;
+            }
+            else if (p.Color == Color.Brown)
+            {
+                brown = (brown + 0.02 * w) / 1.02;
+                w = brown * 8;
+            }
             filter.Set(Glide(p.From, p.To, p.Length, t));
-            var x = filter.Process(from + i < Noise.Length ? Noise[from + i] : 0);
-            output[start + i] += (float)(x * Envelope(t, p.Length, p.Volume, p.Attack));
+            output[start + i] += (float)(filter.Process(w) * Envelope(t, p.Length, p.Volume, attack, p.Hold) * p.Gain);
         }
+    }
+
+    /// <summary>Each mode a sine dying away at its own rate; the strike comes up over a millisecond and a half.</summary>
+    static void AddStrike(float[] output, int start, int n, Strike p)
+    {
+        var attack = p.Attack ?? 0.0015;
+        var modes = p.Modes;
+        var level = new double[modes.Length];
+        var phase = new double[modes.Length];
+        var decay = modes.Select(m => Math.Exp(-1 / (m.Decay * Rate))).ToArray();
+        Array.Fill(level, 1);
+        for (var i = 0; i < n; i++)
+        {
+            var t = (double)i / Rate;
+            var x = 0.0;
+            for (var j = 0; j < modes.Length; j++)
+            {
+                x += modes[j].Amplitude * level[j] * Math.Sin(Math.Tau * phase[j]);
+                phase[j] += p.Frequency * modes[j].Ratio / Rate;
+                phase[j] -= Math.Floor(phase[j]);
+                level[j] *= decay[j];
+            }
+            output[start + i] += (float)(x * (t < attack ? t / attack : 1) * p.Volume * p.Gain);
+        }
+    }
+
+    /// <summary>A recording read at its pitch (between two samples, the straight line), its attack and fade on it alone.</summary>
+    static void AddRecorded(float[] output, int start, int n, Recorded p)
+    {
+        var x = Recording(p.File);
+        var part = new float[n];
+        var from = p.From * Rate;
+        for (var i = 0; i < n; i++)
+        {
+            var pos = from + i * p.Pitch;
+            var k = (int)Math.Floor(pos);
+            if (k + 1 >= x.Length) break;
+            part[i] = (float)(p.Gain * (x[k] + (pos - k) * (x[k + 1] - x[k])));
+        }
+        var attack = Math.Max(1, (int)Math.Round((p.Attack ?? 0.002) * Rate));
+        var fade = Math.Max(1, (int)Math.Round((p.Fade ?? Math.Min(0.03, p.Length * 0.3)) * Rate));
+        for (var i = 0; i < Math.Min(attack, n); i++) part[i] *= (float)i / attack;
+        for (var i = Math.Max(0, n - fade); i < n; i++)
+        {
+            var u = (float)(n - i) / fade;
+            part[i] *= u * u;
+        }
+        for (var i = 0; i < n; i++) output[start + i] += part[i];
+    }
+
+    /// <summary>
+    /// A room for one sound, in stereo: what comes back of `send` of it, ringing as long as `size`
+    /// lets it (0 to 1). Freeverb's eight combs and four allpasses at 44.1 kHz, the right side's
+    /// delays 23 samples longer.
+    /// </summary>
+    static (float[], float[]) Room(float[] dry, double send, double size)
+    {
+        var n = dry.Length + (int)Math.Round((0.4 + 2.6 * size) * Rate);
+        int[] combs = [1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617], allpasses = [556, 441, 341, 225];
+        var feedback = 0.7 + 0.27 * size;
+        const double Damp = 0.35;
+        float[] Side(int spread)
+        {
+            var output = new float[n];
+            foreach (var c in combs)
+            {
+                var buffer = new float[c + spread];
+                var at = 0;
+                var store = 0.0;
+                for (var i = 0; i < n; i++)
+                {
+                    var y = buffer[at];
+                    store = y * (1 - Damp) + store * Damp;
+                    buffer[at] = (float)((i < dry.Length ? dry[i] * send * 0.06 : 0) + store * feedback);
+                    if (++at == buffer.Length) at = 0;
+                    output[i] += y;
+                }
+            }
+            foreach (var a in allpasses)
+            {
+                var buffer = new float[a + spread];
+                var at = 0;
+                for (var i = 0; i < n; i++)
+                {
+                    var b = buffer[at];
+                    var y = -output[i] + b;
+                    buffer[at] = output[i] + b * 0.5f;
+                    if (++at == buffer.Length) at = 0;
+                    output[i] = y;
+                }
+            }
+            return output;
+        }
+        return (Side(0), Side(23));
     }
 
     /// <summary>Band-limited where it matters (polyBLEP on the jumps), with Web Audio's phase: every wave starts at 0 going up.</summary>
@@ -535,23 +882,28 @@ public static class Sfx
         return 0;
     }
 
-    /// <summary>Web Audio's BiquadFilterNode with its default Q of 1 (in dB for low and high pass, as the spec reads it).</summary>
+    /// <summary>
+    /// Web Audio's BiquadFilterNode. Without `q`, its default Q of 1 (in dB for low and high pass,
+    /// as the spec reads it); with one, that sharpness.
+    /// </summary>
     sealed class Biquad
     {
         readonly Filter kind;
+        readonly double? q;
         double b0, b1, b2, a1, a2, x1, x2, y1, y2;
 
-        public Biquad(Filter kind, double frequency)
+        public Biquad(Filter kind, double frequency, double? q = null)
         {
             this.kind = kind;
+            this.q = q;
             Set(frequency);
         }
 
         public void Set(double frequency)
         {
-            var w = Math.Tau * Math.Min(frequency, Rate / 2.0) / Rate;
+            var w = Math.Tau * Math.Min(frequency, Rate * 0.49) / Rate;
             var (cos, sin) = (Math.Cos(w), Math.Sin(w));
-            var alpha = kind == Filter.Bandpass ? sin / 2 : sin / (2 * Math.Pow(10, 1 / 20.0));
+            var alpha = q is double sharp ? sin / (2 * sharp) : kind == Filter.Bandpass ? sin / 2 : sin / (2 * Math.Pow(10, 1 / 20.0));
             var a0 = 1 + alpha;
             (b0, b1, b2) = kind switch
             {
