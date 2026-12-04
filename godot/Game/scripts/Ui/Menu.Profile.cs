@@ -22,8 +22,8 @@ public partial class Menu
     {
         var p = PlayerProfile.Current;
         var s = p.Stats;
-        Titled("Profil", "Tes parties sur cette machine. Échap : retour");
-        header.AddChild(ProfileTabs());
+        Titled("Profil", "Tes parties sur cette machine.");
+        header.AddChild(Spaced(ProfileTabs(), 14, 0));
 
         var main = Pairs(
             ("Batailles jouées", HudKit.N(s.Battles)),
@@ -55,7 +55,7 @@ public partial class Menu
         foreach (var a in Profiles.All.OrderByDescending(a => p.Unlocked.GetValueOrDefault(a.Id, -1)))
             grid.AddChild(AchievementCard(a, p.Unlocked.TryGetValue(a.Id, out var at) ? at : null));
         body.AddChild(Section($"Succès : {earned} sur {Profiles.All.Count}", grid));
-        footer.AddChild(Btn("Retour", Back));
+        Footer(("Échap", "retour"));
     }
 
     /// <summary>Labels and values side by side, in two columns.</summary>
