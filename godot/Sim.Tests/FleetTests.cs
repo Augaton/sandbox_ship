@@ -57,15 +57,16 @@ public class FleetTests
     {
         var w = Open();
         var d = SpawnShip(w, Faction.Klaed, ShipClass.Dreadnought, 1000, 2000);
-        var scouts = Enumerable.Range(0, 3).Select(i => SpawnShip(w, Faction.Klaed, ShipClass.Scout, 900, 1900 + i * 100)).ToList();
-        Movement.IssueMove(w, [.. scouts.Select(s => s.Id), d.Id], 5000, 2000);
-        // Heading east: the dreadnought's place is ahead of the scouts'.
-        foreach (var s in scouts) Expect.Greater(d.Order!.X, s.Order!.X);
+        // Frigates, twice as fast; scouts would lead the fleet (Formations.ScoutLead).
+        var frigates = Enumerable.Range(0, 3).Select(i => SpawnShip(w, Faction.Klaed, ShipClass.Frigate, 900, 1880 + i * 120)).ToList();
+        Movement.IssueMove(w, [.. frigates.Select(s => s.Id), d.Id], 5000, 2000);
+        // Heading east: the dreadnought's place is ahead of the frigates'.
+        foreach (var s in frigates) Expect.Greater(d.Order!.X, s.Order!.X);
         Run(w, 20);
-        foreach (var s in scouts) Expect.Less(s.X, d.X + 150);
+        foreach (var s in frigates) Expect.Less(s.X, d.X + 150);
         Run(w, 120);
         Assert.Null(d.Order);
-        foreach (var s in scouts)
+        foreach (var s in frigates)
         {
             Assert.Null(s.Order);
             Expect.Less(s.X, d.X);

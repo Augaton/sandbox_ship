@@ -136,6 +136,28 @@ public sealed class TutorialGalaxyTests : IDisposable
     }
 
     [Fact]
+    public void However_strong_the_rival_it_never_strikes_the_players_neighbours()
+    {
+        // A rival with a fleet that would sweep them: their garrisons alone no longer keep it off.
+        bool Struck(bool tutorial)
+        {
+            var g = TutorialGalaxy.Create();
+            g.Tutorial = tutorial;
+            var home = g.Planets.First(p => p.Owner == TutorialGalaxy.Rival).Id;
+            Galaxies.AddShipsAt(g, TutorialGalaxy.Rival, home, new ShipCounts { [ShipClass.Battlecruiser] = 12, [ShipClass.Frigate] = 30 });
+            for (var t = 0; t < 20 * 60; t += 10)
+            {
+                Galaxies.RunGalaxy(g, 10);
+                if (new[] { TutorialGalaxy.Target, TutorialGalaxy.Courted }.Any(p => g.Planets[p].Owner == TutorialGalaxy.Rival
+                    || g.Battles.Exists(b => b.PlanetId == p && b.Attacker == TutorialGalaxy.Rival))) return true;
+            }
+            return false;
+        }
+        Assert.True(Struck(tutorial: false));
+        Assert.False(Struck(tutorial: true));
+    }
+
+    [Fact]
     public void It_never_writes_over_nor_clears_a_save_of_the_player()
     {
         // The player's own campaign: its automatic save and one kept under a name.

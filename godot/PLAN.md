@@ -52,7 +52,9 @@ La version web reste la référence du port, mais ces règles s'en écartent vol
 tests de `FixtureTests` et `CrossTests` les listent.
 
 - Les vaisseaux ordonnés ensemble avancent en flotte : au pas du plus lent, les traînards
-  rattrapent, les vaisseaux de ligne devant, petits et soutiens derrière.
+  rattrapent. Ils se rangent par rôle (`Formations`, « Placement des flottes », 2026-12-04) : lourds
+  devant, le Rempart au centre ; ligne et soutiens ; écran ; artillerie en retrait et étalée ;
+  transporteurs au fond ; appareils sur les ailes, éclaireurs devant. Un petit pas garde le cap.
 - Les appareils lancés escortent leur porteur et attaquent sa cible ; le transporteur se tient à 550 de
   ce qu'il combat et les y laisse aller (« IA tactique », 2026-11-20).
 - Postures par vaisseau (`Stance`, défensive par défaut, le comportement d'avant) : agressive (cherche
@@ -2440,6 +2442,68 @@ tests de `FixtureTests` et `CrossTests` les listent.
     0,6 Kio de plus par image au zoom 0,5 en D : la liste des particules, désormais des valeurs, grandit une fois par
     bataille, pas à chaque image.
   - Vérification : suite complète (988 tests), `dotnet build` du jeu sans avertissement, `lang.py --check` à 0.
+- Placement des flottes (2026-12-04, demandé par l'utilisateur, choix faits avec lui sur une maquette jouable : canevas privé
+  « Placement des flottes — formations par rôle », https://claude.ai/artifact/6aiCzmdVDLpDSiR41YtQWJ). Première partie :
+  ce qui tient dans `Movement.Formation`, sans toucher aux commandes ni à l'état (`Sim/Formations.cs`).
+  - Avant : un seul écart pour tous, le plus gros rayon × 2,4 (avec un Titan, 365 entre deux chasseurs) ; des rangées
+    carrées ; les vaisseaux de guerre triés par robustesse, si bien que l'artillerie (650) tombait entre frégates et
+    torpilleurs, en deuxième ou troisième rangée, serrée ; chaque place donnée par rang de robustesse, quelle que soit la
+    position, d'où des vaisseaux qui traversaient la flotte pour la rejoindre.
+  - Rangs, de l'avant vers l'arrière (`Formations.RankOf`) : lourds (le Rempart au centre, `Taunt`, puis les plus
+    robustes) ; ligne, les soutiens glissés dans ses trous ; écran (corvettes, brouilleurs) étalé sur 1,25 fois la largeur
+    du front ; artillerie (`AreaRange` > 0) à 330 au moins derrière le front, 150 entre deux coques (deux fois
+    `Combat.ShellBlast` plus 10 : un obus n'en touche qu'une), en quinconce, rangées assez loin pour que la diagonale tienne
+    aussi ; transporteurs au fond, à 300 au moins. Appareils en deux ailes, chacune prenant ceux de son côté, escadrilles
+    ensemble ; éclaireurs 240 devant le front.
+  - Écart propre à chaque coque (les deux rayons plus 26) ; front large plutôt que carré (1,9 fois la racine de la somme
+    des carrés des largeurs, entre 420 et 1 600) ; une rangée pleine passe à la suivante.
+  - Places : dans chaque rangée, celui qui est à gauche prend la place de gauche ; puis deux vaisseaux de même classe
+    échangent leurs places quand la somme des carrés de leurs trajets baisse (8 passes au plus ; à 64 places au plus l'une
+    de l'autre dans la liste de la classe, `Formations.Reach`).
+  - Petit pas : un ordre à moins de 350 du centre de la flotte garde la direction où elle va (le groupe de l'ordre en cours,
+    ou le dernier de la file avec Maj), sinon l'angle moyen des vaisseaux, au lieu de la retourner. Les vaisseaux ne pivotent
+    pas à l'arrivée et gardent le cap de leur trajet.
+  - Coques longues (Titan, Léviathan, Colosse) comptées à leur rayon : elles arrivent de biais, leur largeur réelle varie.
+  - Ni commandes, ni instantanés, ni protocole changés : l'hôte calcule les places. Une rediffusion d'avant où une flotte se
+    déplace peut ne plus rejouer la même bataille, et le dit (condensat).
+  - Tests : `FormationTests` (artillerie en retrait et jamais deux pièces sous un obus, écart de chaque coque, rangée prise de
+    son côté, aucun échange de places qui raccourcirait les trajets, éclaireurs devant et appareils sur les ailes, petit pas
+    contre grand pas), tous en échec avec l'ancienne règle. `FleetTests` : le test du pas du plus lent prend des frégates au
+    lieu d'éclaireurs, désormais devant.
+  - Maquette : la démo de séparation gardait les coques à distance stricte et des vaisseaux restaient bloqués derrière une
+    rangée formée ; avec les règles de `Movement.Separate` (chevauchement de 10 %, petits appareils au-dessus), plus aucun.
+  - Didacticiel : il promettait que le rival laissait les deux voisins du joueur tranquilles, mais seules leurs garnisons
+    l'en empêchaient, et par chance : avec les formations, le même rival défensif monte à 37 vaisseaux et prend Maru à
+    16 minutes (`TutorialGalaxyTests`). Choix de l'utilisateur : une règle explicite, `TutorialGalaxy.Spares` ; dans le
+    didacticiel seulement, le rival ne frappe jamais Orin ni Maru (`GalaxyAi` : ni frappe d'une flotte proche, ni cible
+    d'offensive). Test : un rival renforcé de 12 croiseurs et 30 frégates frappe l'un d'eux en 20 minutes sans la règle,
+    jamais avec.
+  - `RelationsTests` : le test où les IA rallient des indépendants prend la graine 4 au lieu de 1. Sur les graines 1 à 8,
+    les IA courtisent dans trois parties avant (1, 4, 6), dans une après (4), une ou deux fois chacune : la campagne entière
+    diverge dès qu'une bataille tourne autrement.
+  - Mesures entre IA (`BALANCE=1 SEEDS=18`, 108 parties de difficulté normale, c8db4ee contre cette branche) : Kla'ed
+    43 → 47 %, Nairan 51 → 61 %, Nautolan 54 → 42 %, nuls 1 → 0, médiane 37 min des deux côtés (11-59 → 17-54 min).
+    Face à face, Nairan contre Nautolan 16-20 → 21-15. Par blocs de six graines, les Nairan gagnent 19, 8 puis 17 parties
+    sur 24 (avant 13, 14, 10) ; sur 36 parties seulement (graines 1 à 6), l'écart paraissait deux fois plus grand (79 et
+    29 %). Une erreur type vaut 6 points par race : l'écart est d'une à deux, dans le même sens sur deux blocs sur trois.
+  - Performance (machine prise par une autre session, charge 11 à 18 : mesures alternées, ordres de grandeur seulement).
+    En jeu, rien de visible : le placement ne se calcule qu'à l'ordre donné, et le poste « ia » du banc `PERF=1` (l'IA de
+    bataille donne les siens) reste sous 0,03 ms par pas, 0,08 sur la bataille de mesure, avant comme après. Les temps par
+    pas bougent de −32 à +25 % selon le monde, mais ce sont d'autres batailles (états différents), pas le coût du code.
+    Un ordre à une très grande flotte (test temporaire, sept tirages, médianes) : 100 vaisseaux mêlés 0,3 → 0,8 ms ;
+    1 000 mêlés 3,4 → 55 ms d'abord, d'où deux changements : les échanges de places se cherchent classe par classe (mêmes
+    places au millième près, 21 ms), puis à 64 places au plus dans la liste de la classe (`Formations.Reach` : 10 ms ;
+    1 000 frégates, 35-90 → environ 20 ms ; rien ne change pour une classe de 65 vaisseaux ou moins). Avec la portée, les
+    108 parties entre IA finissent toutes de même, et cinq mondes du banc `PERF=1` sur six aboutissent au même état ; seul
+    le bac à sable plein, où les IA ordonnent plus de 65 vaisseaux d'une classe, diverge.
+  - `FuzzTests.Battle_saves` a échoué une fois dans la suite complète, sur sa limite d'une seconde par lecture (2,5 s deux
+    fois de suite), pendant le banc d'équilibrage ; il passe seul, puis trois fois de chaque côté (6 à 18 s le test entier,
+    avant comme après).
+  - Vérification : suite complète (995 tests), `dotnet build` du jeu sans avertissement, `lang.py --check` à 0 (aucun texte
+    nouveau).
+  - Ouvert, choix de l'utilisateur : rééquilibrer les races après la deuxième partie, qui changera encore les batailles.
+  - Reste (deuxième partie, à faire valider) : arrivée ensemble (une allure par vaisseau, donc un champ d'état), clic droit
+    glissé pour tracer le front avec l'aperçu des places (commandes, protocole, `en.po`), formes Coin et Cercle.
 
 ## Ce qui change de technique
 
