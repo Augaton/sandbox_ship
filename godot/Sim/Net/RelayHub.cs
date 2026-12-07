@@ -12,6 +12,8 @@
 // connection a number of frames a second: one machine cannot fill the server. Nobody is ever
 // told where another is unless both ends accepted the direct link (Introduce).
 
+using System.Net;
+
 namespace SandboxShip.Sim.Net;
 
 /// <summary>What the online server allows, and how long it waits.</summary>
@@ -230,13 +232,25 @@ public sealed class RelayHub
             Close(c, "Trop de parties ouvertes depuis ton adresse.");
             return;
         }
-        var address = o.Public ? Relay.Endpoint(o.Address.Length > 0 ? o.Address : c.Address, o.Game.Port) : "";
+        // An address announced is believed only from this machine or its private network: from anywhere
+        // else, it could name a third party, whom every player joining the game would then reach.
+        var address = o.Public ? Relay.Endpoint(o.Address.Length > 0 && Near(c.Address) ? o.Address : c.Address, o.Game.Port) : "";
         var room = new Room(nextRoom++, c, o.Game, address);
         rooms[room.Id] = room;
         (c.Role, c.Room) = (o.Public ? Role.Public : Role.Host, room);
         Send(c, new RelayFrame.Opened(room.Id));
         log(o.Public ? $"Serveur dédié {room.Id} « {o.Game.Name} » inscrit à {address} ({o.Game.Mode}, version {o.Game.Version})"
             : $"Partie {room.Id} « {o.Game.Name} » ouverte par {c.Address} ({o.Game.Mode}, {o.Game.Taken}/{o.Game.Seats}, version {o.Game.Version})");
+    }
+
+    /// <summary>Loopback or a private network's address.</summary>
+    static bool Near(string address)
+    {
+        if (!IPAddress.TryParse(address, out var ip)) return false;
+        if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
+        if (IPAddress.IsLoopback(ip) || ip.IsIPv6LinkLocal || ip.IsIPv6UniqueLocal) return true;
+        var b = ip.GetAddressBytes();
+        return b.Length == 4 && (b[0] == 10 || b[0] == 192 && b[1] == 168 || b[0] == 172 && b[1] is >= 16 and < 32);
     }
 
     void Join(Conn c, RelayFrame.Join j)

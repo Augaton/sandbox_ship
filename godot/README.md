@@ -151,7 +151,7 @@ Le serveur écrit dans la console qui arrive et part, les lancements, et toutes 
 la bataille (instantanés par seconde et par joueur, temps d'écriture, débit avant et après compression).
 Ctrl+C l'arrête. Avec `--public`, il s'inscrit aussi au serveur en ligne (`--master`, sinon celui des options ; sans adresse, il ne s'inscrit pas) et
 s'affiche dans la liste de tous, à l'adresse d'où le serveur en ligne le voit et sur son `--port`
-(`--public=ADRESSE` pour en donner une autre) ; les joueurs le rejoignent directement : son port doit être ouvert.
+(`--public=ADRESSE` pour en donner une autre, retenue seulement si le serveur en ligne est sur la même machine ou le même réseau privé) ; les joueurs le rejoignent directement : son port doit être ouvert.
 
 **Serveur en ligne** (le pont entre ceux qui hébergent et ceux qui rejoignent) : il tient la liste des parties et
 relaie celles hébergées en ligne, entre chaque joueur et son hôte, avec la fiabilité et le canal de chaque

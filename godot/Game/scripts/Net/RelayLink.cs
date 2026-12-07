@@ -9,8 +9,11 @@ namespace SandboxShip.Network;
 public sealed class RelayLink
 {
     readonly ENetConnection host;
-    readonly ENetPacketPeer server;
+    /// <summary>Null while the server's name is looked up.</summary>
+    ENetPacketPeer? server;
     readonly RelayFrame hello;
+    readonly int port;
+    int lookup = (int)IP.ResolverInvalidId;
     bool closed;
 
     /// <summary>The server's address, as given.</summary>
@@ -27,9 +30,9 @@ public sealed class RelayLink
     ulong upAt;
 
     /// <summary>The round trip to the server, in ms, as ENet measures it; -1 until it settles.</summary>
-    public int Ping => Up && Time.GetTicksMsec() - upAt >= Settle * 1000 ? (int)server.GetStatistic(ENetPacketPeer.PeerStatistic.RoundTripTime) : -1;
+    public int Ping => Up && Time.GetTicksMsec() - upAt >= Settle * 1000 ? (int)server!.GetStatistic(ENetPacketPeer.PeerStatistic.RoundTripTime) : -1;
 
-    RelayLink(ENetConnection host, ENetPacketPeer server, string address, RelayFrame hello) => (this.host, this.server, Address, this.hello) = (host, server, address, hello);
+    RelayLink(ENetConnection host, string address, int port, RelayFrame hello) => (this.host, Address, this.port, this.hello) = (host, address, port, hello);
 
     /// <summary>
     /// Starts connecting to the server at "host:port", saying `hello` once up; with room for
@@ -49,19 +52,70 @@ public sealed class RelayLink
             return null;
         }
         host.Compress(ENetConnection.CompressionMode.Zstd);
-        var server = host.ConnectToHost(name, port, Relay.Channels);
+        var link = new RelayLink(host, address, port, hello);
+        if (name.IsValidIPAddress()) link.Dial(name);
+        // A name is looked up aside: asked for here, a DNS that does not answer froze the game ten
+        // seconds at every try.
+        else
+        {
+            Sweep();
+            link.lookup = IP.ResolveHostnameQueueItem(name);
+        }
+        if (link.server is not null || link.lookup != (int)IP.ResolverInvalidId) return link;
+        error = link.Problem ?? $"Connexion impossible ({address}).";
+        link.Close();
+        return null;
+    }
+
+    void Dial(string ip)
+    {
+        server = host.ConnectToHost(ip, port, Relay.Channels);
         if (server is null)
         {
-            host.Destroy();
-            error = $"Adresse du serveur en ligne introuvable ({address}).";
-            return null;
+            Problem = $"Adresse du serveur en ligne introuvable ({Address}).";
+            return;
         }
         // A server that does not answer is said so within seconds, not after ENet's half minute; an
         // idle link pings often enough for its round trip to settle in seconds (ENet starts it at 500 ms).
         server.SetTimeout(32, 3000, 8000);
         server.PingInterval(100);
-        return new RelayLink(host, server, address, hello);
     }
+
+    /// <summary>Whether the server is being connected to; false while its name is looked up, or once that failed (Down).</summary>
+    bool Dialed()
+    {
+        if (server is not null) return true;
+        var status = IP.GetResolveItemStatus(lookup);
+        if (status == IP.ResolverStatus.Waiting) return false;
+        var ip = status == IP.ResolverStatus.Done ? IP.GetResolveItemAddress(lookup) : "";
+        Forget();
+        if (ip.Length > 0) Dial(ip);
+        else Problem = $"Adresse du serveur en ligne introuvable ({Address}).";
+        if (server is not null) return true;
+        Close();
+        return false;
+    }
+
+    /// <summary>
+    /// Lookups let go while the resolver still works on them: erased then, their slot is reused and
+    /// the old name's answer lands in the next lookup. They are erased once they are done.
+    /// </summary>
+    static readonly List<int> Abandoned = [];
+
+    void Forget()
+    {
+        if (lookup == (int)IP.ResolverInvalidId) return;
+        if (IP.GetResolveItemStatus(lookup) == IP.ResolverStatus.Waiting) Abandoned.Add(lookup);
+        else IP.EraseResolveItem(lookup);
+        lookup = (int)IP.ResolverInvalidId;
+    }
+
+    static void Sweep() => Abandoned.RemoveAll(id =>
+    {
+        if (IP.GetResolveItemStatus(id) == IP.ResolverStatus.Waiting) return false;
+        IP.EraseResolveItem(id);
+        return true;
+    });
 
     /// <summary>
     /// Takes what came, in order, until nothing waits or the link is closed under it: the
@@ -71,12 +125,13 @@ public sealed class RelayLink
     public void Poll(Action<RelayFrame> got, Action<ENetPacketPeer, int>? came = null, Action<ENetPacketPeer, byte[]>? straight = null,
         Action<ENetPacketPeer>? went = null)
     {
+        if (closed || Down || !Dialed()) return;
         while (!closed && !Down)
         {
             var e = host.Service();
             var type = (ENetConnection.EventType)e[0].AsInt32();
             if (type is ENetConnection.EventType.Connect or ENetConnection.EventType.Receive or ENetConnection.EventType.Disconnect
-                && e[1].AsGodotObject() is ENetPacketPeer other && other.GetInstanceId() != server.GetInstanceId())
+                && e[1].AsGodotObject() is ENetPacketPeer other && other.GetInstanceId() != server!.GetInstanceId())
             {
                 if (type == ENetConnection.EventType.Connect) came?.Invoke(other, e[2].AsInt32());
                 else if (type == ENetConnection.EventType.Receive)
@@ -95,7 +150,7 @@ public sealed class RelayLink
                     Send(hello);
                     break;
                 case ENetConnection.EventType.Receive:
-                    var bytes = server.GetPacket();
+                    var bytes = server!.GetPacket();
                     RelayFrame f;
                     try
                     {
@@ -121,7 +176,7 @@ public sealed class RelayLink
     public void Send(RelayFrame f, bool reliable = true)
     {
         if (!Up || closed) return;
-        server.Send(reliable ? 0 : 1, Relay.Encode(f), reliable ? Relay.Reliable : Relay.UnreliableFragment);
+        server!.Send(reliable ? 0 : 1, Relay.Encode(f), reliable ? Relay.Reliable : Relay.UnreliableFragment);
     }
 
     public double PopSentBytes() => closed ? 0 : host.PopStatistic(ENetConnection.HostStatistic.SentData);
@@ -142,8 +197,9 @@ public sealed class RelayLink
     {
         if (closed) return;
         closed = true;
+        Forget();
         host.Flush();
-        if (server.IsActive()) server.PeerDisconnectNow();
+        if (server?.IsActive() == true) server.PeerDisconnectNow();
         host.Destroy();
         (Up, Down) = (false, true);
     }

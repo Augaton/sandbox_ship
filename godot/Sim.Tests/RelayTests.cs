@@ -177,7 +177,7 @@ public class RelayTests
         w.Connect(Alice, "203.0.113.7");
         w.Say(Alice, new RelayFrame.Open(Relay.Wire, Skirmish with { Port = 24690, Dedicated = true }, true, ""));
         var room = Assert.IsType<RelayFrame.Opened>(Assert.Single(w.To(Alice))).Room;
-        w.Connect(Carol, "203.0.113.8");
+        w.Connect(Carol, "192.168.1.8");
         w.Say(Carol, new RelayFrame.Open(Relay.Wire, Skirmish with { Port = 24691, Dedicated = true }, true, "play.example.org"));
         w.Connect(Screen);
         var games = w.List(Screen);
@@ -189,6 +189,34 @@ public class RelayTests
         w.Say(Bob, new RelayFrame.Join(Relay.Wire, room, Protocol.Version, "0.3.0"));
         Assert.Equal("Ce serveur dédié se rejoint directement, à son adresse.", Assert.IsType<RelayFrame.Closed>(Assert.Single(w.To(Bob))).Reason);
         Assert.Contains(Bob, w.Dropped);
+    }
+
+    [Theory]
+    [InlineData("127.0.0.1", true)]
+    [InlineData("10.4.0.2", true)]
+    [InlineData("172.18.0.1", true)]
+    [InlineData("192.168.1.8", true)]
+    [InlineData("::ffff:10.0.0.2", true)]
+    [InlineData("172.32.0.1", false)]
+    [InlineData("198.51.100.4", false)]
+    [InlineData("2001:db8::1", false)]
+    public void An_announced_address_is_believed_only_from_nearby(string from, bool believed)
+    {
+        var w = new Wire();
+        w.Connect(Alice, from);
+        w.Say(Alice, new RelayFrame.Open(Relay.Wire, Skirmish with { Port = 24690, Dedicated = true }, true, "203.0.113.99"));
+        w.Connect(Screen);
+        Assert.Equal(believed ? "203.0.113.99:24690" : Relay.Endpoint(from, 24690), Assert.Single(w.List(Screen)).Address);
+    }
+
+    [Fact]
+    public void What_the_server_writes_in_its_console_loses_its_control_characters()
+    {
+        var forged = Skirmish with { Name = "a\n[relais] faux\u001b[2J", Version = "1\r\n" };
+        var open = Assert.IsType<RelayFrame.Open>(Relay.Decode(Relay.Encode(new RelayFrame.Open(Relay.Wire, forged, true, "x\ny"))));
+        Assert.Equal(("a[relais] faux[2J", "1", "xy"), (open.Game.Name, open.Game.Version, open.Address));
+        var join = Assert.IsType<RelayFrame.Join>(Relay.Decode(Relay.Encode(new RelayFrame.Join(Relay.Wire, 1, Protocol.Version, "9\n9"))));
+        Assert.Equal("99", join.Version);
     }
 
     [Fact]

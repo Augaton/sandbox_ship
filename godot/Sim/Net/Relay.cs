@@ -178,7 +178,7 @@ public static class Relay
     static RelayFrame Read(BinaryReader r) => (Tag)r.ReadByte() switch
     {
         Tag.List => new RelayFrame.List(Count(r)),
-        Tag.Open => new RelayFrame.Open(Count(r), ReadGame(r), r.ReadBoolean(), Protocol.Text(r)),
+        Tag.Open => new RelayFrame.Open(Count(r), ReadGame(r), r.ReadBoolean(), Line(r)),
         Tag.Update => new RelayFrame.Update(ReadGame(r), r.ReadBoolean()),
         Tag.Join => ReadJoin(r),
         Tag.ToPlayer => new RelayFrame.ToPlayer(Count(r), Payload(r)),
@@ -196,10 +196,13 @@ public static class Relay
         var tag => throw new InvalidDataException($"Message inconnu : {tag}"),
     };
 
+    /// <summary>A text the server writes in its console: a line break or an escape code would let a stranger forge lines there.</summary>
+    static string Line(BinaryReader r) => new([.. Protocol.Text(r).Where(c => !char.IsControl(c))]);
+
     /// <summary>A Join: the consent to the direct link only from format 3 on, an older game never giving it.</summary>
     static RelayFrame.Join ReadJoin(BinaryReader r)
     {
-        var (wire, room, protocol, version) = (Count(r), Count(r), Count(r), Protocol.Text(r));
+        var (wire, room, protocol, version) = (Count(r), Count(r), Count(r), Line(r));
         return new RelayFrame.Join(wire, room, protocol, version, wire >= 3 && r.ReadBoolean());
     }
 
@@ -239,7 +242,7 @@ public static class Relay
 
     static LanGame ReadGame(BinaryReader r)
     {
-        var (protocol, version, name, mode) = (Count(r), Protocol.Text(r), Protocol.Text(r), r.ReadByte());
+        var (protocol, version, name, mode) = (Count(r), Line(r), Line(r), r.ReadByte());
         var g = new LanGame(protocol, version, name, (LobbyMode)(mode & ~(LockedBit | DirectBit)), r.ReadByte(), r.ReadByte(), r.ReadUInt16(), r.ReadBoolean(),
             (mode & LockedBit) != 0, (mode & DirectBit) != 0);
         if (g.Seats > MaxSeats || g.Taken > g.Seats) throw new InvalidDataException($"{g.Taken} joueurs sur {g.Seats}");

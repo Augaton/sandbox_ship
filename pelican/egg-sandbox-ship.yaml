@@ -88,7 +88,7 @@ variables:
     rules:
       - required
       - string
-      - 'regex:/^[^"\\]{1,40}$/'
+      - 'regex:/^[^"\\$`]{1,40}$/'
   -
     sort: 3
     name: 'Mode du salon'
@@ -138,7 +138,7 @@ variables:
   -
     sort: 7
     name: 'Adresse publique'
-    description: "Rôle server, avec un serveur en ligne : l'adresse où les joueurs atteignent ce serveur. Vide : celle d'où le serveur en ligne le voit (fausse s'ils tournent sur la même machine)."
+    description: "Rôle server, avec un serveur en ligne : l'adresse où les joueurs atteignent ce serveur. Vide : celle d'où le serveur en ligne le voit. Elle n'est retenue que si le serveur en ligne est sur la même machine ou le même réseau privé."
     env_variable: PUBLIC_ADDRESS
     default_value: ''
     user_viewable: true

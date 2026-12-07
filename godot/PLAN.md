@@ -2856,7 +2856,11 @@ tests de `FixtureTests` et `CrossTests` les listent.
     serveur en ligne par `--master` et `--public` (variables de l'egg). Batailles seulement : la conquête suppose un hôte
     qui joue. Écarté pour l'instant : salons créés à la demande (la gestion de session est dans Godot).
   - Les eggs Pelican sont dans `pelican/`, sans adresse personnelle ; `hosting/` reste hors du dépôt.
-  - Laissé : une inscription `--public` peut annoncer l'adresse d'un tiers (`RelayHub`, ouverture publique).
+  - Passe de sécurité et de performance après la 2.5.0 (branche `passe250`) : une adresse annoncée par `--public` n'est
+    retenue que depuis la machine du serveur en ligne ou son réseau privé (un NAT qui masquerait les adresses sources
+    contournerait la garde) ; les textes qu'il écrit dans sa console perdent leurs caractères de contrôle ; une
+    liaison directe n'est tentée qu'une fois par joueur annoncé ; le nom du serveur en ligne se résout sans geler le
+    jeu (10 s de blocage par essai avec un DNS muet, 2.5.0).
 
 ## Ce qui change de technique
 

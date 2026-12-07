@@ -46,6 +46,11 @@ public sealed class RelayTransport : ITransport
     readonly Dictionary<ulong, int> players = [];
     /// <summary>Introductions under way: where the other is, the token, until when to try, when to open the way next.</summary>
     readonly Dictionary<int, (string Address, int Port, int Token, ulong Until, ulong Next)> meetings = [];
+    /// <summary>
+    /// Who may still be introduced, each once: the players announced (a player: its host). The
+    /// server is any the player typed, and an introduction makes this machine send where it says.
+    /// </summary>
+    readonly HashSet<int> unmet = [];
     /// <summary>Player: its own connection to its host (Dial), and the host on it.</summary>
     ENetConnection? dialer;
     ENetPacketPeer? dialed;
@@ -105,15 +110,18 @@ public sealed class RelayTransport : ITransport
             {
                 case RelayFrame.Opened o: Room = o.Room; break;
                 case RelayFrame.Came c:
+                    unmet.Add(c.Player);
                     if (links.Connected(c.Player, Now) is { } offer) Put(c.Player, offer, true);
                     break;
                 case RelayFrame.Went w:
+                    unmet.Remove(w.Player);
                     Forget(w.Player);
                     if (links.Gone(w.Player)) went(w.Player);
                     break;
                 case RelayFrame.FromPlayer p: Deliver(p.Player, p.Payload, came, received, broken); break;
                 case RelayFrame.Joined:
                     joined = true;
+                    unmet.Add(Transport.HostPeer);
                     links.Connected(Transport.HostPeer, Now);
                     break;
                 case RelayFrame.FromHost h: Deliver(Transport.HostPeer, h.Payload, came, received, broken); break;
@@ -143,9 +151,10 @@ public sealed class RelayTransport : ITransport
     /// <summary>The server introduced the other end: the way gets opened toward it for a few seconds, if this end accepted the direct link.</summary>
     void Meet(RelayFrame.Meet m)
     {
-        if (!(hosting ? listed.Direct : direct)) return;
+        var peer = hosting ? m.Player : Transport.HostPeer;
+        if (!(hosting ? listed.Direct : direct) || meetings.Count >= Lobby.MaxSeats + 2 || !unmet.Remove(peer)) return;
         var now = Time.GetTicksMsec();
-        meetings[hosting ? m.Player : Transport.HostPeer] = (m.Address, m.Port, m.Token, now + TryMs, now);
+        meetings[peer] = (m.Address, m.Port, m.Token, now + TryMs, now);
     }
 
     /// <summary>Every frame, for each introduction: a few bytes toward the other end; a player also connects to its host, once. Past the time, it stays relayed.</summary>

@@ -58,7 +58,8 @@ panneau) prévient chaque joueur et chaque hôte connecté. Seul ce port UDP est
    les joueurs.
 
 Pour qu'il s'affiche dans la liste des joueurs : variable « Serveur en ligne » (`adresse:port`), et « Adresse
-publique » si le serveur en ligne ne peut pas la voir (même machine, conteneur). Il s'inscrit, se réinscrit si le
+publique » si le serveur en ligne ne peut pas la voir (même machine, conteneur ; il ne la retient que dans ce cas ou sur
+le même réseau privé, sinon il annonce l'adresse d'où il voit le serveur). Il s'inscrit, se réinscrit si le
 serveur en ligne redémarre, et les joueurs le rejoignent directement : son port doit être ouvert. Un serveur par
 partie : en créer plusieurs pour plusieurs salons. En 2.4.0, laisser « Serveur en ligne » vide fait seulement répéter un message dans la console.
 
