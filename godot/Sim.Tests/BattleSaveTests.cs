@@ -881,4 +881,22 @@ public class BattleSaveTests(ITestOutputHelper output)
         }
         return Walk(a, b, "world", 0);
     }
+
+    [Fact]
+    public void A_save_whose_fleet_heading_is_not_a_number_is_refused()
+    {
+        // A short move takes its heading from the fleet's last one: a NaN there would send every ship nowhere.
+        var w = Battle(BattleMode.Standard, 9);
+        var station = StationOf(w, Player)!;
+        var ship = SpawnShip(w, Player, ShipClass.Frigate, station.X + 600, station.Y);
+        ship.Order = Order.Move(ship.X + 100, ship.Y, new MoveGroup(50, 1, 0));
+        BattleSaves.Read(new MemoryStream(File(w)));
+        foreach (var group in new[] { new MoveGroup(50, double.NaN, 0), new MoveGroup(50, 1, double.PositiveInfinity), new MoveGroup(double.NaN, 1, 0) })
+        {
+            ship.Order = Order.Move(ship.X + 100, ship.Y, group);
+            var e = Record.Exception(() => BattleSaves.Read(new MemoryStream(File(w))));
+            Assert.Equal(BattleSaves.Damaged, Assert.IsType<InvalidDataException>(e).Message);
+        }
+    }
+
 }

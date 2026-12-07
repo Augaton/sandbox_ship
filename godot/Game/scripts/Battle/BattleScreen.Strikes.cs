@@ -359,7 +359,9 @@ public partial class BattleScreen
 
     sealed class SpinalFx
     {
+        /// <summary>-1 on a replica: a strike's caller is not sent.</summary>
         public int Titan;
+        public Side Side;
         public double X, Y, X2, Y2, Since, Fired = -1, SeenAt;
         public List<int> Hit = [];
         public Dictionary<int, double> Owed = [];
@@ -403,6 +405,14 @@ public partial class BattleScreen
         lanceShots.Clear();
         snows.Clear();
         staticShown.Clear();
+        // A replay's views outlive a jump back in time: nothing else would take these off their hulls.
+        foreach (var v in views.Values)
+        {
+            if (v.Fx is not { } fx) continue;
+            Shade(fx.Static, 0);
+            Shade(fx.Cut, 0);
+            Shade(fx.Spine, 0);
+        }
     }
 
     static Sprite2D Quad(Node parent, Shader shader, double depth, out ShaderMaterial material)
@@ -591,7 +601,7 @@ public partial class BattleScreen
     void SpinalFired(Strike s)
     {
         var key = (s.X, s.Y, s.By);
-        if (!spinals.TryGetValue(key, out var b)) spinals[key] = b = new SpinalFx { Titan = s.By ?? -1, X = s.X, Y = s.Y, X2 = s.X2, Y2 = s.Y2, SeenAt = Seconds };
+        if (!spinals.TryGetValue(key, out var b)) spinals[key] = b = new SpinalFx { Titan = s.By ?? -1, Side = s.Side, X = s.X, Y = s.Y, X2 = s.X2, Y2 = s.Y2, SeenAt = Seconds };
         if (b.Fired >= 0) return;
         b.Fired = Seconds;
         b.Since = Abilities.SpinalCharge;
@@ -721,7 +731,7 @@ public partial class BattleScreen
                 case StrikeKind.Beam:
                 {
                     var key = (s.X, s.Y, s.By);
-                    if (!spinals.TryGetValue(key, out var b)) spinals[key] = b = new SpinalFx { Titan = s.By ?? -1, X = s.X, Y = s.Y, X2 = s.X2, Y2 = s.Y2, SeenAt = now };
+                    if (!spinals.TryGetValue(key, out var b)) spinals[key] = b = new SpinalFx { Titan = s.By ?? -1, Side = s.Side, X = s.X, Y = s.Y, X2 = s.X2, Y2 = s.Y2, SeenAt = now };
                     (b.Since, b.SeenAt) = (since, now);
                     break;
                 }
@@ -1091,12 +1101,13 @@ public partial class BattleScreen
         }
         foreach (var b in spinals.Values)
         {
-            if (World.Entities.Get(b.Titan) is not { } titan || !CanSee(titan)) continue;
+            // The warning shows to all, from where the beam was aimed when its titan is unknown or unseen.
+            var titan = World.Entities.Get(b.Titan) is { } t0 && CanSee(t0) ? t0 : null;
             var ang = Math.Atan2(b.Y2 - b.Y, b.X2 - b.X);
             var dir = new Vector2((float)Math.Cos(ang), (float)Math.Sin(ang));
-            var bow = Bow(titan) ?? new Vector2((float)b.X, (float)b.Y);
+            var bow = titan is not null && Bow(titan) is { } at ? at : new Vector2((float)b.X, (float)b.Y);
             var len = Math.Max(1, (new Vector2((float)b.X2, (float)b.Y2) - bow).Dot(dir));
-            var pale = Palette.Of(World, titan.Side).Lerp(Colors.White, 0.5f);
+            var pale = Palette.Of(World, b.Side).Lerp(Colors.White, 0.5f);
             if (b.Fired < 0)
             {
                 // Aimed in dots running out from the bow, brighter as the charge ends.

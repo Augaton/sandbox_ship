@@ -2775,6 +2775,23 @@ tests de `FixtureTests` et `CrossTests` les listent.
     l'utilisateur ; coût par image non mesuré. Après la fusion de `dev` : suite
     complète (1 031 tests), `dotnet build` sans avertissement, `lang.py --check` à 0, capture de la lance et du rayon
     spinal sur le fond J.
+- Passe de sécurité et de performance (2026-12-07, demandée par l'utilisateur ; branche `passe-240`) avant la 2.4.0, sur
+  ce qu'aucune passe n'avait couvert : placement des flottes, bruitages en packs, puits, capacités (deuxième partie). Deux
+  relectures indépendantes, puis vérification dans le code.
+  - Hôte gelé par un client malveillant : un ordre qui nommait le même vaisseau des milliers de fois faisait coûter le
+    carré de ce nombre au placement. `Movement.OwnShips` ne garde chaque vaisseau qu'une fois.
+  - Sauvegarde forgée : un cap de flotte qui n'est pas un nombre est refusé.
+  - Rayon spinal : un client réseau, ou un camp qui ne voyait pas le titan, ne recevait plus l'avertissement en
+    pointillés. Il se dessine depuis le départ visé.
+  - Rediffusion : un retour en arrière laissait neige, entailles ou échine sur les coques, et un canon de tourelle réduit.
+  - Bruitages : corne, alerte et fin de construction ont leurs trois lecteurs, que les tirs ne peuvent plus couper ; le
+    fil de rendu s'arrête avant le moteur quand on quitte pendant le chargement.
+  - Mesuré (1920×1080, HD 620, machine chargée) : lance, rayon spinal et brouillage ensemble ajoutent environ 1,4 ms de
+    GPU au plus fort (4,1 à 5,5 ms), sans image au-delà de 40 ms au lancement.
+  - Laissé : sur un client réseau, la neige du brouillage s'affiche mais pas les parasites sur les coques (`Jammed` n'est
+    pas dans les instantanés ; c'était déjà le cas). Un client hostile peut encore faire grossir le journal de rediffusion
+    de l'hôte (chaque commande est gardée, jusqu'à 65 536 identifiants) : baisser ce maximum demande d'abord une borne
+    sûre du nombre de vaisseaux d'une bataille sans plafond.
 
 ## Ce qui change de technique
 

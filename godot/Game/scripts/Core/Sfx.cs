@@ -85,6 +85,10 @@ public static class Sfx
     static bool attached;
     /// <summary>Every sound rendered (while the game loads, see Attach); until then, none plays.</summary>
     static volatile bool ready;
+    static volatile bool quitting;
+    /// <summary>The calls that must be heard to the end (horn, alert, built): their own players, which a battle's fire cannot take.</summary>
+    static readonly AudioStreamPlayer[] calls = new AudioStreamPlayer[3];
+    static readonly ulong[] callStartedAt = new ulong[3];
 
     /// <summary>
     /// The held hum of continuous beams: one loop on two players of its own, one heard on the left
@@ -110,6 +114,11 @@ public static class Sfx
             players[i] = new AudioStreamPlayer();
             node.AddChild(players[i]);
         }
+        for (var i = 0; i < calls.Length; i++)
+        {
+            calls[i] = new AudioStreamPlayer();
+            node.AddChild(calls[i]);
+        }
         for (var i = 0; i < Rooms; i++)
         {
             rooms[i] = new AudioStreamPlayer();
@@ -128,12 +137,13 @@ public static class Sfx
         // recordings, read for them alone.
         var sounds = Enum.GetValues<Sound>();
         foreach (var r in sounds.SelectMany(s => Make(s).Parts).OfType<Recorded>()) Recording(r.File);
-        new System.Threading.Thread(() =>
+        var render = new System.Threading.Thread(() =>
         {
             try
             {
                 foreach (var s in sounds)
                 {
+                    if (quitting) return;
                     var r = Render(s);
                     for (var step = 0; step < PanSteps; step++) streams[(s, step)] = Wav(Panned(r.Dry, step));
                     if (r.Left is { } left && r.Right is { } right) roomStreams[s] = Wav(Stereo(left, right));
@@ -145,7 +155,14 @@ public static class Sfx
             {
                 GD.PushError($"Bruitages non rendus : {e.Message}");
             }
-        }) { IsBackground = true, Priority = System.Threading.ThreadPriority.BelowNormal, Name = "Sfx" }.Start();
+        }) { IsBackground = true, Priority = System.Threading.ThreadPriority.BelowNormal, Name = "Sfx" };
+        render.Start();
+        // Quitting while it renders: it makes engine objects, so it ends before the engine does.
+        node.TreeExiting += () =>
+        {
+            quitting = true;
+            render.Join();
+        };
         host.GetTree().NodeAdded += Hook;
         host.GetViewport().GuiFocusChanged += Focused;
     }
@@ -242,7 +259,8 @@ public static class Sfx
         var level = settings.Volume * gain;
         if (level <= 0) return;
         var step = (int)Math.Round((Math.Clamp(pan, -1, 1) + 1) / 2 * (PanSteps - 1));
-        Start(players, startedAt, streams[(sound, step)], level, pitch);
+        var call = sound is Sound.Horn or Sound.Alert or Sound.Built;
+        Start(call ? calls : players, call ? callStartedAt : startedAt, streams[(sound, step)], level, pitch);
         if (roomStreams.TryGetValue(sound, out var room)) Start(rooms, roomStartedAt, room, level, pitch);
     }
 

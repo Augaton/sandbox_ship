@@ -84,4 +84,19 @@ public class FleetTests
         // Unpaced, the scout would be a thousand pixels ahead by now: it caught up, then kept the pace.
         Expect.Less(Math.Abs(scout.X - frigates[0].X), 400);
     }
+
+    [Fact]
+    public void A_ship_named_many_times_in_an_order_is_ordered_once()
+    {
+        // A hostile client can name one gun thousands of times: the formation then costs the square of it.
+        var w = Open();
+        var gun = SpawnShip(w, Faction.Klaed, ShipClass.Artillery, 1000, 2000);
+        var escort = SpawnShip(w, Faction.Klaed, ShipClass.Frigate, 1000, 2100);
+        Movement.IssueMove(w, [gun.Id, escort.Id], 3000, 2000);
+        var (once, beside) = (gun.Order!, escort.Order!);
+        Movement.IssueStop(w, [gun.Id, escort.Id]);
+        Movement.IssueMove(w, [.. Enumerable.Repeat(gun.Id, 4000), escort.Id], 3000, 2000);
+        Assert.Equal((once.X, once.Y), (gun.Order!.X, gun.Order.Y));
+        Assert.Equal((beside.X, beside.Y), (escort.Order!.X, escort.Order.Y));
+    }
 }

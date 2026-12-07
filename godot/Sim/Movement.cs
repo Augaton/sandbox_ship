@@ -722,11 +722,14 @@ public static class Movement
         return out_;
     }
 
+    /// <summary>The ships named, in the order named, each once: an order may name one over and over.</summary>
     static List<Entity> OwnShips(World world, IEnumerable<int> ids)
     {
         var out_ = new List<Entity>();
+        var seen = new HashSet<int>();
         foreach (var id in ids)
         {
+            if (!seen.Add(id)) continue;
             var e = world.Entities.Get(id);
             if (e?.Kind == EntityKind.Ship) out_.Add(e);
         }

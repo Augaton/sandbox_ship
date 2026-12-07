@@ -207,7 +207,8 @@ public static class BattleSaves
             _ => e.Type == "station" || Ids.IsBuildable(e.Type, out _),
         };
         // An order's spot, its patrol's and those of the orders queued after it (a guard's is its place beside its ward).
-        bool Spot(Order o) => OnMap(o.X, o.Y) && (o.Route is null || o.Route.All(p => OnMap(p.X, p.Y)));
+        bool Spot(Order o) => OnMap(o.X, o.Y) && (o.Route is null || o.Route.All(p => OnMap(p.X, p.Y)))
+            && (o.Group is null || Finite(o.Group.Pace) && Finite(o.Group.DirX) && Finite(o.Group.DirY));
         // A queue's seconds and credits: the view draws a site's progress from them, a refund adds them up.
         static bool Time(double remaining, double total, double cost) => remaining >= 0 && total >= 0 && cost >= 0 && Finite(remaining + total + cost);
         // Seconds left of abilities and effects: the view draws their look from them.

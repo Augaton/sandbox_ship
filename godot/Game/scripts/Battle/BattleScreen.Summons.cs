@@ -44,6 +44,9 @@ public partial class BattleScreen
 
     void ClearSummonFx()
     {
+        // A turret caught unfolding or folding gets its gun back whole.
+        foreach (var (id, s) in summons)
+            if (s.Gun is { } scale && views.TryGetValue(id, out var v) && v.Gun is not null) v.Gun.Scale = scale;
         summons.Clear();
         jets.Clear();
         spitting.Clear();
