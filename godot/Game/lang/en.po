@@ -1928,9 +1928,6 @@ msgid "Liberation Mono"
 msgstr "Liberation Mono"
 
 #: Game/scripts/Ui/HudKit.cs
-msgid "Trop cher"
-msgstr "Too dear"
-
 #: Game/scripts/Ui/Intro.cs
 msgid "présente"
 msgstr "presents"

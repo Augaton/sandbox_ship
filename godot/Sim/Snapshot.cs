@@ -53,8 +53,9 @@ public static partial class Snapshot
     /// 17: each side's station doctrine and its levels under way, seen by all; the market part, the siege shield and its zone.
     /// 18: the escape pod (a ship class, its crew's class with its record) and what befalls its crew (CrewNews).
     /// 19: the bombardment (an order of the viewer's ships) and a siege shell's burst (a kind of strike landing).
+    /// 20: how long an entity stays jammed (its hull shows it).
     /// </summary>
-    public const ushort Version = 19;
+    public const ushort Version = 20;
     /// <summary>In a stance's byte: the ship is falling back to be repaired (Mending). The flags have no bit left, and few ships are.</summary>
     const byte MendingBit = 0x80;
     const uint Magic = 0x504E5353;
@@ -594,7 +595,7 @@ public static partial class Snapshot
         var own = e.Side == viewer;
         var fx = e.Effects;
         var has = (e.Weapons.Count > 0 ? Has.Weapons : 0) | (e.TargetId is not null ? Has.Target : 0) | (e.Abilities.Count > 0 ? Has.Abilities : 0)
-            | (fx.Marked > 0 || fx.Stunned > 0 || fx.Corroded > 0 || fx.Taunted > 0 ? Has.Effects : 0)
+            | (fx.Marked > 0 || fx.Stunned > 0 || fx.Corroded > 0 || fx.Taunted > 0 || fx.Jammed > 0 ? Has.Effects : 0)
             | (e.Expires is not null ? Has.Expires : 0) | (e.Hangar is not null ? Has.Hangar : 0)
             | (e.Income > 0 ? Has.Income : 0) | (e.Engines is not null ? Has.Engines : 0) | (e.ShieldGens is not null ? Has.ShieldGens : 0)
             | (e.Launched ? Has.Launched : 0)
@@ -621,6 +622,7 @@ public static partial class Snapshot
             w.Write((float)fx.Corroded);
             w.Write((float)fx.Taunted);
             w.Write7BitEncodedInt(fx.TauntedBy ?? -1);
+            w.Write((float)fx.Jammed);
         }
         if (e.Expires is double expires) w.Write((float)expires);
         if (e.Hangar is { } hangar)

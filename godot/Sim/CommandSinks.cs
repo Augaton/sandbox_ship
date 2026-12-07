@@ -29,6 +29,9 @@ public sealed class DelayedSink<T>(Func<T, Result> apply) : ICommandSink<T>
     /// <summary>Commands waiting for the next step.</summary>
     public int Pending => queue.Count;
 
+    /// <summary>Drops the waiting commands that a newer one makes pointless.</summary>
+    public void Forget(Predicate<T> outdated) => queue.RemoveAll(outdated);
+
     public Result Send(T command)
     {
         queue.Add(command);

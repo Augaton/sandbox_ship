@@ -156,11 +156,11 @@ public static partial class Snapshot
                 if (mode.Beacons.Count != n) mode.Beacons = [.. Enumerable.Range(0, n).Select(_ => new Beacon(0, 0))];
                 foreach (var b in mode.Beacons)
                 {
-                    b.X = m.ReadSingle();
-                    b.Y = m.ReadSingle();
+                    b.X = Finite(m);
+                    b.Y = Finite(m);
                     b.Holder = SideOrNone();
                     b.Claim = SideOrNone();
-                    b.Progress = m.ReadSingle();
+                    b.Progress = Share(m);
                     b.Contested = m.ReadBoolean();
                 }
                 mode.Scores.Clear();
@@ -177,9 +177,9 @@ public static partial class Snapshot
             case BattleMode.Convoy:
                 mode.Deadline = m.ReadDouble();
                 mode.Convoy = m.ReadVarint() - 1;
-                mode.GoalX = m.ReadSingle();
-                mode.GoalY = m.ReadSingle();
-                mode.Progress = m.ReadSingle();
+                mode.GoalX = Finite(m);
+                mode.GoalY = Finite(m);
+                mode.Progress = Share(m);
                 mode.Run = m.ReadEnum<ConvoyRun>();
                 break;
             case BattleMode.Attrition:
@@ -342,6 +342,9 @@ public static partial class Snapshot
     }
 
     static float Finite(BinaryReader r) => r.ReadSingle() is var v && float.IsFinite(v) ? v : throw new InvalidDataException("Nombre illisible");
+
+    /// <summary>A share done, from 0 to 1: it is drawn as an arc or a gauge.</summary>
+    static float Share(BinaryReader r) => Finite(r) is var v && v is >= 0 and <= 1 ? v : throw new InvalidDataException($"Part de {v}");
 
     /// <summary>A number of seconds, credits or a radius: finite, never below zero. A site's progress ring counts its points from one.</summary>
     static float Amount(BinaryReader r) => Finite(r) is var v && v >= 0 ? v : throw new InvalidDataException($"Valeur {v}");
@@ -550,10 +553,11 @@ public static partial class Snapshot
             fx.Corroded = Amount(r);
             fx.Taunted = Amount(r);
             fx.TauntedBy = Optional(r);
+            fx.Jammed = Amount(r);
         }
         else
         {
-            fx.Marked = fx.Stunned = fx.Corroded = fx.Taunted = 0;
+            fx.Marked = fx.Stunned = fx.Corroded = fx.Taunted = fx.Jammed = 0;
             fx.TauntedBy = null;
         }
         e.Expires = (has & Has.Expires) != 0 ? r.ReadSingle() : null;

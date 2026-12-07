@@ -36,7 +36,6 @@ public static class HudKit
     /// <summary>Build buttons are narrow: "Station niveau 2 requise" becomes "Niveau 2".</summary>
     public static string ShortReason(string reason)
     {
-        if (reason == "Crédits insuffisants") return "Trop cher";
         return System.Text.RegularExpressions.Regex.Replace(reason, @"^Station niveau (\d) requise$", "Niveau $1");
     }
 
@@ -396,6 +395,16 @@ public partial class LabelButton : Button
 
     /// <summary>Refused only for want of credits: its price line stays readable, in red.</summary>
     public bool Poor;
+
+    /// <summary>
+    /// What the price line says: the detail, or the short reason it is refused. Short of credits,
+    /// the price still shows, in red: how far off it is matters.
+    /// </summary>
+    public string PriceLine(Result r, string detail)
+    {
+        Poor = !r.Ok && r.Reason == "Crédits insuffisants";
+        return r.Ok || Poor ? detail : HudKit.ShortReason(r.Reason);
+    }
 
     /// <summary>Shows the state: disabled (grey, faded), marked, and each line's color.</summary>
     public void Paint()

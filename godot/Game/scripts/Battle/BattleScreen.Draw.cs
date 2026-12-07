@@ -164,7 +164,8 @@ public partial class BattleScreen
         shader_type canvas_item;
         uniform vec4 veil : source_color = vec4(0.0196, 0.0235, 0.0392, 0.75);
         void fragment() {
-            float seen = texture(TEXTURE, UV).a;
+            // Past the mask, nobody sees: the veil reaches further than the map for a view zoomed out beyond it.
+            float seen = all(equal(UV, clamp(UV, vec2(0.0), vec2(1.0)))) ? texture(TEXTURE, UV).a : 0.0;
             COLOR = vec4(veil.rgb, veil.a * (1.0 - seen));
         }
         """;
@@ -259,11 +260,24 @@ public partial class BattleScreen
         AddChild(fogMask);
         fogVeil = new Sprite2D
         {
-            Texture = fogMask.GetTexture(), Centered = false, Position = new Vector2((float)-Margin, (float)-Margin), Scale = new Vector2(fogCell, fogCell),
+            Texture = fogMask.GetTexture(), Centered = false, RegionEnabled = true,
             TextureFilter = CanvasItem.TextureFilterEnum.Linear, ZIndex = Depth.Z(Depth.Fog),
             Material = new ShaderMaterial { Shader = new Shader { Code = FogShader } },
         };
+        PlaceFogVeil();
         worldRoot.AddChild(fogVeil);
+    }
+
+    /// <summary>How far past the map and its margin the veil goes, in world pixels: more than a 4K view at the widest zoom.</summary>
+    const float FogBeyond = 16000;
+
+    /// <summary>The mask over the map and its margin, the veil going on all round it.</summary>
+    void PlaceFogVeil()
+    {
+        var beyond = FogBeyond / fogCell;
+        fogVeil.Scale = new Vector2(fogCell, fogCell);
+        fogVeil.Position = new Vector2((float)-Margin - FogBeyond, (float)-Margin - FogBeyond);
+        fogVeil.RegionRect = new Rect2(new Vector2(-beyond, -beyond), (Vector2)FogSize() + new Vector2(2 * beyond, 2 * beyond));
     }
 
     /// <summary>The fog mask's size, in texels of fogCell world pixels: the map and its margin.</summary>
@@ -278,7 +292,7 @@ public partial class BattleScreen
     {
         fogCell = cell;
         fogMask.Size = FogSize();
-        fogVeil.Scale = new Vector2(cell, cell);
+        PlaceFogVeil();
         fogFrame = -1;
     }
 

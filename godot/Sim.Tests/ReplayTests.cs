@@ -232,4 +232,39 @@ public class ReplayTests
         bytes[4]++;
         Assert.Throws<InvalidDataException>(() => Replays.Read(new MemoryStream(bytes)));
     }
+
+    [Fact]
+    public void A_forged_list_of_ids_is_kept_short_and_plays_again_the_same()
+    {
+        var foreign = 0;
+        var (recorded, replay) = Record(Options(BattleMode.Standard, 7), 1200, w =>
+        {
+            if (w.StepCount != 600) return;
+            var own = Ships(w);
+            foreign = w.Entities.First(e => e.Side != Player).Id;
+            int[] flood = [.. Enumerable.Repeat(own, 5000).SelectMany(ids => ids), 999_999, 999_998];
+            Assert.True(Commands.Apply(w, Player, new Command.Move(flood, w.Width / 2, w.Height / 2)).Ok);
+            Assert.False(Commands.Apply(w, Player, new Command.Stop([.. flood, foreign, foreign])).Ok);
+            Commands.Apply(w, Player, new Command.UpgradeStructures([StationOf(w, Player)!.Id, StationOf(w, Player)!.Id, foreign]));
+        });
+        Assert.Collection(replay.Commands,
+            c => Assert.Equal(((Command.Move)c.Command).Ships.Distinct(), ((Command.Move)c.Command).Ships),
+            c => Assert.Equal([foreign], ((Command.Stop)c.Command).Ships),
+            c => Assert.Single(((Command.UpgradeStructures)c.Command).Structures));
+        Assert.True(((Command.Move)replay.Commands[0].Command).Ships.Length < 100);
+        var player = new ReplayPlayer(replay);
+        while (!player.Over) player.Step();
+        Assert.True(player.Faithful);
+        Assert.Equal(Replays.Digest(recorded), Replays.Digest(player.World));
+    }
+
+    [Fact]
+    public void A_sandbox_tool_refused_outside_the_sandbox_is_not_kept()
+    {
+        var w = Scenario.CreateSkirmish(Options(BattleMode.Standard, 7));
+        Replays.Record(w);
+        Assert.False(Commands.Apply(w, Player, new Command.Spawn(Faction.Klaed, new string('x', 4000), 0, 0, 0)).Ok);
+        Assert.False(Commands.Apply(w, Player, new Command.Destroy(new int[60000])).Ok);
+        Assert.Empty(w.Log!.Commands);
+    }
 }

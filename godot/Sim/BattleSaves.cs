@@ -214,7 +214,7 @@ public static class BattleSaves
         // Seconds left of abilities and effects: the view draws their look from them.
         static bool Timers(Entity e) =>
             e.Abilities.TrueForAll(a => a.Cooldown >= 0 && a.Active >= 0 && Finite(a.Cooldown + a.Active))
-            && e.Effects is var fx && fx.Marked >= 0 && fx.Stunned >= 0 && fx.Corroded >= 0 && fx.Taunted >= 0 && Finite(fx.Marked + fx.Stunned + fx.Corroded + fx.Taunted);
+            && e.Effects is var fx && fx.Marked >= 0 && fx.Stunned >= 0 && fx.Corroded >= 0 && fx.Taunted >= 0 && fx.Jammed >= 0 && Finite(fx.Marked + fx.Stunned + fx.Corroded + fx.Taunted + fx.Jammed);
         bool Queues(FactionState f) =>
             f.Queue.TrueForAll(q => Time(q.Remaining, q.Total, q.Cost)) && f.BuildQueue.TrueForAll(q => Time(q.Remaining, q.Total, q.Cost))
             && (f.Researching is not { } job || Time(job.Remaining, job.Total, job.Cost)) && f.ResearchQueue.TrueForAll(j => Time(j.Remaining, j.Total, j.Cost))

@@ -260,7 +260,8 @@ public partial class Hud : CanvasLayer
         quickbar = Flow(4);
         left.AddChild(quickbar);
 
-        if (campaign is null) BuildProduction(bar);
+        // Nothing to build in a campaign battle, nor in attrition, which has no income.
+        if (campaign is null && Modes.HasEconomy(World.Mode.Kind)) BuildProduction(bar);
         // Room taken by the production when it is open, left to the battle when it is folded.
         buildSpacer = bar.Add(Ignore(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill }));
         ShowTab();
@@ -977,9 +978,7 @@ public partial class Hud : CanvasLayer
         if (shown.TryGetValue(b, out var was) && was == state) return;
         shown[b] = state;
         b.Disabled = !r.Ok;
-        // Short of credits, the price still shows, in red: how far off it is matters.
-        b.Poor = !r.Ok && r.Reason == "Crédits insuffisants";
-        b.Line(1).Text = r.Ok || b.Poor ? detail : ShortReason(r.Reason);
+        b.Line(1).Text = b.PriceLine(r, detail);
         b.TooltipText = string.Concat(before, r.Ok ? detail : r.Reason, after);
         b.Paint();
     }
@@ -1010,6 +1009,7 @@ public partial class Hud : CanvasLayer
 
     void RefreshProduction(FactionState f, Entity? station)
     {
+        if (buildPanel is null) return;
         var w = World;
         // Without a station (an invasion force), what a level 1 station would allow.
         var level = station?.Level ?? 1;

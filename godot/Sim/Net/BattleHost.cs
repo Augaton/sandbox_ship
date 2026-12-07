@@ -87,7 +87,11 @@ public sealed class BattleHost(World world, Action<int, Message> send)
     /// <summary>A player's command, for the next step; from a peer not (or no longer) in the battle, nothing.</summary>
     public void Receive(int peer, Command c)
     {
-        if (remotes.TryGetValue(peer, out var r) && r.Pace.Take(c is Command.PilotInput, r.Sink.Pending)) r.Sink.Send(c);
+        if (!remotes.TryGetValue(peer, out var r) || !r.Pace.Take(c is Command.PilotInput, r.Sink.Pending)) return;
+        // Each hand input replaces all of the last one, and OrderPace does not count them: only the
+        // latest waits, so a flood of them neither works the host nor fills its replay log.
+        if (c is Command.PilotInput) r.Sink.Forget(waiting => waiting is Command.PilotInput);
+        r.Sink.Send(c);
     }
 
     /// <summary>A player read one of its snapshots: the next ones are written against it.</summary>

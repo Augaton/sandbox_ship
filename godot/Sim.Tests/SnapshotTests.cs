@@ -105,6 +105,26 @@ public class SnapshotTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void A_beacon_no_host_would_send_is_refused()
+    {
+        var w = Scenario.CreateSkirmish(new SkirmishOptions
+        {
+            Mode = BattleMode.Zones, Seed = 11,
+            Slots = [new(Faction.Klaed, Faction.Klaed, 0, Difficulty.Normal), new(Faction.Nairan, Faction.Nairan, 0, Difficulty.Normal)],
+        });
+        foreach (var forge in new Action<Beacon>[] { b => b.X = double.NaN, b => b.Y = double.PositiveInfinity, b => b.Progress = 2, b => b.Progress = -1 })
+        {
+            var beacon = w.Mode.Beacons[0];
+            var (x, y, progress) = (beacon.X, beacon.Y, beacon.Progress);
+            forge(beacon);
+            var bytes = Write(w, Klaed);
+            Assert.Throws<InvalidDataException>(() => Read(bytes, new World()));
+            (beacon.X, beacon.Y, beacon.Progress) = (x, y, progress);
+        }
+        Read(Write(w, Klaed), new World());
+    }
+
+    [Fact]
     public void A_replica_writes_back_the_very_bytes_it_was_read_from()
     {
         var w = Stress.Create();
@@ -380,5 +400,21 @@ public class SnapshotTests(ITestOutputHelper output)
         output.WriteLine($"Duel at 5 min: {duel.Entities.Count} entities, {duel.Projectiles.Count} shots; snapshot to Kla'ed {small.Length} bytes");
         Expect.Less(big.Length, 200_000);
         Expect.Less(small.Length, 20_000);
+    }
+
+    [Fact]
+    public void A_jammed_ship_shows_as_jammed_until_it_is_over()
+    {
+        var w = CreateWorld(6000, 4000);
+        AddFaction(w, Faction.Klaed, 0);
+        var ship = SpawnShip(w, Klaed, ShipClass.Frigate, 1000, 1000);
+        var replica = new World();
+        // Jammed and nothing else: no other effect carries it along.
+        ship.Effects.Jammed = 7.5;
+        Read(Write(w, Klaed), replica);
+        Assert.Equal(7.5, replica.Entities.Get(ship.Id)!.Effects.Jammed);
+        ship.Effects.Jammed = 0;
+        Read(Write(w, Klaed), replica);
+        Assert.Equal(0, replica.Entities.Get(ship.Id)!.Effects.Jammed);
     }
 }

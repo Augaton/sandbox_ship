@@ -141,10 +141,10 @@ public class SecurityTests
         host.BeforeStep();
         logged = w.Log.Commands.Count;
         Assert.Equal((int)OrderPace.AtOnce, logged);
-        // Hand flying is not counted, but no more than MostPending wait at once.
+        // Hand flying is not counted, but only the latest input waits.
         for (var i = 0; i < 1000; i++) host.Receive(2, new Command.PilotInput(ships.FirstOrDefault(), 1, 0, i, 0, false));
         host.BeforeStep();
-        Assert.Equal(logged + OrderPace.MostPending, w.Log.Commands.Count);
+        Assert.Equal(logged + 1, w.Log.Commands.Count);
         // The player hears once that orders were left out, not once per order.
         host.Tick(0.016);
         host.Tick(0.016);
@@ -154,6 +154,15 @@ public class SecurityTests
         host.Receive(2, new Command.Stop(ships));
         host.BeforeStep();
         Assert.IsType<Command.Stop>(w.Log.Commands[^1].Command);
+        // Through a pause, no step takes them: no more than MostPending wait.
+        logged = w.Log.Commands.Count;
+        for (var second = 0; second < 30; second++)
+        {
+            host.Tick(1);
+            for (var i = 0; i < OrderPace.PerSecond; i++) host.Receive(2, new Command.Stop(ships));
+        }
+        host.BeforeStep();
+        Assert.Equal(logged + OrderPace.MostPending, w.Log.Commands.Count);
     }
 
     [Fact]

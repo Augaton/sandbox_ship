@@ -1063,7 +1063,7 @@ public partial class GalaxyHud : CanvasLayer
         var r = ready > 0 ? Result.OK : Galaxies.CanBuild(g, Player, p.Id, build);
         var price = N(Galaxies.BuildPrice(g, p, build));
         var detail = many ? $"{price} cr, {ready}/{targets.Count} planètes" : $"{price} cr, {N(Js.Round(Galaxies.BuildTime(g, p, build)))} s";
-        var line = r.Ok ? detail : HudKit.ShortReason(r.Reason);
+        var line = b.PriceLine(r, detail);
         if (loops > 0) line += loops == targets.Count ? ", en boucle" : $", boucle {loops}/{targets.Count}";
         var hint = many ? "Clic : un sur chaque planète sélectionnée. Clic droit : production en boucle sur toutes." : "Clic droit : production en boucle.";
         b.Disabled = !r.Ok && loops == 0;
@@ -1086,11 +1086,11 @@ public partial class GalaxyHud : CanvasLayer
         return stationTip = LevelPreviews.StationAt(Race, level) is { } p ? Ui.Hud.PreviewText(Lang.T($"Station niveau {p.Level}"), p) : "";
     }
 
-    /// <summary>A grid button's state: enabled with its price, or grey with the short reason why not.</summary>
+    /// <summary>A grid button's state: enabled with its price, or grey with its price in red or the short reason why not.</summary>
     static void ShowState(LabelButton b, Result r, string detail, string tooltip)
     {
         b.Disabled = !r.Ok;
-        b.Line(1).Text = r.Ok ? detail : HudKit.ShortReason(r.Reason);
+        b.Line(1).Text = b.PriceLine(r, detail);
         b.TooltipText = tooltip;
         b.Paint();
     }

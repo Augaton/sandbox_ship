@@ -676,8 +676,9 @@ public partial class BattleScreen : Node
         float Clamp(float c, double from, double length, float view)
         {
             var lo = (float)from + view / 2;
-            var hi = Math.Max(lo, (float)(from + length) - view / 2);
-            return Math.Clamp(c, lo, hi);
+            var hi = (float)(from + length) - view / 2;
+            // A view wider than the map and its margin sits over its middle.
+            return hi < lo ? (lo + hi) / 2 : Math.Clamp(c, lo, hi);
         }
         Center = new Vector2(
             Clamp(Center.X, -Margin, World.Width + 2 * Margin, size.X),

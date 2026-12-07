@@ -132,8 +132,9 @@ public static class Protocol
     /// 23: commands 6 (a selection's levels at once, the station's doctrine), battle snapshots 17 (each side's station doctrine and levels under way).
     /// 24: battle snapshots 18 (the escape pod and its crew).
     /// 25: commands 7 (Bombard), battle snapshots 19 (the bombardment, a siege shell's burst).
+    /// 26: battle snapshots 20 (how long an entity stays jammed).
     /// </summary>
-    public const int Version = 25;
+    public const int Version = 26;
     /// <summary>Where a host listens for players, unless told otherwise.</summary>
     public const int DefaultPort = 24680;
     /// <summary>Where hosts call out to the local network, and the join screen listens.</summary>

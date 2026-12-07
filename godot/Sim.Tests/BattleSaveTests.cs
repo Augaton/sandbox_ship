@@ -242,6 +242,9 @@ public class BattleSaveTests(ITestOutputHelper output)
             ship.Effects.Corroded = bad;
             Refused(w);
             ship.Effects.Corroded = 0;
+            ship.Effects.Jammed = bad;
+            Refused(w);
+            ship.Effects.Jammed = 0;
         }
         (ability.Active, ship.Effects.Marked) = (2, 3);
         BattleSaves.Read(new MemoryStream(File(w)));

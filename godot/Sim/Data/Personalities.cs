@@ -48,20 +48,24 @@ public static class Personalities
             SaveShare: 0.5, Small: 1, Medium: 1, Large: 1, LanceFleet: 8, LanceOdds: 0.25,
             Edge: 1, Peace: 1, Friendship: 1, Trade: 1, Extortion: 1),
         [Personality.Aggressive] = new("Agressive", "Attaque tôt et souvent avec des vaisseaux légers, se défend peu, cherche peu la paix.",
-            Wave: 0.75, WaveGrowth: 1.15, AllInTime: 1500, Counter: 0, Mines: 3, Platforms: 0, PlatformOdds: 0.1, TierOdds: 0, Outposts: 1, OutpostOdds: 0.1, LabOdds: 0.15, ResearchOdds: 0.2,
+            // Wave growth 1.3 and research odds 0.3 (1.15 and 0.2 before: it won 32 % of its battles,
+            // 44 % so over 600, with the defensive and economic changes below).
+            Wave: 0.75, WaveGrowth: 1.3, AllInTime: 1500, Counter: 0, Mines: 3, Platforms: 0, PlatformOdds: 0.1, TierOdds: 0, Outposts: 1, OutpostOdds: 0.1, LabOdds: 0.15, ResearchOdds: 0.3,
             SaveShare: 0.45, Small: 1.4, Medium: 1.2, Large: 0.8, LanceFleet: 8, LanceOdds: 0.15,
             Edge: 0.85, Peace: 0.4, Friendship: 0.5, Trade: 0.7, Extortion: 2),
         [Personality.Defensive] = new("Défensive", "Se retranche derrière ses plateformes, puis contre-attaque une fois l'assaut repoussé.",
             // All in at 35 min (40 before: it won 31 % of its battles, 34 % at 35 min, and 25 % beside an
             // economic AI held back; with 2 platforms a station level and fewer levels bought, 22 %).
-            Wave: 1.5, WaveGrowth: 1.25, AllInTime: 2100, Counter: 45, Mines: 4, Platforms: 3, PlatformOdds: 0.6, TierOdds: 0.4, Outposts: 2, OutpostOdds: 0.1, LabOdds: 0.2, ResearchOdds: 0.3,
+            // 5 mines (4 before: 29 % over 600 battles, 45 % so): past 4, it works them one level early (Ai.MineQuota).
+            Wave: 1.5, WaveGrowth: 1.25, AllInTime: 2100, Counter: 45, Mines: 5, Platforms: 3, PlatformOdds: 0.6, TierOdds: 0.4, Outposts: 2, OutpostOdds: 0.1, LabOdds: 0.2, ResearchOdds: 0.3,
             SaveShare: 0.6, Small: 0.8, Medium: 1.2, Large: 1.2, LanceFleet: 8, LanceOdds: 0.3,
             Edge: 1.25, Peace: 1.6, Friendship: 1.5, Trade: 1.2, Extortion: 0.3),
         [Personality.Economic] = new("Économe", "S'étend et mine d'abord, puis frappe avec une grosse armée.",
             // 3 outposts at odds 0.25 (4 at 0.5 before: it won 81 % of its battles, 69 % so; 88 % with 5 mines
             // instead of 6, the outposts as they were). Still the one that expands most (PersonalityTests).
-            Wave: 1.6, WaveGrowth: 1.15, AllInTime: 1800, Counter: 0, Mines: 6, Platforms: 1, PlatformOdds: 0.2, TierOdds: 0, Outposts: 3, OutpostOdds: 0.25, LabOdds: 0.15, ResearchOdds: 0.25,
-            SaveShare: 0.8, Small: 1, Medium: 1, Large: 1.1, LanceFleet: 8, LanceOdds: 0.25,
+            // Research odds 0.15 and 90 % of its income saved (0.25 and 80 %: 78 % over 600 battles, 55 % so).
+            Wave: 1.6, WaveGrowth: 1.15, AllInTime: 1800, Counter: 0, Mines: 6, Platforms: 1, PlatformOdds: 0.2, TierOdds: 0, Outposts: 3, OutpostOdds: 0.25, LabOdds: 0.15, ResearchOdds: 0.15,
+            SaveShare: 0.9, Small: 1, Medium: 1, Large: 1.1, LanceFleet: 8, LanceOdds: 0.25,
             Edge: 1, Peace: 1.3, Friendship: 1.2, Trade: 2, Extortion: 0.6),
         [Personality.Technological] = new("Technologique", "Recherche sans relâche et mise sur les gros vaisseaux.",
             // Research odds 0.35 (0.2 before the platforms every station starts with: games against

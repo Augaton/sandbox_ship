@@ -565,6 +565,44 @@ public class GalaxyAiTests
     }
 
     [Fact]
+    public void A_fleet_holds_a_planet_without_a_station_while_a_raider_it_can_beat_waits_next_door()
+    {
+        foreach (var raided in new[] { true, false })
+        {
+            // As in the gathering test: the fleet at Tarsis, no station there, would go to Calyx to strike Nadir.
+            var g = Versus("Kaldra", "Thessa", "Pélion", "Yvra", "Tarsis", "Brume", "Calyx");
+            g.Planets[Id("Calyx")].Station = 1;
+            var nadir = g.Planets[Id("Nadir")];
+            nadir.Owner = Faction.Klaed;
+            nadir.Station = 3;
+            AddShipsAt(g, Faction.Nairan, Id("Calyx"), Frigates(4));
+            var guard = AddShipsAt(g, Faction.Nairan, Id("Tarsis"), Frigates(4))!;
+            if (raided) AddShipsAt(g, Faction.Klaed, Id("Nadir"), Frigates(2));
+            RunGalaxy(g, 4);
+            Assert.Equal(raided, guard.At == Id("Tarsis"));
+        }
+    }
+
+    [Fact]
+    public void With_ships_enough_for_half_a_battle_the_AI_buys_big_hulls_only_and_raises_its_yards()
+    {
+        var g = Versus("Calyx", "Tarsis");
+        g.Planets[Id("Calyx")].Station = 2;
+        g.Planets[Id("Tarsis")].Station = 1;
+        AddShipsAt(g, Faction.Nairan, Id("Calyx"), Frigates(Reserves.CapPoints(g.FleetCap) / 2));
+        g.Factions[Faction.Nairan].Credits = 200_000;
+        // Two minutes: time for its mines first, not for the fleet to be worn down.
+        RunGalaxy(g, 120);
+        var own = g.Planets.Where(p => p.Owner == Faction.Nairan).ToList();
+        var queued = own.SelectMany(p => p.Units).Where(q => q.Kind == GalaxyBuildKind.Ship).ToList();
+        Assert.NotEmpty(queued);
+        Assert.All(queued, q => Assert.Equal(SizeClass.Large, Ships.Defs[q.Cls].Size));
+        // Tarsis, at level 1, is on its way to level 3.
+        var tarsis = g.Planets[Id("Tarsis")];
+        Assert.True(tarsis.Station + tarsis.Buildings.Count(q => q.Kind == GalaxyBuildKind.Station) >= 3);
+    }
+
+    [Fact]
     public void Two_AIs_left_alone_sign_no_truce_one_at_war_elsewhere_or_with_a_player_still_may()
     {
         // Two defensive AIs of a like strength: the weaker would offer a truce, the stronger take it.

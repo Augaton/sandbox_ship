@@ -2791,7 +2791,63 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - Laissé : sur un client réseau, la neige du brouillage s'affiche mais pas les parasites sur les coques (`Jammed` n'est
     pas dans les instantanés ; c'était déjà le cas). Un client hostile peut encore faire grossir le journal de rediffusion
     de l'hôte (chaque commande est gardée, jusqu'à 65 536 identifiants) : baisser ce maximum demande d'abord une borne
-    sûre du nombre de vaisseaux d'une bataille sans plafond.
+    sûre du nombre de vaisseaux d'une bataille sans plafond. Les deux points sont repris le 2026-12-07 (« Réseau et
+    fermeture » ci-dessous).
+- IA de bataille, personnalités et bombardement (2026-12-07, à la demande de l'utilisateur ; branche `ia-bataille240`).
+  Mesures en Release, bancs et interrupteur de mesure non gardés. Tournoi des personnalités : chaque paire, chaque race,
+  chaque départ, Normale des deux côtés, 60 parties par graine (celui du 2026-11-24).
+  - Personnalités (gardé, `Personalities.cs`, rien dans `Ai.cs`) : défensive 5 mines au lieu de 4 (au-delà de 4, elle les
+    prend un niveau de station plus tôt) ; agressive croissance de vague 1,15 → 1,3 et recherche 0,2 → 0,3 ; économe
+    recherche 0,25 → 0,15 et épargne 80 → 90 % du revenu. Sur 600 parties (graines 1 à 10), dans l'ordre équilibrée,
+    agressive, défensive, économe, technologique : avant 53, 32, 29, 78, 53 %, 12 nuls ; après 48, 44, 45, 55, 50 %,
+    18 nuls. Sur les graines 7 à 10, qui n'ont servi à aucun choix (240 parties) : avant 57, 32, 23, 77, 56 % ; après 45,
+    50, 48, 54, 47 %. Banc `PERSONALITIES=1` seul (40 parties) : 56, 50, 38, 56, 44 %, 1 nul. L'IA de galaxie ne change
+    pas (elle ne lit que l'épargne, plafonnée à 60 %) ; les batailles de campagne, si. Test : `PersonalityTests` (l'économe reste celle qui veut le plus de mines, la technologique celle qui cherche le plus).
+  - Bruit : 48 parties par personnalité (deux graines) bougent d'environ 20 points d'un jeu de graines à l'autre (un
+    essai donnait 46 % à l'économe sur les graines 1 et 2, 67 % sur les graines 3 à 6) ; juger sur six graines au moins.
+  - Écartés (taux de la personnalité réglée, 24 à 96 parties) : économe à 5 mines, vague 1,1, croissance 1,3, sans
+    plateformes, tout-pour-le-tout à 25 min, deux avant-postes, épargne 50 %, sans lance et grosses coques × 0,8, sans son
+    avance d'une mine (`MineQuota` à niveau + 1 au lieu de + 2) : 79 à 85 % (réf. 79 à 83) ; à 4 mines, 71 %, mais ce
+    n'est plus l'économe. Agressive à 5 mines : 63 % sur 360 parties, la technologique perdant jusqu'à 0 contre 11 ; à
+    4 mines, 27 à 38 % ; vaisseaux moins légers, vague 1,0, épargne 70 %, plateformes comme l'équilibrée,
+    tout-pour-le-tout à 1 900 s : 27 à 39 %. Défensive : vague 1,0, 27 % ; moins de plateformes, 35 % ; 6 mines, 54 %
+    seule, 38 % à côté d'une agressive à 5 mines.
+  - Bombardement hors siège (écarté) : une artillerie en vague bombarde un bâtiment ennemi connu, hors de vue, à portée
+    de zone. Face à face contre l'IA d'avant (90 parties, équilibrées, chaque paire ordonnée de races, 5 graines, chaque
+    départ) : tout bâtiment, 44 gagnées, 43 perdues, 3 nuls (99 ordres dans 34 parties) ; bâtiments sans arme seulement,
+    45, 42, 3 (72 ordres, 25 parties). Rien gagné : l'IA ne bombarde toujours qu'en siège. Pas essayé : contre une flotte
+    (l'obus vole 3,4 s et tombe à 200 près), ni en assaut.
+
+- Retours après la 2.4.0 (2026-12-07, à la demande de l'utilisateur ; branche `retours240`).
+  - Dézoom au maximum coupé à droite : une vue plus large que la carte et sa marge se calait sur le bord gauche et
+    sortait du voile du brouillard. Elle se centre, et le voile va au-delà du masque (`PlaceFogVeil`).
+  - Galaxie : un achat refusé faute de crédits garde son prix, en rouge, comme en bataille (`LabelButton.PriceLine`).
+  - Attrition : plus de panneaux de production, faute de revenu.
+  - Instantanés : balises du mode Zones et arrivée du Convoi vérifiées à la lecture.
+  - Essaims (la sauvegarde de l'utilisateur à 16 min : deux flottes IA de 218 et 206 vaisseaux, surtout bombardiers et
+    frégates). Son choix : l'IA achète moins et plus gros. Passé une demi-bataille de vaisseaux (`GalaxyAi.Crowded`), la
+    Normale et la Difficile n'achètent plus que de grandes coques et montent leurs chantiers au niveau 3. Les garnisons
+    immobiles ne comptent plus dans le choix des contres. Ancienne IA → nouvelle, 12 galaxies moyennes et grandes : plus
+    grosse flotte médiane 147 → 74, maximum 418 → 92 ; petits appareils 55 → 31 % ; durée médiane 19 → 19,5 min ; face
+    à face 12-12. Seuil à une bataille entière, écarté : maximum 199. Les flottes d'une sauvegarde en cours restent.
+  - Planètes reprises : une flotte reste sur une planète sans station tant qu'une flotte ennemie qu'elle bat, au plus
+    trois fois moindre, attend à côté. Reprises en moins de 5 min 127 sur 287 → 79 sur 250, face à face 14-10, durées
+    égales (mesure faite avec la règle des essaims des deux côtés).
+  - Trésor dormant : racheter dans la même réflexion avait déjà été écarté ; rien d'ajouté au-delà des niveaux de
+    chantier, et l'effet sur le trésor n'est pas mesuré contre l'ancienne IA.
+  - Niveaux (`DifficultyBalanceTests`, 48 parties par paire, avant → après) : Difficile contre Normale 35-13 → 32-16,
+    Normale contre Facile 26-21 et 1 nul → 28-19 et 1 nul, Difficile contre Facile 34-14 → 34-14 : dans le bruit.
+- Réseau et fermeture (2026-12-07, à la demande de l'utilisateur ; branche `reseau240`). Protocole 26, instantanés de
+  bataille 20 : le relais public doit être mis à jour.
+  - Les parasites du brouillage s'affichent chez les clients réseau (`Jammed` est dans les instantanés ; une sauvegarde
+    qui en porte une valeur négative ou non finie est refusée).
+  - Journal de rediffusion de l'hôte : les listes d'identifiants sont réduites à ceux qui existent et appartiennent à
+    l'émetteur, chacun une fois ; une seule commande de pilotage attend par client et par pas ; un outil du bac à sable
+    refusé n'est pas gardé. Reste : un client qui répète « tout sélectionner » fait encore garder environ 20 × N
+    identifiants par seconde.
+  - Quitter pendant le chargement arrête la forge des vaisseaux et l'attend : plus d'avertissement « Leaked unsafe
+    reference to Image ». Un plantage (139) vu une fois avant le correctif avec `--quit-after 1` n'est pas expliqué.
+  - Pas vu à l'écran avec un hôte et un client réels : les parasites chez le client.
 
 ## Ce qui change de technique
 

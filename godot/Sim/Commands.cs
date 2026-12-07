@@ -150,7 +150,11 @@ public static partial class Commands
     /// </summary>
     public static Result Apply(World world, Side issuer, Command c)
     {
-        // Kept as it comes, whatever comes of it: played again, it comes to the same.
+        // Refused with nothing done, and not kept: a client's Spawn would carry kilobytes into the log.
+        if (c is Command.Spawn or Command.GrantCredits or Command.SetFog or Command.SetAI or Command.Destroy && !world.SandboxTools)
+            return Result.Fail("Réservé au bac à sable");
+        // Kept as it is applied, whatever comes of it: played again, it comes to the same.
+        c = Trimmed(world, issuer, c);
         world.Log?.Add(world.StepCount, issuer, c);
         switch (c)
         {
@@ -313,8 +317,6 @@ public static partial class Commands
                 pilot.AimY = p.AimY;
                 return Result.OK;
             }
-            case Command.Spawn or Command.GrantCredits or Command.SetFog or Command.SetAI or Command.Destroy when !world.SandboxTools:
-                return Result.Fail("Réservé au bac à sable");
             case Command.Spawn s:
                 if (!Defined(s.Race) || s.What is null || !Finite(s.X, s.Y) || !double.IsFinite(s.Angle)) return Invalid;
                 // On the map: far off it, a replay forged so would bring the spatial grid down.
@@ -346,6 +348,43 @@ public static partial class Commands
             default:
                 return Invalid;
         }
+    }
+
+    /// <summary>
+    /// The command with its list cut to what can matter: a forged one may name tens of thousands of
+    /// ids, and the replay log keeps every command for the whole battle.
+    /// </summary>
+    static Command Trimmed(World world, Side issuer, Command c) => c switch
+    {
+        Command.Move m => m with { Ships = Named(world, issuer, m.Ships) },
+        Command.Attack a => a with { Ships = Named(world, issuer, a.Ships) },
+        Command.Stop s => s with { Ships = Named(world, issuer, s.Ships) },
+        Command.Patrol p => p with { Ships = Named(world, issuer, p.Ships) },
+        Command.Guard g => g with { Ships = Named(world, issuer, g.Ships) },
+        Command.Bombard b => b with { Ships = Named(world, issuer, b.Ships) },
+        Command.SetStance s => s with { Ships = Named(world, issuer, s.Ships) },
+        Command.ChooseEliteDoctrine d => d with { Ships = Named(world, issuer, d.Ships) },
+        // Another's structure is passed over there, not a reason to refuse the rest.
+        Command.UpgradeStructures u => u with { Structures = Named(world, issuer, u.Structures, othersRefuse: false) },
+        _ => c,
+    };
+
+    /// <summary>
+    /// The ids of entities that exist and are the issuer's, each once, in the order named. One of
+    /// another side gets an order of ships refused (Own): it alone is then kept.
+    /// </summary>
+    static int[] Named(World world, Side issuer, int[]? ids, bool othersRefuse = true)
+    {
+        if (ids is null) return null!; // Apply refuses it.
+        var kept = new List<int>();
+        var seen = new HashSet<int>();
+        foreach (var id in ids)
+        {
+            if (!seen.Add(id) || world.Entities.Get(id) is not { } e) continue;
+            if (e.Side == issuer) kept.Add(id);
+            else if (othersRefuse) return [id];
+        }
+        return kept.Count == ids.Length ? ids : [.. kept];
     }
 
     /// <summary>Every entity named that still exists is the issuer's.</summary>

@@ -285,4 +285,32 @@ public class BattleHostTests(ITestOutputHelper output)
         for (var i = Js.Round(Seconds / Steps.Step); i > 0; i--) Frame();
         return ((host.Snapshots - count) / Seconds, bytes / Seconds, (host.WriteMs - ms) / (host.Snapshots - count));
     }
+
+    [Fact]
+    public void Of_the_hand_inputs_waiting_for_a_step_only_the_latest_is_applied_and_kept()
+    {
+        var t = new Table(Battle());
+        t.World.Log = new ReplayLog();
+        var ship = t.World.Entities.First(e => e.Side == Nairan && e.Kind == EntityKind.Ship);
+        t.Order(Bob, new Command.StartPilot(ship.Id));
+        for (var i = 0; i < 200; i++) t.Order(Bob, new Command.PilotInput(ship.Id, 1, 0, i, 0, false));
+        t.Host.BeforeStep();
+        Assert.Equal(199, ship.Pilot!.AimX);
+        Assert.Equal(2, t.World.Log.Commands.Count);
+    }
+
+    [Fact]
+    public void A_player_sees_its_ship_jammed_then_no_longer()
+    {
+        var t = new Table(Battle());
+        var ship = t.World.Entities.First(e => e.Side == Nairan && e.Kind == EntityKind.Ship);
+        // Past the first, whole snapshot: what follows travels in deltas.
+        t.Run(0.5);
+        ship.Effects.Jammed = Abilities.Jammed;
+        t.Run(0.2);
+        Assert.InRange(t.Replicas[Bob].Entities.Get(ship.Id)!.Effects.Jammed, Abilities.Jammed - 0.3, Abilities.Jammed);
+        ship.Effects.Jammed = 0;
+        t.Run(0.2);
+        Assert.Equal(0, t.Replicas[Bob].Entities.Get(ship.Id)!.Effects.Jammed);
+    }
 }

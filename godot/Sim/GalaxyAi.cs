@@ -140,7 +140,8 @@ public static partial class GalaxyAi
         var large = 0;
         foreach (var f in g.Fleets.Values)
         {
-            if (Clumsy(ai) || Allies(g, f.Side, side) || !FleetVisible(g, side, f, seen)) continue;
+            // A garrison that never leaves its planet (the Errants', the independents') calls for no counter.
+            if (Clumsy(ai) || Allies(g, f.Side, side) || !IsFaction(g, f.Side) || !FleetVisible(g, side, f, seen)) continue;
             foreach (var c in Ships.All)
             {
                 if (Ships.Defs[c].Size == SizeClass.Small) small += f.Ships.Of(c);
@@ -159,6 +160,8 @@ public static partial class GalaxyAi
         // Classes at their limit are left out: wanting one would block every other purchase.
         var options = Ships.All.Where(c => weights.ContainsKey(c) && planet.Station >= Ships.Defs[c].MinStationLevel
             && (Ships.Defs[c].Limit is not int limit || ClassCount(g, side, c) < limit)).ToList();
+        if (!Clumsy(ai) && Crowded(g, side)) options.RemoveAll(c => Ships.Defs[c].Size != SizeClass.Large);
+        if (options.Count == 0) return null;
         var total = options.Sum(c => weights[c]);
         var r = GalaxyRand(g) * total;
         foreach (var c in options)
@@ -167,6 +170,22 @@ public static partial class GalaxyAi
             if (r < 0) return c;
         }
         return options.Count > 0 ? options[0] : null;
+    }
+
+    /// <summary>
+    /// Whether the faction has ships enough for half a battle (half the fleet cap, in points, queued
+    /// ships included): past that, swarms of light craft came at the player (over 400 ships in one
+    /// fleet). It then buys big hulls only, and raises its shipyards to build them (measured in
+    /// PLAN.md: no weaker, and no fleet past 92 ships).
+    /// </summary>
+    static bool Crowded(Galaxy g, Side side)
+    {
+        var points = 0;
+        foreach (var f in g.Fleets.Values)
+            if (f.Side == side) foreach (var (c, n) in f.Ships) points += n * Reserves.Points(c);
+        foreach (var p in g.Planets)
+            if (p.Owner == side) foreach (var q in p.Units) if (q.Kind == GalaxyBuildKind.Ship) points += (Ships.Defs[q.Cls].Squad ?? 1) * Reserves.Points(q.Cls);
+        return points >= Reserves.CapPoints(g.FleetCap) / 2;
     }
 
     /// <summary>What pays best first, as far as its stations allow: the hard AI's order.</summary>
@@ -264,7 +283,16 @@ public static partial class GalaxyAi
 
         var ships = new List<Wish>();
         var yards = byFront.Where(p => p.Station > 0 && p.Units.Count < (clumsy ? 1 : 2)).ToList();
-        var yard = yards.Find(p => !clumsy && p.Special is PlanetSpecial.Shipyard or PlanetSpecial.Academy) ?? yards.FirstOrDefault();
+        var crowded = !clumsy && Crowded(g, side);
+        // Crowded, it builds where the biggest hulls can be built.
+        if (crowded) yards = [.. yards.OrderByDescending(p => p.Station)];
+        var yard = yards.Find(p => !clumsy && p.Special is PlanetSpecial.Shipyard or PlanetSpecial.Academy && !crowded) ?? yards.FirstOrDefault();
+        // A light ship wanted before the fleet filled up is given up.
+        if (crowded && ai.Want is ShipClass light && Ships.Defs[light].Size != SizeClass.Large) ai.Want = null;
+        // Up to level 3 (the dreadnoughts and titans), counting the levels already queued: the nearest to it first.
+        static int Planned(Planet p) => p.Station + p.Buildings.Count(q => q.Kind == GalaxyBuildKind.Station);
+        if (crowded && byFront.Where(p => p.Station > 0 && Planned(p) < 3).OrderByDescending(Planned).FirstOrDefault() is { } works)
+            ships.Add(At(works, GalaxyBuild.Of(GalaxyBuildKind.Station)));
         if (yard is not null) ai.Want ??= PickShip(g, side, yard);
         if (yard is not null && ai.Want is ShipClass want) ships.Add(At(yard, GalaxyBuild.Ship(want)));
         // Heroes now and then, at the front shipyard.
@@ -743,6 +771,14 @@ public static partial class GalaxyAi
                 continue;
             }
             if (worn && home) continue;
+
+            // A planet with no station, an enemy fleet next door that this one can beat but not much more: it stays to
+            // hold it. Small fleets took back almost half the planets taken, left empty (measured in PLAN.md).
+            if (!clumsy && home && g.Planets[at].Station == 0)
+            {
+                var raiders = near.SelectMany(p => FleetsAt(g, p.Id)).Where(f => Hostile(g, side, f, seen)).Sum(FleetStrength);
+                if (raiders > 0 && value >= raiders && value <= raiders * 3) continue;
+            }
 
             // Gather for the offensive at its staging planet, from the faction's own planets or its
             // allies'; at the staging planet, wait for the edge (the strike itself is the attack

@@ -89,12 +89,26 @@ public static class Assets
         var built = new ShipForge.Built?[works.Count];
         var total = jobs.Length + works.Count;
         var done = 0;
-        var forging = Task.Run(() => Parallel.For(0, total, i =>
+        var quitting = false;
+        var forging = Task.Run(() => Parallel.For(0, total, (i, loop) =>
         {
+            if (Volatile.Read(ref quitting))
+            {
+                loop.Stop();
+                return;
+            }
             if (i < jobs.Length) forged[i] = ShipForge.Forge(jobs[i].C, jobs[i].F);
             else built[i - jobs.Length] = works[i - jobs.Length].Make();
             Interlocked.Increment(ref done);
         }));
+        // Quitting while it forges: it makes engine images, so it ends before the engine does, or
+        // those made too late are reported leaked.
+        void StopForge()
+        {
+            Volatile.Write(ref quitting, true);
+            forging.Wait();
+        }
+        tree.Root.TreeExiting += StopForge;
         var root = JsonDocument.Parse(Godot.FileAccess.GetFileAsString("res://assets/looks.json")).RootElement;
         var sprites = root.GetProperty("sprites").EnumerateObject().ToList();
         for (var i = 0; i < sprites.Count; i++)
@@ -136,6 +150,7 @@ public static class Assets
             await NextFrame();
         }
         await forging;
+        tree.Root.TreeExiting -= StopForge;
         // Textures are made here, on the main thread; they replace the packs' looks of those classes.
         for (var i = 0; i < jobs.Length; i++) Forged(jobs[i].F, jobs[i].C, forged[i]);
         foreach (var f in Enum.GetValues<Faction>())

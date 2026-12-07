@@ -24,6 +24,17 @@ public class PersonalityTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void The_tuning_for_balance_leaves_each_personality_its_trait()
+    {
+        var d = Personalities.Defs;
+        Assert.All(Personalities.All.Where(p => p != Personality.Economic), p => Assert.True(d[p].Mines < d[Personality.Economic].Mines));
+        Assert.All(Personalities.All.Where(p => p != Personality.Technological), p => Assert.True(d[p].ResearchOdds < d[Personality.Technological].ResearchOdds));
+        // The defensive AI's fifth mine, the aggressive one's research, the economic one's savings (2026-12-07).
+        Assert.Equal((5, 1.3, 0.3, 0.15, 0.9), (d[Personality.Defensive].Mines, d[Personality.Aggressive].WaveGrowth,
+            d[Personality.Aggressive].ResearchOdds, d[Personality.Economic].ResearchOdds, d[Personality.Economic].SaveShare));
+    }
+
+    [Fact]
     public void A_random_draw_is_the_same_everywhere_and_gives_each_of_the_four()
     {
         var drawn = new Dictionary<Personality, int>();
