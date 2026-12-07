@@ -90,6 +90,8 @@ public partial class BattleScreen
         uniform float progress = 0.0;
         uniform float grain = 0.09;
         uniform float spread = 0.45;
+        // Where a jet of spores struck (field pixels) and how far the rust has gone from it; none: z below 0.
+        uniform vec3 origin = vec3(0.0, 0.0, -1.0);
         const vec3 RUST = vec3(0.675, 0.804, 0.306), CRUST = vec3(0.141, 0.129, 0.086);
         void fragment() {
             vec2 px = pixel(UV, TEXTURE_PIXEL_SIZE);
@@ -97,8 +99,14 @@ public partial class BattleScreen
             float inside = 1.0 - smoothstep(-1.0, 0.3, d);
             float n = fbm(px * scale * grain + seed * 3.1);
             float th = 1.0 - progress * spread * 1.25;
-            float blot = smoothstep(th, th + 0.05, n);
-            float rim = smoothstep(th - 0.06, th, n) * (1.0 - smoothstep(th + 0.01, th + 0.06, n));
+            float front = 1.0;
+            if (origin.z >= 0.0) {
+                float r = length(px - origin.xy) + (fbm(px * 0.2 + seed) - 0.5) * 8.0;
+                front = 1.0 - smoothstep(origin.z - 3.0, origin.z, r);
+                th -= 0.45 * (1.0 - smoothstep(0.0, max(6.0, origin.z * 0.5), r));
+            }
+            float blot = smoothstep(th, th + 0.05, n) * front;
+            float rim = smoothstep(th - 0.06, th, n) * (1.0 - smoothstep(th + 0.01, th + 0.06, n)) * front;
             vec3 col = mix(CRUST, RUST, clamp(rim * 2.0, 0.0, 1.0));
             COLOR = vec4(col * tint.rgb, inside * clamp(blot * 0.88 + rim, 0.0, 1.0) * amount * tint.a);
         }
@@ -189,7 +197,7 @@ public partial class BattleScreen
 
     static Shader? rustShader, veinsShader, filmShader, cloakShader, domeShader;
     static readonly StringName AmountParam = "amount", SeedParam = "seed", ProgressParam = "progress", FreshParam = "fresh", WaveParam = "wave", RadiusParam = "radius",
-        GrainParam = "grain", SpreadParam = "spread", SpeedParam = "speed", RimParam = "rim", CellsParam = "cells";
+        GrainParam = "grain", SpreadParam = "spread", SpeedParam = "speed", RimParam = "rim", CellsParam = "cells", OriginParam = "origin";
 
     DrawCanvas abilityLights = null!, abilitySmoke = null!;
 
@@ -336,6 +344,12 @@ public partial class BattleScreen
     {
         public HullGeo? Geo;
         public Sprite2D? Rust, Veins, Film;
+        /// <summary>A beam's cut (when it was made), a titan's spine, a jammed hull's static (BattleScreen.Strikes.cs).</summary>
+        public Sprite2D? Cut, Spine, Static;
+        public double CutAt;
+        /// <summary>A flagship's crown (BattleScreen.Summons.cs): painted, or over the hull when too small to read.</summary>
+        public Sprite2D? Crown, BigCrown;
+        public double CrownWidth;
         public ShaderMaterial? Cloak;
         public bool Cloaked;
         public DrawCanvas? Burner, BurnerGlow;
@@ -403,7 +417,7 @@ public partial class BattleScreen
     readonly Dictionary<int, double> grafted = [];
     readonly List<(int From, int To, int I, double Amp, double Since)> filaments = [];
 
-    enum SpeckKind : byte { Flash, Muzzle, Smoke, Spark, ColdSpark, Pop, Arc, Spore, Weld, Wave, Streak, Tail }
+    enum SpeckKind : byte { Flash, Muzzle, Smoke, Spark, ColdSpark, Pop, Arc, Spore, Weld, Wave, Streak, Tail, Debris, Ember, Shell, Blast, Fire, Cross, Pin, Jet, Sap }
 
     /// <summary>
     /// A bit of light or smoke: where and when it started, how long it lives, and what its kind needs.
@@ -634,6 +648,7 @@ public partial class BattleScreen
                 ((ShaderMaterial)fx.Rust.Material).SetShaderParameter(GrainParam, RustGrain);
                 ((ShaderMaterial)fx.Rust.Material).SetShaderParameter(SpreadParam, RustSpread);
             }
+            if (corroded > 0) corroded = SporeRust(e, (ShaderMaterial?)fx.Rust?.Material, corroded);
             Shade(fx.Rust, corroded);
             if (corroded > 0) ((ShaderMaterial)fx.Rust!.Material).SetShaderParameter(ProgressParam, (float)Math.Clamp(1 - fxs.Corroded / Abilities.Corroded, 0, 1));
             var veins = shown && !simple ? grafted.GetValueOrDefault(e.Id) * GraftVeins * GraftGlow : 0;
@@ -658,6 +673,8 @@ public partial class BattleScreen
             SyncBurner(e, v, fx, shown && !simple ? Running(e, AbilityId.Sprint).Amp : 0);
             if (e.Hero is not null && !fx.Painted) PaintHero(e, v, fx, g);
             if (fx.Painted) PlaceStar(v, fx, z);
+            if (fx.BigCrown is null && fx.Painted && World.Mode.Flagships.TryGetValue(e.Side, out var flag) && flag == e.Id) PaintCrown(e, v, fx, g, e.Side);
+            if (fx.BigCrown is not null) PlaceCrown(v, fx, z);
             if (!shown || simple || !CanSee(e)) continue;
             var plate = PlateOf(e, v, g);
             if (fxs.Stunned > 0)
@@ -841,19 +858,7 @@ public partial class BattleScreen
         var l = v.Look.Layers[0];
         var s = v.Scale;
         var (w, h) = (g.W, g.H);
-        // Plating clear of the parts drawn over it, in pixels from each pixel's middle.
-        var parts = Worlds.ChildrenOf(World, e.Id).Select(t => (U: (t.Oy - l.X * e.Radius) / s, V: (-t.Ox - l.Y * e.Radius) / s, R: t.Radius * 1.15 / s)).ToList();
-        var clear = new float[w * h];
-        for (var y = 0; y < h; y++)
-        {
-            for (var x = 0; x < w; x++)
-            {
-                var (u, vv) = (x + 0.5 - w / 2.0, y + 0.5 - h / 2.0);
-                var r = -g.D(x, y);
-                foreach (var p in parts) r = Math.Min(r, Worlds.Hypot(u - p.U, vv - p.V) - p.R);
-                clear[y * w + x] = (float)r;
-            }
-        }
+        var clear = ClearMap(e, v, g);
         double At(double u, double vv)
         {
             var (x, y) = ((int)Math.Floor(u + w / 2.0), (int)Math.Floor(vv + h / 2.0));
@@ -905,6 +910,27 @@ public partial class BattleScreen
             Visible = false,
         };
         v.Root.AddChild(fx.BigStar);
+    }
+
+    /// <summary>Plating clear of the parts drawn over it: for each pixel of the hull's sprite, how far its middle is from the edge and the parts.</summary>
+    float[] ClearMap(Entity e, View v, HullGeo g)
+    {
+        var l = v.Look.Layers[0];
+        var s = v.Scale;
+        var (w, h) = (g.W, g.H);
+        var parts = Worlds.ChildrenOf(World, e.Id).Select(t => (U: (t.Oy - l.X * e.Radius) / s, V: (-t.Ox - l.Y * e.Radius) / s, R: t.Radius * 1.15 / s)).ToList();
+        var clear = new float[w * h];
+        for (var y = 0; y < h; y++)
+        {
+            for (var x = 0; x < w; x++)
+            {
+                var (u, vv) = (x + 0.5 - w / 2.0, y + 0.5 - h / 2.0);
+                var r = -g.D(x, y);
+                foreach (var p in parts) r = Math.Min(r, Worlds.Hypot(u - p.U, vv - p.V) - p.R);
+                clear[y * w + x] = (float)r;
+            }
+        }
+        return clear;
     }
 
     /// <summary>The painted stars, or the one big star when they would be under HeroStarMin pixels across on screen.</summary>
@@ -1004,24 +1030,26 @@ public partial class BattleScreen
     /// </summary>
     static readonly string[] BigStarPixels = ["...#...", "..###..", "#######", ".#####.", "..###..", ".##.##.", ".#...#."];
 
-    static ImageTexture BigStarTexture()
+    static ImageTexture BigStarTexture() => bigStar ??= PixelMark(BigStarPixels, HeroPaint);
+
+    /// <summary>A mark drawn by hand, one texel a pixel, in `color` within a dark rim one pixel wide.</summary>
+    static ImageTexture PixelMark(string[] rows, Color color)
     {
-        if (bigStar is not null) return bigStar;
-        var n = BigStarPixels.Length + 2;
-        bool On(int x, int y) => x >= 1 && y >= 1 && x <= n - 2 && y <= n - 2 && BigStarPixels[y - 1][x - 1] == '#';
-        var data = new byte[n * n * 4];
-        for (var y = 0; y < n; y++)
+        var (w, h) = (rows[0].Length + 2, rows.Length + 2);
+        bool On(int x, int y) => x >= 1 && y >= 1 && x <= w - 2 && y <= h - 2 && rows[y - 1][x - 1] == '#';
+        var data = new byte[w * h * 4];
+        for (var y = 0; y < h; y++)
         {
-            for (var x = 0; x < n; x++)
+            for (var x = 0; x < w; x++)
             {
                 var rim = false;
                 for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) rim |= On(x + dx, y + dy);
-                var c = On(x, y) ? HeroPaint : rim ? HeroLine : default;
-                var i = (y * n + x) * 4;
+                var c = On(x, y) ? color : rim ? HeroLine : default;
+                var i = (y * w + x) * 4;
                 (data[i], data[i + 1], data[i + 2], data[i + 3]) = ((byte)(c.R * 255), (byte)(c.G * 255), (byte)(c.B * 255), (byte)(c.A * 255));
             }
         }
-        return bigStar = ImageTexture.CreateFromImage(Image.CreateFromData(n, n, false, Image.Format.Rgba8, data));
+        return ImageTexture.CreateFromImage(Image.CreateFromData(w, h, false, Image.Format.Rgba8, data));
     }
 
     // Domes.
@@ -1148,6 +1176,8 @@ public partial class BattleScreen
         }
         foreach (var (from, to, i, amp, since) in filaments) Filament(g, from, to, i, amp, since, z, t);
         DomeHitLights(g, z, t);
+        StrikeLights(g, z, t);
+        SummonLights(g, z, t);
         PaintSpecks(g, z, t, false);
     }
 
@@ -1348,7 +1378,8 @@ public partial class BattleScreen
         for (var i = 0; i < n; i++)
         {
             var q = specks[i];
-            if ((q.Kind == SpeckKind.Smoke) != smoke) continue;
+            // Fire and debris go in both passes: their cold cells are laid, their hot ones added.
+            if (q.Kind is not (SpeckKind.Fire or SpeckKind.Debris) && (q.Kind == SpeckKind.Smoke) != smoke) continue;
             var age = t - q.T0;
             if (age < 0) continue;
             var k = Math.Min(1, age / q.Life);
@@ -1359,12 +1390,87 @@ public partial class BattleScreen
                     Draw.Glow(g, q.X, q.Y, q.R * (1 + k), Alpha(q.C, e * e), z);
                     Draw.Disc(g, q.X, q.Y, q.R * 0.3 * e, new Color(1, 1, 1, (float)(e * e)), z);
                     break;
+                case SpeckKind.Jet:
+                {
+                    var wob = Math.Sin(q.Seed + age * 30) * 2.5 / Math.Max(1, Math.Sqrt(q.Vx * q.Vx + q.Vy * q.Vy));
+                    Mote(g, new Vector2((float)(q.X + q.Vx * age - q.Vy * wob), (float)(q.Y + q.Vy * age + q.Vx * wob)), C8(190, 250, 110), q.A * (1 - k * 0.3), q.R, z);
+                    break;
+                }
+                case SpeckKind.Sap:
+                {
+                    var f = (1 - Math.Exp(-4 * age)) / 4;
+                    var s = Math.Max(q.Ps, 1 / z);
+                    Draw.Rect(g, q.X + q.Vx * f - s / 2, q.Y + q.Vy * f - s / 2, s, s, Alpha(k < 0.3 ? C8(225, 255, 150) : C8(150, 220, 70), e));
+                    break;
+                }
                 case SpeckKind.Muzzle:
                     Muzzle(g, q, k, e, z);
                     break;
                 case SpeckKind.Smoke:
                     Puff(g, q, age, k);
                     break;
+                case SpeckKind.Debris:
+                {
+                    var f = (1 - Math.Exp(-q.W * age)) / q.W;
+                    var (x, y, s) = (q.X + q.Vx * f, q.Y + q.Vy * f, Math.Max(q.Ps, 0.8 / z));
+                    var hot = q.N > 0 && k < 0.6;
+                    if (hot == !smoke) Draw.Rect(g, x - s / 2, y - s / 2, s, s, hot ? Alpha(HeatColor(1 - k / 0.6), e) : C8(74, 76, 86, Math.Min(1, e * 1.6)));
+                    break;
+                }
+                case SpeckKind.Fire:
+                    Fireball(g, q, age, k, e, smoke);
+                    break;
+                case SpeckKind.Ember:
+                {
+                    var (x, y, s) = (q.X + q.Vx * age, q.Y + q.Vy * age, Math.Max(q.Ps, 1 / z));
+                    var h = e * 0.9 * (0.85 + 0.15 * Math.Sin(t * 20 + q.Seed));
+                    Draw.Rect(g, x - s / 2, y - s / 2, s, s, Alpha(HeatColor(h), Math.Min(1, e * 2.5)));
+                    break;
+                }
+                case SpeckKind.Shell:
+                {
+                    var at = q.Pt.Lerp(new Vector2((float)q.X, (float)q.Y), (float)k);
+                    var u = (new Vector2((float)q.X, (float)q.Y) - q.Pt).Normalized();
+                    for (var j = 0; j < 4; j++)
+                    {
+                        var (a, b) = (at - u * (70f * (j + 1) / 4), at - u * (70f * j / 4));
+                        Draw.Line(g, a.X, a.Y, b.X, b.Y, C8(255, 190, 110, 0.9 - j * 0.24), Math.Max(1.5, 2 / z));
+                    }
+                    var r = Math.Max(1.2, 1.4 / z);
+                    Draw.Glow(g, at.X, at.Y, 8, C8(255, 200, 120, 0.5), z);
+                    Draw.Rect(g, at.X - r, at.Y - r, 2 * r, 2 * r, Colors.White);
+                    break;
+                }
+                case SpeckKind.Blast:
+                {
+                    var r = q.R * (q.W + (1 - q.W) * Smooth(0, 0.3, k));
+                    var a = q.A * e * e;
+                    Draw.Glow(g, q.X, q.Y, r, C8(255, 220, 170, a), z);
+                    Draw.Glow(g, q.X, q.Y, r * 0.6, C8(255, 255, 255, a), z);
+                    break;
+                }
+                case SpeckKind.Cross:
+                {
+                    var arm = (int)Js.Round(q.N * (0.4 + 0.6 * e));
+                    var (gx, gy, ps, a) = (Math.Floor(q.X / q.Ps), Math.Floor(q.Y / q.Ps), q.Ps, q.A * e);
+                    for (var j = -arm; j <= arm; j++)
+                    {
+                        var f = 1 - Math.Abs(j) / (arm + 1.0);
+                        var c = Alpha(f > 0.6 ? Colors.White : f > 0.3 ? C8(255, 230, 170) : C8(255, 170, 80), a * (0.4 + 0.6 * f));
+                        Draw.Rect(g, (gx + j) * ps, gy * ps, ps, ps, c);
+                        if (j != 0) Draw.Rect(g, gx * ps, (gy + j) * ps, ps, ps, c);
+                    }
+                    Draw.Rect(g, (gx - 1) * ps, (gy - 1) * ps, 3 * ps, 3 * ps, Alpha(Colors.White, a));
+                    break;
+                }
+                case SpeckKind.Pin:
+                {
+                    var u = k * k;
+                    var (x, y, ps) = (q.X + (q.Pt.X - q.X) * u, q.Y + (q.Pt.Y - q.Y) * u, q.Ps);
+                    Draw.Rect(g, Math.Floor(x / ps) * ps, Math.Floor(y / ps) * ps, ps, ps,
+                        Alpha(u > 0.7 ? C8(255, 250, 230) : C8(255, 200, 110), q.A * Math.Sin(Math.PI * Math.Min(1, k * 1.1))));
+                    break;
+                }
                 case SpeckKind.Spark or SpeckKind.ColdSpark:
                 {
                     var (x, y, r) = (q.X + q.Vx * age, q.Y + q.Vy * age, Math.Max(q.Ps * 0.5, 0.7 / z));
@@ -1446,7 +1552,29 @@ public partial class BattleScreen
                 var d = Math.Sqrt(i * i + j * j) / (n + 0.5);
                 if (d > 1 || Fr(q.Seed + i * 7.13 + j * 3.71) < k * 1.05 + d * 0.55 - 0.2) continue;
                 var c = (92 + 46 * (1 - d) - 30 * k) / 255;
-                Draw.Rect(g, (gx + i - 0.5) * ps, (gy + j - 0.5) * ps, ps, ps, new Color((float)c, (float)c, (float)(c + 8 / 255.0), (float)(0.6 * (1 - k * 0.5))));
+                var tone = new Color((float)c, (float)c, (float)(c + 8 / 255.0));
+                // A color of its own (the ash of a star lance), lit and dulled as the grey is.
+                if (q.C.A > 0) tone = q.C * (float)(1 + 0.5 * (1 - d) - 0.3 * k);
+                Draw.Rect(g, (gx + i - 0.5) * ps, (gy + j - 0.5) * ps, ps, ps, tone with { A = (float)(0.6 * (1 - k * 0.5)) });
+            }
+        }
+    }
+
+    /// <summary>A fireball of pixels: white and yellow at its heart, red at its edge, burning out into smoke.</summary>
+    static void Fireball(CanvasItem g, Speck q, double age, double k, double e, bool smoke)
+    {
+        var (x, y, ps) = (q.X + q.Vx * age, q.Y + q.Vy * age, q.Ps);
+        var n = Math.Max(1, (int)Js.Round(q.R * (0.6 + 0.8 * k) / ps));
+        var (gx, gy) = (Js.Round(x / ps), Js.Round(y / ps));
+        for (var j = -n; j <= n; j++)
+        {
+            for (var i = -n; i <= n; i++)
+            {
+                var d = Math.Sqrt(i * i + j * j) / (n + 0.5);
+                if (d > 1 || Fr(q.Seed + i * 7.13 + j * 3.71) < k * 1.1 + d * 0.5 - 0.35) continue;
+                var h = Math.Clamp(1.15 - k * 1.3 - d * 0.55 + 0.15 * Fr(q.Seed + i * 1.7 + j * 2.3), 0, 1);
+                if (h < 0.18 != smoke) continue;
+                Draw.Rect(g, (gx + i - 0.5) * ps, (gy + j - 0.5) * ps, ps, ps, smoke ? C8(70, 70, 78, 0.55 * e) : Alpha(HeatColor(h), 0.9));
             }
         }
     }

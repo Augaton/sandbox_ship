@@ -2696,6 +2696,22 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - Vérification : `dotnet build` du jeu sans avertissement, `lang.py --check` à 0 (4 textes ajoutés), capture sans écran
     de la carte de l'intro. Suite non relancée : elle ne compile que `Sim`, que ce changement ne touche pas.
     Le portage n'a pas été écouté dans le jeu : il est seulement comparé à la planche.
+- Capacités, deuxième partie (2026-12-07, à la demande de l'utilisateur ; branche `capacites2`) : neuf effets réglés dans
+  l'atelier du même nom (https://claude.ai/artifact/Jy9BGgAB4AgBK3GVYtV6FP) puis portés. Affichage seul : `Sim`, les
+  rediffusions et le protocole ne changent pas.
+  - Effets : frappe orbitale en pluie d'obus ; frappe de la lance stellaire en rai (zone, colonne, sol fondu) ; charge de
+    la lance en voyants ; rayon spinal en échine, qui laisse des entailles dans les coques ; brouillage en neige ; essaim
+    pondu par le porteur, qui se fane à l'échéance ; tourelle de campagne larguée, dépliée puis repliée ; spores en jet,
+    dont la rouille part du point d'impact ; vaisseau amiral à couronne peinte.
+  - Code : `BattleScreen.Strikes.cs` et `BattleScreen.Summons.cs`. Ils remplacent les anneaux, les traits et
+    `DrawFlagships`. Shaders sur la grille du monde, rampe de chaleur à 8 pas tramée en Bayer.
+  - Limites : la tourelle peut tirer de son emplacement pendant qu'elle vole ou se déplie, les règles n'ayant pas changé.
+    Avec les réglages retenus (teinte 0, bord 0,1), la zone de la lance ne se lit que par les cellules qui scintillent
+    sur son pourtour. Chaque obus orbital joue une explosion discrète. Le petit décompte de la lance, au-dessus de la
+    zone, peut sortir de l'écran. La couronne rouge se lit mal sur une coque rouge.
+  - Vérification : `dotnet build` sans avertissement, suite de 999 tests, `lang.py --check` à 0 (il ignore désormais les
+    fragments de shader), captures sans écran des neuf effets sans erreur de shader. Ni joué ni écouté par
+    l'utilisateur ; coût par image non mesuré.
 
 ## Ce qui change de technique
 

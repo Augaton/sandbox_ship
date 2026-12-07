@@ -584,6 +584,8 @@ public partial class BattleScreen : Node
         SyncViews(delta);
         SyncShields();
         SyncAbilities(delta);
+        SyncStrikes(delta);
+        SyncSummons(delta);
         StressProbe.Stop("views", t);
         t = StressProbe.Start();
         SyncShots();
@@ -845,6 +847,8 @@ public partial class BattleScreen : Node
             rifts.Clear();
             ClearShields();
             ClearAbilityFx();
+            ClearStrikeFx();
+            ClearSummonFx();
         }
         seekTo = target;
     }
@@ -862,6 +866,8 @@ public partial class BattleScreen : Node
             switch (ev)
             {
                 case Destroyed d:
+                    // What an ability summoned and whose time is up goes quietly (BattleScreen.Summons.cs).
+                    if (Faded(d)) break;
                     Explode(d.Id, d.X, d.Y, d.Radius);
                     Play(d.Radius >= 50 ? Sound.BigExplosion : Sound.Explosion, d.X, d.Y, Math.Min(1, 0.4 + d.Radius / 60));
                     // A part lost is no news of its own: a ship's would raise nine alerts as it dies, and a
@@ -952,8 +958,10 @@ public partial class BattleScreen : Node
                     Hud.Toast(lance.Side == Opts.Player ? "Frappe stellaire lancée" : "Frappe stellaire en approche : fuyez la zone !");
                     Sfx.Play(Sound.Horn);
                     if (lance.Side != Opts.Player) Alert("Frappe stellaire", lance.Tx, lance.Ty, true);
+                    LanceFired(lance.EntityId);
                     break;
                 case AbilityUsed a:
+                    SummonCast(a);
                     if (w.Entities.Get(a.EntityId) is { } e)
                     {
                         // A mark shows on its target, seen or not its hunter.
@@ -964,7 +972,8 @@ public partial class BattleScreen : Node
                             Play(Sound.Ability, e.X, e.Y);
                         }
                     }
-                    if (a.Id == AbilityId.Jam && OnScreen(a.Tx, a.Ty)) JamShown(a.Tx, a.Ty, Abilities.Defs[AbilityId.Jam].Radius!.Value);
+                    if (a.Id == AbilityId.Jam) JamCast(a);
+                    else if (a.Id == AbilityId.StarLance) LanceFired(a.EntityId);
                     break;
                 // A foe's siege shell bursting where the player sees nothing: as a host would not send it.
                 case StrikeLanded { Strike: { Kind: StrikeKind.Shell } shell } when !Worlds.Allies(w, shell.Side, Opts.Player) && !InSight(shell.X, shell.Y):

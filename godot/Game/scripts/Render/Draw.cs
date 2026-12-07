@@ -110,6 +110,12 @@ public static class Draw
         else Disc(g, x, y, r * 0.5, color with { A = color.A * 0.5f }, zoom);
     }
 
+    /// <summary>A soft band of light between two radii: nothing at `r0` and `r1`, `color` at `mid`. Batched only.</summary>
+    public static void GlowRing(CanvasItem g, double x, double y, double r0, double mid, double r1, Color color, double zoom)
+    {
+        if (color.A > 0.004f) BatchOf(g)?.GlowRing(new Vector2((float)x, (float)y), (float)r0, (float)mid, (float)r1, color, Segments(r1, zoom));
+    }
+
     /// <summary>Four corners in turn: a pixel of a sprite drawn where it lies, turned with it.</summary>
     public static void Quad(CanvasItem g, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color color)
     {
@@ -302,6 +308,29 @@ public sealed class ShapeBatch
             Tri(i, m0, m1);
             Tri(m0, o0, o1);
             Tri(m0, o1, m1);
+        }
+    }
+
+    /// <summary>Three rings of points, the middle one alone lit (Draw.GlowRing).</summary>
+    public void GlowRing(Vector2 c, float r0, float mid, float r1, Color color, int n)
+    {
+        var i = Reserve(3 * n, n * 12);
+        var dark = color with { A = 0 };
+        for (var k = 0; k < n; k++)
+        {
+            var d = new Vector2(Mathf.Cos(k * Mathf.Tau / n), Mathf.Sin(k * Mathf.Tau / n));
+            Point(c + d * r0, dark);
+            Point(c + d * mid, color);
+            Point(c + d * r1, dark);
+        }
+        for (var k = 0; k < n; k++)
+        {
+            var (a, b) = (i + 3 * k, i + 3 * ((k + 1) % n));
+            for (var j = 0; j < 2; j++)
+            {
+                Tri(a + j, a + j + 1, b + j + 1);
+                Tri(a + j, b + j + 1, b + j);
+            }
         }
     }
 

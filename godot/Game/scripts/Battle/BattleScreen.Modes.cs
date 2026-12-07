@@ -59,25 +59,6 @@ public partial class BattleScreen
         }
     }
 
-    /// <summary>The flagships in sight: a ring in their side's color and a crown above.</summary>
-    void DrawFlagships(CanvasItem g, Rect2 rect, double z)
-    {
-        foreach (var (side, id) in World.Mode.Flagships)
-        {
-            if (World.Entities.Get(id) is not { } e || !CanSee(e) || !rect.Grow((float)e.Radius + 60 / (float)z).HasPoint(new Vector2((float)e.X, (float)e.Y))) continue;
-            var color = Palette.Of(World, side);
-            Draw.Ring(g, e.X, e.Y, e.Radius + 16 / z, color with { A = 0.85f }, 2.5 / z, z);
-            // Above the hero's name.
-            var (x, y, s) = (e.X, e.Y - Above(e) - 34 / z, 1 / z);
-            Draw.Rect(g, x - 11 * s, y, 22 * s, 5 * s, color);
-            foreach (var dx in new[] { -11.0, 0, 11 })
-            {
-                var top = dx == 0 ? 14 : 10;
-                Draw.Triangle(g, new Vector2((float)(x + (dx - 4) * s), (float)y), new Vector2((float)(x + (dx + 4) * s), (float)y), new Vector2((float)(x + dx * s), (float)(y - top * s)), color);
-            }
-        }
-    }
-
     /// <summary>On the minimap: the beacons and their capture; the flagships, which everyone knows the place of, pulsing.</summary>
     public void DrawModeMarks(CanvasItem g, double sx, double sy)
     {

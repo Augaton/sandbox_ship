@@ -217,6 +217,7 @@ public partial class BattleScreen
         lod = Layer(Depth.Shot, "lod", DrawLod);
         fx = Layer(Depth.Fx, "effects", DrawEffects);
         BuildAbilityLayers();
+        BuildStrikeLayers();
         transientsFx = Layer(Depth.Fx, "transients", g =>
         {
             PaintTransients(g, fxList);
@@ -295,6 +296,8 @@ public partial class BattleScreen
         heatLayer.QueueRedraw();
         abilityLights.QueueRedraw();
         abilitySmoke.QueueRedraw();
+        strikeGround.QueueRedraw();
+        structPaint.QueueRedraw();
         transientsFx.QueueRedraw();
         transientsTop.QueueRedraw();
         overlay.QueueRedraw();
@@ -580,7 +583,8 @@ public partial class BattleScreen
             var arriving = arrivals.Count == 0 ? null
                 : e.Kind == EntityKind.Ship ? Arriving(e)
                 : v.ShipPart && World.Entities.Get(e.ParentId) is { } hull ? Arriving(hull) : null;
-            var position = new Vector2((float)e.X, (float)e.Y) + (arriving?.Offset ?? Vector2.Zero);
+            var pose = summons.Count == 0 ? null : PoseOf(e, v);
+            var position = (pose?.At ?? new Vector2((float)e.X, (float)e.Y)) + (arriving?.Offset ?? Vector2.Zero);
             if (position != v.Position)
             {
                 v.Position = position;
@@ -608,6 +612,7 @@ public partial class BattleScreen
                     v.Gun.Rotation = (float)aim;
                 }
             }
+            if (pose is { } posed) rotation = posed.Rotation;
             // Banking: the turn rate, smoothed, rolls the ship into its turn; after a pass unseen
             // (off screen, hidden) it starts afresh rather than from a stale heading.
             if (v.MaxRoll > 0)
@@ -654,6 +659,11 @@ public partial class BattleScreen
                 lift = 0.1 + 0.9 * EaseOutCubic(k);
                 grow = (float)(0.72 + 0.28 * lift);
                 if (k >= 1) climbs.Remove(e.Id);
+            }
+            if (pose is { } shape)
+            {
+                alpha *= shape.Alpha;
+                grow *= shape.Grow;
             }
             var roll = v.MaxRoll > 0 ? (float)(1 - v.MaxRoll * Math.Min(1, Math.Abs(v.Turn) / v.MaxTurn)) : 1f;
             if (grow != v.Grow || stretch != v.Stretch || Math.Abs(roll - v.Roll) > 0.004f)
@@ -967,84 +977,6 @@ public partial class BattleScreen
         });
     }
 
-    /// <summary>A jammer's blow: a ring of static thrown over its zone, crackling a moment, then gone.</summary>
-    void JamShown(double x, double y, double radius)
-    {
-        var color = Palette.Hex(Abilities.Defs[AbilityId.Jam].Color);
-        Ripple(x, y, radius, color);
-        var seed = (int)(x * 7 + y * 13);
-        Add(fxList, 1200, (g, k) =>
-        {
-            var z = Zoom;
-            var a = (float)(1 - k);
-            Draw.Ring(g, x, y, radius, color with { A = 0.5f * a }, 2 / z, z);
-            // Short broken strokes of static, new ones every few frames.
-            var tick = (int)(Now / 70);
-            for (var i = 0; i < 26; i++)
-            {
-                var r = radius * Math.Sqrt(Hash(seed, i, tick));
-                var t = Hash(seed, i, tick + 1) * Math.Tau;
-                var (px, py) = (x + Math.Cos(t) * r, y + Math.Sin(t) * r);
-                var len = 10 + 18 * Hash(seed, i, tick + 2);
-                Draw.Line(g, px - len / 2, py, px + len / 2, py, color with { A = 0.7f * a }, 1.5 / z);
-            }
-        });
-    }
-
-    void StrikeShown(Strike s)
-    {
-        if (s.Kind == StrikeKind.Stellar)
-        {
-            // A column of light, then the blast rolling out over the whole zone.
-            Add(fxList, 900, (g, k) =>
-            {
-                var a = (float)(1 - EaseInCubic(k));
-                Draw.Disc(g, s.X, s.Y, s.Radius * (0.3 + 0.7 * k), Palette.Hex(0xfff2d0, 0.55f * a), Zoom);
-                Draw.Disc(g, s.X, s.Y, s.Radius * 0.25 * (1 - k), Palette.Hex(0xffffff, a), Zoom);
-            });
-            Ripple(s.X, s.Y, s.Radius * 1.3, Palette.Hex(0xfff2d0));
-            Ripple(s.X, s.Y, s.Radius, Palette.Hex(0xe8a13a));
-            for (var i = 0; i < 6; i++)
-            {
-                var a = i * Math.Tau / 6;
-                Boom(s.X + Math.Cos(a) * s.Radius * 0.55, s.Y + Math.Sin(a) * s.Radius * 0.55, s.Radius / 64, 1.6, 900);
-            }
-            Boom(s.X, s.Y, s.Radius * 2.4 / 64, 1.4, 1100);
-            Shake(700, 0.012);
-            return;
-        }
-        if (s.Kind == StrikeKind.Orbital)
-        {
-            Ripple(s.X, s.Y, s.Radius, Palette.Hex(0xe05a4a));
-            Boom(s.X, s.Y, s.Radius * 2 / 64, 1.4, 700);
-            Shake(250, 0.004);
-            return;
-        }
-        if (s.Kind == StrikeKind.Shell)
-        {
-            // A siege shell's burst; its side sees it in the fog too, its blast ringed above the veil.
-            Boom(s.X, s.Y, s.Radius * 1.6 / 64, 1.4, 500);
-            Ripple(s.X, s.Y, s.Radius, Palette.Hex(0xe8a13a));
-            if (Worlds.Allies(World, s.Side, Opts.Player) && !InSight(s.X, s.Y))
-            {
-                var z = Zoom;
-                Add(topList, 700, (g, k) =>
-                {
-                    var a = (float)(1 - k);
-                    Draw.Disc(g, s.X, s.Y, s.Radius * 0.55 * (1 - 0.6 * k), Palette.Hex(0xfff2d0, 0.75f * a * a), z);
-                    Draw.Ring(g, s.X, s.Y, s.Radius * (0.4 + 0.6 * k), Palette.Hex(0xe8a13a, 0.9f * a), 2.5 / z, z);
-                });
-            }
-            return;
-        }
-        Add(fxList, 600, (g, k) =>
-        {
-            var a = (float)(1 - EaseInCubic(k));
-            Draw.Line(g, s.X, s.Y, s.X2, s.Y2, Palette.Hex(0xe8a13a, 0.7f * a), s.Radius * 2);
-            Draw.Line(g, s.X, s.Y, s.X2, s.Y2, Palette.Hex(0xfff2d0, a), s.Radius * 0.8);
-        });
-    }
-
     void Explode(int id, double x, double y, double radius)
     {
         DebrisAt(x, y, radius);
@@ -1125,50 +1057,11 @@ public partial class BattleScreen
     {
         var z = Zoom;
         var now = Now;
-        var rect = ViewRect();
         DrawShards(g, z, now);
-        var pulse = 0.5 + 0.5 * Math.Sin(now / 160);
-        // Domes, grafts and the abilities running on the ships show on them (BattleScreen.Abilities.cs);
-        // an admiral's command only while the admiral is selected (see the overlay).
-        foreach (var s in World.Strikes)
-        {
-            var k = 1 - s.Delay / s.Total;
-            if (s.Kind == StrikeKind.Orbital)
-            {
-                Draw.Disc(g, s.X, s.Y, s.Radius, Palette.Hex(0xe05a4a, (float)(0.06 + 0.18 * k)), z);
-                Draw.Ring(g, s.X, s.Y, s.Radius, Palette.Hex(0xe05a4a, 0.9f), 2 / z, z);
-                Draw.Ring(g, s.X, s.Y, s.Radius * (1 - k), Palette.Hex(0xe05a4a, 0.9f), 2 / z, z);
-            }
-            else if (s.Kind == StrikeKind.Stellar)
-            {
-                // The star lance's mark: a white zone brightening, rings closing in, the seconds left.
-                Draw.Disc(g, s.X, s.Y, s.Radius, Palette.Hex(0xfff2d0, (float)(0.05 + 0.2 * k)), z);
-                Draw.Ring(g, s.X, s.Y, s.Radius, Palette.Hex(0xfff2d0, (float)(0.6 + 0.4 * pulse)), 3 / z, z);
-                Draw.Ring(g, s.X, s.Y, s.Radius * (1 - k), Palette.Hex(0xe8a13a, 0.9f), 3 / z, z);
-                Draw.Ring(g, s.X, s.Y, s.Radius * (1 - k) * 0.5, Palette.Hex(0xe8a13a, 0.6f), 2 / z, z);
-                Draw.Text(g, UiTheme.Mono, $"{Math.Ceiling(s.Delay)}", s.X, s.Y + 10 / z, 28, Palette.Hex(0xfff2d0), z, Palette.Bg);
-            }
-            else Draw.Line(g, s.X, s.Y, s.X2, s.Y2, Palette.Hex(0xe8a13a, (float)(0.25 + 0.45 * pulse)), Math.Max(1.5 / z, s.Radius * 0.5 * k));
-        }
+        // Domes, grafts and the abilities running on the ships show on them (BattleScreen.Abilities.cs),
+        // strikes and charges in BattleScreen.Strikes.cs; an admiral's command only while the admiral
+        // is selected (see the overlay).
         DrawBeams(g, z, now);
-        foreach (var e in World.Entities)
-        {
-            if (e.Type != "starLance" || !rect.Grow((float)e.Radius).HasPoint(new Vector2((float)e.X, (float)e.Y)) || !CanSee(e)) continue;
-            // A star lance shows its charge to whoever sees it: an arc filling up, a pulsing ring once ready.
-            if (e.Type == "starLance" && e.Build >= 1 && e.Abilities.Count > 0)
-            {
-                var charge = 1 - e.Abilities[0].Cooldown / Abilities.Defs[AbilityId.StarLance].Cooldown;
-                var star = Palette.Hex(0xfff2d0);
-                Draw.Ring(g, e.X, e.Y, e.Radius + 14 / z, Palette.Hex(0x2a3446, 0.8f), 4 / z, z);
-                if (charge >= 1)
-                {
-                    Draw.Ring(g, e.X, e.Y, e.Radius + 14 / z, star with { A = (float)(0.5 + 0.5 * pulse) }, 4 / z, z);
-                    // Ready: the lens burns.
-                    Draw.Disc(g, e.X, e.Y, e.Radius * 0.3, star with { A = (float)(0.25 + 0.3 * pulse) }, z);
-                }
-                else Draw.Arc(g, e.X, e.Y, e.Radius + 14 / z, -Math.PI / 2, -Math.PI / 2 + charge * Math.Tau, 48, star with { A = 0.85f }, 4 / z);
-            }
-        }
     }
 
     /// <summary>Engine trails behind moving ships, under the ships themselves.</summary>
@@ -1209,7 +1102,7 @@ public partial class BattleScreen
         foreach (var id in Selected) selectedSince.TryAdd(id, now);
         if (selectedSince.Count > Selected.Count)
             foreach (var id in selectedSince.Keys.Where(id => !Selected.Contains(id)).ToList()) selectedSince.Remove(id);
-        DrawFlagships(g, rect, z);
+        DrawLanceCountdowns(g, z);
         foreach (var e in World.Entities)
         {
             // Far enough for its sprite (up to 1.25 radii) and its corners closing in.
