@@ -2696,6 +2696,67 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - Vérification : `dotnet build` du jeu sans avertissement, `lang.py --check` à 0 (4 textes ajoutés), capture sans écran
     de la carte de l'intro. Suite non relancée : elle ne compile que `Sim`, que ce changement ne touche pas.
     Le portage n'a pas été écouté dans le jeu : il est seulement comparé à la planche.
+- Fonds de bataille en roulement (2026-12-04, à la demande de l'utilisateur ; branche `fonds`) : chaque bataille prend le
+  fond suivant de l'atelier « Fond de bataille », dans l'ordre A, G, H, I, J, K, L, puis de nouveau A.
+  - A : le fond d'aujourd'hui, inchangé. G à K : cinq ciels faits des seuls calques du pack Void Environment de Foozle (CC0,
+    déjà crédité) : G Void sans motif, H Trou noir, I Étoiles doubles, J Planète, K Cendre. L : la recette et la teinte tirées
+    de la graine de la bataille, parmi celles de G à K et six palettes.
+  - Calques découpés hors ligne dans `Game/assets/backdrops` : les deux ombres en blocs de 1280×720 (quatre tuiles, une sur
+    deux en miroir : la tuile de 640×360 ne se lit plus comme un papier peint, et le bloc se répète sans couture), les
+    étoiles en neuf images de 640×360, les étoiles 2 en une tuile, et chaque pièce coupée à la boîte où tiennent ses 9 images
+    (la grande étoile 2 dépasse de 2 pixels, en haut et en bas, la boîte de l'atelier). Le calque uni du pack n'est qu'une
+    couleur : un `ColorRect`.
+  - `Sim/Backdrops.cs`, pur : l'ordre, le tour suivant, la lettre d'un fond, et ce que décide la graine (l'angle et le point
+    de départ de chaque calque, la place des pièces ; la recette et la teinte de L), avec les tirages exacts de l'atelier.
+    `Game/scripts/Battle/Backdrop.cs` dessine chaque calque en `Sprite2D` tourné autour du milieu de la vue, assez grand pour
+    la couvrir à tout angle, sa région répétée ; les pièces en `Sprite2D`, la planète du pack quatre fois plus grande. Un seul
+    shader recolore calques et pièces (alpha peint d'une couleur de la palette, mélange « couleur » du W3C, gris) et les
+    assombrit vers le voile de G : le mélange le reporte comme un voile posé sur tout.
+  - Écarts avec l'atelier : la parallaxe se compte depuis le milieu de la carte, et non depuis la caméra de départ ; les places
+    des pièces suivent la taille de la vue ; sous « mouvements réduits », étoiles, pièces et planète restent sur leur première
+    image.
+  - Le tour est gardé dans les réglages (`BackdropTurn`). Il avance à chaque bataille, mais pas dans la vitrine du menu, qui
+    montre le fond de la prochaine. `--backdrop=LETTRE` impose un fond sans faire avancer le tour.
+  - Tests : `BackdropTests` (l'ordre et le retour à A, les lettres, les recettes et les teintes, les tirages comparés à ceux
+    du JavaScript de l'atelier).
+  - Passe de sécurité et de performance (même jour, demandée par l'utilisateur).
+    - Sécurité, un défaut réel, dans la lecture. Faible, client : la taille de la carte se lisait crue de l'instantané de
+      l'hôte. Le fond composé en tire son milieu : une largeur NaN ou infinie aurait envoyé des positions et des sommets NaN
+      au rendu (l'ancien fond n'en dépendait pas, la caméra garde son centre). `SnapshotRead` refuse désormais un côté hors
+      des bornes d'une sauvegarde, partagées dans `World.MinSide` et `World.MaxSide` (1 000 à 50 000). Test : `ValuesTests`
+      (NaN, infinis, zéro, négatif, hors bornes), en échec sans son correctif.
+    - Vérifiés sains : le tour lu des réglages (tout entier donne un fond), la graine (toute valeur, extrêmes testés), les
+      chemins des images (fixes), aucun nombre interpolé dans les shaders, l'option `--backdrop` (refusée hors des sept
+      lettres).
+    - Performance, trouvé et corrigé : le portage calculait pour chaque pixel la rotation, l'échelle, le pavage, le miroir et
+      l'image de chacun des quatre calques, dans un shader par calque. Sur une puce faible (HD 620), un ciel composé coûtait
+      ainsi 1,6 à 2,6 ms de carte graphique de plus que le fond A, en 1920×1080. Ce travail passe aux sommets (sprites
+      tournés, région répétée, miroir cuit dans l'image, une image par étape d'animation) : il reste 0,6 à 0,7 ms. Le
+      processeur passe de 0,02-0,03 à 0,01 ms par image (section `backdrop` de la sonde, ajoutée), toujours sans allocation.
+    - Essai écarté : fondre en une passe les calques qui se suivent sans pièce entre eux, avec le sol sous la première
+      (K de 5 passes à 1, les autres de 5 ou 6 à 3). Il ôte des appels de dessin mais seulement 0,1 à 0,25 ms : le coût
+      venait du calcul par pixel, pas du nombre de passes.
+    - Mesures : exports release, gamescope sans écran, `-r 240`, dossier de données vide à chaque lancement,
+      `--start=stress --measure --frames=900` (la même bataille à l'image près, état `9D7D8EDC`), lancements alternés ;
+      médiane et extrêmes. Pour isoler le fond : 1920×1080, vue sur un coin vide (`--at=700,700`), sans interface
+      (`--no-hud`), quatre tours.
+
+    | 1920×1080, coin vide | A | G | K |
+    |---|---|---|---|
+    | Carte graphique, portage (ms) | 2,13 (2,05-2,53) | 4,69 (3,64-5,05) | 3,76 (3,29-4,93) |
+    | Carte graphique, sprites (ms) | 2,22 (2,08-2,58) | 2,83 (2,73-3,10) | 2,88 (2,62-3,77) |
+    | Appels de dessin, portage / sprites | 4 / 4 | 10 / 8 | 6 / 6 |
+    | Fond, processeur, portage / sprites (ms) | 0 / 0,01 | 0,03 / 0,01 | 0,02 / 0,01 |
+
+    Dans la vue normale de la mesure (1280×800, interface comprise), le portage coûtait 1,0 à 1,4 ms de plus que A (5,83 ms
+    contre 6,89 à 7,26 sur G, J et K), mais cette série-là bouge de 2 ms d'un lancement à l'autre : la puce règle sa fréquence
+    sur la charge du processeur. Fidélité : sous « mouvements réduits » et avec la même bataille, les images du portage et des
+    sprites ont le même ciel, au même pixel près (aucun décalage), à un niveau d'arrondi près sur les bords de texels.
+  - Vérification : suite complète (1 020 tests), `dotnet build` du jeu sans avertissement, `lang.py --check` à 0 ; captures
+    sans écran de chaque lettre, de L sur trois graines (doubles en origine, trou en cendre, trou en braise), de G et J au
+    zoom 0,5 ; deux batailles de suite avec un dossier de données vide font passer `BackdropTurn` de 0 à 1 puis à 2. Après la
+    fusion de `dev` : suite complète (1 031 tests), `dotnet build` sans avertissement, `lang.py --check` à 0, captures d'une
+    bataille sur I et de l'accueil refait sur J.
 - Capacités, deuxième partie (2026-12-07, à la demande de l'utilisateur ; branche `capacites2`) : neuf effets réglés dans
   l'atelier du même nom (https://claude.ai/artifact/Jy9BGgAB4AgBK3GVYtV6FP) puis portés. Affichage seul : `Sim`, les
   rediffusions et le protocole ne changent pas.
@@ -2711,7 +2772,9 @@ tests de `FixtureTests` et `CrossTests` les listent.
     zone, peut sortir de l'écran. La couronne rouge se lit mal sur une coque rouge.
   - Vérification : `dotnet build` sans avertissement, suite de 999 tests, `lang.py --check` à 0 (il ignore désormais les
     fragments de shader), captures sans écran des neuf effets sans erreur de shader. Ni joué ni écouté par
-    l'utilisateur ; coût par image non mesuré.
+    l'utilisateur ; coût par image non mesuré. Après la fusion de `dev` : suite
+    complète (1 031 tests), `dotnet build` sans avertissement, `lang.py --check` à 0, capture de la lance et du rayon
+    spinal sur le fond J.
 
 ## Ce qui change de technique
 

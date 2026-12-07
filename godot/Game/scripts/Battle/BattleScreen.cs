@@ -126,7 +126,15 @@ public partial class BattleScreen : Node
         }
         if (Dev.End > 0 && own is not null && o.Net is null) PlayToEnd(own);
         if (Dev.Zoom is float dz) Zoom = dz;
-        backdrop = new Backdrop();
+        // Each battle takes the next backdrop in turn; the menu's showcase shows that next one without taking it,
+        // and --backdrop forces one without moving the turn.
+        var turn = Settings.Current.BackdropTurn;
+        if (!o.Demo && Dev.Backdrop is null)
+        {
+            Settings.Current.BackdropTurn = Backdrops.Next(turn);
+            Settings.Current.Save();
+        }
+        backdrop = new Backdrop(Dev.Backdrop ?? Backdrops.At(turn), o.Seed ?? World.Seed, new Vector2((float)World.Width / 2, (float)World.Height / 2));
         AddChild(backdrop);
         BuildWorldView();
         camera = new Camera2D();
@@ -592,7 +600,9 @@ public partial class BattleScreen : Node
         StressProbe.Stop("shots", t);
         TickRifts();
         RedrawLayers();
-        backdrop.Sync(Center - ScreenSize / (2 * 1f));
+        t = StressProbe.Start();
+        backdrop.Sync(Center, Zoom);
+        StressProbe.Stop("backdrop", t);
         t = StressProbe.Start();
         if (!Opts.Demo && Replay is null) Hud.Tick(delta * 1000);
         StressProbe.Stop("hud", t);

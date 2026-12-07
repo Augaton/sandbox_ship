@@ -45,6 +45,7 @@ un qui en sort parmi des chasseurs, un autre en main sous le pointeur ; `campaig
 commandée ; à la 10e, la diplomatie s'ouvre ; avec `--start=tutorial`, la carte du didacticiel de bataille commence à l'étape N,
 de 1 à 12 : la vue, sélectionner, déplacer, une mine, produire, la réserve, attaquer, postures, ordres, une capacité, un
 groupe, la victoire), `--skip=SECONDES` (partie jouée d'avance par l'IA), `--zoom=Z`,
+`--backdrop=A|G|H|I|J|K|L` (le fond de la bataille, par sa lettre, sans faire avancer le roulement des fonds),
 `--at=X,Y` (centre la vue de bataille), `--menu=home|new|controls|credits|options|codex|lobby-MODE` (`new` : les
 modes ; `lobby-skirmish`, `lobby-campaign`, `lobby-assault`… : le salon de ce mode, que `--seats=N` remplit
 d'IA et où `--teams=1,2,…` place les équipes dans l'ordre des places ; `options-display`, `options-sound`,

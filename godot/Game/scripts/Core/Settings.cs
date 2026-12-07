@@ -65,6 +65,8 @@ public sealed class Settings
     public bool CheckUpdates { get; set; } = true;
     /// <summary>The keys the player chose, by command; the others keep their default (Bindings).</summary>
     public Dictionary<string, Bindings.Combo> Keys { get; set; } = [];
+    /// <summary>The battle backdrops' turn (Sim.Backdrops): the next battle takes Backdrops.At(BackdropTurn), then moves it on.</summary>
+    public int BackdropTurn { get; set; }
 
     public const string DefaultMaster = "51.91.214.135:27029";
 
