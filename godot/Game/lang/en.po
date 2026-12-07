@@ -1192,10 +1192,6 @@ msgid "Chargement de la galaxie"
 msgstr "Loading the galaxy"
 
 #: Game/scripts/Net/Master.cs
-msgid "Serveur en ligne injoignable{0}."
-msgstr "Online server unreachable{0}."
-
-#: Game/scripts/Net/Master.cs
 msgid "Serveur en ligne {0} injoignable{1} : nouvel essai dans {2} s."
 msgstr "Online server {0} unreachable{1}: trying again in {2} s."
 
@@ -1214,10 +1210,6 @@ msgstr "No online server: its address is set in the options."
 #: Game/scripts/Net/RelayLink.cs
 msgid "Connexion impossible ({0})."
 msgstr "Cannot connect ({0})."
-
-#: Game/scripts/Net/RelayLink.cs
-msgid "Adresse du serveur en ligne introuvable{0}."
-msgstr "Online server address not found{0}."
 
 #: Game/scripts/Net/RelayLink.cs
 msgid "Réponse illisible du serveur en ligne : {0}"
@@ -1274,10 +1266,6 @@ msgstr "{0} players on a direct link"
 #: Game/scripts/Net/Session.cs
 msgid "Partie de {0}"
 msgstr "{0}'s game"
-
-#: Game/scripts/Net/Session.cs
-msgid "Inscription au serveur en ligne{0}…"
-msgstr "Registering with the online server{0}…"
 
 #: Game/scripts/Net/Session.cs
 msgid "« {0} » par le serveur en ligne"
@@ -2349,24 +2337,12 @@ msgid "Héberger"
 msgstr "Host"
 
 #: Game/scripts/Ui/Menu.Network.cs
-msgid "En local : les joueurs de ton réseau te trouvent dans cette liste ; par Internet, ouvre le port {0} (UDP) vers ta machine. En ligne : ta partie passe par le serveur en ligne, rien à ouvrir. Tu joues sous le nom « {1} » : il se change dans les options{2}."
-msgstr "Locally: players on your network find you in this list; over the Internet, open port {0} (UDP) to your machine. Online: your game goes through the online server, nothing to open. You play under the name \"{1}\": it can be changed in the options{2}."
-
-#: Game/scripts/Ui/Menu.Network.cs
 msgid "Rejoindre la partie"
 msgstr "Join the game"
 
 #: Game/scripts/Ui/Menu.Network.cs
-msgid "● Serveur en ligne joignable{0}{1}"
-msgstr "● Online server reachable{0}{1}"
-
-#: Game/scripts/Ui/Menu.Network.cs
 msgid "● {0} Seules les parties du réseau local s'affichent."
 msgstr "● {0} Only local network games are shown."
-
-#: Game/scripts/Ui/Menu.Network.cs
-msgid "● Serveur en ligne{0} : connexion…"
-msgstr "● Online server{0}: connecting…"
 
 #: Game/scripts/Ui/Menu.Network.cs
 msgid "Il faut que le serveur en ligne réponde"
@@ -4619,10 +4595,6 @@ msgstr ", set by the host"
 #: Game/scripts/Ui/Menu.Network.cs
 msgid " ou "
 msgstr " or"
-
-#: Game/scripts/Ui/Menu.Network.cs
-msgid ", comme l'adresse du serveur en ligne"
-msgstr ", like the online server's address"
 
 #: Game/scripts/Ui/ReplayBar.cs
 msgid ", en avance rapide…"
@@ -9617,3 +9589,47 @@ msgstr "Interface Sounds, Sci-Fi Sounds"
 #: Game/scripts/Ui/Menu.cs
 msgid "Bruitages : packs Interface Sounds et Sci-Fi Sounds de Kenney, en CC0, et des sons que le jeu synthétise. Merci à Kenney."
 msgstr "Sound effects: the Interface Sounds and Sci-Fi Sounds packs by Kenney, under CC0, and sounds the game synthesizes. Our thanks to Kenney."
+
+#: Game/scripts/Net/Master.cs
+msgid "Serveur en ligne injoignable ({0})."
+msgstr "Online server unreachable ({0})."
+
+#: Game/scripts/Net/RelayLink.cs
+msgid "Adresse du serveur en ligne introuvable ({0})."
+msgstr "Online server address not found ({0})."
+
+#: Game/scripts/Net/Session.cs
+msgid "Inscription au serveur en ligne ({0})…"
+msgstr "Registering with the online server ({0})…"
+
+#: Game/scripts/Ui/Menu.Network.cs
+msgid "Adresse du serveur en ligne"
+msgstr "Online server address"
+
+#: Game/scripts/Ui/Menu.Network.cs
+msgid "Celui de ta communauté ou le tien : il liste les parties en ligne et permet d'héberger sans ouvrir de port."
+msgstr "Your community's or your own: it lists online games and lets you host without opening a port."
+
+#: Game/scripts/Ui/Menu.Network.cs
+msgid "En local : les joueurs de ton réseau te trouvent dans cette liste ; par Internet, ouvre le port {0} (UDP) vers ta machine. En ligne : ta partie passe par le serveur en ligne, rien à ouvrir. Tu joues sous le nom « {1} » : il se change dans les options."
+msgstr "Locally: players on your network find you in this list; over the Internet, open port {0} (UDP) to your machine. Online: your game goes through the online server, nothing to open. You play under the name \"{1}\": it can be changed in the options."
+
+#: Game/scripts/Ui/Menu.Network.cs
+msgid "● Serveur en ligne joignable · {0}{1}"
+msgstr "● Online server reachable · {0}{1}"
+
+#: Game/scripts/Ui/Menu.Network.cs
+msgid "● Serveur en ligne ({0}) : connexion…"
+msgstr "● Online server ({0}): connecting…"
+
+#: Game/scripts/Ui/Menu.Network.cs
+msgid "● Aucun serveur en ligne : seules les parties du réseau local s'affichent."
+msgstr "● No online server: only local network games are listed."
+
+#: Game/scripts/Ui/Menu.Network.cs
+msgid "Il faut l'adresse d'un serveur en ligne"
+msgstr "An online server address is needed"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Vide : parties du réseau local seulement."
+msgstr "Empty: local network games only."

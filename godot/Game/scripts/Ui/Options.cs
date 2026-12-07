@@ -75,8 +75,7 @@ public static class Options
                 {
                     Head("Multijoueur");
                     Add("Nom du joueur", Field("Nom du joueur", s.PlayerName, "", Sim.Net.LobbyRoom.MaxName, text => s.PlayerName = text), "Celui que voient les autres joueurs.");
-                    // Where the online server is, only in a developer build: a player's always uses the default.
-                    if (OS.IsDebugBuild()) Add("Serveur en ligne", Field("Serveur en ligne", s.MasterAddress, Settings.DefaultMaster, 100, text => s.MasterAddress = text.Trim()));
+                    Add("Serveur en ligne", Field("Serveur en ligne", s.MasterAddress, $"adresse:{Sim.Net.Relay.DefaultPort}", 100, text => s.MasterAddress = text.Trim()), "Vide : parties du réseau local seulement.");
                 }
                 Head("Mises à jour");
                 Switch("Vérifier au lancement si une nouvelle version est sortie", x => x.CheckUpdates, (x, v) => x.CheckUpdates = v);

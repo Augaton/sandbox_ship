@@ -135,7 +135,7 @@ public sealed class RelayTransport : ITransport
             else Farewell("L'hôte ne répond pas.", received);
         }
         if (closed || !link.Down) return;
-        var why = link.Problem ?? (Room > 0 || joined ? "Connexion au serveur en ligne perdue." : $"Serveur en ligne injoignable{RelayLink.Shown(link.Address)}.");
+        var why = link.Problem ?? (Room > 0 || joined ? "Connexion au serveur en ligne perdue." : $"Serveur en ligne injoignable ({link.Address}).");
         if (hosting) lost ??= why;
         else Farewell(why, received);
     }

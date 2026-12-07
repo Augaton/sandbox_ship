@@ -397,7 +397,7 @@ tests de `FixtureTests` et `CrossTests` les listent.
   jeu ou du relais est refusée avec la raison. Le serveur en ligne sert sur son propre fil (ENet ne dort pas dans Godot : il regarde
   chaque milliseconde quand des paquets passent, toutes les dix sinon), écrit ouvertures, entrées et départs, et toutes les dix
   secondes sa charge ; Ctrl+C le ferme en prévenant chacun. Un hôte en ligne qui le perd revient au menu en le disant. Quitter le jeu
-  quitte proprement la partie en réseau : les autres le savent tout de suite. Adresse par défaut `51.91.214.135:27029`, réglable dans
+  quitte proprement la partie en réseau : les autres le savent tout de suite. Adresse par défaut (retirée le 2026-12-07), réglable dans
   les options (« Serveur en ligne ») ou par `--master`. Mesures en boucle locale (`--probe`) : aller-retour médian 0,04 ms en direct,
   2,4 à 3,4 ms par le relais (95 % sous 7 à 14 ms) ; pour une partie en bataille (un hôte, un joueur, 20 à 30 Kio/s par sens), le
   relais prend 5 à 8 % d'un cœur (2 % au repos) et 180 Mo de mémoire. Le reste du chemin est celui du réseau jusqu'au serveur.
@@ -2848,6 +2848,15 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - Quitter pendant le chargement arrête la forge des vaisseaux et l'attend : plus d'avertissement « Leaked unsafe
     reference to Image ». Un plantage (139) vu une fois avant le correctif avec `--quit-after 1` n'est pas expliqué.
   - Pas vu à l'écran avec un hôte et un client réels : les parasites chez le client.
+
+- Serveur en ligne au choix et serveurs de bataille (2026-12-07, à la demande de l'utilisateur ; branche `serveurs`).
+  - Plus aucune adresse dans le code : le joueur la saisit (écran « Multijoueur » ou options), vide par défaut ; qui a
+    déjà un `settings.json` garde la sienne. L'ancienne adresse reste dans l'historique git et dans les versions livrées.
+  - « Héberger en ligne » reste. Serveurs sans joueur hôte : le `--server` existant, un salon par processus, inscrit au
+    serveur en ligne par `--master` et `--public` (variables de l'egg). Batailles seulement : la conquête suppose un hôte
+    qui joue. Écarté pour l'instant : salons créés à la demande (la gestion de session est dans Godot).
+  - Les eggs Pelican sont dans `pelican/`, sans adresse personnelle ; `hosting/` reste hors du dépôt.
+  - Laissé : une inscription `--public` peut annoncer l'adresse d'un tiers (`RelayHub`, ouverture publique).
 
 ## Ce qui change de technique
 

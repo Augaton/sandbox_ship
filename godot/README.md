@@ -136,7 +136,8 @@ Les batailles et la campagne se jouent à plusieurs, en réseau local ou par Int
   pause. Elle se sauvegarde chez l'hôte (`user://campaign-net.json`) ; pour la reprendre, héberger (en local ou en
   ligne), puis « Reprendre la campagne » : chaque joueur retrouve sa place en rejoignant sous le même nom (son nom se
   règle dans les options), ou l'hôte la donne à un bot. Pas de campagne sur serveur dédié.
-- **Serveur en ligne** : `51.91.214.135:27029` par défaut, à changer dans les options (« Serveur en ligne »).
+- **Serveur en ligne** : aucun par défaut ; saisir son `adresse:port` dans l'écran « Multijoueur » (ou les options).
+  Sans lui, seules les parties du réseau local s'affichent.
 
 **Serveur dédié**, sans fenêtre ni joueur à lui ; le premier joueur arrivé mène le salon (réglages, places,
 lancement), le suivant s'il part :
@@ -148,7 +149,7 @@ godot --headless --path godot/Game -- --server --port=24680 --name="Mon serveur"
 `--mode` (`survival`, `zones`, `assault`, `regicide`, `colossushunt`, `convoy`, `attrition` ; une escarmouche sans lui) fixe le mode du salon. La campagne n'y est pas.
 Le serveur écrit dans la console qui arrive et part, les lancements, et toutes les dix secondes ce que coûte
 la bataille (instantanés par seconde et par joueur, temps d'écriture, débit avant et après compression).
-Ctrl+C l'arrête. Avec `--public`, il s'inscrit aussi au serveur en ligne (`--master`, sinon celui des options) et
+Ctrl+C l'arrête. Avec `--public`, il s'inscrit aussi au serveur en ligne (`--master`, sinon celui des options ; sans adresse, il ne s'inscrit pas) et
 s'affiche dans la liste de tous, à l'adresse d'où le serveur en ligne le voit et sur son `--port`
 (`--public=ADRESSE` pour en donner une autre) ; les joueurs le rejoignent directement : son port doit être ouvert.
 
@@ -168,7 +169,7 @@ ses joueurs avant compression et 256 Kio/s de chaque joueur vers son hôte (au-d
 hôte qui dépasse de loin en messages fiables perd sa partie, un joueur est renvoyé), 512 connexions dont 16 et
 4 parties par adresse, 4 000 messages par seconde et par connexion, 5 s pour se présenter, messages d'1 Mio au plus. Un joueur n'atteint que l'hôte de sa partie, un
 hôte que ses joueurs ; une autre version du jeu est refusée avec la raison. Ctrl+C l'arrête après avoir prévenu
-chacun. Sur Pelican, l'egg `hosting/pelican/egg-sandbox-ship.yaml` le lance avec le rôle `relay`.
+chacun. Sur Pelican, les eggs sont dans [`pelican/`](../pelican/LISEZMOI.md).
 
 **Serveur en ligne léger** (`godot/Relay`) : le même serveur, en programme à part, en .NET 10 seul, sans Godot ni
 le jeu : même `RelayHub`, même ENet (1.3.18, celui que Godot embarque, compilé depuis sa source officielle à

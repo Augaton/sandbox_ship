@@ -1,0 +1,85 @@
+_comment: 'Sandbox Ship online server (game list and relay), the light one: a .NET program on its own, without Godot or the game. Import it in Pelican (Admin > Eggs > Import).'
+meta:
+  version: PLCN_v3
+  update_url: null
+exported_at: '2026-11-03T09:03:28+00:00'
+name: 'Sandbox Ship, serveur en ligne'
+author: 95074536+Augaton@users.noreply.github.com
+uuid: eb86c0dc-914e-4f5a-be4b-84371cde13fa
+description: "Le serveur en ligne de Sandbox Ship, en version légère : un petit programme .NET, sans Godot ni le jeu (quelques Mo, une quarantaine de Mo de mémoire en partie). Il tient la liste des parties de l'écran Multijoueur et relaie celles hébergées en ligne, sans que personne ouvre de port. Il ne simule rien.\r\n\r\nFichiers : l'archive SandboxShip-relay-<version>-linux-x86_64.tar.gz des releases GitHub du jeu, téléchargée à l'installation (ou déposée par SFTP).\r\n\r\nPort : UDP sur l'allocation principale (27029 d'usage) ; les joueurs saisissent « adresse:port » dans l'écran Multijoueur. Mémoire conseillée : 128 Mo."
+tags:
+  - game
+features: {  }
+docker_images:
+  Dotnet_10: 'ghcr.io/pelican-eggs/yolks:dotnet_10'
+file_denylist: {  }
+startup_commands:
+  Default: 'dotnet ./sandbox-ship-relay.dll --port={{SERVER_PORT}}'
+config:
+  files: {  }
+  startup:
+    done:
+      - "à l'écoute sur le port"
+  logs: {  }
+  stop: ^C
+scripts:
+  installation:
+    script: |-
+      #!/bin/bash
+      # Installs the light online server into /mnt/server (/home/container once running).
+      set -e
+      mkdir -p /mnt/server
+      cd /mnt/server
+
+      if [ "${USER_UPLOAD}" == "1" ] || [ "${USER_UPLOAD}" == "true" ] || [ -z "${DOWNLOAD_URL}" ]; then
+          echo "Fichiers déposés à la main : envoie sandbox-ship-relay.dll, libsandboxship_enet.so et le reste de l'archive par SFTP."
+          exit 0
+      fi
+
+      apt-get update
+      apt-get install -y curl tar
+      echo "Téléchargement de ${DOWNLOAD_URL}"
+      curl -fL --retry 3 -o /tmp/sandbox-ship-relay.tar.gz "${DOWNLOAD_URL}"
+      tar -xzf /tmp/sandbox-ship-relay.tar.gz -C /mnt/server
+      rm -f /tmp/sandbox-ship-relay.tar.gz
+
+      # The archive holds one folder: bring its content up.
+      if [ ! -f sandbox-ship-relay.dll ]; then
+          found="$(find /mnt/server -maxdepth 3 -name sandbox-ship-relay.dll | head -n 1)"
+          if [ -n "${found}" ]; then
+              top="$(dirname "${found}")"
+              cp -a "${top}"/. /mnt/server/
+              rm -rf "${top}"
+          fi
+      fi
+      if [ ! -f sandbox-ship-relay.dll ] || [ ! -f libsandboxship_enet.so ]; then
+          echo "L'archive ne contient pas sandbox-ship-relay.dll et libsandboxship_enet.so."
+          exit 1
+      fi
+      chmod +x sandbox-ship-relay 2>/dev/null || true
+      echo "Installation terminée."
+    container: 'ghcr.io/pelican-eggs/installers:debian'
+    entrypoint: bash
+variables:
+  -
+    sort: 1
+    name: 'Adresse de téléchargement'
+    description: "L'archive du serveur en ligne léger, téléchargée à l'installation : celle d'une release du jeu (SandboxShip-relay-<version>-linux-x86_64.tar.gz). Vide : les fichiers se déposent par SFTP."
+    env_variable: DOWNLOAD_URL
+    default_value: 'https://github.com/Augaton/sandbox_ship/releases/download/v2.4.0/SandboxShip-relay-v2.4.0-linux-x86_64.tar.gz'
+    user_viewable: true
+    user_editable: true
+    rules:
+      - nullable
+      - string
+  -
+    sort: 2
+    name: 'Fichiers déposés à la main'
+    description: "1 : l'installation ne télécharge rien, les fichiers arrivent par SFTP."
+    env_variable: USER_UPLOAD
+    default_value: 0
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - boolean

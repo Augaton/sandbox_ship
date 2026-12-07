@@ -1,0 +1,149 @@
+_comment: 'Sandbox Ship dedicated game server (role server) or online server, the game list and relay (role relay): import it in Pelican (Admin > Eggs > Import).'
+meta:
+  version: PLCN_v3
+  update_url: null
+exported_at: '2026-10-30T13:46:10+00:00'
+name: 'Sandbox Ship'
+author: 95074536+Augaton@users.noreply.github.com
+uuid: 103d3b13-d505-4c76-a34e-82c363d8764b
+description: "Sandbox Ship (stratégie spatiale en temps réel), selon le rôle choisi :\r\n- server : un serveur de jeu dédié ; le premier joueur connecté mène le salon (mode, carte, places, lancement) ;\r\n- relay : le serveur en ligne, le pont entre ceux qui hébergent et les autres ; il tient la liste des parties de l'écran Multijoueur et relaie celles hébergées en ligne, sans que personne ouvre de port. Il ne simule rien.\r\n\r\nFichiers : l'export Linux du jeu (SandboxShip.x86_64 et le dossier data_Game_linuxbsd_x86_64), les mêmes pour les deux rôles, déposés par SFTP ou téléchargés à l'installation depuis une archive .tar.gz ou .zip.\r\n\r\nPort : UDP sur l'allocation principale (27029 d'usage pour le serveur en ligne). Mémoire conseillée : 1 Go pour un serveur de jeu, 512 Mo pour le serveur en ligne."
+tags:
+  - game
+features: {  }
+docker_images:
+  Dotnet_10: 'ghcr.io/pelican-eggs/yolks:dotnet_10'
+file_denylist: {  }
+startup_commands:
+  Default: './SandboxShip.x86_64 --headless -- --{{SERVER_ROLE}} --port={{SERVER_PORT}} --name="{{SERVER_NAME}}" --mode={{GAME_MODE}} --master="{{MASTER_ADDRESS}}" --public="{{PUBLIC_ADDRESS}}"'
+config:
+  files: {  }
+  startup:
+    done:
+      - "à l'écoute sur le port"
+  logs: {  }
+  stop: ^C
+scripts:
+  installation:
+    script: |-
+      #!/bin/bash
+      # Installs the Linux export of Sandbox Ship into /mnt/server (/home/container once running).
+      set -e
+      mkdir -p /mnt/server
+      cd /mnt/server
+
+      if [ "${USER_UPLOAD}" == "1" ] || [ "${USER_UPLOAD}" == "true" ] || [ -z "${DOWNLOAD_URL}" ]; then
+          echo "Fichiers déposés à la main : envoie SandboxShip.x86_64 et data_Game_linuxbsd_x86_64/ par SFTP."
+          exit 0
+      fi
+
+      apt-get update
+      apt-get install -y curl unzip tar
+      echo "Téléchargement de ${DOWNLOAD_URL}"
+      curl -fL --retry 3 -o /tmp/sandbox-ship-server "${DOWNLOAD_URL}"
+      if unzip -tq /tmp/sandbox-ship-server > /dev/null 2>&1; then
+          unzip -o /tmp/sandbox-ship-server -d /mnt/server
+      else
+          tar -xf /tmp/sandbox-ship-server -C /mnt/server
+      fi
+      rm -f /tmp/sandbox-ship-server
+
+      # The archive may hold a top folder: bring its content up.
+      if [ ! -f SandboxShip.x86_64 ]; then
+          found="$(find /mnt/server -maxdepth 3 -name SandboxShip.x86_64 | head -n 1)"
+          if [ -n "${found}" ]; then
+              top="$(dirname "${found}")"
+              cp -a "${top}"/. /mnt/server/
+              rm -rf "${top}"
+          fi
+      fi
+      if [ ! -f SandboxShip.x86_64 ] || [ ! -d data_Game_linuxbsd_x86_64 ]; then
+          echo "L'archive ne contient pas SandboxShip.x86_64 et data_Game_linuxbsd_x86_64/."
+          exit 1
+      fi
+      chmod +x SandboxShip.x86_64
+      echo "Installation terminée."
+    container: 'ghcr.io/pelican-eggs/installers:debian'
+    entrypoint: bash
+variables:
+  -
+    sort: 1
+    name: 'Rôle'
+    description: "server : un serveur de jeu dédié. relay : le serveur en ligne (liste des parties et relais), sans nom ni mode. Les deux disent « à l'écoute sur le port » une fois prêts."
+    env_variable: SERVER_ROLE
+    default_value: server
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - string
+      - 'in:server,relay'
+  -
+    sort: 2
+    name: 'Nom du serveur'
+    description: 'Rôle server : le nom affiché dans le salon et dans la liste des parties. Sans effet pour le rôle relay.'
+    env_variable: SERVER_NAME
+    default_value: 'Sandbox Ship'
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - string
+      - 'regex:/^[^"\\]{1,40}$/'
+  -
+    sort: 3
+    name: 'Mode du salon'
+    description: "Rôle server : le mode proposé à l'ouverture du salon, standard (escarmouche), survival, zones, assault ou regicide ; le premier joueur peut le changer. Sans effet pour le rôle relay."
+    env_variable: GAME_MODE
+    default_value: standard
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - string
+      - 'in:standard,survival,zones,assault,regicide'
+  -
+    sort: 4
+    name: 'Adresse de téléchargement'
+    description: "Une archive .tar.gz ou .zip de l'export Linux, téléchargée à l'installation. Vide : les fichiers se déposent par SFTP."
+    env_variable: DOWNLOAD_URL
+    default_value: ''
+    user_viewable: true
+    user_editable: true
+    rules:
+      - nullable
+      - string
+  -
+    sort: 5
+    name: 'Fichiers déposés à la main'
+    description: "1 : l'installation ne télécharge rien, les fichiers arrivent par SFTP."
+    env_variable: USER_UPLOAD
+    default_value: 0
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - boolean
+  -
+    sort: 6
+    name: 'Serveur en ligne'
+    description: "Rôle server : adresse:port du serveur en ligne où inscrire ce serveur, pour qu'il s'affiche dans la liste des joueurs. Vide : on le rejoint seulement par son adresse."
+    env_variable: MASTER_ADDRESS
+    default_value: ''
+    user_viewable: true
+    user_editable: true
+    rules:
+      - nullable
+      - string
+      - 'regex:/^[A-Za-z0-9.\-:\[\]]{0,100}$/'
+  -
+    sort: 7
+    name: 'Adresse publique'
+    description: "Rôle server, avec un serveur en ligne : l'adresse où les joueurs atteignent ce serveur. Vide : celle d'où le serveur en ligne le voit (fausse s'ils tournent sur la même machine)."
+    env_variable: PUBLIC_ADDRESS
+    default_value: ''
+    user_viewable: true
+    user_editable: true
+    rules:
+      - nullable
+      - string
+      - 'regex:/^[A-Za-z0-9.\-:\[\]]{0,100}$/'

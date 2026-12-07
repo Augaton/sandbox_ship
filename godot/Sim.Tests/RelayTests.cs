@@ -83,7 +83,7 @@ public class RelayTests
     [Fact]
     public void Addresses_read_with_or_without_their_port()
     {
-        Assert.Equal(("51.91.214.135", 27029), Relay.Address("51.91.214.135:27029", 1));
+        Assert.Equal(("203.0.113.7", 27029), Relay.Address("203.0.113.7:27029", 1));
         Assert.Equal(("example.org", Relay.DefaultPort), Relay.Address(" example.org ", Relay.DefaultPort));
         Assert.Equal(("::1", 27030), Relay.Address("[::1]:27030", 1));
         Assert.Equal(("", 5), Relay.Address("", 5));

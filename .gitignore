@@ -10,3 +10,4 @@ assets/extracted/
 
 # Hosting files kept on this machine (Pelican egg, server archive).
 hosting/
+pelican/*.tar.gz

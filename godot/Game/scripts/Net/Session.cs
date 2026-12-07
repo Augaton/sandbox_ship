@@ -31,11 +31,8 @@ public sealed partial class Session : Node
 
     /// <summary>The player's name: --name, or the options'.</summary>
     public static string PlayerName => LobbyRoom.CleanName(Dev.Name ?? Settings.Current.PlayerName);
-    /// <summary>
-    /// The online server's address: --master, else the options' in a developer build (only it
-    /// shows the field) and the default in a player's.
-    /// </summary>
-    public static string MasterAddress => Dev.Master ?? (OS.IsDebugBuild() ? Settings.Current.MasterAddress : Settings.DefaultMaster);
+    /// <summary>The online server's address: --master, else the one the player typed; empty, none.</summary>
+    public static string MasterAddress => (Dev.Master ?? Settings.Current.MasterAddress).Trim();
 
     public Role As { get; private set; }
     /// <summary>The lobby and who is in it; for a player, null until the host welcomes it.</summary>
@@ -139,7 +136,11 @@ public sealed partial class Session : Node
         if (error is null)
         {
             // --public: listed by the online server too, joined at this machine's address.
-            if (Dev.Public is { } address) Current!.listing = new MasterListing(MasterAddress, address);
+            if (Dev.Public is { } address)
+            {
+                if (MasterAddress.Length > 0) Current!.listing = new MasterListing(MasterAddress, address);
+                else GD.Print("[réseau] Pas inscrit au serveur en ligne : donne son adresse avec --master=ADRESSE:PORT.");
+            }
             return;
         }
         GD.PrintErr(error);
@@ -167,7 +168,7 @@ public sealed partial class Session : Node
         relay = RelayTransport.Host(MasterAddress, Announce(Room!), password, out var error);
         if (relay is null) return error;
         net = relay;
-        Status = $"Inscription au serveur en ligne{RelayLink.Shown(MasterAddress)}…";
+        Status = $"Inscription au serveur en ligne ({MasterAddress})…";
         Begin();
         Log($"« {Game} » ouverte par le serveur en ligne {MasterAddress}");
         return null;

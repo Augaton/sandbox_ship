@@ -300,7 +300,7 @@ public partial class Menu
     {
         Titled("Multijoueur", "Rejoins une partie de la liste, ou héberge la tienne.");
         listener ??= new BeaconListener();
-        master ??= new MasterList(Session.MasterAddress, Now);
+        if (Session.MasterAddress.Length > 0) master ??= new MasterList(Session.MasterAddress, Now);
         var (games, side) = Panes(null, 340, 40);
         games.AddThemeConstantOverride("separation", 10);
         side.AddThemeConstantOverride("separation", 26);
@@ -361,6 +361,16 @@ public partial class Menu
         side.AddChild(Section("Par adresse", Labelled("Adresse de l'hôte", input),
             PasswordField("Mot de passe, pour une partie qui en demande un", joinPassword, "aucun", text => joinPassword = text, true), joins));
 
+        var server = new LineEdit
+        {
+            Text = Settings.Current.MasterAddress, PlaceholderText = $"adresse:{Relay.DefaultPort}", CustomMinimumSize = new Vector2(0, 38),
+            MaxLength = 100, AccessibilityName = "Adresse du serveur en ligne",
+        };
+        server.TextSubmitted += SetMaster;
+        server.FocusExited += () => SetMaster(server.Text);
+        side.AddChild(Section("Serveur en ligne", Labelled("Adresse du serveur en ligne", server),
+            Small("Celui de ta communauté ou le tien : il liste les parties en ligne et permet d'héberger sans ouvrir de port.")));
+
         var hosts = new HBoxContainer();
         hosts.AddThemeConstantOverride("separation", 8);
         hosts.AddChild(Btn("Héberger en local", () => OpenModes(true), key: "act:host-local"));
@@ -368,7 +378,7 @@ public partial class Menu
         hosts.AddChild(onlineButton);
         side.AddChild(Section("Héberger", hosts, Small($"En local : les joueurs de ton réseau te trouvent dans cette liste ; par Internet, ouvre le port {Protocol.DefaultPort} "
             + $"(UDP) vers ta machine. En ligne : ta partie passe par le serveur en ligne, rien à ouvrir. Tu joues sous le nom « {Session.PlayerName} » : "
-            + $"il se change dans les options{(OS.IsDebugBuild() ? ", comme l'adresse du serveur en ligne" : "")}.")));
+            + "il se change dans les options.")));
 
         var connecting = Session.Current is { Room: null } s ? s.Status : null;
         var line = Paragraph(connecting ?? joinStatus ?? "", connecting is not null ? Palette.Muted : Palette.Danger, 13);
@@ -429,21 +439,34 @@ public partial class Menu
     }
 
     /// <summary>The online server's line: whether it answers, at what round trip; hosting online waits for it.</summary>
+    /// <summary>The server's address as typed: kept, and the list asked to it at once.</summary>
+    void SetMaster(string text)
+    {
+        text = text.Trim();
+        if (text == Settings.Current.MasterAddress) return;
+        Settings.Current.MasterAddress = text;
+        Settings.Current.Save();
+        master?.Close();
+        master = Session.MasterAddress.Length > 0 ? new MasterList(Session.MasterAddress, Now) : null;
+        ShowMaster();
+        FillGames(true);
+    }
+
     void ShowMaster()
     {
         if (masterLine is null || !IsInstanceValid(masterLine)) return;
         var (text, color) = master switch
         {
-            { Up: true } m => ($"● Serveur en ligne joignable{(OS.IsDebugBuild() ? $" · {m.Address}" : "")}{(m.Ping >= 0 ? $" · {m.Ping} ms" : "")}", Palette.Ok),
+            { Up: true } m => ($"● Serveur en ligne joignable · {m.Address}{(m.Ping >= 0 ? $" · {m.Ping} ms" : "")}", Palette.Ok),
             { Problem: { } why } => ($"● {why} Seules les parties du réseau local s'affichent.", Palette.Danger),
-            { } m => ($"● Serveur en ligne{RelayLink.Shown(m.Address)} : connexion…", Palette.Muted),
-            _ => ("", Palette.Muted),
+            { } m => ($"● Serveur en ligne ({m.Address}) : connexion…", Palette.Muted),
+            _ => ("● Aucun serveur en ligne : seules les parties du réseau local s'affichent.", Palette.Muted),
         };
         masterLine.Text = text;
         masterLine.AddThemeColorOverride("font_color", color);
         if (onlineButton is null || !IsInstanceValid(onlineButton)) return;
         onlineButton.Disabled = master is not { Up: true };
-        onlineButton.TooltipText = onlineButton.Disabled ? "Il faut que le serveur en ligne réponde" : "Ta partie s'affiche chez tous les joueurs, sans port à ouvrir";
+        onlineButton.TooltipText = master is null ? "Il faut l'adresse d'un serveur en ligne" : onlineButton.Disabled ? "Il faut que le serveur en ligne réponde" : "Ta partie s'affiche chez tous les joueurs, sans port à ouvrir";
     }
 
     /// <summary>Every game within reach: heard on the local network, listed by the online server. A dedicated server found both ways shows once, at its local address.</summary>
