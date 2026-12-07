@@ -32,8 +32,8 @@ Avec l'egg léger (`egg-sandbox-ship-relay.yaml`, à importer dans Admin > Eggs 
 
 1. Créer un serveur avec cet egg, 128 Mo de mémoire, une allocation **en UDP** (port 27029 d'usage).
 2. Variable « Adresse de téléchargement » : l'archive `SandboxShip-relay-<version>-linux-x86_64.tar.gz` d'une
-   release GitHub. Par défaut, celle de la v2.5.0 :
-   `https://github.com/Augaton/sandbox_ship/releases/download/v2.5.0/SandboxShip-relay-v2.5.0-linux-x86_64.tar.gz`.
+   release GitHub. Par défaut, celle de la v2.5.1 :
+   `https://github.com/Augaton/sandbox_ship/releases/download/v2.5.1/SandboxShip-relay-v2.5.1-linux-x86_64.tar.gz`.
 3. Le serveur en ligne accepte toutes les versions du jeu : il n'est à réinstaller que si son propre format change.
 
 Avec l'ancien egg (le jeu entier), toujours possible : variable « Rôle » à `relay`, 512 Mo de mémoire.

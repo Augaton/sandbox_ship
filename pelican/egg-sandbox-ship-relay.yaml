@@ -66,7 +66,7 @@ variables:
     name: 'Adresse de téléchargement'
     description: "L'archive du serveur en ligne léger, téléchargée à l'installation : celle d'une release du jeu (SandboxShip-relay-<version>-linux-x86_64.tar.gz). Vide : les fichiers se déposent par SFTP."
     env_variable: DOWNLOAD_URL
-    default_value: 'https://github.com/Augaton/sandbox_ship/releases/download/v2.5.0/SandboxShip-relay-v2.5.0-linux-x86_64.tar.gz'
+    default_value: 'https://github.com/Augaton/sandbox_ship/releases/download/v2.5.1/SandboxShip-relay-v2.5.1-linux-x86_64.tar.gz'
     user_viewable: true
     user_editable: true
     rules:
