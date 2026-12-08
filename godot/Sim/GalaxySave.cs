@@ -263,7 +263,7 @@ public static class GalaxySave
             // Battles are not saved (Serialize): their fleets fight again from the map.
             f.BattleId = null;
         }
-        s.Ongoing.RemoveAll(i => !Known(i.Planet) || i.Other != -1 && !Known(i.Other) || !double.IsFinite(i.Remaining));
+        s.Ongoing.RemoveAll(i => !Enum.IsDefined(i.Kind) || !Known(i.Planet) || i.Other != -1 && !Known(i.Other) || !double.IsFinite(i.Remaining));
         foreach (var i in s.Ongoing) Ships(i.Ships);
         return true;
     }

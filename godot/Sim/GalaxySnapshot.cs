@@ -51,8 +51,9 @@ public static partial class GalaxySnapshot
     /// tech deals' tech, what an AI answers a lasting peace, courtships, the new events. 7: an
     /// AI's counter-offers (offers' and DealOffered's Counter), no more the peace price an AI asks.
     /// 8: the veterans of fleets and of what each side brings to a battle, the military academy.
+    /// 9: the nomad camps (a planet's flag) and a caravan's fleet in the random events.
     /// </summary>
-    public const ushort Version = 8;
+    public const ushort Version = 9;
     const uint Magic = 0x504E5347, ChartMagic = 0x54484347;
 
     /// <summary>What never changes in a campaign (see the layout above): sent once to each player, before its first snapshot.</summary>
@@ -214,6 +215,7 @@ public static partial class GalaxySnapshot
             w.Write7BitEncodedInt(i.Other + 1);
             w.Write((float)i.Remaining);
             WriteShips(w, i.Ships);
+            w.Write7BitEncodedInt(i.Fleet);
         }
         w.Write7BitEncodedInt(g.Courtships.Count);
         foreach (var c in g.Courtships)
@@ -233,7 +235,7 @@ public static partial class GalaxySnapshot
     }
 
     // Planet flags.
-    const int Owned = 1, Seen = 2, Occupied = 4, Own = 8, Rallied = 16;
+    const int Owned = 1, Seen = 2, Occupied = 4, Own = 8, Rallied = 16, Camped = 32;
 
     /// <summary>
     /// u8 special (255: none: ruins explored go), u8 flags, [n owner]; where the team has eyes: n
@@ -248,7 +250,7 @@ public static partial class GalaxySnapshot
         var own = p.Owner == viewer;
         var occupied = known && p.Occupation is not null;
         w.Write((byte)((p.Owner is not null ? Owned : 0) | (known ? Seen : 0) | (occupied ? Occupied : 0) | (own ? Own : 0)
-            | (own && p.Rally is not null ? Rallied : 0)));
+            | (own && p.Rally is not null ? Rallied : 0) | (p.Camp ? Camped : 0)));
         if (p.Owner is Side owner) w.Write7BitEncodedInt(owner.Id);
         if (known)
         {

@@ -425,6 +425,9 @@ public partial class GalaxyHud
             case IncidentKind.WarBand:
                 Notify($"Une bande errante menace {PlanetName(i.Other)} ({Holder(i.Side)})", i.Other);
                 break;
+            case IncidentKind.Caravan:
+                Notify($"Une caravane nomade quitte {PlanetName(i.Planet)} pour {PlanetName(i.Other)} : sans armes, elle rapporte sa valeur à qui la coule", i.Planet);
+                break;
             case IncidentKind.IonStorm:
                 Notify($"Tempête ionique à {PlanetName(i.Planet)} : aucune flotte n'y entre ni n'en sort pendant " + Minutes(Galaxies.StormTime), i.Planet);
                 break;
@@ -451,6 +454,9 @@ public partial class GalaxyHud
                 Notify(mine ? $"{PlanetName(i.Planet)} pillée par une bande errante : ses mines sont perdues"
                     : $"Une bande errante pille {PlanetName(i.Planet)} ({Holder(i.Side)})", i.Planet);
                 if (mine) Sfx.Play(Sound.Alert);
+                break;
+            case IncidentKind.Caravan:
+                Notify($"La caravane nomade de {PlanetName(i.Planet)} vers {PlanetName(i.Other)} n'est plus en route", i.Planet);
                 break;
             case IncidentKind.IonStorm:
                 Notify($"La tempête ionique de {PlanetName(i.Planet)} se dissipe", i.Planet);
@@ -480,6 +486,9 @@ public partial class GalaxyHud
                 case IncidentKind.WarBand when i.Other == p.Id:
                     notes.Add(("Bande errante en approche", Sim.Battle.CountShips(i.Ships) > 0 ? $"Elle arrive par la voie de {PlanetName(i.Planet)} : sans défense, la planète perdra ses mines."
                         : $"Elle se rassemble à {PlanetName(i.Planet)} : sans défense, la planète perdra ses mines.", Palette.Danger));
+                    break;
+                case IncidentKind.Caravan when i.Planet == p.Id || i.Other == p.Id:
+                    notes.Add(("Caravane nomade", $"En route de {PlanetName(i.Planet)} à {PlanetName(i.Other)}, sans armes : qui la coule touche la prime de ses vaisseaux.", Palette.Of(Faction.Errant)));
                     break;
                 case IncidentKind.IonStorm when i.Planet == p.Id:
                     notes.Add(("Tempête ionique", $"Aucune flotte n'y entre ni n'en sort encore {Left(i.Remaining)} : les routes la contournent.", StormNote));

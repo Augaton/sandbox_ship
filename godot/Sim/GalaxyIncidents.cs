@@ -1,13 +1,14 @@
 // Random galactic events (not in the web version). Every few minutes something happens: a
 // derelict fleet waits at a neutral planet, or once there are none at a border planet, for
 // whoever reaches it first; an Errant war band gathers next to a border planet and strikes it; an
-// ion storm shuts a border planet off; a trade boom doubles a planet's income. They draw from a
-// random stream of their own, so that the battles and the AI keep theirs.
+// ion storm shuts a border planet off; a trade boom doubles a planet's income; a nomad caravan
+// crosses the map between the Errants' planets (GalaxyNomads.cs). They draw from a random stream
+// of their own, so that the battles and the AI keep theirs.
 using SandboxShip.Sim.Data;
 
 namespace SandboxShip.Sim;
 
-public enum IncidentKind { Derelict, WarBand, IonStorm, TradeBoom }
+public enum IncidentKind { Derelict, WarBand, IonStorm, TradeBoom, Caravan }
 
 /// <summary>A random event still running.</summary>
 public sealed class Incident
@@ -21,6 +22,8 @@ public sealed class Incident
     public double Remaining;
     /// <summary>A derelict fleet's ships, or those of a war band still in the dark, out on no planet until it strikes.</summary>
     public ShipCounts Ships = [];
+    /// <summary>A caravan's fleet (its `Planet` is where it left, its `Other` where it goes); 0 for the others.</summary>
+    public int Fleet;
 }
 
 /// <summary>A random event begins at `Planet` (see Incident for `Other`); a war band's target belongs to `Side`.</summary>
@@ -94,6 +97,11 @@ public static partial class Galaxies
     {
         foreach (var i in g.Ongoing.ToList())
         {
+            if (i.Kind == IncidentKind.Caravan)
+            {
+                if (EndCaravan(g, i, dt)) g.Ongoing.Remove(i);
+                continue;
+            }
             if (i.Kind == IncidentKind.Derelict && Claim(g, i)) continue;
             if ((i.Remaining -= dt) > 0) continue;
             g.Ongoing.Remove(i);
@@ -191,6 +199,14 @@ public static partial class Galaxies
                 g.Events.Add(new IncidentStarted(IncidentKind.TradeBoom, p.Id, -1, p.Owner));
             });
         }
+        if (CaravanLegs(g) is { Count: > 0 } legs)
+        {
+            options.Add(() =>
+            {
+                var (from, to) = legs[Draw(g, legs.Count)];
+                SendCaravan(g, from, to);
+            });
+        }
         if (options.Count > 0) options[Draw(g, options.Count)]();
     }
 
@@ -216,6 +232,7 @@ public static partial class Galaxies
         {
             var at = g.Planets[band.At!.Value];
             if (at.Owner == Faction.Errant || g.Ongoing.Exists(i => i.Kind == IncidentKind.WarBand && i.Planet == at.Id) || BattleAt(g, at.Id)) continue;
+            if (g.Ongoing.Exists(i => i.Kind == IncidentKind.Caravan && i.Fleet == band.Id)) continue;
             // What stands in orbit without a station holds nothing (Battle.Outcome): a battle there
             // would end at once, again and again, the band never leaving.
             if (Held(g, at.Id) && Clash(g, FleetsAt(g, at.Id), at.Station > 0 ? at.Owner : null) is not null) continue;

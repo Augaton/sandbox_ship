@@ -14,6 +14,9 @@ public class CampaignBalanceTests(ITestOutputHelper output)
     const int Seeds = 6;
     const double Limit = 60 * 60;
 
+    /// <summary>The benches' galaxies, without the lobby's rules: with the nomad camps when NOMADS is set, to measure what they change.</summary>
+    internal static CampaignSetup? BenchSetup => Environment.GetEnvironmentVariable("NOMADS") is null ? null : new CampaignSetup(false, false, 0, Nomads: true);
+
     [Fact]
     public void Measures_AI_only_campaigns()
     {
@@ -27,7 +30,7 @@ public class CampaignBalanceTests(ITestOutputHelper output)
         {
             var (size, players, seed) = runs[i];
             Faction[] enemies = players == 2 ? [Faction.Nairan] : [Faction.Nairan, Faction.Nautolan];
-            var g = CreateGalaxy(Faction.Klaed, enemies, true, seed, GalaxyGen.GenerateLayout(seed, players, size));
+            var g = CreateGalaxy(Faction.Klaed, enemies, true, seed, GalaxyGen.GenerateLayout(seed, players, size), setup: BenchSetup);
             g.Player = (Faction)99;
             g.Factions[Faction.Klaed].AI = new GalaxyAIState { Difficulty = Difficulty.Normal };
             var truces = 0;

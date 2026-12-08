@@ -100,7 +100,7 @@ public class PersonalityBalanceTests(ITestOutputHelper output)
                 var (one, two) = (Lobby.SideOf(0), Lobby.SideOf(1));
                 var seed = 10 * (game / 2 + 1);
                 var g = CreateGalaxy([new Slot(one, race, 0, Difficulty.Normal, null, first), new Slot(two, race, 0, Difficulty.Normal, null, second)],
-                    seed, GalaxyGen.GenerateLayout(seed, 2, MapSize.Small));
+                    seed, GalaxyGen.GenerateLayout(seed, 2, MapSize.Small), setup: CampaignBalanceTests.BenchSetup);
                 g.Player = (Faction)99;
                 for (var minute = 0; minute < 60 && g.Winner is null; minute++)
                 {

@@ -125,7 +125,7 @@ public partial class Main : Node
     static MenuChoice DevCampaign()
     {
         var cap = Dev.FleetCap is { } named and not "none" ? Enum.Parse<FleetCap>(named, true) : FleetCap.Normal;
-        if (Dev.Seats <= 2) return new MenuChoice { Size = Dev.Size, FleetCap = cap };
+        if (Dev.Seats <= 2) return new MenuChoice { Size = Dev.Size, FleetCap = cap, Load = Dev.Load };
         var lobby = Lobby.Create(LobbyMode.Campaign, 7);
         while (lobby.Seats.Count < Dev.Seats && lobby.AddBot() is not null) { }
         return new MenuChoice { Size = Dev.Size, Seats = lobby.Slots(), Seed = lobby.Seed, FleetCap = cap };
@@ -296,7 +296,7 @@ public partial class Main : Node
         var me = net?.Side ?? lobby.SideOfPeer() ?? Lobby.SideOf(0);
         if (lobby.Mode == LobbyMode.Campaign)
         {
-            StartCampaign(new MenuChoice { Seats = lobby.Slots(), Me = me, Map = lobby.Map, Seed = lobby.Seed, Size = lobby.Size, Peace = lobby.Peace, FleetCap = lobby.FleetCap });
+            StartCampaign(new MenuChoice { Seats = lobby.Slots(), Me = me, Map = lobby.Map, Seed = lobby.Seed, Size = lobby.Size, Peace = lobby.Peace, FleetCap = lobby.FleetCap, Nomads = lobby.Nomads });
             return;
         }
         var o = lobby.Skirmish();

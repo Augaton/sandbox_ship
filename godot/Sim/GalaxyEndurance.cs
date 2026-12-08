@@ -10,8 +10,9 @@ namespace SandboxShip.Sim;
 /// (Galaxies.Independent). `Fortified`: each capital starts with a level 2 station and two
 /// platforms, which rise again while its faction holds it. `OpeningPeace`: galaxy seconds no great
 /// faction may attack another, 0 for none. `Cap`: the fleet cap of its battles (Galaxy.FleetCap).
+/// `Nomads`: a camp between each capital and its nearest rival (GalaxyNomads.cs).
 /// </summary>
-public sealed record CampaignSetup(bool Independents, bool Fortified, double OpeningPeace, FleetCap Cap = FleetCap.Normal)
+public sealed record CampaignSetup(bool Independents, bool Fortified, double OpeningPeace, FleetCap Cap = FleetCap.Normal, bool Nomads = false)
 {
     /// <summary>The galaxy as it was: free planets for the taking, bare capitals, war at once.</summary>
     public static readonly CampaignSetup None = new(false, false, 0);
@@ -20,7 +21,8 @@ public sealed record CampaignSetup(bool Independents, bool Fortified, double Ope
     public static readonly IReadOnlyList<int> PeaceMinutes = [10, 0, 5, 15];
 
     /// <summary>A new campaign's: independents, fortified capitals, and the peace and the fleet cap chosen in the lobby.</summary>
-    public static CampaignSetup Of(int peaceMinutes, FleetCap cap = FleetCap.Normal) => new(true, true, Math.Clamp(peaceMinutes, 0, 60) * 60, cap);
+    public static CampaignSetup Of(int peaceMinutes, FleetCap cap = FleetCap.Normal, bool nomads = false) =>
+        new(true, true, Math.Clamp(peaceMinutes, 0, 60) * 60, cap, nomads);
 }
 
 /// <summary>The opening peace is over: the great factions may attack each other.</summary>
@@ -104,6 +106,7 @@ public static partial class Galaxies
     static void Settle(Galaxy g, IReadOnlyList<int> capitals, CampaignSetup setup)
     {
         g.FleetCap = setup.Cap;
+        if (setup.Nomads) PlaceCamps(g, capitals);
         if (setup.Independents)
         {
             var hops = Hops(g, capitals);

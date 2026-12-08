@@ -72,6 +72,12 @@ public partial class GalaxyScreen
                 case IncidentKind.TradeBoom:
                     Draw.Ring(o, x, y, r + 5, Palette.Accent with { A = 0.85f }, 2, 1);
                     break;
+                case IncidentKind.Caravan when g.Fleets.TryGetValue(i.Fleet, out var caravan):
+                {
+                    var (fx, fy) = caravan.At is int at ? (g.Planets[at].X, g.Planets[at].Y) : FleetPoint(caravan);
+                    Draw.Ring(o, Sx(fx), Sy(fy), 16, Palette.Of(Faction.Errant) with { A = (float)(0.5 + 0.5 * Math.Sin(t * 5)) }, 2, 1);
+                    break;
+                }
                 case IncidentKind.WarBand:
                 {
                     var target = g.Planets[i.Other];

@@ -29,6 +29,8 @@ public sealed record MenuChoice
     public int Peace { get; init; } = CampaignSetup.PeaceMinutes[0];
     /// <summary>A new game's fleet cap in its battles (Lobby.FleetCap).</summary>
     public FleetCap FleetCap { get; init; }
+    /// <summary>A new game's nomad camps (Lobby.Nomads).</summary>
+    public bool Nomads { get; init; } = true;
     /// <summary>Without Seats, the enemies' AI; with --skip, the player's while the galaxy plays ahead.</summary>
     public Difficulty Difficulty { get; init; } = Difficulty.Normal;
     /// <summary>A campaign over the network: the host's galaxy, or a player's replica of it (Network.NetGalaxy); the rest is unused.</summary>

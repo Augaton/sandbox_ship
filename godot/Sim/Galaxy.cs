@@ -771,6 +771,7 @@ public static partial class Galaxies
         var from = planet.Owner;
         WearCapture(g, planet, from, side);
         planet.Owner = side;
+        planet.Camp = false;
         // Space structures are lost; mines and labs on the ground change hands.
         planet.Station = 0;
         planet.Platforms = 0;

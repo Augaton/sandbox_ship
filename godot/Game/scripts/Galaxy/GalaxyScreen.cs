@@ -193,7 +193,7 @@ public partial class GalaxyScreen : Node
         var layout = opts.Map == MapKind.Classic && slots.Count == 2
             ? GalaxyGen.Classic
             : GalaxyGen.GenerateLayout(opts.Seed, slots.Count, opts.Size);
-        Galaxy = saved ?? Galaxies.CreateGalaxy(slots, opts.Seed, layout, setup: CampaignSetup.Of(opts.Peace, opts.FleetCap));
+        Galaxy = saved ?? Galaxies.CreateGalaxy(slots, opts.Seed, layout, setup: CampaignSetup.Of(opts.Peace, opts.FleetCap, opts.Nomads));
         // The player may sit at any seat of the lobby, not only the first.
         if (saved is null && opts.Me is Side me) Galaxy.Player = me;
         // --armada: a fleet of the stress scene besides the player's own at its capital, for captures of the fleet cap.

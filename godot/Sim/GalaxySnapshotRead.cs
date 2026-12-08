@@ -104,7 +104,7 @@ public static partial class GalaxySnapshot
         {
             replica.Ongoing.Add(new Incident
             {
-                Kind = Valid<IncidentKind>(r.ReadByte()), Planet = PlanetOf(r, replica), Other = OtherOf(r, replica), Remaining = r.ReadSingle(), Ships = ReadShips(r),
+                Kind = Valid<IncidentKind>(r.ReadByte()), Planet = PlanetOf(r, replica), Other = OtherOf(r, replica), Remaining = r.ReadSingle(), Ships = ReadShips(r), Fleet = Math.Max(0, r.ReadVarint()),
             });
         }
         replica.Courtships = [];
@@ -260,6 +260,7 @@ public static partial class GalaxySnapshot
         p.Special = r.ReadByte() is var special && special != byte.MaxValue ? Valid<PlanetSpecial>(special) : null;
         var flags = r.ReadByte();
         p.Owner = (flags & Owned) != 0 ? SideOf(r) : null;
+        p.Camp = (flags & Camped) != 0;
         // Out of sight, nothing is known of what guards it.
         (p.Station, p.Mines, p.Platforms, p.PlatformTier, p.Lab, p.RepairDock, p.IonCannon, p.StarLance, p.LanceCharge) = (0, 0, 0, 1, 0, 0, 0, 0, 0);
         p.Occupation = null;

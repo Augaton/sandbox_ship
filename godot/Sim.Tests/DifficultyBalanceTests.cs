@@ -24,7 +24,7 @@ public class DifficultyBalanceTests(ITestOutputHelper output)
         var race = Races[seed % Races.Length];
         var personality = Personalities.Draw(seed, 0);
         var g = CreateGalaxy([new Slot(one, race, 0, first, null, personality), new Slot(two, race, 0, second, null, personality)], seed,
-            size is MapSize m ? GalaxyGen.GenerateLayout(seed, 2, m) : GalaxyGen.Classic);
+            size is MapSize m ? GalaxyGen.GenerateLayout(seed, 2, m) : GalaxyGen.Classic, setup: CampaignBalanceTests.BenchSetup);
         g.Player = (Faction)99;
         while (g.Winner is null && g.Time < Limit)
         {

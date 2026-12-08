@@ -643,7 +643,13 @@ public partial class GalaxyHud : CanvasLayer
     {
         var g = G;
         var player = Player;
-        if (p.Owner == Faction.Errant)
+        if (p.Camp && p.Owner == Faction.Errant)
+        {
+            body.AddChild(Notice("Camp nomade",
+                "Quelques vaisseaux des Errants, qui ne quittent jamais le camp : ni station, ni construction, et ils ne comptent pas pour la victoire. "
+                + "Les vaincre est facultatif : le camp et sa mine reviennent au vainqueur, et chaque vaisseau abattu rapporte sa prime.", Palette.Of(Faction.Errant)));
+        }
+        else if (p.Owner == Faction.Errant)
         {
             body.AddChild(Notice("Site de raid neutre",
                 "Les Errants gardent cette planète sans jamais en bouger, ni construire ; ils ne comptent pas pour la victoire. "
@@ -1140,7 +1146,8 @@ public partial class GalaxyHud : CanvasLayer
         var g = G;
         var p = g.Planets[id];
         var lines = new List<string> { p.Name, OwnerName(p) };
-        if (p.Owner == Faction.Errant) lines.Add(ColossusAt(g, p) ? $"Site de raid : le Colosse vaut {N(Raids.Bounty)} crédits" : "Site de raid : le Colosse est tombé");
+        if (p.Camp && p.Owner == Faction.Errant) lines.Add("Camp nomade");
+        else if (p.Owner == Faction.Errant) lines.Add(ColossusAt(g, p) ? $"Site de raid : le Colosse vaut {N(Raids.Bounty)} crédits" : "Site de raid : le Colosse est tombé");
         if (p.Home is Side home && home == p.Owner) lines.Add("Capitale fortifiée");
         if (p.Special is PlanetSpecial sp) lines.Add(GalaxyMap.Specials[sp].Name);
         foreach (var (title, _, _) in DepthNotes(p)) lines.Add(title);
@@ -1586,8 +1593,8 @@ public partial class GalaxyHud : CanvasLayer
             + "Les flottes traversent les planètes neutres ou alliées et s'arrêtent aux planètes ennemies. Tu perds quand tu n'as plus de planète. "
             + "Chaque planète a deux files : bâtiments et vaisseaux. Certaines planètes ont un bonus. "
             + $"À plus de {N(Galaxies.SupplyLanes)} voies de tes stations, une flotte est hors ravitaillement : elle s'use de {HudKit.Percent(Galaxies.SupplyWear * 60)} par minute et ne se répare plus. "
-            + "L'écran Diplomatie (T) montre les relations de tous les camps et, avant chaque offre, la réponse d'une IA : trêves, alliances, commerce, vision partagée, guerres communes, tributs et ultimatums ; trahir abîme ta réputation auprès de tous. Toutes les quelques minutes, un événement survient : épave à récupérer, bande errante, tempête ionique, essor commercial. "
-            + "Les Errants, neutres, gardent la planète la plus isolée avec leur Colosse : ils n'en bougent jamais et ne comptent pas pour la victoire. "
+            + "L'écran Diplomatie (T) montre les relations de tous les camps et, avant chaque offre, la réponse d'une IA : trêves, alliances, commerce, vision partagée, guerres communes, tributs et ultimatums ; trahir abîme ta réputation auprès de tous. Toutes les quelques minutes, un événement survient : épave à récupérer, bande errante, tempête ionique, essor commercial, caravane nomade à couler. "
+            + "Les Errants, neutres, gardent la planète la plus isolée avec leur Colosse : ils n'en bougent jamais et ne comptent pas pour la victoire. Leurs camps nomades, plus faibles, tiennent des planètes entre les capitales. "
             + $"Chaque vaisseau abattu rapporte {HudKit.Percent(Worlds.KillShare)} de sa valeur ; le Colosse, {N(Raids.Bounty)} crédits et un niveau de recherche. "
             + "La campagne se sauvegarde toute seule ; « Continuer la campagne » la reprend depuis le menu.", Palette.Muted));
         // The codex comes back here when it is closed: time stays still until the help closes too.

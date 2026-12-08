@@ -2940,6 +2940,57 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - Vérifié à l'écran et au clic : solo 1 contre 1 et réseau en LAN direct (le client abandonne, l'hôte voit le toast puis la
     victoire), 1920×1080 et 1280×800. Non vérifié : réseau par le relais, les modes autres que standard à l'écran, un joueur qui
     abandonne alors que ses alliés continuent (toast seulement, pas d'écran de fin immédiat), l'anglais à l'écran, le serveur dédié.
+- Nomades (2026-12-08, à la demande de l'utilisateur, d'après la maquette validée ; branche `nomades`). `GalaxySnapshot.Version` 8 → 9,
+  `Protocol.Version` 27 → 28 (le réglage du salon et l'instantané de galaxie changent) ; `Commands.WireVersion` (8), `Snapshot.Version`
+  de bataille (20), `Replays.FormatVersion` et le `Version` de `GalaxySave` (1) inchangés : les nouveaux champs d'une sauvegarde
+  (`camp` d'une planète, `fleet` d'un événement) ont leur valeur par défaut, une sauvegarde d'avant les nomades se charge sans camp
+  (`An_older_save_has_no_camps_and_loads`). Le relais en ligne ne change pas ; les serveurs `--server` sont à réinstaller.
+  - Camps (`Sim/GalaxyNomads.cs`) : une planète libre par paire « capitale et rival le plus proche » (chaque capitale cherche le plus
+    proche en voies ; paires distinctes), sur un plus court chemin entre les deux, la plus équilibrée d'abord, puis le plus petit numéro ;
+    aucun camp si les deux capitales sont à moins de deux voies. Aucun tirage : pas de flux aléatoire consommé, la même galaxie donne les
+    mêmes camps. Un camp est une planète des Errants (mécanisme existant : la garnison ne bouge jamais, personne ne l'attaque que le
+    joueur et les IA, `Faction.Errant`), marquée `Planet.Camp`, sans station, une mine, trois frégates et un soutien (à peu près la
+    garnison d'une planète libre à deux voies des capitales). Pas d'IA propre, donc ni extension ni contre-attaque ni raid : le plus
+    simple qui reste lisible ; les raids rares et mal ciblés de la maquette sont écartés. Pris, le camp devient une planète ordinaire
+    (`Capture` efface `Camp`). L'IA de galaxie les traite déjà comme les sites errants : barre de 1,4 fois la garde, passage barré tant
+    qu'il reste un autre chemin. Le tribut et la route libre de la maquette ne sont pas faits (il n'y a pas de diplomatie avec les Errants).
+  - Option « Nomades » (oui par défaut) au salon de campagne, comme la paix de départ : `Lobby.Nomads`, `LobbySettings.Nomads`,
+    `CampaignSetup.Nomads` (faux dans `CampaignSetup.None`, donc dans tous les tests, le didacticiel et la règle de la version web ;
+    `CampaignSetup.Of(.., nomads: false)` par défaut). Oui/Non seulement : les trois niveaux de la maquette (absents, rares, nombreux)
+    ne sont pas faits.
+  - Événement gardé : la caravane (`IncidentKind.Caravan`, dernier de l'énumération). Une flotte de quatre soutiens sort de l'ombre
+    d'une planète des Errants et file vers une autre, un camp à l'un des bouts, de préférence à trois voies ou plus ; elle ne pille rien
+    (`Raid` l'ignore), n'attaque pas, et rapporte la prime de ses vaisseaux (les primes existantes) à qui la coule, que ce soit un joueur,
+    une IA ou une garnison. Elle finit quand sa flotte a disparu (coulée ou fondue dans la garnison d'arrivée) ou après 15 min. Une à la
+    fois, seulement si un camp existe : sans camp, la liste des événements possibles et le flux d'`IncidentRand` sont ceux d'avant
+    (`The_incident_stream_of_a_galaxy_without_camps_is_untouched`). Alerte, entrée du journal, note de la planète et anneau qui pulse
+    autour de la flotte. Sur la petite galaxie, la traversée ne dure que quelques secondes : la fenêtre pour l'intercepter est courte.
+  - Événements écartés : balise de détresse (même idée que l'épave : une flotte à la première arrivée, fusionnée), mercenaires (il faut
+    une commande d'embauche : version de câblage des commandes, protocole, écran), migration (en campagne chaque planète libre est tenue
+    par des indépendants : il n'y a pas de planète neutre libre où s'installer).
+  - Mesures (`NOMADS=1` sur les bancs, `CampaignBalanceTests.BenchSetup` : `CampaignSetup.None` plus les camps, sans indépendants
+    ni capitales fortifiées ; avant = même code, variable absente, identique à l'état de 2.6.0 : les chiffres des niveaux sont
+    exactement ceux du lot précédent). Niveaux (`DIFFICULTY=1`, 48 parties par paire) : Difficile contre Normale 32-16 → 31-17,
+    Normale contre Facile 28-19 et 1 nul → 34-14, Difficile contre Facile 34-14 → 29-19 (l'ordre est gardé, l'écart entre deux
+    mesures est celui du bruit : ±7 sur 48). Campagnes entre IA (`CAMPAIGN=1`, 36) : 34 finies sur 36 → 35, médiane 15 → 16 min,
+    de 4–55 → 5–51 min. Personnalités (`PERSONALITIES=1`, 16 parties par personnalité) : bataille identique (hors galaxie) ;
+    campagne équilibrée 50 → 63 %, agressive 50 → 56, défensive 50 → 44, économe 50 → 31, technologique 50 → 56, 0 nul, durée médiane
+    38 → 36 min (l'économe à 5 sur 16 est dans le bruit de 16 parties, pas de lecture plus fine faite). `BALANCE=1` (batailles) non
+    refait : aucune règle de bataille ne change.
+  - Coût du pas de galaxie (`NOMADS_PERF=1`, 4 galaxies moyennes à trois joueurs IA, 20 min, deux passes de chaque) : moyenne 0,598 et
+    0,581 ms sans camp, 0,543 et 0,609 ms avec ; médiane 0,036 à 0,039 ms ; 99e centile 12,5 et 13,1 contre 12,8 et 14,2 ms : aucune
+    différence au-dessus du bruit. Les camps n'ajoutent aucun travail par pas ; la caravane, seulement le pas où elle se décide.
+  - Tests (`NomadsTests`, 11 et la mesure) : camps sur un plus court chemin, garnison, même graine = même galaxie, trois joueurs, nomades éteints =
+    mêmes planètes, même `Seed`, aucun camp ni caravane en 40 min et même flux d'événements qu'avec la configuration sans nomades,
+    camp pris puis planète ordinaire, un camp ne bouge pas et laisse les capitales, caravane de bout en bout et caravane coulée (la
+    prime est versée), la caravane apparaît parmi les événements d'une galaxie à camps, aller-retour de sauvegarde et d'instantané,
+    ancienne sauvegarde. La suite entière passe (1089 tests, dont ceux-là), `dotnet build` sans avertissement.
+  - Vérifié à l'écran (gamescope, 1920×1080, `XDG_DATA_HOME` à part) : un camp (anneau doré, 4 vaisseaux) entre deux capitales avec sa
+    note « Camp nomade » dans le panneau et l'info-bulle, un camp pris par l'IA à 7 min, une caravane en route (marqueur et anneau).
+    `--load=FICHIER` marche maintenant avec `--start=campaign` (une ligne dans `Main.DevCampaign`) : la capture de la caravane est
+    faite sur une sauvegarde fabriquée par un test jetable. Non vérifié : le bouton Nomades du salon à l'écran, l'alerte « caravane
+    quitte… » et l'entrée du journal en jeu, l'anglais à l'écran, un client réseau réel, une galaxie immense, le camp pris à la main
+    par le joueur, les nomades avec les indépendants et les capitales fortifiées des vraies parties (les bancs ne les ont pas).
 
 ## Ce qui change de technique
 
