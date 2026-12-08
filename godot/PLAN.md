@@ -2992,6 +2992,24 @@ tests de `FixtureTests` et `CrossTests` les listent.
     quitte… » et l'entrée du journal en jeu, l'anglais à l'écran, un client réseau réel, une galaxie immense, le camp pris à la main
     par le joueur, les nomades avec les indépendants et les capitales fortifiées des vraies parties (les bancs ne les ont pas).
 
+- Mini-carte de la galaxie (2026-12-08 ; branche `minicarte`) : sur la carte de la campagne, un cadre en bas à droite de la zone
+  carte (`GalaxyScreen.MiniMap.cs`, un `Control` ajouté au HUD par `GalaxyHud.AddOverlay`) montre toute la galaxie : les voies en
+  traits fins, chaque planète en point de la couleur de son propriétaire (`Palette.Of`, grise sans propriétaire, à demi
+  transparente là où le joueur n'a pas d'yeux, comme l'anneau de la grande carte ; rien de plus que ce qu'elle montre), les
+  flottes du joueur en petits carrés blancs, et le rectangle de la vue (`FreeArea`). Un clic ou un glisser appelle `CenterOn`, la
+  fonction de centrage existante : aucune logique de caméra nouvelle. Le cadre est un contrôle qui arrête la souris, donc la carte
+  dessous ne reçoit ni clic, ni survol, ni molette. Masqué quand `zoom` vaut 1 (la galaxie entière tient à l'écran) et pendant
+  l'écran de diplomatie. Réglage « Mini-carte de la galaxie » (`Settings.MiniMap`, activé par défaut) dans « Toutes les
+  options… » (Général) et dans les options rapides en dehors des batailles, comme les autres réglages d'interface. Dessiné
+  seulement quand le centre, le zoom ou la taille de fenêtre changent, et toutes les 250 ms sinon (flottes, propriétaires) ;
+  aucune allocation par image. Ni Sim, ni protocole, ni sauvegarde. L'aperçu du trajet au survol et la boucle de production
+  existaient déjà : rien n'y a été touché. Vérifié sur capture : galaxie immense en 1280×800 (ouverte zoomée) et en 1920×1080
+  (zoomée par la touche +), un clic sur le cadre qui déplace la vue (rectangle et carte suivent), le cadre ni sur le panneau de
+  planète, ni sur la barre des flottes inactives, ni sur les alertes ; absent à 1920×1080 tant que la galaxie tient entière.
+  Non vérifié : le glisser (même code que le clic), l'anglais à l'écran, l'écran de diplomatie, la palette adaptée, une galaxie
+  en réseau, un tiroir ouvert à gauche sur une très petite fenêtre, la mesure du coût du dessin sur la plus grande galaxie.
+  `--input` : les images sont absolues et comptent 500 ou plus en solo pour que l'entrée arrive après la galaxie.
+
 ## Ce qui change de technique
 
 | Web | Godot |

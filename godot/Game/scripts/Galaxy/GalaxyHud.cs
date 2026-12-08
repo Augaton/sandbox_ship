@@ -301,6 +301,9 @@ public partial class GalaxyHud : CanvasLayer
         if (b.Text != text) b.Text = text;
     }
 
+    /// <summary>Puts a control over the panels, under the dialogs opened later.</summary>
+    public void AddOverlay(Control c) => root.AddChild(c);
+
     public override void _Ready()
     {
         Layer = 1;

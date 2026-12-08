@@ -19,6 +19,8 @@ public sealed class Settings
 {
     /// <summary>Pan the battle view when the pointer touches a screen edge.</summary>
     public bool EdgePan { get; set; } = true;
+    /// <summary>Show the galaxy's mini-map on the campaign map while the view is zoomed in.</summary>
+    public bool MiniMap { get; set; } = true;
     /// <summary>Show hull and shield bars on everything, not only on damaged or selected units.</summary>
     public bool AlwaysBars { get; set; }
     /// <summary>

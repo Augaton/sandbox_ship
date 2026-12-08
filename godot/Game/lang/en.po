@@ -10060,3 +10060,11 @@ msgstr "Nomads"
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Camps neutres entre les capitales et caravanes."
 msgstr "Neutral camps between the capitals, and caravans."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Mini-carte de la galaxie"
+msgstr "Galaxy mini-map"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Sur la carte de la campagne, quand la vue est zoomée."
+msgstr "On the campaign map, while the view is zoomed in."

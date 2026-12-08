@@ -284,6 +284,8 @@ public partial class GalaxyScreen : Node
 
         Hud = new GalaxyHud(this);
         AddChild(Hud);
+        mini = new MiniMapView(this);
+        Hud.AddOverlay(mini);
         if (Opts.Tutorial)
         {
             Coach = new CampaignTutorial(this);
@@ -780,6 +782,7 @@ public partial class GalaxyScreen : Node
         SyncSprites();
         under.QueueRedraw();
         over.QueueRedraw();
+        mini.Tick(delta);
         Hud.Tick(delta * 1000);
     }
 

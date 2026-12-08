@@ -67,6 +67,7 @@ public static class Options
             Add("Volume des effets", Volume(s, focus, "Volume des effets", x => x.Volume, (x, v) => x.Volume = v));
             Switch("Couper le son", x => x.Muted, (x, v) => x.Muted = v, $"Touche {Bindings.Label(Bindings.Mute)} en bataille.");
         }
+        void MiniMap() => Switch("Mini-carte de la galaxie", x => x.MiniMap, (x, v) => x.MiniMap = v, "Sur la carte de la campagne, quand la vue est zoomée.");
         void Abilities() => Switch("Mes vaisseaux utilisent leurs capacités seuls quand c'est utile", x => x.AutoAbilities, (x, v) => x.AutoAbilities = v);
         void Turrets() => Add("Tourelles de vaisseau", Chips("Tourelles de vaisseau", ["Toujours", "Cachées en grande bataille"], (int)s.Turrets, focus, i => s.Turrets = (TurretsShown)i), tip:
             $"Au-delà de {Sim.Crowd.Hide} vaisseaux moyens ou grands à l'écran, leurs tourelles ne sont plus dessinées (elles reviennent sous {Sim.Crowd.Show}) : l'image coûte moins cher dans les grandes batailles.");
@@ -81,6 +82,7 @@ public static class Options
                 if (inBattle) Turrets();
                 else Switch("Résoudre seules les batailles écrasantes en ma faveur", x => x.AutoResolveWon, (x, v) => x.AutoResolveWon = v);
                 Head("Affichage");
+                if (!inBattle) MiniMap();
                 ScalePart(s, focus, Add);
                 FpsPart(s, focus, Add, Switch);
                 break;
@@ -94,6 +96,7 @@ public static class Options
                 foreach (var chip in languages.GetChildren().OfType<Button>()) chip.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
                 Add("Langue du jeu", languages);
                 Switch("Déplacer la vue quand le pointeur touche un bord de l'écran", x => x.EdgePan, (x, v) => x.EdgePan = v);
+                MiniMap();
                 Switch("Toujours afficher les barres de coque et de bouclier", x => x.AlwaysBars, (x, v) => x.AlwaysBars = v);
                 Head("Combat");
                 Abilities();
