@@ -2861,6 +2861,16 @@ tests de `FixtureTests` et `CrossTests` les listent.
     contournerait la garde) ; les textes qu'il écrit dans sa console perdent leurs caractères de contrôle ; une
     liaison directe n'est tentée qu'une fois par joueur annoncé ; le nom du serveur en ligne se résout sans geler le
     jeu (10 s de blocage par essai avec un DNS muet, 2.5.0).
+- Batailles automatiques en parallèle (2026-12-08, à la demande de l'utilisateur) : essayé, **abandonné**, code non gardé.
+  Chaque bataille automatique d'un pas de galaxie n'utilise que son monde (les statiques de la simulation sont par fil) ;
+  les combattre côte à côte puis les conclure dans l'ordre donnait exactement le même état (test comparant, toutes les dix
+  secondes de galaxie, l'enregistrement de la galaxie et l'empreinte de chaque monde de bataille : graines 3 et 11,
+  séquentiel contre 4 fils, deux fois). Mais aucun gain mesuré (4 cœurs, 6 IA difficiles, carte immense, 4 graines, 60 min de
+  galaxie, un processus à la fois) : pas moyen 2,37 et 2,49 ms en parallèle contre 2,60 et 2,13 ms seul, p99 40 à 52 ms,
+  p99,9 près de 200 ms dans les deux cas ; l'écart entre deux passes identiques dépasse celui entre les modes. Raison : plusieurs
+  batailles automatiques en même temps dans 3 % des pas seulement (3 724 sur 123 596), 0,23 en moyenne. Le surcoût des
+  essaims vient de batailles plus grosses, une à la fois (`UpdateTargeting` 38 % du pas) : la piste, si elle vaut d'être
+  reprise, est de rendre une grosse bataille moins chère, pas d'en lancer plusieurs.
 
 ## Ce qui change de technique
 
