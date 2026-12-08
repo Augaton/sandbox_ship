@@ -2871,6 +2871,26 @@ tests de `FixtureTests` et `CrossTests` les listent.
   batailles automatiques en même temps dans 3 % des pas seulement (3 724 sur 123 596), 0,23 en moyenne. Le surcoût des
   essaims vient de batailles plus grosses, une à la fois (`UpdateTargeting` 38 % du pas) : la piste, si elle vaut d'être
   reprise, est de rendre une grosse bataille moins chère, pas d'en lancer plusieurs.
+- Confort de jeu, lot 1 (2026-12-08, à la demande de l'utilisateur, d'après les maquettes validées ; branche `lot1`). Aucun
+  changement de protocole, d'instantané ni de commande.
+  - Détections en lecture seule dans Sim (`GalaxyIdle.cs`, `IdleTests`) : `Galaxies.IdleFleets` (flotte du joueur à quai, hors
+    bataille, avec au moins un vaisseau ou un héros) et `Galaxies.EmptyQueues` (planète du joueur avec station, sans bataille,
+    dont les files de vaisseaux, de bâtiments et de production en boucle sont vides, l'ancienne règle « Inactive » du volet
+    Empire, qui s'en sert désormais). Elles marchent sur la réplique d'un client : l'instantané porte les files et les flottes.
+  - Conquête : barre du bas (flottes inactives, planètes à file vide ; clic = sélectionne et centre ; masquée sur l'écran
+    Diplomatie) ; touche `I` « flotte inactive suivante » (déjà en bataille, maintenant aussi en galaxie) ; touche `B`
+    « file vide suivante » (pas `Q` : sur AZERTY c'est la vue vers la gauche, par position physique, et `Bindings.Conflicts`
+    ne le voit pas) ; alerte quand une file vient de se vider (regroupée au-delà de deux planètes, aucune au premier regard
+    ni dans le didacticiel) ; boutons « 1 », « ½ », « Tout » au-dessus des curseurs d'envoi ; Échap ouvre le menu quand il n'y
+    a plus rien à fermer (deux appuis avec une planète sélectionnée).
+  - Menu : Codex dans les trois menus de la galaxie. Les Replays n'y sont pas : `Main.StartBattle(BattleOptions.Watch(...))`
+    remplace tout l'écran, ce qui perdrait la partie en cours ou couperait la session réseau. Salon : info-bulle de raison sur
+    le bouton d'ajout de bot, la race, la couleur et les équipes grisés.
+  - Option de capture `--panel=escape` (Échap deux fois). Vérifié sur capture en 1920×1080 et 1280×800 (barre, boutons
+    d'envoi, menu avec Codex). Non vérifié à l'écran : l'alerte de file vide, les sauts par `I` et `B`, les clics sur les
+    chips et sur « 1 », « ½ », « Tout », le menu réseau de la galaxie, les info-bulles du salon.
+  - Laissé pour la suite (carte « Confort de jeu ») : abandon en bataille et F5/F9 (une commande de simulation de plus, donc
+    une version de protocole), aperçu du trajet au survol, répéter la file, mini-carte de la galaxie, menu unique, nomades.
 
 ## Ce qui change de technique
 

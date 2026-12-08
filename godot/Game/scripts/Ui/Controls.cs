@@ -69,8 +69,10 @@ public static class Controls
         Same("F1 à F4", "Aller à un signet de caméra ; Ctrl ou Maj : poser le signet sur la vue actuelle"),
         new($"{Label(Fleets)}, {Label(Empire)}, {Label(Log)}, {Label(Diplomacy)}", "Flottes, empire, journal, diplomatie", null),
         new(Label(LastAlert), "Aller à la dernière alerte (encore : la précédente)", null),
+        new(Label(Idle), "Flotte inactive suivante (barre du bas)", null),
+        new(Label(EmptyQueue), "Planète à file de construction vide suivante (barre du bas)", null),
         new(Label(Pause), "Pause", null),
-        Same("Échap", "Fermer la fenêtre, annuler, fermer le volet, désélectionner"),
+        Same("Échap", "Fermer la fenêtre, annuler, fermer le volet, désélectionner, puis ouvrir le menu"),
     ];
 
     /// <summary>The battle's commands, with the keys they have now: for the help and the menu.</summary>

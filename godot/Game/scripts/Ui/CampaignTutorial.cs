@@ -106,7 +106,7 @@ public partial class CampaignTutorial : Guide
         var screen = GetViewport().GetVisibleRect().Size;
         Card.Position = battle is not null ? new Vector2(8, 64)
             : galaxy.Hud.DiplomacyOpen ? new Vector2(screen.X - Card.Size.X - 8, screen.Y - Card.Size.Y - 8)
-            : new Vector2(8, screen.Y - Card.Size.Y - 8);
+            : new Vector2(8, screen.Y - Card.Size.Y - 8 - galaxy.Hud.BarRoom);
         if (battle is null) galaxy.MakeRoom(Card.Size.Y + 8);
         base._Process(delta);
     }

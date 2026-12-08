@@ -50,14 +50,22 @@ public partial class GalaxyScreen
     /// <summary>Screen space the HUD leaves for the map: under the top bar, left of the planet panel.</summary>
     Rect2 MapArea() => new(24, Top + 16, Math.Max(1, laidOut.X - PanelW - 48), Math.Max(1, laidOut.Y - Top - 32 - bottomRoom));
 
-    /// <summary>Pixels kept free under the map: the campaign tutorial's card, at the bottom left.</summary>
-    float bottomRoom;
+    /// <summary>Pixels kept free under the map: the campaign tutorial's card, then the idle bar, at the bottom left.</summary>
+    float bottomRoom, cardRoom;
 
-    /// <summary>Keeps `pixels` free under the map, the galaxy fitted again above them.</summary>
+    /// <summary>Keeps `pixels` free under the map for the tutorial's card (with the idle bar's room), the galaxy fitted again above them.</summary>
     public void MakeRoom(float pixels)
     {
-        if (Math.Abs(pixels - bottomRoom) < 1) return;
-        bottomRoom = pixels;
+        cardRoom = pixels;
+        MakeRoom();
+    }
+
+    /// <summary>The same, once the idle bar's room changed.</summary>
+    public void MakeRoom()
+    {
+        var room = cardRoom + (Hud?.BarRoom ?? 0);
+        if (Math.Abs(room - bottomRoom) < 1) return;
+        bottomRoom = room;
         if (laidOut != Vector2.Zero) Fit(false);
     }
 
@@ -240,6 +248,8 @@ public partial class GalaxyScreen
         else if (Bindings.Pressed(ev, Bindings.Log)) Hud.ToggleDrawer(GalaxyHud.Drawer.Log);
         else if (Bindings.Pressed(ev, Bindings.Diplomacy)) Hud.ToggleDiplomacy();
         else if (Bindings.Pressed(ev, Bindings.LastAlert)) Hud.JumpToAlert();
+        else if (Bindings.Pressed(ev, Bindings.Idle)) Hud.JumpToIdleFleet();
+        else if (Bindings.Pressed(ev, Bindings.EmptyQueue)) Hud.JumpToEmptyQueue();
         else return false;
         return true;
     }

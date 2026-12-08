@@ -494,6 +494,13 @@ public partial class Menu
         return panel;
     }
 
+    /// <summary>Why a seat's race, color or team cannot be changed from here; null when it can.</summary>
+    string? SeatLocked(Lobby l, Seat seat) =>
+        l.Resumed ? "Campagne reprise : chacun garde sa place, sa race, sa couleur et son équipe."
+        : !seat.Plays ? "Cette place ne joue pas : « Toi » ou « Bot », dans sa liste, la fait jouer."
+        : !Mine(seat) ? "Seul l'hôte, ou le joueur de cette place, la règle."
+        : null;
+
     /// <summary>The seat's race, its scout and its name in its color: a click opens the three races, each with what sets it apart.</summary>
     Button RacePick(Lobby l, Seat seat, string key, int n)
     {
@@ -501,7 +508,8 @@ public partial class Menu
         var b = Btn("", () => { }, Picker, $"{key}:race");
         b.AccessibilityName = $"Race de la place {n} : {def.Name}";
         b.TooltipText = $"{def.Trait.Name} : {def.Trait.Description}";
-        b.Disabled = !seat.Plays || !Mine(seat) || l.Resumed;
+        b.Disabled = SeatLocked(l, seat) is not null;
+        if (SeatLocked(l, seat) is { } why) b.TooltipText += $"\n{why}";
         var cells = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         cells.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         cells.OffsetLeft = 4;
@@ -579,7 +587,7 @@ public partial class Menu
         };
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 3);
-        var locked = !seat.Plays || l.TeamsLocked || !Mine(seat) || l.Resumed;
+        var locked = l.TeamsLocked || SeatLocked(l, seat) is not null;
         for (var i = 0; i < teams.Length; i++)
         {
             var team = teams[i];
@@ -592,6 +600,7 @@ public partial class Menu
             // Its own team stays lit, but takes no click.
             if (locked && seat.Team == team) b.MouseFilter = Control.MouseFilterEnum.Ignore;
             if (l.TeamsLocked) b.TooltipText = "En survie, tout le monde fait équipe contre les vagues.";
+            else if (locked && SeatLocked(l, seat) is { } why) b.TooltipText = why;
             else if (i > 0 || l.Mode is LobbyMode.Assault or LobbyMode.Convoy) b.TooltipText = names[i];
             row.AddChild(b);
         }
@@ -618,7 +627,8 @@ public partial class Menu
         var at = Lobby.Colors.ToList().IndexOf(seat.Color);
         b.AccessibilityName = $"Couleur de la place {n} : {(at >= 0 ? ColorNames[at] : "")}";
         b.TooltipText = at >= 0 ? ColorNames[at] : "";
-        b.Disabled = !seat.Plays || !Mine(seat) || l.Resumed;
+        b.Disabled = SeatLocked(l, seat) is not null;
+        if (SeatLocked(l, seat) is { } why) b.TooltipText += $"\n{why}";
         b.Pressed += () => Callable.From(() => OpenColors(l, seat, b, key)).CallDeferred();
         return b;
     }
@@ -770,6 +780,9 @@ public partial class Menu
             Rebuild(l.CanAdd || added is null ? "act:add" : $"seat:{added.Id}:kind");
         }, key: "act:add");
         add.Disabled = !l.CanAdd || !Leads || l.Resumed;
+        add.TooltipText = l.Resumed ? "Campagne reprise : les places sont celles de la sauvegarde."
+            : !Leads ? "Seul l'hôte ajoute des places."
+            : !l.CanAdd ? $"Les {Lobby.MaxSeats} places sont prises." : "";
         add.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
         row.AddChild(add);
         var remote = Session.Current is null ? "" : " « Joueur distant » : une place libre pour qui rejoint ; un joueur qui part la libère.";

@@ -499,11 +499,13 @@ public partial class GalaxyScreen : Node
         switch (ev.Keycode)
         {
             case Key.Escape:
-                // A lance's target or the rally point being picked first, then the diplomacy screen, the drawer, then the selection.
+                // A lance's target or the rally point being picked first, then the diplomacy screen, the drawer, the selection, then the menu.
                 if (CancelLance()) Hud.Toast("Tir annulé");
                 else if (Rallying) Rallying = false;
                 else if (!Hud.CloseDiplomacy() && !Hud.CloseDrawer())
                 {
+                    // Nothing left to close or to deselect: the menu, as in battle.
+                    if (Selected is null && Selection.Count == 0 && SelectedFleet is null) Hud.ConfirmMenu();
                     Selected = null;
                     Selection.Clear();
                     SelectedFleet = null;

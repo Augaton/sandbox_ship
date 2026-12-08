@@ -337,10 +337,6 @@ msgid "Aller à la dernière alerte"
 msgstr "Go to the last alert"
 
 #: Game/scripts/Core/Bindings.cs
-msgid "Vaisseau inactif suivant (Maj : tous)"
-msgstr "Next idle ship (Shift: all)"
-
-#: Game/scripts/Core/Bindings.cs
 msgid "Couper ou rétablir le son"
 msgstr "Mute or unmute"
 
@@ -9633,3 +9629,95 @@ msgstr "An online server address is needed"
 #: Game/scripts/Ui/Options.cs
 msgid "Vide : parties du réseau local seulement."
 msgstr "Empty: local network games only."
+
+#: Game/scripts/Core/Bindings.cs
+msgid "Inactif suivant : vaisseau en bataille (Maj : tous), flotte sur la carte"
+msgstr "Next idle: ship in battle (Shift: all), fleet on the map"
+
+#: Game/scripts/Core/Bindings.cs
+msgid "Planète à file de construction vide suivante"
+msgstr "Next planet with an empty build queue"
+
+#: Game/scripts/Galaxy/GalaxyHud.Idle.cs
+msgid "Flottes inactives"
+msgstr "Idle fleets"
+
+#: Game/scripts/Galaxy/GalaxyHud.Idle.cs
+msgid "Flotte inactive à {0} : {1}. Clic : aller à la planète."
+msgstr "Idle fleet at {0}: {1}. Click: go to the planet."
+
+#: Game/scripts/Galaxy/GalaxyHud.Idle.cs
+msgid "{0} : rien en construction. Clic : aller à la planète."
+msgstr "{0}: nothing under construction. Click: go to the planet."
+
+#: Game/scripts/Galaxy/GalaxyHud.Idle.cs
+msgid "{0} planètes n'ont plus rien en construction"
+msgstr "{0} planets have nothing left to build"
+
+#: Game/scripts/Galaxy/GalaxyHud.Idle.cs
+msgid "{0} : plus rien en construction"
+msgstr "{0}: nothing left to build"
+
+#: Game/scripts/Galaxy/GalaxyHud.Idle.cs
+msgid "Aucune flotte inactive"
+msgstr "No idle fleet"
+
+#: Game/scripts/Galaxy/GalaxyHud.Idle.cs
+msgid "Aucune planète à file vide"
+msgstr "No planet with an empty queue"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Un seul vaisseau : le moins cher, ou un héros s'il n'y a que lui"
+msgstr "A single ship: the cheapest, or a hero if that is all there is"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "La moitié de chaque classe, arrondie au-dessus, et la moitié des héros"
+msgstr "Half of each class, rounded up, and half of the heroes"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Tout"
+msgstr "All"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Toute la flotte"
+msgstr "The whole fleet"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Envoyer : {0}"
+msgstr "Send: {0}"
+
+#: Game/scripts/Ui/Controls.cs
+msgid "Flotte inactive suivante (barre du bas)"
+msgstr "Next idle fleet (bottom bar)"
+
+#: Game/scripts/Ui/Controls.cs
+msgid "Planète à file de construction vide suivante (barre du bas)"
+msgstr "Next planet with an empty build queue (bottom bar)"
+
+#: Game/scripts/Ui/Controls.cs
+msgid "Fermer la fenêtre, annuler, fermer le volet, désélectionner, puis ouvrir le menu"
+msgstr "Close the window, cancel, close the drawer, deselect, then open the menu"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Campagne reprise : chacun garde sa place, sa race, sa couleur et son équipe."
+msgstr "Resumed campaign: everyone keeps their seat, race, color and team."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Cette place ne joue pas : « Toi » ou « Bot », dans sa liste, la fait jouer."
+msgstr "This seat is not playing: « You » or « Bot », in its list, makes it play."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Seul l'hôte, ou le joueur de cette place, la règle."
+msgstr "Only the host, or the player of this seat, sets it."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Campagne reprise : les places sont celles de la sauvegarde."
+msgstr "Resumed campaign: the seats are those of the save."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Seul l'hôte ajoute des places."
+msgstr "Only the host adds seats."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Les {0} places sont prises."
+msgstr "All {0} seats are taken."

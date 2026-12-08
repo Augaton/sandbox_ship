@@ -115,6 +115,13 @@ public partial class GalaxyHud
             case "fleets": ToggleDrawer(Drawer.Fleets); break;
             case "empire": ToggleDrawer(Drawer.Empire); break;
             case "log": ToggleDrawer(Drawer.Log); break;
+            // Échap twice as a player presses it: the selection goes, then the menu opens.
+            case "escape":
+                Callable.From(() =>
+                {
+                    for (var i = 0; i < 2; i++) Input.ParseInputEvent(new InputEventKey { Keycode = Key.Escape, Pressed = true });
+                }).CallDeferred();
+                break;
         }
         RefreshSoon();
     }
@@ -192,9 +199,6 @@ public partial class GalaxyHud
         return parts;
     }
 
-    /// <summary>A planet of the player's with a station and nothing to build, nor any loop waiting for credits.</summary>
-    bool Idle(Planet p) => p.Station > 0 && p.Units.Count == 0 && p.Buildings.Count == 0 && p.Repeat.Count == 0 && !Galaxies.BattleAt(G, p.Id);
-
     /// <summary>The element under way in a queue, how far it is, and how many wait behind it.</summary>
     static string QueueHead(Planet p, List<GalaxyQueueItem> queue)
     {
@@ -222,7 +226,8 @@ public partial class GalaxyHud
                 + (waiting > 0 ? $" ({waiting} en file)" : "")));
         }
         else parts.Add(own.Exists(p => p.Lab > 0) ? HudKit.TextPart("Recherche à l'arrêt", Palette.Accent) : HudKit.TextPart("Recherche : laboratoire requis", Palette.Muted));
-        var idle = own.Where(Idle).Select(p => p.Name).ToList();
+        var empty = Galaxies.EmptyQueues(g, player);
+        var idle = empty.Select(p => p.Name).ToList();
         if (idle.Count > 0) parts.Add(HudKit.TextPart($"Inactive{(idle.Count > 1 ? "s" : "")} : {string.Join(", ", idle)}", Palette.Accent));
         parts.Add(HudKit.TextPart("Clic : sélectionner la planète et centrer la vue sur elle.", Palette.Muted, 13));
         foreach (var p in own)
@@ -232,7 +237,7 @@ public partial class GalaxyHud
             var units = p.Units.Count > 0 ? $"Vaisseaux : {QueueHead(p, p.Units)}" : p.Repeat.Count > 0 ? "Vaisseaux : boucle en attente" : "";
             var buildings = p.Buildings.Count > 0 ? $"Bâtiments : {QueueHead(p, p.Buildings)}" : "";
             var (note, color) = Galaxies.BattleAt(g, id) ? ("Combat en cours", Palette.Danger)
-                : Idle(p) ? ("Inactive : rien en production", Palette.Accent)
+                : empty.Contains(p) ? ("Inactive : rien en production", Palette.Accent)
                 : p.Station == 0 && units.Length + buildings.Length == 0 ? ("Pas de station", Palette.Muted)
                 : ("", Palette.Muted);
             var chosen = scene.Targets.Contains(id);

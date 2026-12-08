@@ -365,6 +365,7 @@ public partial class GalaxyHud : CanvasLayer
         body.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         scroll.AddChild(body);
         BuildDrawer();
+        BuildIdleBar();
 
         banner = HudKit.Ignore(HudKit.Panel(12, 6));
         banner.SetAnchorsPreset(Control.LayoutPreset.CenterTop);
@@ -540,6 +541,7 @@ public partial class GalaxyHud : CanvasLayer
         UpdatePanel(planet);
         UpdateExtras(planet);
         UpdateLance(planet);
+        UpdateIdle();
     }
 
     /// <summary>Changes that need the panel rebuilt; everything else is updated in place.</summary>
@@ -778,6 +780,7 @@ public partial class GalaxyHud : CanvasLayer
             body.AddChild(H3("Ta flotte", condition));
             var veterans = DescribeVeterans(own.Ranks);
             if (veterans.Length > 0) body.AddChild(Text(veterans, Palette.Accent, wrap: true));
+            body.AddChild(QuickSend(own));
             foreach (var c in ShipyardClasses)
             {
                 var n = own.Ships.Of(c);
@@ -817,6 +820,37 @@ public partial class GalaxyHud : CanvasLayer
             body.AddChild(Text("Clic droit sur une planète : envoyer ces vaisseaux.", Palette.Muted, wrap: true));
             body.AddChild(Text($"{Bindings.Label(Bindings.SendOne)} + clic droit : un seul vaisseau.", Palette.Muted, wrap: true));
         }
+    }
+
+    /// <summary>
+    /// "1", "½" and "Tout" over the quantities: they set every one at once, to a single ship (as
+    /// the one-ship key sends it), to half of each class rounded up, or to the whole fleet.
+    /// </summary>
+    Control QuickSend(Fleet own)
+    {
+        void Apply(Func<ShipClass, int, int> ships, Func<HeroId, int, bool> heroes)
+        {
+            foreach (var (cls, box) in sendShips) box.Value = ships(cls, (int)box.MaxValue);
+            for (var i = 0; i < sendHeroes.Count; i++) sendHeroes[i].Box.ButtonPressed = heroes(sendHeroes[i].Hero, i);
+        }
+        var row = HudKit.Row(4);
+        foreach (var (label, tip, act) in new (string, string, Action)[]
+        {
+            ("1", "Un seul vaisseau : le moins cher, ou un héros s'il n'y a que lui", () =>
+            {
+                var one = Galaxies.OneShip(own);
+                Apply((c, _) => one.Ships.Of(c), (h, _) => one.Heroes.Contains(h));
+            }),
+            ("½", "La moitié de chaque classe, arrondie au-dessus, et la moitié des héros", () => Apply((_, n) => (n + 1) / 2, (_, i) => i < (sendHeroes.Count + 1) / 2)),
+            ("Tout", "Toute la flotte", () => Apply((_, n) => n, (_, _) => true)),
+        })
+        {
+            var b = HudKit.Button(label, act, tip, 32);
+            b.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            b.AccessibilityName = $"Envoyer : {tip}";
+            row.AddChild(b);
+        }
+        return row;
     }
 
     /// <summary>Who leaves first when only some ships are sent: two buttons side by side, the chosen one in amber.</summary>
@@ -1145,7 +1179,7 @@ public partial class GalaxyHud : CanvasLayer
     /// The campaign's menu. Alone: a save under a name of the player's, the options, back to the
     /// main menu. Over the network: leaving, and what becomes of the game then.
     /// </summary>
-    void ConfirmMenu()
+    public void ConfirmMenu()
     {
         var (p, box) = Dialog();
         var net = scene.Opts.Net;
@@ -1157,7 +1191,7 @@ public partial class GalaxyHud : CanvasLayer
             if (G.Tutorial)
             {
                 box.AddChild(HudKit.Para("Le didacticiel ne se sauvegarde pas : tes sauvegardes de campagne restent telles quelles.", Palette.Muted, max: 460));
-                box.AddChild(Actions(Btn("Options", () => OpenModal(Options.Panel(ConfirmMenu), ConfirmMenu)), Btn("Annuler", CloseModal), Btn("Menu principal", scene.ToMenu, primary: true)));
+                box.AddChild(Actions(Btn("Options", () => OpenModal(Options.Panel(ConfirmMenu), ConfirmMenu)), Btn("Codex", () => ShowCodex(back: ConfirmMenu)), Btn("Annuler", CloseModal), Btn("Menu principal", scene.ToMenu, primary: true)));
                 OpenModal(p);
                 return;
             }
@@ -1175,7 +1209,7 @@ public partial class GalaxyHud : CanvasLayer
             row.AddChild(name);
             row.AddChild(Btn("Sauvegarder", SaveNamed));
             box.AddChild(row);
-            box.AddChild(Actions(Btn("Options", () => OpenModal(Options.Panel(ConfirmMenu), ConfirmMenu)), Btn("Annuler", CloseModal), Btn("Menu principal", scene.ToMenu, primary: true)));
+            box.AddChild(Actions(Btn("Options", () => OpenModal(Options.Panel(ConfirmMenu), ConfirmMenu)), Btn("Codex", () => ShowCodex(back: ConfirmMenu)), Btn("Annuler", CloseModal), Btn("Menu principal", scene.ToMenu, primary: true)));
             OpenModal(p);
             return;
         }
@@ -1183,7 +1217,7 @@ public partial class GalaxyHud : CanvasLayer
         box.AddChild(HudKit.Para(!net.Replica ? "La partie s'arrête pour tous les joueurs. Elle est sauvegardée : « Multijoueur », héberger, puis « Reprendre la campagne », "
                 + "la rouvre, chacun reprenant sa place."
             : "L'IA prend ta place jusqu'à la fin."));
-        box.AddChild(Actions(Btn("Annuler", CloseModal), Btn("Quitter", scene.ToMenu, primary: true)));
+        box.AddChild(Actions(Btn("Codex", () => ShowCodex(back: ConfirmMenu)), Btn("Annuler", CloseModal), Btn("Quitter", scene.ToMenu, primary: true)));
         OpenModal(p);
     }
 
@@ -1515,11 +1549,18 @@ public partial class GalaxyHud : CanvasLayer
         OpenModal(p);
     }
 
-    /// <summary>The codex (Ui/Codex.cs), over the help: time stays still behind both, and closing it goes back to the help. `open`: what it shows first (--codex).</summary>
-    public void ShowCodex(string? open = null)
+    /// <summary>
+    /// The codex (Ui/Codex.cs), by default over the help: time stays still behind both, and closing it goes back to the help.
+    /// `open`: what it shows first (--codex). `back`: the dialog it came from instead, the menu's.
+    /// </summary>
+    public void ShowCodex(string? open = null, Action? back = null)
     {
-        if (modal is null) ShowHelp();
-        OpenModal(Ui.Codex.Panel(Race, ShowHelp, open), ShowHelp);
+        if (back is null)
+        {
+            if (modal is null) ShowHelp();
+            back = ShowHelp;
+        }
+        OpenModal(Ui.Codex.Panel(Race, back, open), back);
     }
 
     void ShowHelp()

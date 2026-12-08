@@ -29,7 +29,7 @@ public static class Bindings
         SelectAll = "select_all", SelectCombat = "select_combat", AttackMove = "attack_move", Patrol = "patrol", Guard = "guard", Bombard = "bombard", Stance = "stance",
         Ability = "ability", Pilot = "pilot", CenterSelection = "center_selection",
         CenterStation = "center_station", LastAlert = "last_alert", Idle = "idle", Build = "build", Mute = "mute",
-        Overview = "overview", Fleets = "fleets", Empire = "empire", Log = "log", Diplomacy = "diplomacy", SendOne = "send_one";
+        Overview = "overview", Fleets = "fleets", Empire = "empire", Log = "log", Diplomacy = "diplomacy", SendOne = "send_one", EmptyQueue = "empty_queue";
 
     static Combo Phys(Key k) => new(k, Physical: true);
 
@@ -58,7 +58,7 @@ public static class Bindings
         new(CenterSelection, "Centrer la vue sur la sélection", Where.Battle, new Combo(Key.C)),
         new(CenterStation, "Centrer la vue sur la station", Where.Battle, new Combo(Key.H)),
         new(LastAlert, "Aller à la dernière alerte", Where.Both, new Combo(Key.Backspace)),
-        new(Idle, "Vaisseau inactif suivant (Maj : tous)", Where.Battle, new Combo(Key.I)),
+        new(Idle, "Inactif suivant : vaisseau en bataille (Maj : tous), flotte sur la carte", Where.Both, new Combo(Key.I)),
         new(Build, "Ouvrir ou replier la production", Where.Battle, new Combo(Key.B)),
         new(Mute, "Couper ou rétablir le son", Where.Battle, new Combo(Key.M)),
         new(Overview, "Revoir toute la galaxie", Where.Galaxy, new Combo(Key.H), new Combo(Key.Home)),
@@ -66,6 +66,8 @@ public static class Bindings
         new(Empire, "Empire", Where.Galaxy, new Combo(Key.E)),
         new(Log, "Journal", Where.Galaxy, new Combo(Key.J)),
         new(Diplomacy, "Diplomatie", Where.Galaxy, new Combo(Key.T)),
+        // Not Q: on AZERTY the key printed Q is the view's left key (by its place), which this check would not see.
+        new(EmptyQueue, "Planète à file de construction vide suivante", Where.Galaxy, new Combo(Key.B)),
         new(SendOne, "Envoyer un seul vaisseau (maintenir, puis clic droit)", Where.Galaxy, new Combo(Key.V)),
     ];
 
