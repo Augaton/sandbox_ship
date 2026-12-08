@@ -3009,6 +3009,12 @@ tests de `FixtureTests` et `CrossTests` les listent.
   Non vérifié : le glisser (même code que le clic), l'anglais à l'écran, l'écran de diplomatie, la palette adaptée, une galaxie
   en réseau, un tiroir ouvert à gauche sur une très petite fenêtre, la mesure du coût du dessin sur la plus grande galaxie.
   `--input` : les images sont absolues et comptent 500 ou plus en solo pour que l'entrée arrive après la galaxie.
+- Passe de sécurité et de performance après la 2.6.0 (2026-12-08). Relu : abandon, nomades, mini-carte, menu unique. Rien à corriger.
+  `Surrender` est refusée avant le journal et sans champ (le camp vient de l'hôte) ; l'instantané de galaxie 9 valide le genre
+  d'événement (`Enum.IsDefined`), borne la flotte de la caravane (`Math.Max(0, …)`) et ne s'en sert que comme clé de
+  recherche ; le salon lit `Nomads` comme un booléen ; le débit des ordres par joueur (`Protocol.Rate`) borne déjà le journal.
+  Coût : la mini-carte ne se redessine que si la vue change ou toutes les 250 ms, sans allocation ; les camps ne coûtent rien
+  au pas de galaxie (mesuré dans l'entrée Nomades). 1089 tests, build sans avertissement. Version 2.7.0 (protocole 28).
 
 ## Ce qui change de technique
 
