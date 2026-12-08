@@ -2913,6 +2913,33 @@ tests de `FixtureTests` et `CrossTests` les listent.
     Annuler et Charger, Recommencer puis Annuler, « Toutes les options… » et retour. Non vérifié : Retraite, Laisser l'IA
     finir, Retour à la carte et Retour au salon côté hôte après décision, le menu d'une bataille de campagne, la galaxie en
     réseau, Sauvegarder en galaxie solo en vrai.
+- Abandonner en bataille (2026-12-08, à la demande de l'utilisateur, carte « Confort de jeu » ; branche `abandon`). Protocole 27,
+  câblage des commandes 8 ; `Snapshot.Version` et `Replays.FormatVersion` (5) inchangés ; le relais en ligne ne change pas (il ne
+  compare que l'entier de protocole de l'hôte et du joueur) : seuls les serveurs dédiés `--server` sont à réinstaller, à la même
+  version que les joueurs.
+  - `Command.Surrender` (tag 35, sans champ : le camp est celui que l'hôte attribue à l'émetteur, un client ne peut donc abandonner
+    que le sien). `Commands.Apply` la refuse avant le journal quand `Surrenders.Refused` (`Sim/Surrender.cs`) dit non : pas
+    d'`Origin` (bataille de campagne, didacticiel), partie décidée, camp inconnu ou Errants, camp qui n'a plus rien (un double
+    abandon dans le même pas n'entre pas au journal).
+  - Effet : tout ce que le camp possède est détruit sur le champ, sans tueur (ni kill, ni prime, ni chasseur au mode chasse au
+    colosse), réserve et sauts en hyperespace vidés ; `RemoveDead` passe deux fois (un porte-vaisseaux lançait sinon des
+    chasseurs orphelins, un élite éjecte une capsule que la seconde passe retire). Le vainqueur vient des règles existantes du
+    mode, sans code par mode ; en équipe, seul le camp de l'émetteur disparaît. Survie : les Errants gagnent quand tous les sièges
+    ont abandonné ; assaut et convoi : la défense gagne si l'attaque abandonne, et inversement ; régicide : le vaisseau amiral
+    tombe avec le camp.
+  - Exclus : la campagne (l'attaquant a la retraite, un abandon détruirait sa flotte ; un défenseur qui abandonnerait perdrait la
+    planète sans passer par `ConcludeBattle`) et le bac à sable (Sim ne le distingue pas : chaque bataille solo a
+    `SandboxTools`, c'est l'écran qui grise l'entrée).
+  - Interface : « Abandonner la partie » dans « Quitter la partie… » du menu en partie (bataille solo et réseau), avec
+    confirmation ; grisée avec la raison pour spectateur, rediffusion, démo, didacticiel, bac à sable, partie finie. Même écran de
+    fin qu'une défaite (« Tu as abandonné la bataille. »), pas d'alertes de perte pour ce lot ; en réseau `BattleHost.Surrendered`
+    fait diffuser « X a abandonné la bataille. » (`Message.Notice`, déjà existant). `Replays.cs` accepte maintenant le câblage 7 ;
+    un test relit une rediffusion en câblage 7 et refuse le 9.
+  - Tests : chaque mode, équipes, réserve et hyperespace, refus (double abandon, camp étranger, Errants, partie finie, campagne),
+    déterminisme sur deux exécutions et rediffusion identique (`Replays.Digest`), banc `BattleHost`, aller-retour et fuzz.
+  - Vérifié à l'écran et au clic : solo 1 contre 1 et réseau en LAN direct (le client abandonne, l'hôte voit le toast puis la
+    victoire), 1920×1080 et 1280×800. Non vérifié : réseau par le relais, les modes autres que standard à l'écran, un joueur qui
+    abandonne alors que ses alliés continuent (toast seulement, pas d'écran de fin immédiat), l'anglais à l'écran, le serveur dédié.
 
 ## Ce qui change de technique
 

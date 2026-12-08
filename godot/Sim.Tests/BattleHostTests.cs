@@ -119,6 +119,39 @@ public class BattleHostTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void A_player_who_gives_up_loses_its_own_side_alone_once_and_the_session_is_told()
+    {
+        var t = new Table(Battle());
+        var told = new List<int>();
+        t.Host.Surrendered = told.Add;
+        t.Run(0.2);
+        // Bob gives up: Nairan is gone, Kla'ed and Nautolan fight on, the session hears of Bob alone.
+        t.Order(Bob, new Command.Surrender());
+        t.Run(0.2);
+        Assert.Equal([Bob], told);
+        Assert.DoesNotContain(t.World.Entities, e => e.Side == Nairan);
+        Assert.Contains(t.World.Entities, e => e.Side == Klaed);
+        Assert.Contains(t.World.Entities, e => e.Side == Nautolan);
+        Assert.Null(t.World.Winner);
+        Assert.Empty(t.Refusals[Bob]);
+        // Again: refused and told so, not announced twice, not kept in the log twice.
+        t.Order(Bob, new Command.Surrender());
+        t.Run(0.2);
+        Assert.Equal(["Ton camp n'a plus rien"], t.Refusals[Bob]);
+        Assert.Equal([Bob], told);
+        // Eve gives up in turn: the host's side wins, and Eve's replica knows it.
+        t.Order(Eve, new Command.Surrender());
+        t.Run(0.3);
+        Assert.Equal(Klaed, t.World.Winner);
+        Assert.Equal([Bob, Eve], told);
+        Assert.Equal(Klaed, t.Replicas[Eve].Winner);
+        // Decided: a spectator or a late command changes nothing.
+        t.Order(Eve, new Command.Surrender());
+        t.Run(0.2);
+        Assert.Equal("La bataille est décidée", t.Refusals[Eve][^1]);
+    }
+
+    [Fact]
     public void Each_player_gets_twenty_snapshots_a_second_with_the_events_of_its_team()
     {
         var t = new Table(Battle());

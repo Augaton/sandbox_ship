@@ -133,8 +133,9 @@ public static class Protocol
     /// 24: battle snapshots 18 (the escape pod and its crew).
     /// 25: commands 7 (Bombard), battle snapshots 19 (the bombardment, a siege shell's burst).
     /// 26: battle snapshots 20 (how long an entity stays jammed).
+    /// 27: commands 8 (Surrender).
     /// </summary>
-    public const int Version = 26;
+    public const int Version = 27;
     /// <summary>Where a host listens for players, unless told otherwise.</summary>
     public const int DefaultPort = 24680;
     /// <summary>Where hosts call out to the local network, and the join screen listens.</summary>

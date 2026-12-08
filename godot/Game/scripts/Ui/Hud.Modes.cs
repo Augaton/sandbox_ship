@@ -286,6 +286,7 @@ public partial class Hud
     /// <summary>What the end screen says happened, in the battle's mode; the winner may not be known yet after a defeat.</summary>
     string EndText(bool won)
     {
+        if (scene.GaveUp && !won) return "Tu as abandonné la bataille.";
         var m = World.Mode;
         var winner = World.Winner;
         string Who(Side s) => $"Les {Factions.Defs[Worlds.RaceOf(World, s)].Name}";

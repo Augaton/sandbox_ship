@@ -11,9 +11,9 @@ public static partial class Commands
     /// <summary>
     /// Layout of commands below: client and host compare it when they connect. Bumped with any
     /// change. 3: Deploy. 4: ChooseEliteDoctrine. 5: a galaxy fleet sent with its rookies first (galaxy tag 22).
-    /// 6: UpgradeStructures (a selection's levels at once) and ChooseStationDoctrine. 7: Bombard (artillery shelling a spot).
+    /// 6: UpgradeStructures (a selection's levels at once) and ChooseStationDoctrine. 7: Bombard (artillery shelling a spot). 8: Surrender (a side gives up).
     /// </summary>
-    public const int WireVersion = 7;
+    public const int WireVersion = 8;
 
     /// <summary>Most ids a list may carry: a whole battle's.</summary>
     const int MaxList = 1 << 16;
@@ -69,6 +69,7 @@ public static partial class Commands
             case Command.UpgradeStructures u: Tag(w, 32); WriteIds(w, u.Structures); break;
             case Command.ChooseStationDoctrine d: Tag(w, 33); w.Write((byte)d.Doctrine); break;
             case Command.Bombard b: Tag(w, 34); WriteIds(w, b.Ships); w.Write(b.X); w.Write(b.Y); w.Write(b.Queued); break;
+            case Command.Surrender: Tag(w, 35); break;
             default: throw new ArgumentException($"Commande sans format : {c.GetType().Name}");
         }
     }
@@ -109,6 +110,7 @@ public static partial class Commands
         32 => new Command.UpgradeStructures(ReadIds(r)),
         33 => new Command.ChooseStationDoctrine(r.ReadEnum<StationDoctrine>()),
         34 => new Command.Bombard(ReadIds(r), r.ReadDouble(), r.ReadDouble(), r.ReadBoolean()),
+        35 => new Command.Surrender(),
         var tag => throw new InvalidDataException($"Commande inconnue : {tag}"),
     };
 

@@ -74,6 +74,9 @@ public abstract record Command
     public sealed record SetAI(Side Side, Difficulty? Difficulty) : Command;
     /// <summary>Destroys these entities, whoever they belong to.</summary>
     public sealed record Destroy(int[] Entities) : Command;
+
+    /// <summary>The issuer's side gives up the battle: all it has is lost, and the mode decides who wins (Surrenders.cs). Not in a campaign battle.</summary>
+    public sealed record Surrender : Command;
 }
 
 /// <summary>A galaxy command.</summary>
@@ -153,6 +156,8 @@ public static partial class Commands
         // Refused with nothing done, and not kept: a client's Spawn would carry kilobytes into the log.
         if (c is Command.Spawn or Command.GrantCredits or Command.SetFog or Command.SetAI or Command.Destroy && !world.SandboxTools)
             return Result.Fail("Réservé au bac à sable");
+        // Likewise, a give-up that makes no sense now.
+        if (c is Command.Surrender && Surrenders.Refused(world, issuer) is { } cannot) return Result.Fail(cannot);
         // Kept as it is applied, whatever comes of it: played again, it comes to the same.
         c = Trimmed(world, issuer, c);
         world.Log?.Add(world.StepCount, issuer, c);
@@ -344,6 +349,9 @@ public static partial class Commands
                 {
                     if (world.Entities.Get(id) is { } e) e.Hull = 0;
                 }
+                return Result.OK;
+            case Command.Surrender:
+                Surrenders.Apply(world, issuer);
                 return Result.OK;
             default:
                 return Invalid;

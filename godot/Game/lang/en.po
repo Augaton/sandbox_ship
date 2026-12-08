@@ -9952,3 +9952,63 @@ msgstr "Game"
 
 msgid "reprendre"
 msgstr "resume"
+
+#: Game/scripts/Battle/BattleScreen.cs
+msgid "En campagne, l'attaquant bat en retraite."
+msgstr "In a campaign, the attacker retreats."
+
+#: Game/scripts/Battle/BattleScreen.cs
+msgid "Pas dans cette bataille."
+msgstr "Not in this battle."
+
+#: Game/scripts/Battle/BattleScreen.cs
+msgid "Pas en bac à sable."
+msgstr "Not in the sandbox."
+
+#: Game/scripts/Battle/BattleScreen.cs
+msgid "Ton camp n'a plus rien."
+msgstr "Your side has nothing left."
+
+#: Game/scripts/Battle/BattleScreen.cs
+msgid "Tu as abandonné la bataille"
+msgstr "You gave up the battle"
+
+#: Game/scripts/Net/Session.Battle.cs
+msgid "{0} a abandonné la bataille."
+msgstr "{0} gave up the battle."
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Ton camp perd la bataille : tous tes vaisseaux et tes bâtiments sont perdus, puis l'écran de fin s'ouvre."
+msgstr "Your side loses the battle: all your ships and buildings are lost, then the end screen opens."
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Ton camp perd la bataille : tous tes vaisseaux et tes bâtiments sont perdus. Les autres joueurs continuent selon les règles du mode."
+msgstr "Your side loses the battle: all your ships and buildings are lost. The other players go on as the mode's rules say."
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Abandonner la partie"
+msgstr "Give up the game"
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Abandonner la partie ?"
+msgstr "Give up the game?"
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Abandonner"
+msgstr "Give up"
+
+#: Sim/Surrender.cs
+msgid "Pas dans cette bataille"
+msgstr "Not in this battle"
+
+#: Sim/Surrender.cs
+msgid "La bataille est décidée"
+msgstr "The battle is decided"
+
+#: Sim/Surrender.cs
+msgid "Ton camp n'a plus rien"
+msgstr "Your side has nothing left"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "Tu as abandonné la bataille."
+msgstr "You gave up the battle."

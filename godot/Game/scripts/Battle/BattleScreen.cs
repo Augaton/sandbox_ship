@@ -48,6 +48,8 @@ public partial class BattleScreen : Node
     BattleResult? result;
     /// <summary>The player's station fell while others fight on.</summary>
     bool defeated;
+    /// <summary>The player gave up: the losses that follow are no news.</summary>
+    public bool GaveUp { get; private set; }
     bool stalemateWarned;
 
     /// <summary>Camera: the world point at the center of the screen, and the zoom.</summary>
@@ -814,6 +816,38 @@ public partial class BattleScreen : Node
         Main.Instance.RetreatCampaignBattle(c.BattleId);
     }
 
+    /// <summary>
+    /// Why the player cannot give up this battle now, or null: not a campaign battle (its attacker retreats), a replay, the
+    /// tutorial, the sandbox, a battle one only watches, one that is decided, a side with nothing left.
+    /// </summary>
+    public string? SurrenderOff =>
+        Opts.Campaign is not null ? "En campagne, l'attaquant bat en retraite."
+        : Replay is not null || Opts.Demo || Opts.Tutorial ? "Pas dans cette bataille."
+        : Opts.Mode == GameMode.Sandbox ? "Pas en bac à sable."
+        : Opts.Net is { Watching: true } ? "Tu regardes cette bataille."
+        : World.Winner is not null ? "La bataille est décidée."
+        : defeated || !World.Entities.Any(e => e.Side == Opts.Player) ? "Ton camp n'a plus rien."
+        : null;
+
+    /// <summary>
+    /// The player's side gives up: all it has is lost, and the battle ends as its mode says (Sim/Surrender.cs). Alone, the game
+    /// runs on so that the step that follows decides it; over the network, the host tells everyone.
+    /// </summary>
+    public void Surrender()
+    {
+        if (SurrenderOff is not null) return;
+        var r = Sink.Send(new Command.Surrender());
+        if (!r.Ok)
+        {
+            Hud.Toast(r.Reason);
+            return;
+        }
+        GaveUp = true;
+        if (Opts.Net?.Host is not null) Opts.Net.Session.GaveUp();
+        else Hud.Toast("Tu as abandonné la bataille");
+        if (Opts.Net is null && Paused) TogglePause();
+    }
+
     void ReturnToGalaxy() => Main.Instance.FinishCampaignBattle(Opts.Campaign!.BattleId, result!.Value);
 
     /// <summary>
@@ -916,7 +950,7 @@ public partial class BattleScreen : Node
                     Play(d.Radius >= 50 ? Sound.BigExplosion : Sound.Explosion, d.X, d.Y, Math.Min(1, 0.4 + d.Radius / 60));
                     // A part lost is no news of its own: a ship's would raise nine alerts as it dies, and a
                     // station under fire already says so (UnderFire).
-                    if (d.Side == Opts.Player && d.Kind == EntityKind.Structure) Alert($"Perte : {Names.TypeName(d.EntityType)}", d.X, d.Y, true);
+                    if (!GaveUp && d.Side == Opts.Player && d.Kind == EntityKind.Structure) Alert($"Perte : {Names.TypeName(d.EntityType)}", d.X, d.Y, true);
                     // Out of a free-for-all before it ends, with no ally left holding a station (or in
                     // regicide, a flagship): say so now, the others may fight on for long.
                     if (d.EntityType == "station" && d.Side == Opts.Player && Opts.Campaign is null && Replay is null && w.Winner is null && !defeated && Modes.Out(w, Opts.Player))
@@ -925,7 +959,7 @@ public partial class BattleScreen : Node
                         Hud.ShowEnd(false);
                     }
                     // A pod lost has its own toast (CrewNews).
-                    else if (d.Side == Opts.Player && d.Kind != EntityKind.Hardpoint && d.EntityType != Ids.Of(ShipClass.EscapePod) && !OnScreen(d.X, d.Y)) Alert($"Perte : {Names.TypeName(d.EntityType)}", d.X, d.Y);
+                    else if (!GaveUp && d.Side == Opts.Player && d.Kind != EntityKind.Hardpoint && d.EntityType != Ids.Of(ShipClass.EscapePod) && !OnScreen(d.X, d.Y)) Alert($"Perte : {Names.TypeName(d.EntityType)}", d.X, d.Y);
                     break;
                 case Hit h:
                     Spark(h.X, h.Y);

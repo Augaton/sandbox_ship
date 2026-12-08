@@ -61,9 +61,18 @@ public sealed class BattleHost(World world, Action<int, Message> send)
     /// <summary>The peers who play a side, spectators left out.</summary>
     public IEnumerable<int> Players => remotes.Where(r => !r.Value.Watches).Select(r => r.Key);
 
+    /// <summary>A remote player's side has just given up the battle (Command.Surrender, applied): who, for the session to say so.</summary>
+    public Action<int>? Surrendered { get; set; }
+
     /// <summary>A remote player, on the side its seat plays; or one who `watches` the battle as that side's team sees it.</summary>
     public void Add(int peer, Side side, bool watches = false) =>
-        remotes[peer] = new Remote(side, new DelayedSink<Command>(c => watches ? Watching : Commands.Apply(world, side, c)), watches)
+        remotes[peer] = new Remote(side, new DelayedSink<Command>(c =>
+        {
+            if (watches) return Watching;
+            var result = Commands.Apply(world, side, c);
+            if (result.Ok && c is Command.Surrender) Surrendered?.Invoke(peer);
+            return result;
+        }), watches)
     {
         // Players take turns, a frame apart: their snapshots are not all written in the same frame.
         Wait = remotes.Count * Steps.Step % (1 / Protocol.Rate),

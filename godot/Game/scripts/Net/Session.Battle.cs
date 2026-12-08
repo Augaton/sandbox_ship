@@ -47,7 +47,7 @@ public sealed partial class Session
         }
         // --start=stress: the measuring battle (Sim/Stress.cs), its first seats playing Kla'ed and Nairan.
         var world = Dev.Start == "stress" ? Stress.Create(lobby.Seed, Dev.Terrain ?? TerrainDensity.None) : Scenario.CreateSkirmish(lobby.Skirmish());
-        battle = new BattleHost(world, net.Send);
+        battle = new BattleHost(world, net.Send) { Surrendered = peer => GaveUp(Room!.NameOf(peer)) };
         away.Clear();
         foreach (var m in room.Members)
         {
@@ -64,6 +64,18 @@ public sealed partial class Session
         if (As != Role.Host) return;
         link = new NetBattle { Session = this, World = world, Side = lobby.SideOfPeer(Lobby.Host)!.Value, Host = battle };
         Main.Instance.Start(lobby, link);
+    }
+
+    /// <summary>Host: this machine's own player gave up its side in the battle: everyone is told.</summary>
+    public void GaveUp() => GaveUp(Room!.NameOf(Me));
+
+    /// <summary>Host: `who` gave up its side in the battle: everyone is told, the host too.</summary>
+    void GaveUp(string who)
+    {
+        var text = $"{who} a abandonné la bataille.";
+        Broadcast(new Message.Notice(text));
+        link?.Screen?.Hud.Toast(text);
+        Log(text);
     }
 
     /// <summary>Everyone back to the lobby, nobody ready: the host for everyone; a dedicated server's leader asks it to.</summary>
