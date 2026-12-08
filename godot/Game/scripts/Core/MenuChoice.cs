@@ -179,6 +179,11 @@ public static class Dev
     public static string? Codex;
     /// <summary>--panel=WHAT: the galaxy of --start=campaign opens a tab of its planet panel (buildings, ships, research) or a drawer (fleets, empire, log).</summary>
     public static string? Panel;
+    /// <summary>
+    /// --input="FRAME:ACTION;...": what a player would do, at that process frame (DevInput): key:Escape, click:TEXT (the middle of the
+    /// visible button with that text) or click:X,Y, snap:NAME (a capture into the --snap folder).
+    /// </summary>
+    public static string? Input;
     /// <summary>--coach=N: the campaign tutorial (--start=campaign-tutorial) starts at its step N (CampaignTutorial.DevSkip); the battle's (--start=tutorial) too.</summary>
     public static int Coach;
     /// <summary>--ui-scale: a capture scales the interface as the game would (Display.Scale): the settings' scale, else the window's.</summary>
@@ -271,6 +276,7 @@ public static class Dev
                 case "--measure": Measure = true; break;
                 case "--codex": Codex = value; break;
                 case "--panel": Panel = value; break;
+                case "--input": Input = value; break;
                 case "--coach": Coach = int.Parse(value); break;
                 case "--ui-scale": UiScale = true; break;
             }

@@ -2891,6 +2891,28 @@ tests de `FixtureTests` et `CrossTests` les listent.
     chips et sur « 1 », « ½ », « Tout », le menu réseau de la galaxie, les info-bulles du salon.
   - Laissé pour la suite (carte « Confort de jeu ») : abandon en bataille et F5/F9 (une commande de simulation de plus, donc
     une version de protocole), aperçu du trajet au survol, répéter la file, mini-carte de la galaxie, menu unique, nomades.
+- Menu unique en partie (2026-12-08, à la demande de l'utilisateur, d'après la maquette validée ; branche `menu-unique`). Aucun
+  changement de protocole, d'instantané ni de commande.
+  - `Ui/GameMenu.cs` remplace les trois menus (bataille `Hud.PauseMenu` avec l'ancien menu réseau, galaxie `ConfirmMenu`, devenu
+    `OpenMenu`) : en-tête avec le contexte (en réseau : « le jeu ne s'arrête pas »), colonne Reprendre / Partie / Réglages / Aide
+    et « Quitter la partie… » en bas, pied avec les touches. Chaque contexte fournit ses entrées avec la confirmation qu'elles
+    avaient ; les entrées impossibles sont grisées avec la raison. Le temps est inchangé (la bataille solo se met en pause).
+  - Réglages dans le menu (`Options.Quick`, mêmes lignes que les pages d'options, `DisplayPart` coupé en `ScalePart` et `FpsPart`) :
+    volumes, son coupé, capacités automatiques, tourelles ou résolution automatique, échelle, synchronisation verticale et
+    images par seconde ; « Toutes les options… » ouvre l'écran complet puis revient au menu.
+  - F5 sauvegarde rapide et F9 chargement rapide (bataille solo ; absents en réseau et en galaxie) : `BattleSaves.SaveQuick`,
+    un fichier `quick-<bataille>` par bataille, jamais élagué comme les automatiques ; `SaveAs` refuse un nom qui l'imiterait.
+    F9 demande confirmation et dit si l'état actuel est gardé (`SavesOnLeaving`). Touches reconfigurables ; F1 à F4 (signets) sont
+    fixes et `Bindings.Conflicts` ne les voit pas.
+  - Outil de test : `--input="FRAME:key:NOM;FRAME:click:TEXTE ou X,Y;FRAME:snap:NOM"` (`Core/DevInput.cs`) rejoue de vrais
+    événements souris et clavier ; frames absolues, compter 400 ou plus en solo et 1300 en réseau.
+  - Écarté : les options « pause à la perte de focus » et « images par seconde » de la maquette (aucun réglage ne les porte :
+    seule la limite d'images existe), les Replays (même raison qu'au lot 1), Recommencer en galaxie, « Abandonner » (lot à part).
+  - Vérifié sur capture et au clic : bataille solo (1280×800 et 1920×1080, français et anglais), galaxie solo (1280×800),
+    didacticiel (1920×1080), bataille réseau avec un hôte et un client locaux ; Reprendre, Échap, F5, chargement rapide avec
+    Annuler et Charger, Recommencer puis Annuler, « Toutes les options… » et retour. Non vérifié : Retraite, Laisser l'IA
+    finir, Retour à la carte et Retour au salon côté hôte après décision, le menu d'une bataille de campagne, la galaxie en
+    réseau, Sauvegarder en galaxie solo en vrai.
 
 ## Ce qui change de technique
 

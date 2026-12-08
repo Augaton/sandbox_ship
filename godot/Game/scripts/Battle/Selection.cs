@@ -609,6 +609,17 @@ public partial class Selection : Node
     /// <summary>The keys of the battle: Échap and the groups' digits as they are, the others as the player set them (Bindings).</summary>
     void OnKey(InputEventKey ev)
     {
+        // Saving and loading fast work whatever the selection, the mode or a dialog open.
+        if (Bindings.Pressed(ev, Bindings.QuickSave))
+        {
+            scene.Hud.QuickSave();
+            return;
+        }
+        if (Bindings.Pressed(ev, Bindings.QuickLoad))
+        {
+            scene.Hud.QuickLoad();
+            return;
+        }
         if (Bindings.Pressed(ev, Bindings.Pilot))
         {
             TogglePilot();

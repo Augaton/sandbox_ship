@@ -10,7 +10,7 @@ namespace SandboxShip.Ui;
 public static class Options
 {
     /// <summary>The options' pages, each a tab: what a player looks for is on one screen, without scrolling.</summary>
-    public enum Page { General, Display, Sound, Access }
+    public enum Page { General, Display, Sound, Access, Quick }
 
     public static readonly (Page Page, string Name)[] Pages =
         [(Page.General, "Général"), (Page.Display, "Affichage"), (Page.Sound, "Son"), (Page.Access, "Accessibilité")];
@@ -22,7 +22,15 @@ public static class Options
     /// The settings of a page, in rows under a heading per group. `focusable`: reachable with the
     /// keyboard, as on the menu; in battle, Space and Enter stay the game's.
     /// </summary>
-    public static VBoxContainer Body(Page page, bool focusable = false)
+    public static VBoxContainer Body(Page page, bool focusable = false) => Build(page, focusable, false);
+
+    /// <summary>
+    /// What a player changes in the middle of a game, for the game menu (GameMenu): sound, play, display; the same rows as
+    /// the pages. `inBattle`: the battle view's turrets, else the campaign's automatic resolution.
+    /// </summary>
+    public static VBoxContainer Quick(bool inBattle, bool focusable) => Build(Page.Quick, focusable, inBattle);
+
+    static VBoxContainer Build(Page page, bool focusable, bool inBattle)
     {
         var s = Settings.Current;
         var focus = focusable ? Control.FocusModeEnum.All : Control.FocusModeEnum.None;
@@ -53,8 +61,29 @@ public static class Options
             return Add(label, toggle, hint);
         }
 
+        void Sound()
+        {
+            Add("Volume de la musique", Volume(s, focus, "Volume de la musique", x => x.MusicVolume, (x, v) => x.MusicVolume = v));
+            Add("Volume des effets", Volume(s, focus, "Volume des effets", x => x.Volume, (x, v) => x.Volume = v));
+            Switch("Couper le son", x => x.Muted, (x, v) => x.Muted = v, $"Touche {Bindings.Label(Bindings.Mute)} en bataille.");
+        }
+        void Abilities() => Switch("Mes vaisseaux utilisent leurs capacités seuls quand c'est utile", x => x.AutoAbilities, (x, v) => x.AutoAbilities = v);
+        void Turrets() => Add("Tourelles de vaisseau", Chips("Tourelles de vaisseau", ["Toujours", "Cachées en grande bataille"], (int)s.Turrets, focus, i => s.Turrets = (TurretsShown)i), tip:
+            $"Au-delà de {Sim.Crowd.Hide} vaisseaux moyens ou grands à l'écran, leurs tourelles ne sont plus dessinées (elles reviennent sous {Sim.Crowd.Show}) : l'image coûte moins cher dans les grandes batailles.");
+
         switch (page)
         {
+            case Page.Quick:
+                Head("Son");
+                Sound();
+                Head("Jeu");
+                Abilities();
+                if (inBattle) Turrets();
+                else Switch("Résoudre seules les batailles écrasantes en ma faveur", x => x.AutoResolveWon, (x, v) => x.AutoResolveWon = v);
+                Head("Affichage");
+                ScalePart(s, focus, Add);
+                FpsPart(s, focus, Add, Switch);
+                break;
             case Page.General:
                 // Each language keeps its own name, in any language.
                 var languages = Chips("Langue du jeu", Languages.Select(l => l.Name), Array.FindIndex(Languages, l => l.Code == Lang.Current), focus, i =>
@@ -67,7 +96,7 @@ public static class Options
                 Switch("Déplacer la vue quand le pointeur touche un bord de l'écran", x => x.EdgePan, (x, v) => x.EdgePan = v);
                 Switch("Toujours afficher les barres de coque et de bouclier", x => x.AlwaysBars, (x, v) => x.AlwaysBars = v);
                 Head("Combat");
-                Switch("Mes vaisseaux utilisent leurs capacités seuls quand c'est utile", x => x.AutoAbilities, (x, v) => x.AutoAbilities = v);
+                Abilities();
                 Head("Campagne");
                 Switch("Résoudre seules les batailles écrasantes en ma faveur", x => x.AutoResolveWon, (x, v) => x.AutoResolveWon = v);
                 // Only on the menu: in battle, a name could not change any more.
@@ -84,15 +113,12 @@ public static class Options
                 DisplayPart(s, focus, Add, Switch);
                 // What the battle view draws, lighter for a modest machine: ships' turrets in a crowd, the fog's picture.
                 Head("Grandes batailles");
-                Add("Tourelles de vaisseau", Chips("Tourelles de vaisseau", ["Toujours", "Cachées en grande bataille"], (int)s.Turrets, focus, i => s.Turrets = (TurretsShown)i), tip:
-                    $"Au-delà de {Sim.Crowd.Hide} vaisseaux moyens ou grands à l'écran, leurs tourelles ne sont plus dessinées (elles reviennent sous {Sim.Crowd.Show}) : l'image coûte moins cher dans les grandes batailles.");
+                Turrets();
                 Add("Qualité du brouillard", Chips("Qualité du brouillard", ["Fine", "Allégée"], (int)s.Fog, focus, i => s.Fog = (FogQuality)i), tip:
                     "Allégée : le brouillard de guerre est dessiné plus grossièrement et moins souvent, ses bords un peu plus flous, pour soulager le processeur graphique. Ce qui est caché le reste.");
                 break;
             case Page.Sound:
-                Add("Volume de la musique", Volume(s, focus, "Volume de la musique", x => x.MusicVolume, (x, v) => x.MusicVolume = v));
-                Add("Volume des effets", Volume(s, focus, "Volume des effets", x => x.Volume, (x, v) => x.Volume = v));
-                Switch("Couper le son", x => x.Muted, (x, v) => x.Muted = v, $"Touche {Bindings.Label(Bindings.Mute)} en bataille.");
+                Sound();
                 break;
             case Page.Access:
                 Switch("Réduire les animations", x => x.ReduceMotion, (x, v) => x.ReduceMotion = v, "Ouverture, menus, secousses de la vue.");
@@ -178,6 +204,13 @@ public static class Options
             Display.Window();
         }), null, null);
         sizeHelp = add("Taille de la fenêtre", sizeChoice, sizeChoice.Disabled ? "En fenêtre seulement." : null, null);
+        ScalePart(s, focus, add);
+        FpsPart(s, focus, add, toggle);
+    }
+
+    /// <summary>The scale of what is drawn.</summary>
+    static void ScalePart(Settings s, Control.FocusModeEnum focus, Func<string, Control, string?, string?, Label> add)
+    {
         // Automatic first, until a scale is chosen: it follows the window's size. Each named as it is,
         // past 100 % too, where HudKit.Percent, made for shares, stops.
         static string Scaled(double x) => $"{HudKit.N(Math.Round(x * 100))} %";
@@ -189,6 +222,12 @@ public static class Options
             (s.UiScaleChosen, s.UiScale) = i == 0 ? (false, 1.0) : (true, scales[i - 1]);
             Display.Scale();
         }), null, null);
+    }
+
+    /// <summary>The vertical sync and the frame cap it overrules.</summary>
+    static void FpsPart(Settings s, Control.FocusModeEnum focus, Func<string, Control, string?, string?, Label> add,
+        Func<string, Func<Settings, bool>, Action<Settings, bool>, string?, Action<bool>?, Label> toggle)
+    {
         // The cap is for when the sync is off: with it, the screen sets the pace, and the choice waits.
         var fps = Array.IndexOf(Display.FpsLimits, s.MaxFps);
         var fpsChoice = List("Images par seconde", Display.FpsLimits.Select(n => n == 0 ? "Sans limite" : n.ToString()), fps < 0 ? Display.FpsLimits.Length - 1 : fps, focus, i =>

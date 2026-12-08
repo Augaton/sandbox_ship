@@ -244,6 +244,39 @@ public partial class BattleScreen : Node
         return id is not null;
     }
 
+    /// <summary>The battle's quick save (F5), over its last one; false when it cannot be written.</summary>
+    public bool QuickSave()
+    {
+        if (!CanSave || !BattleSaves.SaveQuick(BattleStore.Folder, World, Head())) return false;
+        PlayerProfile.Saved(this);
+        return true;
+    }
+
+    /// <summary>The battle's quick save as the folder has it: null with the reason none can be taken up (none yet, or unreadable).</summary>
+    public BattleSaves.Slot? QuickSlot(out string? problem)
+    {
+        problem = null;
+        if (Opts.BattleId is not { } id || Opts.Net is not null || Opts.Replay is not null)
+        {
+            problem = "Cette bataille ne se sauvegarde pas.";
+            return null;
+        }
+        var slot = BattleSaves.List(BattleStore.Folder).FirstOrDefault(s => s.Id == BattleSaves.QuickId(id));
+        problem = slot is null ? "Aucune sauvegarde rapide de cette bataille : F5 en fait une." : slot.Info is null ? slot.Problem : null;
+        return problem is null ? slot : null;
+    }
+
+    /// <summary>
+    /// The quick save taken up (F9) in place of this battle, which keeps its automatic save when leaving would have written one
+    /// (SavesOnLeaving); false, with why, when it cannot be read.
+    /// </summary>
+    public bool QuickLoad(BattleSaves.Slot slot, out string? problem)
+    {
+        if (BattleSaves.Load(slot.Path, out problem) is not { } save) return false;
+        Main.Instance.StartBattle(BattleOptions.FromSave(save));
+        return true;
+    }
+
     /// <summary>
     /// Leaving for the menu or the desktop, undecided: the battle's automatic save, which "Continuer"
     /// takes up. Once, whether the screen goes first or the game quits.

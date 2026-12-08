@@ -348,7 +348,7 @@ public partial class GalaxyHud : CanvasLayer
         var group = HudKit.Row(4);
         row.AddChild(group);
         group.AddChild(Btn("Aide", ShowHelp));
-        group.AddChild(Btn("Menu", ConfirmMenu));
+        group.AddChild(Btn("Menu", OpenMenu));
 
         var panel = HudKit.Panel(12, 12);
         panel.AnchorLeft = 1;
@@ -1176,49 +1176,44 @@ public partial class GalaxyHud : CanvasLayer
     }
 
     /// <summary>
-    /// The campaign's menu. Alone: a save under a name of the player's, the options, back to the
-    /// main menu. Over the network: leaving, and what becomes of the game then.
+    /// The menu (GameMenu), the map's Menu button and Échap. Alone, time stops behind it; over the network, the game goes on and
+    /// leaving says what becomes of it.
     /// </summary>
-    public void ConfirmMenu()
+    public void OpenMenu()
+    {
+        var net = scene.Opts.Net;
+        if (net is null) HoldTime();
+        Action back = OpenMenu;
+        string? saveOff = null;
+        if (net is not null) saveOff = net.Replica ? "Seul l'hôte sauvegarde la campagne." : "La campagne se sauvegarde seule chez l'hôte.";
+        else if (G.Tutorial) saveOff = "Le didacticiel ne se sauvegarde pas : tes sauvegardes de campagne restent telles quelles.";
+        else if (G.Winner is not null) saveOff = "La campagne est finie.";
+        List<GameMenu.Entry> leave = [];
+        if (net is null)
+            leave.Add(new("Menu principal", G.Tutorial ? "Le didacticiel ne se sauvegarde pas." : "La campagne se sauvegarde seule ; « Continuer la campagne » reprend la sauvegarde la plus récente.", scene.ToMenu, null, true));
+        else
+            leave.Add(new("Quitter la partie", !net.Replica ? "La partie s'arrête pour tous les joueurs ; elle est sauvegardée." : "L'IA prend ta place jusqu'à la fin.",
+                () => Ask("Quitter la partie ?", !net.Replica ? "La partie s'arrête pour tous les joueurs. Elle est sauvegardée : « Multijoueur », héberger, puis « Reprendre la campagne », "
+                        + "la rouvre, chacun reprenant sa place."
+                    : "L'IA prend ta place jusqu'à la fin.", "Quitter", scene.ToMenu, back), null, true));
+        var where = G.Tutorial ? "Didacticiel" : $"Campagne en cours depuis {Names.Duration(G.Time)}";
+        var spec = new GameMenu.Spec("Menu", $"{where} · {(net is null ? "solo" : "réseau")}",
+            net is null ? null : "Le jeu ne s'arrête pas pendant ce menu.",
+            CloseModal, new GameMenu.Save(scene.DefaultSaveName, saveOff is null ? scene.SaveAs : null, saveOff),
+            [], [new("Carte et règles", "Les touches de la carte galactique et les règles de la campagne.", ShowHelp),
+                new("Codex", "Qui bat qui : chaque classe, ses armes et ses contres.", () => ShowCodex(back: back))],
+            leave, false, () => OpenModal(Options.Panel(back), back), Toast, [("Échap", "reprendre")], true);
+        OpenModal(GameMenu.Panel(spec));
+    }
+
+    /// <summary>Asks before an action that cannot be undone; `back` is where Annuler, and Échap, go.</summary>
+    void Ask(string title, string text, string action, Action onYes, Action back)
     {
         var (p, box) = Dialog();
-        var net = scene.Opts.Net;
-        if (net is null)
-        {
-            HoldTime();
-            box.AddChild(Heading("Menu", null, 22));
-            // The tutorial's galaxy is never saved: no save of the player's is touched, none is offered.
-            if (G.Tutorial)
-            {
-                box.AddChild(HudKit.Para("Le didacticiel ne se sauvegarde pas : tes sauvegardes de campagne restent telles quelles.", Palette.Muted, max: 460));
-                box.AddChild(Actions(Btn("Options", () => OpenModal(Options.Panel(ConfirmMenu), ConfirmMenu)), Btn("Codex", () => ShowCodex(back: ConfirmMenu)), Btn("Annuler", CloseModal), Btn("Menu principal", scene.ToMenu, primary: true)));
-                OpenModal(p);
-                return;
-            }
-            box.AddChild(HudKit.Para("La campagne se sauvegarde seule ; « Continuer la campagne » reprend la sauvegarde la plus récente. "
-                + "Tu peux aussi en garder une sous le nom de ton choix.", Palette.Muted, max: 460));
-            var row = HudKit.Row(8);
-            var name = new LineEdit { Text = scene.DefaultSaveName(), MaxLength = 60, CustomMinimumSize = new Vector2(340, 40), AccessibilityName = "Nom de la sauvegarde" };
-            void SaveNamed()
-            {
-                var ok = scene.SaveAs(name.Text);
-                Toast(ok ? $"Sauvegardée : {(name.Text.Trim().Length > 0 ? name.Text.Trim() : scene.DefaultSaveName())}" : "Sauvegarde impossible");
-                if (ok) CloseModal();
-            }
-            name.TextSubmitted += _ => SaveNamed();
-            row.AddChild(name);
-            row.AddChild(Btn("Sauvegarder", SaveNamed));
-            box.AddChild(row);
-            box.AddChild(Actions(Btn("Options", () => OpenModal(Options.Panel(ConfirmMenu), ConfirmMenu)), Btn("Codex", () => ShowCodex(back: ConfirmMenu)), Btn("Annuler", CloseModal), Btn("Menu principal", scene.ToMenu, primary: true)));
-            OpenModal(p);
-            return;
-        }
-        box.AddChild(Heading("Quitter la partie ?", null, 22));
-        box.AddChild(HudKit.Para(!net.Replica ? "La partie s'arrête pour tous les joueurs. Elle est sauvegardée : « Multijoueur », héberger, puis « Reprendre la campagne », "
-                + "la rouvre, chacun reprenant sa place."
-            : "L'IA prend ta place jusqu'à la fin."));
-        box.AddChild(Actions(Btn("Codex", () => ShowCodex(back: ConfirmMenu)), Btn("Annuler", CloseModal), Btn("Quitter", scene.ToMenu, primary: true)));
-        OpenModal(p);
+        box.AddChild(Heading(title, null, 22));
+        box.AddChild(HudKit.Para(text));
+        box.AddChild(Actions(Btn("Annuler", back), Btn(action, onYes, primary: true)));
+        OpenModal(p, back);
     }
 
     public void OnEvent(GalaxyEvent ev)

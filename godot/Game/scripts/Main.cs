@@ -207,6 +207,7 @@ public partial class Main : Node
     {
         PlayerProfile.Tick(screen, delta);
         if (snaps.Count > 0) TakeSnaps();
+        if (Dev.Input is not null) DevInput.Update(this);
         if (Dev.Shot is null || !started || ++frames < Dev.Frames) return;
         // Without a window (--headless) there is nothing to capture: just quit.
         var image = GetViewport().GetTexture()?.GetImage();

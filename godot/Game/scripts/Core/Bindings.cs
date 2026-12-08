@@ -29,6 +29,7 @@ public static class Bindings
         SelectAll = "select_all", SelectCombat = "select_combat", AttackMove = "attack_move", Patrol = "patrol", Guard = "guard", Bombard = "bombard", Stance = "stance",
         Ability = "ability", Pilot = "pilot", CenterSelection = "center_selection",
         CenterStation = "center_station", LastAlert = "last_alert", Idle = "idle", Build = "build", Mute = "mute",
+        QuickSave = "quick_save", QuickLoad = "quick_load",
         Overview = "overview", Fleets = "fleets", Empire = "empire", Log = "log", Diplomacy = "diplomacy", SendOne = "send_one", EmptyQueue = "empty_queue";
 
     static Combo Phys(Key k) => new(k, Physical: true);
@@ -61,6 +62,9 @@ public static class Bindings
         new(Idle, "Inactif suivant : vaisseau en bataille (Maj : tous), flotte sur la carte", Where.Both, new Combo(Key.I)),
         new(Build, "Ouvrir ou replier la production", Where.Battle, new Combo(Key.B)),
         new(Mute, "Couper ou rétablir le son", Where.Battle, new Combo(Key.M)),
+        // Function keys, never a place on the keyboard: no layout moves them. F1 to F4 (camera bookmarks) are fixed, and no check sees them.
+        new(QuickSave, "Sauvegarde rapide (bataille seule)", Where.Battle, new Combo(Key.F5)),
+        new(QuickLoad, "Chargement rapide (bataille seule, avec confirmation)", Where.Battle, new Combo(Key.F9)),
         new(Overview, "Revoir toute la galaxie", Where.Galaxy, new Combo(Key.H), new Combo(Key.Home)),
         new(Fleets, "Volet des flottes", Where.Galaxy, new Combo(Key.F)),
         new(Empire, "Empire", Where.Galaxy, new Combo(Key.E)),

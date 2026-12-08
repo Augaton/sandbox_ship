@@ -49,8 +49,10 @@ public static class Controls
         Same("Clic droit sur la file", "Annuler un élément"),
         Same("Maj + clic en posant", "Poser plusieurs bâtiments de suite"),
         new(Label(Mute), "Couper ou rétablir le son", null),
+        new(Label(QuickSave), "Sauvegarde rapide : un emplacement par bataille, écrasé à chaque fois (bataille seule)", null),
+        new(Label(QuickLoad), "Chargement rapide : reprend cet emplacement après confirmation (bataille seule)", null),
         new(Label(Pause), "Pause ; en pause, on peut toujours sélectionner et donner des ordres", null),
-        Same("Échap", "Annuler le mode en cours, puis la sélection, puis ouvrir le menu"),
+        Same("Échap", "Annuler le mode en cours, puis la sélection, puis ouvrir le menu (qui se ferme de même)"),
     ];
 
     static IEnumerable<Row> GalaxyRows() =>
@@ -72,7 +74,7 @@ public static class Controls
         new(Label(Idle), "Flotte inactive suivante (barre du bas)", null),
         new(Label(EmptyQueue), "Planète à file de construction vide suivante (barre du bas)", null),
         new(Label(Pause), "Pause", null),
-        Same("Échap", "Fermer la fenêtre, annuler, fermer le volet, désélectionner, puis ouvrir le menu"),
+        Same("Échap", "Fermer la fenêtre, annuler, fermer le volet, désélectionner, puis ouvrir le menu (qui se ferme de même)"),
     ];
 
     /// <summary>The battle's commands, with the keys they have now: for the help and the menu.</summary>

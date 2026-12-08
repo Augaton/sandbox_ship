@@ -9721,3 +9721,234 @@ msgstr "Only the host adds seats."
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Les {0} places sont prises."
 msgstr "All {0} seats are taken."
+
+#: Game/scripts/Battle/BattleScreen.cs
+msgid "Cette bataille ne se sauvegarde pas."
+msgstr "This battle cannot be saved."
+
+#: Game/scripts/Battle/BattleScreen.cs
+msgid "Aucune sauvegarde rapide de cette bataille : F5 en fait une."
+msgstr "This battle has no quick save yet: F5 makes one."
+
+#: Game/scripts/Core/Bindings.cs
+msgid "Sauvegarde rapide (bataille seule)"
+msgstr "Quick save (battle played alone)"
+
+#: Game/scripts/Core/Bindings.cs
+msgid "Chargement rapide (bataille seule, avec confirmation)"
+msgstr "Quick load (battle played alone, with confirmation)"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Seul l'hôte sauvegarde la campagne."
+msgstr "Only the host saves the campaign."
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "La campagne se sauvegarde seule chez l'hôte."
+msgstr "The campaign saves itself on the host's machine."
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "La campagne est finie."
+msgstr "The campaign is over."
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Le didacticiel ne se sauvegarde pas."
+msgstr "The tutorial is not saved."
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "La campagne se sauvegarde seule ; « Continuer la campagne » reprend la sauvegarde la plus récente."
+msgstr "The campaign saves itself; \"Continue the campaign\" takes up the most recent save."
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "La partie s'arrête pour tous les joueurs ; elle est sauvegardée."
+msgstr "The game stops for all players; it is saved."
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Campagne en cours depuis {0}"
+msgstr "Campaign running for {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "réseau"
+msgstr "network"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Le jeu ne s'arrête pas pendant ce menu."
+msgstr "The game does not stop while this menu is open."
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Carte et règles"
+msgstr "Map and rules"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Les touches de la carte galactique et les règles de la campagne."
+msgstr "The galaxy map's keys and the campaign's rules."
+
+#: Game/scripts/Ui/Controls.cs
+msgid "Sauvegarde rapide : un emplacement par bataille, écrasé à chaque fois (bataille seule)"
+msgstr "Quick save: one slot per battle, overwritten each time (battle played alone)"
+
+#: Game/scripts/Ui/Controls.cs
+msgid "Chargement rapide : reprend cet emplacement après confirmation (bataille seule)"
+msgstr "Quick load: takes up that slot after confirmation (battle played alone)"
+
+#: Game/scripts/Ui/Controls.cs
+msgid "Annuler le mode en cours, puis la sélection, puis ouvrir le menu (qui se ferme de même)"
+msgstr "Cancel the current mode, then the selection, then open the menu (which closes the same way)"
+
+#: Game/scripts/Ui/Controls.cs
+msgid "Fermer la fenêtre, annuler, fermer le volet, désélectionner, puis ouvrir le menu (qui se ferme de même)"
+msgstr "Close the window, cancel, close the drawer, deselect, then open the menu (which closes the same way)"
+
+#: Game/scripts/Ui/GameMenu.cs
+msgid "Réglages"
+msgstr "Settings"
+
+#: Game/scripts/Ui/GameMenu.cs
+msgid "Quitter la partie…"
+msgstr "Leave the game…"
+
+#: Game/scripts/Ui/GameMenu.cs
+msgid "Toutes les options…"
+msgstr "All options…"
+
+#: Game/scripts/Ui/GameMenu.cs
+msgid "L'écran complet des options"
+msgstr "The full options screen"
+
+#: Game/scripts/Ui/GameMenu.cs
+msgid "Toutes les options"
+msgstr "All options"
+
+#: Game/scripts/Ui/GameMenu.cs
+msgid "Garde la partie telle qu'elle est, sous ce nom, pour la reprendre plus tard."
+msgstr "Keeps the game as it is, under this name, to take it up later."
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Pas de sauvegarde d'une partie en réseau."
+msgstr "A game over the network cannot be saved."
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "La campagne se sauvegarde depuis la carte galactique."
+msgstr "The campaign is saved from the galaxy map."
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "La bataille est décidée."
+msgstr "The battle is decided."
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Sauvegarde rapide"
+msgstr "Quick save"
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Garde la bataille dans son emplacement rapide, sans nom ; touche {0}."
+msgstr "Keeps the battle in its quick slot, unnamed; key {0}."
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Chargement rapide"
+msgstr "Quick load"
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Reprend la sauvegarde rapide ({0} de bataille), après confirmation ; touche {1}."
+msgstr "Takes up the quick save ({0} into the battle), after confirmation; key {1}."
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Reprend la sauvegarde rapide ; touche {0}."
+msgstr "Takes up the quick save; key {0}."
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Pas en campagne : une bataille s'y joue une fois."
+msgstr "Not in the campaign: a battle is played once there."
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Ramène tous les joueurs au salon, la bataille finie."
+msgstr "Brings all players back to the lobby once the battle is over."
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Réservé à l'hôte, ou au chef du serveur."
+msgstr "For the host, or the server's leader."
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Quand la bataille est décidée."
+msgstr "Once the battle is decided."
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Quitte la bataille que tu regardes pour la carte galactique."
+msgstr "Leaves the battle you are watching for the galaxy map."
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Tu commandes cette bataille."
+msgstr "You command this battle."
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "L'attaquant se replie : ses vaisseaux rentrent à leur planète."
+msgstr "The attacker falls back: its ships return to their planet."
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Seul l'attaquant peut se replier."
+msgstr "Only the attacker can fall back."
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "La bataille continue seule ; tu retrouves la carte galactique."
+msgstr "The battle goes on by itself; you are back on the galaxy map."
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Tu regardes cette bataille."
+msgstr "You are watching this battle."
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "sauvegarde rapide"
+msgstr "quick save"
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "chargement rapide"
+msgstr "quick load"
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "pause pour tous"
+msgstr "pause for all"
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "{0} en cours depuis {1}{2} · {3}"
+msgstr "{0} running for {1}{2} · {3}"
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Bataille de campagne"
+msgstr "Campaign battle"
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Le jeu ne s'arrête pas pendant ce menu : {0} le met en pause pour tous."
+msgstr "The game does not stop while this menu is open: {0} pauses it for everyone."
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Les touches et les règles du champ de bataille."
+msgstr "The battlefield's keys and rules."
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Cette bataille ne se sauvegarde pas"
+msgstr "This battle cannot be saved"
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Sauvegarde rapide faite"
+msgstr "Quick save made"
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Charger la sauvegarde rapide ?"
+msgstr "Load the quick save?"
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "La bataille revient à la sauvegarde rapide ({0} de bataille). "
+msgstr "The battle goes back to the quick save ({0} into the battle). "
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "L'état actuel reste dans la sauvegarde automatique : « Continuer », au menu, le reprend."
+msgstr "The current state stays in the automatic save: \"Continue\", on the menu, takes it up."
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "L'état actuel sera perdu."
+msgstr "The current state will be lost."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Jeu"
+msgstr "Game"
+
+msgid "reprendre"
+msgstr "resume"

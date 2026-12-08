@@ -117,50 +117,104 @@ public partial class Hud
         return true;
     }
 
-    /// <summary>The game pauses behind a menu: resume, options, controls, restart or leave.</summary>
+    /// <summary>
+    /// The menu (GameMenu), Échap's or the Menu button's. Alone, the game pauses behind it, as it was when it opens; over the
+    /// network, it goes on (the one who pauses it pauses it for all).
+    /// </summary>
     public void PauseMenu()
     {
-        if (scene.Opts.Net is not null)
-        {
-            NetMenu();
-            return;
-        }
-        if (!scene.Paused)
+        var net = scene.Opts.Net;
+        if (net is null && !scene.Paused)
         {
             scene.TogglePause();
             menuPaused = true;
         }
         var inCampaign = campaign is not null;
+        var back = PauseMenu;
         var retreat = inCampaign && scene.Opts.Campaign?.Attacker == Player;
-        var list = Column(8);
-        // Wide enough for "Bataille en cours depuis 12 min 05 s." on one line.
-        list.CustomMinimumSize = new Vector2(320, 0);
-        void Item(string label, Action act, string tip = "", bool primary = false)
+        var mode = inCampaign ? "Campagne" : World.Origin is { } o ? ReplayStore.Mode(o, scene.Opts.Mode == Battle.GameMode.Sandbox) : "Bataille";
+        List<GameMenu.Entry> game = [], leave = [];
+        string? saveOff = null;
+        if (net is not null) saveOff = "Pas de sauvegarde d'une partie en réseau.";
+        else if (!scene.CanSave) saveOff = inCampaign ? "La campagne se sauvegarde depuis la carte galactique." : World.Winner is not null ? "La bataille est décidée." : "Cette bataille ne se sauvegarde pas.";
+        // Taking a quick save up needs none of the battle's own state: it is open after a defeat too.
+        string? loadOff = null;
+        var quick = net is null ? scene.QuickSlot(out loadOff) : null;
+        if (net is null)
         {
-            var b = Button(label, act, tip, 44);
-            list.AddChild(primary ? Primary(b) : b);
+            game.Add(new("Sauvegarde rapide", $"Garde la bataille dans son emplacement rapide, sans nom ; touche {Bindings.Label(Bindings.QuickSave)}.",
+                QuickSave, saveOff));
+            game.Add(new("Chargement rapide", quick?.Info is { } i ? $"Reprend la sauvegarde rapide ({ReplayStore.Clock(i.Seconds)} de bataille), après confirmation ; touche {Bindings.Label(Bindings.QuickLoad)}."
+                    : "Reprend la sauvegarde rapide ; touche " + Bindings.Label(Bindings.QuickLoad) + ".",
+                () => QuickLoad(back), loadOff));
+            game.Add(new("Recommencer", "La bataille repart du début, sur la même carte.",
+                () => Confirm("Recommencer ?", "La bataille repart du début, sur la même carte.", "Recommencer", () => scene.Restart(), back),
+                inCampaign ? "Pas en campagne : une bataille s'y joue une fois." : null));
         }
-        Action back = PauseMenu;
-        Item("Reprendre", CloseModal, primary: true);
-        if (scene.CanSave) Item("Sauvegarder", () => SaveBattle(back), "Garder la bataille telle qu'elle est, pour la reprendre plus tard");
-        Item("Options", () => OpenModal(Options.Panel(CloseModal), back));
-        Item("Commandes", () => ShowHelp(back));
-        Item("Codex", () => ShowCodex(back), "Qui bat qui : chaque classe, ses armes et ses contres");
-        if (!inCampaign)
+        else
         {
-            Item("Recommencer", () => Confirm("Recommencer ?", "La bataille repart du début, sur la même carte.", "Recommencer", () => scene.Restart(), back));
-            Item("Menu principal", () => Confirm("Quitter la partie ?",
-                scene.SavesOnLeaving ? "La bataille est sauvegardée en partant : « Continuer », au menu, la reprend." : "La bataille en cours sera perdue.",
-                "Quitter", scene.ToMenu, back));
+            var session = net.Session;
+            game.Add(new("Retour au salon", "Ramène tous les joueurs au salon, la bataille finie.", session.BackToLobby,
+                !session.Leads ? "Réservé à l'hôte, ou au chef du serveur." : World.Winner is null ? "Quand la bataille est décidée." : null));
+            if (inCampaign)
+                game.Add(new("Retour à la carte", "Quitte la bataille que tu regardes pour la carte galactique.", scene.StopWatching, net.Watching ? null : "Tu commandes cette bataille."));
         }
-        if (retreat) Item("Retraite", scene.Retreat);
-        if (inCampaign) Item("Laisser l'IA finir", scene.Delegate, "La bataille continue seule ; tu retrouves la carte galactique");
-        OpenModal(Dialog("Pause", Para($"Bataille en cours depuis {Names.Duration(World.Time)}.", Palette.Muted), list), () =>
+        var watching = net?.Watching == true;
+        if (inCampaign)
+        {
+            leave.Add(new("Retraite", "L'attaquant se replie : ses vaisseaux rentrent à leur planète.", scene.Retreat,
+                !retreat ? "Seul l'attaquant peut se replier." : null));
+            leave.Add(new("Laisser l'IA finir", "La bataille continue seule ; tu retrouves la carte galactique.", scene.Delegate, watching ? "Tu regardes cette bataille." : null));
+        }
+        if (net is not null)
+            leave.Add(new("Quitter la partie", net.Session.Hosting ? "La partie s'arrête pour tous les joueurs." : "L'IA prend ta place jusqu'à la fin.", () => ConfirmLeave(back), null, true));
+        else if (!inCampaign)
+            leave.Add(new("Menu principal", scene.SavesOnLeaving ? "La bataille est sauvegardée en partant : « Continuer », au menu, la reprend." : "La bataille en cours sera perdue.",
+                () => Confirm("Quitter la partie ?",
+                    scene.SavesOnLeaving ? "La bataille est sauvegardée en partant : « Continuer », au menu, la reprend." : "La bataille en cours sera perdue.",
+                    "Quitter", scene.ToMenu, back), null, true));
+        List<(string, string)> keys = [("Échap", "reprendre")];
+        if (net is null) keys.AddRange([(Bindings.Label(Bindings.QuickSave), "sauvegarde rapide"), (Bindings.Label(Bindings.QuickLoad), "chargement rapide")]);
+        else keys.Add((Bindings.Label(Bindings.Pause), "pause pour tous"));
+        var spec = new GameMenu.Spec(net is null ? "Pause" : "Menu",
+            $"{(inCampaign ? "Bataille de campagne" : "Bataille")} en cours depuis {Names.Duration(World.Time)}{(mode == "Bataille" ? "" : " · " + Lang.T(mode))} · {(net is null ? "solo" : "réseau")}",
+            net is null ? null : "Le jeu ne s'arrête pas pendant ce menu : " + Bindings.Label(Bindings.Pause) + " le met en pause pour tous.",
+            CloseModal, new GameMenu.Save(scene.DefaultSaveName, scene.CanSave && net is null ? scene.SaveAs : null, saveOff),
+            game, [new("Commandes", "Les touches et les règles du champ de bataille.", () => ShowHelp(back)),
+                new("Codex", "Qui bat qui : chaque classe, ses armes et ses contres.", () => ShowCodex(back))],
+            leave, true, () => OpenModal(Options.Panel(CloseModal), back), Toast, keys, net is null);
+        OpenModal(GameMenu.Panel(spec), net is not null ? null : () =>
         {
             if (!menuPaused) return;
             menuPaused = false;
             if (scene.Paused) scene.TogglePause();
         });
+    }
+
+    /// <summary>F5: the battle's quick save, over the last. Not over the network.</summary>
+    public void QuickSave()
+    {
+        if (scene.Opts.Net is not null) return;
+        Toast(!scene.CanSave ? "Cette bataille ne se sauvegarde pas" : scene.QuickSave() ? "Sauvegarde rapide faite" : "Sauvegarde impossible");
+    }
+
+    /// <summary>F9: the quick save taken up in this battle's place, once the player has said yes; `back` runs if they do not. Not over the network.</summary>
+    public void QuickLoad(Action? back = null)
+    {
+        if (scene.Opts.Net is not null) return;
+        if (scene.QuickSlot(out var problem) is not { } slot)
+        {
+            Toast(problem!);
+            return;
+        }
+        var i = slot.Info!;
+        Confirm("Charger la sauvegarde rapide ?",
+            $"La bataille revient à la sauvegarde rapide ({ReplayStore.Clock(i.Seconds)} de bataille). "
+            + (scene.SavesOnLeaving ? "L'état actuel reste dans la sauvegarde automatique : « Continuer », au menu, le reprend." : "L'état actuel sera perdu."),
+            "Charger", () =>
+            {
+                if (!scene.QuickLoad(slot, out var why)) Toast(why ?? BattleSaves.Unreadable);
+            }, back ?? (menuPaused ? PauseMenu : null));
     }
 
     /// <summary>The codex (Codex.cs) in the player's race; `back` runs when it is closed, `open` names what it shows first.</summary>

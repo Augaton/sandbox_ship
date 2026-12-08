@@ -43,6 +43,8 @@ public static class BattleSaves
     public const string Extension = ".ssbattle";
     /// <summary>The automatic saves' ids: this, then the battle's.</summary>
     public const string AutoPrefix = "auto-";
+    /// <summary>The quick saves' ids, "quick-" then the battle's, and the name they show: one a battle, written over each time (F5).</summary>
+    public const string QuickPrefix = "quick-", QuickName = "Sauvegarde rapide";
     /// <summary>Automatic saves kept, one a battle: past these, the oldest go. Saves under a name stay until the player deletes them.</summary>
     public const int AutosKept = 5;
     public const int MaxName = 60;
@@ -264,6 +266,11 @@ public static class BattleSaves
 
     public static string AutoId(string battle) => AutoPrefix + battle;
 
+    public static string QuickId(string battle) => QuickPrefix + battle;
+
+    /// <summary>The battle's quick save, over its last one; unlike the automatic ones, none is let go for another's sake. False when it cannot be written.</summary>
+    public static bool SaveQuick(string dir, World w, BattleSaveHead h) => Save(PathOf(dir, QuickId(h.Battle)), w, h with { Name = QuickName });
+
     /// <summary>The saves, the most recent first; one that cannot be read is listed with why, at the time of its file.</summary>
     public static List<Slot> List(string dir)
     {
@@ -344,7 +351,7 @@ public static class BattleSaves
             return null;
         }
         var slug = SaveSlots.Slug(h.Name);
-        if (slug.Length == 0 || slug.StartsWith(AutoPrefix, StringComparison.Ordinal)) slug = "bataille-" + slug;
+        if (slug.Length == 0 || slug.StartsWith(AutoPrefix, StringComparison.Ordinal) || slug.StartsWith(QuickPrefix, StringComparison.Ordinal)) slug = "bataille-" + slug;
         var id = slug.TrimEnd('-');
         for (var n = 2; File.Exists(PathOf(dir, id)); n++) id = $"{slug.TrimEnd('-')}-{n}";
         return Save(PathOf(dir, id), w, h) ? id : null;

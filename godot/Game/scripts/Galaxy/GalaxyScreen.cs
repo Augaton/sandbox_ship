@@ -505,7 +505,7 @@ public partial class GalaxyScreen : Node
                 else if (!Hud.CloseDiplomacy() && !Hud.CloseDrawer())
                 {
                     // Nothing left to close or to deselect: the menu, as in battle.
-                    if (Selected is null && Selection.Count == 0 && SelectedFleet is null) Hud.ConfirmMenu();
+                    if (Selected is null && Selection.Count == 0 && SelectedFleet is null) Hud.OpenMenu();
                     Selected = null;
                     Selection.Clear();
                     SelectedFleet = null;

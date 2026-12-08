@@ -725,6 +725,35 @@ public class BattleSaveTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void A_battle_has_one_quick_save_written_over_each_time_that_no_automatic_save_nor_name_touches()
+    {
+        var dir = Directory.CreateTempSubdirectory("battle-saves").FullName;
+        try
+        {
+            var w = Battle(BattleMode.Standard, 9);
+            Run(w, 5);
+            Assert.True(BattleSaves.SaveQuick(dir, w, new BattleSaveHead(Player, "aaaa", false, View, "test", 1000, "ignoré")));
+            Run(w, 5);
+            Assert.True(BattleSaves.SaveQuick(dir, w, new BattleSaveHead(Player, "aaaa", false, View, "test", 2000)));
+            Assert.True(BattleSaves.SaveQuick(dir, w, new BattleSaveHead(Player, "bbbb", false, View, "test", 1500)));
+            // A name that looks like a quick save's never takes its place; automatic saves past the last few leave it be.
+            Assert.Equal("bataille-quick-aaaa", BattleSaves.SaveAs(dir, w, new BattleSaveHead(Player, "aaaa", false, View, "test", 2500, "quick aaaa")));
+            for (var i = 0; i < BattleSaves.AutosKept + 2; i++) Assert.True(BattleSaves.SaveAuto(dir, w, new BattleSaveHead(Player, $"c{i}", false, View, "test", 5000 + i)));
+            var quick = BattleSaves.List(dir).Where(s => s.Id.StartsWith(BattleSaves.QuickPrefix, StringComparison.Ordinal)).ToList();
+            Assert.Equal(["quick-aaaa", "quick-bbbb"], quick.Select(s => s.Id).Order());
+            var mine = quick.Single(s => s.Id == BattleSaves.QuickId("aaaa"));
+            Assert.Equal((BattleSaves.QuickName, 2000L, false), (mine.Info!.Name, mine.Info.SavedAt, mine.IsAuto));
+            var back = BattleSaves.Load(mine.Path, out _)!;
+            Assert.Equal(w.StepCount, back.World.StepCount);
+            Assert.Equal("aaaa", back.Info.Battle);
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [Fact]
     public void A_saved_battle_counts_once_and_not_at_all_once_taken_back()
     {
         var p = new Profile();
