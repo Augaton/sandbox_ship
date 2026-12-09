@@ -149,8 +149,8 @@ onglet Variables) et que la clé de butler est dans le secret `BUTLER_API_KEY` (
 
 ```bash
 git push . dev:main
-git tag v2.8.0 main
-git push origin main dev v2.8.0
+git tag v2.9.0 main
+git push origin main dev v2.9.0
 ```
 
 ## Le dépôt

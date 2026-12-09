@@ -3222,6 +3222,7 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - Pas vérifié : **jamais écouté** : rien ne dit que cela sonne mieux, seulement ce qui a changé et ce que les mesures montrent ;
     ni le fondu, ni les couches, ni la pause, ni la ponctuation n'ont été entendus ni vus passer dans une vraie bataille (le lancement
     de contrôle n'a pas eu de combat) ; mémoire non remesurée ; coût à refaire au repos.
+- Version 2.9.0 (2026-12-09) : musiques B, C et D au roulement de la galaxie et de la bataille (six morceaux par thème), instruments, salle, fondus et couches de bataille des musiques d'avant retravaillés (entrées ci-dessus). Pas de changement de protocole (29) ni de simulation. Jamais écouté par l'agent : à juger à l'oreille dans le jeu.
 
 ## Ce qui change de technique
 
