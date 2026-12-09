@@ -3127,6 +3127,7 @@ tests de `FixtureTests` et `CrossTests` les listent.
     les retours de cible d'un monde figé après 20 s de jeu et chronomètre `UpdateTargeting` seul ; minimum et médiane.
   - Pas vérifié : suite complète (`dotnet test`) non relancée, le code de la simulation n'ayant pas changé ; aucun test modifié
     hors le banc, qui ne s'exécute que sous variable d'environnement.
+- Version 2.8.0 (2026-12-09) : nomades à trois niveaux, raids de camp et mercenaires (protocole 29, câblage des commandes 9), écran de fin de l'abandon en équipe, nom de sauvegarde traduit, essai réel par le relais et vérification à l'écran des lots 2.6 et 2.7 (entrées ci-dessus). Suite : 1099 tests, build sans avertissement, 0 texte sans traduction. Les serveurs dédiés `--server` sont à réinstaller en 2.8.0.
 
 ## Ce qui change de technique
 
