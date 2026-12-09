@@ -365,8 +365,11 @@ public partial class Hud
     }
 
 
-    static readonly string[] HelpNotes =
+    static string[] HelpNotes =>
     [
+        "[b]Menu.[/b] Échap ouvre le menu de la partie : sauvegarde, réglages, aide et « Quitter la partie… ». En solo, il suspend la bataille, et " +
+            $"{Bindings.Label(Bindings.QuickSave)} / {Bindings.Label(Bindings.QuickLoad)} sauvegardent et rechargent en un geste. Dans « Quitter la partie… », « Abandonner la partie » donne la bataille perdue ; " +
+            "il manque en campagne (on y bat en retraite), en bac à sable, au didacticiel et en rediffusion.",
         "[b]Capacités.[/b] Chaque classe de vaisseau et chaque héros en a une. Le panneau de sélection dit ce qu'elle fait et si elle est prête, active ou en recharge. " +
         "E (ou son bouton) la déclenche ; certaines se visent d'un clic. Case « Automatique » : tes vaisseaux s'en servent seuls quand c'est utile. Sur le champ de bataille, un anneau coloré montre une capacité active, et son nom s'affiche quand elle part.",
         "[b]Réserve.[/b] Chaque vaisseau construit attend en réserve, dans le panneau au-dessus des groupes. Glisse-le sur la carte, près de tes bâtiments ou de tes vaisseaux de ligne, loin des bâtiments ennemis : " +
