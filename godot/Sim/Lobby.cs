@@ -90,8 +90,8 @@ public sealed class Lobby
     public int Peace { get; set; } = CampaignSetup.PeaceMinutes[0];
     /// <summary>Campaign: the fleet cap of its battles, for every side (Galaxy.FleetCap).</summary>
     public FleetCap FleetCap { get; set; }
-    /// <summary>Campaign: nomad camps between the capitals (GalaxyNomads.cs), on by default.</summary>
-    public bool Nomads { get; set; } = true;
+    /// <summary>Campaign: how many nomad camps lie between the capitals (GalaxyNomads.cs), few by default.</summary>
+    public NomadLevel Nomads { get; set; } = NomadLevel.Few;
     /// <summary>Set up on a dedicated server: nobody plays on the host, so no seat is Host's (see Sim/Net/LobbyRoom.cs).</summary>
     public bool Dedicated { get; set; }
     /// <summary>Over the network: players may come in to watch, without a seat, the lobby as the battle.</summary>

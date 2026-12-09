@@ -7,7 +7,7 @@ namespace SandboxShip.Sim.Tests;
 
 public class NomadsTests(Xunit.Abstractions.ITestOutputHelper output)
 {
-    static readonly CampaignSetup Nomadic = new(false, false, 0, Nomads: true);
+    static readonly CampaignSetup Nomadic = new(false, false, 0, Nomads: NomadLevel.Few);
 
     /// <summary>A generated galaxy with camps, watched from off the map: battles play on their own and it never ends.</summary>
     static Galaxy Camped(int seed, int players = 2, bool nomads = true, CampaignSetup? setup = null, bool incidents = true)
@@ -226,18 +226,18 @@ public class NomadsTests(Xunit.Abstractions.ITestOutputHelper output)
         RunGalaxy(back, 60);
     }
 
-    /// <summary>NOMADS_PERF=1: the cost of a galaxy step with and without the camps, AI galaxies of three players, 20 minutes each.</summary>
+    /// <summary>NOMADS_PERF=1: the cost of a galaxy step with no nomads, few and many, AI galaxies of three players, 20 minutes each.</summary>
     [Fact]
     public void Measures_the_cost_of_a_galaxy_step()
     {
         if (Environment.GetEnvironmentVariable("NOMADS_PERF") is null) return;
-        foreach (var nomads in new[] { false, true, false, true })
+        foreach (var nomads in new[] { NomadLevel.Off, NomadLevel.Few, NomadLevel.Many, NomadLevel.Off, NomadLevel.Few, NomadLevel.Many })
         {
             var steps = new List<double>();
             foreach (var seed in new[] { 1, 2, 3, 4 })
             {
                 var g = CreateGalaxy(Faction.Klaed, [Faction.Nairan, Faction.Nautolan], true, seed, GalaxyGen.GenerateLayout(seed, 3, MapSize.Medium),
-                    setup: nomads ? Nomadic : CampaignSetup.None);
+                    setup: new CampaignSetup(false, false, 0, Nomads: nomads));
                 g.Player = (Faction)99;
                 g.Factions[Faction.Klaed].AI = new GalaxyAIState { Difficulty = Difficulty.Normal };
                 for (var i = 0; i < 12000 && g.Winner is null; i++)

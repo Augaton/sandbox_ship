@@ -287,8 +287,8 @@ public class IncidentsTests
                 if (e.Kind == IncidentKind.WarBand) Assert.NotNull(e.Side);
             }
         }
-        // The caravan needs nomad camps: NomadsTests.
-        Assert.Equal(Enum.GetValues<IncidentKind>().Where(k => k != IncidentKind.Caravan), kinds.Order());
+        // The caravan and the mercenaries need nomad camps: NomadsTests, NomadsManyTests.
+        Assert.Equal(Enum.GetValues<IncidentKind>().Where(k => k is not (IncidentKind.Caravan or IncidentKind.Mercenaries)), kinds.Order());
     }
 
     [Fact]

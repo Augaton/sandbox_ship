@@ -201,7 +201,7 @@ public class SurrenderTests
         using var file = new MemoryStream();
         Replays.Write(file, replay);
         var bytes = file.ToArray();
-        // Magic, then format, then the commands' version: this version's 8 as 7, a replay written before Surrender.
+        // Magic, then format, then the commands' version: this version's 9 as 8, a replay written before Hire.
         BitConverter.GetBytes(Commands.WireVersion - 1).CopyTo(bytes, 8);
         Assert.Equal(replay.Length, Replays.Read(new MemoryStream(bytes)).Length);
         BitConverter.GetBytes(Commands.WireVersion + 1).CopyTo(bytes, 8);

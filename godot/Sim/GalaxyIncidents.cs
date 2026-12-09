@@ -2,13 +2,14 @@
 // derelict fleet waits at a neutral planet, or once there are none at a border planet, for
 // whoever reaches it first; an Errant war band gathers next to a border planet and strikes it; an
 // ion storm shuts a border planet off; a trade boom doubles a planet's income; a nomad caravan
-// crosses the map between the Errants' planets (GalaxyNomads.cs). They draw from a random stream
+// crosses the map between the Errants' planets, a camp sends a band against the planet next to it, a
+// company of mercenaries camps near a camp and is hired for money (GalaxyNomads.cs). They draw from a random stream
 // of their own, so that the battles and the AI keep theirs.
 using SandboxShip.Sim.Data;
 
 namespace SandboxShip.Sim;
 
-public enum IncidentKind { Derelict, WarBand, IonStorm, TradeBoom, Caravan }
+public enum IncidentKind { Derelict, WarBand, IonStorm, TradeBoom, Caravan, Mercenaries }
 
 /// <summary>A random event still running.</summary>
 public sealed class Incident
@@ -20,7 +21,7 @@ public sealed class Incident
     public int Other = -1;
     /// <summary>Galaxy seconds left: before a war band strikes, before the others are over.</summary>
     public double Remaining;
-    /// <summary>A derelict fleet's ships, or those of a war band still in the dark, out on no planet until it strikes.</summary>
+    /// <summary>A derelict fleet's ships, those of a war band still in the dark, out on no planet until it strikes, or a company of mercenaries for hire.</summary>
     public ShipCounts Ships = [];
     /// <summary>A caravan's fleet (its `Planet` is where it left, its `Other` where it goes); 0 for the others.</summary>
     public int Fleet;
@@ -205,6 +206,24 @@ public static partial class Galaxies
             {
                 var (from, to) = legs[Draw(g, legs.Count)];
                 SendCaravan(g, from, to);
+            });
+        }
+        if (CampRaids(g) is { Count: > 0 } campRaids)
+        {
+            options.Add(() =>
+            {
+                var (camp, target) = campRaids[Draw(g, campRaids.Count)];
+                g.Ongoing.Add(new Incident { Kind = IncidentKind.WarBand, Planet = camp.Id, Other = target.Id, Remaining = WarBandWarning, Ships = CampBand(g.Time) });
+                g.Events.Add(new IncidentStarted(IncidentKind.WarBand, camp.Id, target.Id, target.Owner));
+            });
+        }
+        if (MercenarySites(g) is { Count: > 0 } sites)
+        {
+            options.Add(() =>
+            {
+                var at = sites[Draw(g, sites.Count)];
+                g.Ongoing.Add(new Incident { Kind = IncidentKind.Mercenaries, Planet = at, Remaining = MercenaryTime, Ships = Spoils(g.Time, false) });
+                g.Events.Add(new IncidentStarted(IncidentKind.Mercenaries, at, -1, g.Planets[at].Owner));
             });
         }
         if (options.Count > 0) options[Draw(g, options.Count)]();

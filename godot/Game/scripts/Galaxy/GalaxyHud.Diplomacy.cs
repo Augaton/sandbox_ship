@@ -428,6 +428,12 @@ public partial class GalaxyHud
             case IncidentKind.Caravan:
                 Notify($"Une caravane nomade quitte {PlanetName(i.Planet)} pour {PlanetName(i.Other)} : sans armes, elle rapporte sa valeur à qui la coule", i.Planet);
                 break;
+            case IncidentKind.Mercenaries when i.Side == Player:
+                Alert($"Des mercenaires campent à {PlanetName(i.Planet)} : engage-les avant qu'ils ne repartent ({Minutes(Galaxies.MercenaryTime)})", i.Planet);
+                break;
+            case IncidentKind.Mercenaries:
+                Notify($"Des mercenaires campent à {PlanetName(i.Planet)} ({Holder(i.Side)})", i.Planet);
+                break;
             case IncidentKind.IonStorm:
                 Notify($"Tempête ionique à {PlanetName(i.Planet)} : aucune flotte n'y entre ni n'en sort pendant " + Minutes(Galaxies.StormTime), i.Planet);
                 break;
@@ -457,6 +463,13 @@ public partial class GalaxyHud
                 break;
             case IncidentKind.Caravan:
                 Notify($"La caravane nomade de {PlanetName(i.Planet)} vers {PlanetName(i.Other)} n'est plus en route", i.Planet);
+                break;
+            case IncidentKind.Mercenaries when i.Side is Side by:
+                Notify(mine ? $"Mercenaires engagés à {PlanetName(i.Planet)}" : $"{NameOf(by)} engage les mercenaires de {PlanetName(i.Planet)}", i.Planet);
+                if (mine) Sfx.Play(Sound.Built);
+                break;
+            case IncidentKind.Mercenaries:
+                Notify($"Les mercenaires de {PlanetName(i.Planet)} repartent", i.Planet);
                 break;
             case IncidentKind.IonStorm:
                 Notify($"La tempête ionique de {PlanetName(i.Planet)} se dissipe", i.Planet);
@@ -489,6 +502,9 @@ public partial class GalaxyHud
                     break;
                 case IncidentKind.Caravan when i.Planet == p.Id || i.Other == p.Id:
                     notes.Add(("Caravane nomade", $"En route de {PlanetName(i.Planet)} à {PlanetName(i.Other)}, sans armes : qui la coule touche la prime de ses vaisseaux.", Palette.Of(Faction.Errant)));
+                    break;
+                case IncidentKind.Mercenaries when i.Planet == p.Id:
+                    notes.Add(("Mercenaires", $"{DescribeShips(i.Ships)} campent ici, à louer à qui tient la planète pendant encore {Left(i.Remaining)}.", Palette.Accent));
                     break;
                 case IncidentKind.IonStorm when i.Planet == p.Id:
                     notes.Add(("Tempête ionique", $"Aucune flotte n'y entre ni n'en sort encore {Left(i.Remaining)} : les routes la contournent.", StormNote));

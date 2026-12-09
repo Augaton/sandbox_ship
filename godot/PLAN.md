@@ -3016,6 +3016,50 @@ tests de `FixtureTests` et `CrossTests` les listent.
   Coût : la mini-carte ne se redessine que si la vue change ou toutes les 250 ms, sans allocation ; les camps ne coûtent rien
   au pas de galaxie (mesuré dans l'entrée Nomades). 1089 tests, build sans avertissement. Version 2.7.0 (protocole 28).
 
+- Nomades, suite (2026-12-08 ; branche `nomades2`). `Protocol.Version` 28 → 29, `Commands.WireVersion` 8 → 9 (`GalaxyCommand.Hire`, tag 23) ;
+  `Replays.cs` lit maintenant le câblage 8 aussi (une rediffusion de bataille ne contient pas de commande de galaxie). `GalaxySnapshot.Version`
+  (9), `Snapshot.Version` de bataille, `Replays.FormatVersion` et `GalaxySave.Version` inchangés : le genre d'événement `Mercenaries` est
+  ajouté en fin d'énumération, le niveau est un champ de sauvegarde à valeur par défaut. Les serveurs `--server` sont à réinstaller.
+  - Option à trois niveaux (`NomadLevel` : Off, Few, Many ; « Absents / Rares / Nombreux » au salon) : `Lobby.Nomads`, `LobbySettings.Nomads`,
+    `CampaignSetup.Nomads`, `MenuChoice.Nomads`, `Galaxy.Nomads` (sauvegardé). Sur le fil le réglage est un octet : 0 et 1 sont l'ancien
+    non et oui (Absents, Rares). Une sauvegarde sans le champ se lit Rares si elle a des camps, Absents sinon ; un niveau inconnu la refuse.
+    Rares = exactement le comportement de la 2.7.0 (un camp par paire, caravane, aucun nouvel événement, flux d'`IncidentRand` identique) ;
+    Absents = la galaxie de 2.7.0 sans camp. Les raids et les mercenaires ne viennent qu'avec Nombreux : plus simple, et Rares reste mesurable
+    contre l'état d'avant.
+  - Nombreux : un second camp sur la même route de plus court chemin quand les deux capitales sont à trois voies ou plus (de préférence non
+    voisin du premier). Raid de camp : un événement de plus parmi les possibles, une bande part d'un camp contre la planète voisine tenue par un
+    grand camp (joueur ou IA) la plus proche (distance sur la carte, sans calcul de force). C'est un incident `WarBand` : alerte, marque, note et
+    pillage des mines inchangés. Bande : 2 frégates avant 12 min, 3 avant 25, ensuite 3 et un croiseur (celle des Errants : 3+1, 4+2, 4+2+un
+    cuirassé). Jamais deux à la fois (`CampRaidBusy` : aucune bande de camp annoncée, aucune flotte d'Errants hors de leurs planètes qui ne soit
+    pas une caravane). Un camp sans planète voisine tenue n'en envoie pas. Même flux aléatoire des incidents.
+  - Mercenaires (faits ; le coût est resté raisonnable parce que `Court` avait ouvert le chemin d'une commande de galaxie) : incident
+    `Mercenaries`, une compagnie à la fois (les vaisseaux d'un Spoils « sans bande », gardés dans l'incident comme ceux d'une épave, donc ni
+    flotte ni pillage ni combat), sur une planète d'un grand camp à deux voies ou moins d'un camp, 240 s. `GalaxyCommand.Hire(planète)` : le
+    propriétaire paie le prix de construction des vaisseaux pour sa race (arrondi à 50) et ils rejoignent sa flotte sur place ; refusée si
+    la planète n'est pas la sienne, s'il n'y a personne, bataille en cours, ou crédits insuffisants (l'émetteur est celui du siège, comme
+    `Surrender` ; il n'y a pas de journal de galaxie, un refus est renvoyé en `Message.Refused`). L'IA (pas la facile) engage quand ses
+    crédits au-delà de son projet couvrent 1,2 fois le prix. Alerte, note de planète « Mercenaires », bouton « Engager les mercenaires (N cr) »
+    dans le panneau, anneau qui pulse. Écart à la demande : ils campent sur une planète d'un camp, pas sur une planète libre ou au camp
+    (en campagne, il n'y a pas de planète libre, et engager à un camp demandait de le prendre d'abord).
+  - Mesures, `NOMADS=1` (Rares, = 2.7.0) contre `NOMADS=2` (Nombreux), mêmes bancs que l'entrée Nomades, machine très chargée par d'autres
+    sessions mais résultats déterministes. Niveaux (`DIFFICULTY=1`, 48 par paire) : Difficile/Normale 31-17 → 28-20, Normale/Facile 34-14 →
+    26-22, Difficile/Facile 29-19 → 32-16 (ordre gardé ; Normale contre Facile perd 8 victoires, un peu au-delà du bruit de ±7, à surveiller).
+    Les chiffres Rares sont exactement ceux de la 2.7.0. Campagnes entre IA (`CAMPAIGN=1`, 36) : 35 finies → 36, médiane 16 → 16 min, de
+    5–51 → 5–51 min. Personnalités en campagne (`PERSONALITIES=1`, 16 par personnalité, test de campagne seul) : équilibrée 63 → 50 %, agressive
+    56 → 63, défensive 44 → 50, économe 31 → 31, technologique 56 → 56, 0 nul, médiane 36 → 36 min ; Rares identique à 2.7.0. Pas de
+    dégradation nette du taux de victoire ni de la durée. Coût du pas de galaxie (`NOMADS_PERF=1`, 4 galaxies à trois joueurs IA, deux passes ;
+    la première chauffe le JIT) : seconde passe moyenne 0,115 ms Absents, 0,127 Rares, 0,154 Nombreux ; médiane 0,008 à 0,011 ; 99e centile
+    2,3 à 2,8 ms. Mesure bruitée (autres agents) ; les parties Nombreux durent plus de pas (36 076 contre 28 347), ce qui est de la
+    simulation en plus, pas un coût par pas.
+  - Tests (`NomadsManyTests`, 10, plus `Hire` dans les listes aller-retour, fuzz et protocole) : Absents = galaxie sans nomades, Rares sans
+    raid ni mercenaires sur 40 min, second camp sur plus court chemin, raid annoncé, plus faible, vers la planète voisine la plus proche et
+    seul, raid qui pille, compagnie (une à la fois, près d'un camp, repart sans camp), embauche (prix, vaisseaux, événement), refus (autre camp,
+    Errants, planète sans compagnie, hors bornes, pauvre), déterminisme et aller-retour de sauvegarde et d'instantané, ancienne sauvegarde
+    (Rares avec camps, Absents sans), salon et protocole. 1099 tests, tous verts, `dotnet build` sans avertissement, `lang.py --check` à zéro.
+  - Vérifié à l'écran (gamescope, 1920×1080, `XDG_DATA_HOME` à part) : une sauvegarde fabriquée avec une compagnie à la capitale du joueur :
+    la note « Mercenaires » et le bouton « Engager… » (grisé, 3 291 cr pour 3 300). Non vérifié : le clic d'embauche à l'écran, l'alerte, un raid
+    de camp à l'écran, le bouton Nombreux du salon, l'anglais à l'écran, le réseau réel, la mercenaire d'une IA vue par un client.
+
 ## Ce qui change de technique
 
 | Web | Godot |

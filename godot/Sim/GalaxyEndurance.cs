@@ -10,9 +10,9 @@ namespace SandboxShip.Sim;
 /// (Galaxies.Independent). `Fortified`: each capital starts with a level 2 station and two
 /// platforms, which rise again while its faction holds it. `OpeningPeace`: galaxy seconds no great
 /// faction may attack another, 0 for none. `Cap`: the fleet cap of its battles (Galaxy.FleetCap).
-/// `Nomads`: a camp between each capital and its nearest rival (GalaxyNomads.cs).
+/// `Nomads`: how many camps lie between the capitals, none by default (NomadLevel, GalaxyNomads.cs).
 /// </summary>
-public sealed record CampaignSetup(bool Independents, bool Fortified, double OpeningPeace, FleetCap Cap = FleetCap.Normal, bool Nomads = false)
+public sealed record CampaignSetup(bool Independents, bool Fortified, double OpeningPeace, FleetCap Cap = FleetCap.Normal, NomadLevel Nomads = NomadLevel.Off)
 {
     /// <summary>The galaxy as it was: free planets for the taking, bare capitals, war at once.</summary>
     public static readonly CampaignSetup None = new(false, false, 0);
@@ -21,7 +21,7 @@ public sealed record CampaignSetup(bool Independents, bool Fortified, double Ope
     public static readonly IReadOnlyList<int> PeaceMinutes = [10, 0, 5, 15];
 
     /// <summary>A new campaign's: independents, fortified capitals, and the peace and the fleet cap chosen in the lobby.</summary>
-    public static CampaignSetup Of(int peaceMinutes, FleetCap cap = FleetCap.Normal, bool nomads = false) =>
+    public static CampaignSetup Of(int peaceMinutes, FleetCap cap = FleetCap.Normal, NomadLevel nomads = NomadLevel.Off) =>
         new(true, true, Math.Clamp(peaceMinutes, 0, 60) * 60, cap, nomads);
 }
 
@@ -106,7 +106,8 @@ public static partial class Galaxies
     static void Settle(Galaxy g, IReadOnlyList<int> capitals, CampaignSetup setup)
     {
         g.FleetCap = setup.Cap;
-        if (setup.Nomads) PlaceCamps(g, capitals);
+        g.Nomads = setup.Nomads;
+        if (setup.Nomads != NomadLevel.Off) PlaceCamps(g, capitals);
         if (setup.Independents)
         {
             var hops = Hops(g, capitals);

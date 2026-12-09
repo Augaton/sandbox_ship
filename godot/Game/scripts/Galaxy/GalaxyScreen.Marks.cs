@@ -69,6 +69,9 @@ public partial class GalaxyScreen
                     o.DrawPolyline([.. wreck, wreck[0]], Palette.Bg, 1);
                     break;
                 }
+                case IncidentKind.Mercenaries:
+                    Draw.Ring(o, x, y, r + 8, Palette.Of(Faction.Errant) with { A = (float)(0.5 + 0.5 * Math.Sin(t * 3)) }, 1.5f, 1);
+                    break;
                 case IncidentKind.TradeBoom:
                     Draw.Ring(o, x, y, r + 5, Palette.Accent with { A = 0.85f }, 2, 1);
                     break;

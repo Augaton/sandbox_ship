@@ -672,6 +672,17 @@ public static partial class GalaxyAi
         if (best is not null) Court(g, side, best.Id);
     }
 
+    /// <summary>
+    /// The AI hires a company at its planet when its credits beyond its project cover the price with a margin;
+    /// the easy AI never does. Their ships are worth their price: it only saves them the yard's time.
+    /// </summary>
+    static void HireCompany(Galaxy g, Side side, GalaxyAIState ai)
+    {
+        if (Clumsy(ai) || g.Ongoing.Count == 0) return;
+        foreach (var c in g.Ongoing.Where(i => i.Kind == IncidentKind.Mercenaries && g.Planets[i.Planet].Owner == side).ToList())
+            if (g.Factions[side].Credits - ai.Fund >= MercenaryPrice(g, side, c.Ships) * 1.2) Galaxies.Hire(g, side, c.Planet);
+    }
+
     /// <summary>The nearest planet of the faction with a station, where a worn fleet mends fastest; any of its planets without one.</summary>
     static Planet? Home(Galaxy g, Side side, int from)
     {
@@ -881,6 +892,7 @@ public static partial class GalaxyAi
             Reconsider(g, f.Id);
             if (!Clumsy(f.AI)) OfferDeals(g, f.Id);
             Woo(g, f.Id, f.AI);
+            HireCompany(g, f.Id, f.AI);
             Spend(g, f.Id, hops, interval);
             Command(g, f.Id, hops);
         }

@@ -63,6 +63,7 @@ public partial class GalaxyHud : CanvasLayer
     /// <summary>Winning over an independent planet: what it costs or how it goes, and the button to start.</summary>
     Label? courtLabel;
     Button? courtButton;
+    Button? hireButton;
 
     public GalaxyHud(GalaxyScreen scene) => this.scene = scene;
 
@@ -585,6 +586,7 @@ public partial class GalaxyHud : CanvasLayer
         condition = occupation = null;
         courtLabel = null;
         courtButton = null;
+        hireButton = null;
         eta = rallyLabel = null;
         rallySet = rallyClear = null;
         if (tab is Tab.Buildings or Tab.Ships && !own) tab = Tab.Planet;
@@ -686,6 +688,17 @@ public partial class GalaxyHud : CanvasLayer
             body.AddChild(Notice(def.Name, def.Description, Palette.Accent));
         }
         foreach (var (title, text, color) in DepthNotes(p)) body.AddChild(Notice(title, text, color));
+        if (p.Owner == player && Galaxies.CompanyAt(g, p.Id) is not null)
+        {
+            var company = p.Id;
+            hireButton = Btn("", () =>
+            {
+                var r = scene.Sink.Send(new GalaxyCommand.Hire(company));
+                if (!r.Ok) Toast(r.Reason);
+                RefreshSoon();
+            });
+            body.AddChild(hireButton);
+        }
         if (!Galaxies.Known(g, player, p))
         {
             body.AddChild(Text("Hors de portée de tes capteurs : défenses et flottes inconnues. Approche une flotte ou prends une planète voisine pour voir.", Palette.Muted, wrap: true));
@@ -1045,6 +1058,14 @@ public partial class GalaxyHud : CanvasLayer
         var player = Player;
         var f = g.Factions[player];
         if (p is not null) UpdateCourt(p);
+        if (p is not null && hireButton is not null && Galaxies.CompanyAt(g, p.Id) is { } company)
+        {
+            var price = Galaxies.MercenaryPrice(g, player, company.Ships);
+            var r = Galaxies.CanHire(g, player, p.Id);
+            hireButton.Text = $"Engager les mercenaires ({N(price)} cr)";
+            hireButton.Disabled = !r.Ok;
+            hireButton.TooltipText = r.Ok ? "" : r.Reason;
+        }
         if (p is not null)
         {
             foreach (var (b, build) in buttons)
