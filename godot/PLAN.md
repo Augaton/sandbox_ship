@@ -3277,6 +3277,21 @@ tests de `FixtureTests` et `CrossTests` les listent.
     et rien ne trace le bus choisi), la descente de 2 dB par image du ducking (Godot lisse le volume sur sa mémoire tampon, non
     vérifié : pas de clic attendu), l'entrée d'une couche sur une ligne de mesure à l'oreille (la décision est vérifiée sur valeurs,
     la position lue sur le flux seulement par son avancée).
+- Aide en jeu : 2.6 à 2.9 (2026-12-09 ; branche `aide`). Aucune mécanique touchée, textes seulement, français et `en.po` (`lang.py --check` à 0).
+  - Aide de la carte galactique (`GalaxyHud.ShowHelp`) : deux paragraphes après les règles. Nomades (option du salon, camps des Errants à garnison
+    faible qui ne sort pas, camp pris = planète ordinaire, caravane sans armes et sa prime, en Nombreux raids de camp et mercenaires
+    `Galaxies.MercenaryTime`, bouton « Engager les mercenaires ») ; flottes (« 1 », « ½ », « Tout », barre « Flottes inactives » / « File vide »,
+    touches `I` et `B` lues dans `Bindings`, alerte de file vide, mini-carte : clic ou glisser, réglage « Mini-carte de la galaxie »).
+    La phrase sur les camps nomades du gros paragraphe est retirée (reprise plus bas).
+  - Aide de la bataille (`Hud.Dialogs.HelpNotes`, devenu propriété pour lire `Bindings`) : note « Menu » (Échap, sauvegarde et chargement rapides en solo,
+    « Quitter la partie… » puis « Abandonner la partie », absent en campagne, bac à sable, didacticiel et rediffusion : `BattleScreen.SurrenderOff`).
+    F5 / F9 ne servent qu'en bataille (la galaxie se sauvegarde seule) : la note n'est que dans l'aide de la bataille.
+  - Pas touché : `Controls` avait déjà `I` et `B` (carte), `I` (bataille) ; le didacticiel de galaxie (`TutorialGalaxy`, testé) : ni camps, ni
+    mercenaires, ni caravane, ni `I` / `B` n'y apparaissent (`Galaxy.Tutorial`), un indice de plus n'aurait rien à montrer ; les pages du Codex
+    (classes, héros, races) : aucune n'a de place pour des règles de carte.
+  - Vu à l'écran (gamescope sans écran, `XDG_DATA_HOME` à part) : l'aide de la carte, en français et en anglais, défilée jusqu'aux deux
+    paragraphes, sans texte coupé ; l'aide de la bataille en anglais. Captures en 1280×800 : `--resolution 1920x1080` n'a pas changé la taille
+    de la capture, donc le français n'a pas été vu en 1920×1080. `--input` n'a pas de molette : défilement par glisser de la barre.
 
 ## Ce qui change de technique
 

@@ -1618,9 +1618,15 @@ public partial class GalaxyHud : CanvasLayer
             + "Chaque planète a deux files : bâtiments et vaisseaux. Certaines planètes ont un bonus. "
             + $"À plus de {N(Galaxies.SupplyLanes)} voies de tes stations, une flotte est hors ravitaillement : elle s'use de {HudKit.Percent(Galaxies.SupplyWear * 60)} par minute et ne se répare plus. "
             + "L'écran Diplomatie (T) montre les relations de tous les camps et, avant chaque offre, la réponse d'une IA : trêves, alliances, commerce, vision partagée, guerres communes, tributs et ultimatums ; trahir abîme ta réputation auprès de tous. Toutes les quelques minutes, un événement survient : épave à récupérer, bande errante, tempête ionique, essor commercial, caravane nomade à couler. "
-            + "Les Errants, neutres, gardent la planète la plus isolée avec leur Colosse : ils n'en bougent jamais et ne comptent pas pour la victoire. Leurs camps nomades, plus faibles, tiennent des planètes entre les capitales. "
+            + "Les Errants, neutres, gardent la planète la plus isolée avec leur Colosse : ils n'en bougent jamais et ne comptent pas pour la victoire. "
             + $"Chaque vaisseau abattu rapporte {HudKit.Percent(Worlds.KillShare)} de sa valeur ; le Colosse, {N(Raids.Bounty)} crédits et un niveau de recherche. "
             + "La campagne se sauvegarde toute seule ; « Continuer la campagne » la reprend depuis le menu.", Palette.Muted));
+        content.AddChild(HudKit.Para("Nomades : selon l'option « Nomades » du salon (Absents, Rares, Nombreux), les Errants tiennent des camps, des planètes entre les capitales : une garnison faible qui ne sort jamais, ni station ni construction. "
+            + "Les prendre est facultatif ; un camp pris devient une planète ordinaire. Une caravane sans armes traverse parfois la carte : qui la coule touche la valeur de ses vaisseaux. "
+            + $"En Nombreux, un camp lance parfois une petite bande contre la planète voisine, et des mercenaires campent {Minutes(Galaxies.MercenaryTime)} sur une planète proche d'un camp : si elle est à toi, le bouton « Engager les mercenaires » de la planète les achète contre des crédits.", Palette.Muted));
+        content.AddChild(HudKit.Para("Flottes : dans l'envoi d'une planète, « 1 », « ½ » et « Tout » règlent d'un coup les quantités. En bas, « Flottes inactives » et « File vide » listent ce qui attend un ordre ; "
+            + $"{Bindings.Label(Bindings.Idle)} et {Bindings.Label(Bindings.EmptyQueue)} vont à la suivante, et une alerte prévient quand une file se vide. "
+            + "Zoomée, la carte montre en bas à droite une mini-carte : un clic ou un glisser y déplace la vue (réglage « Mini-carte de la galaxie »).", Palette.Muted));
         // The codex comes back here when it is closed: time stays still until the help closes too.
         box.AddChild(Actions(Btn("Codex", () => ShowCodex()), Btn("Fermer", CloseModal, primary: true)));
         OpenModal(p);
