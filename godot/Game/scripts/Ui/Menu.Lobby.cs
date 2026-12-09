@@ -955,10 +955,16 @@ public partial class Menu
                 + "un croiseur 4, un cuirassé 6, un Titan 12) ; le reste attend en réserve et saute dès qu'une place se libère. "
                 + caps[i] switch { FleetCap.Low => "Pour une petite machine.", FleetCap.High => "Pour une grosse machine.", _ => "" });
             Rule("Plafond de flotte", cap, "Points par camp en bataille ; le reste attend en réserve.");
-            var nomads = Group("nomads", [(true, "Oui"), (false, "Non")], l.Nomads, v => Set(s => s with { Nomads = v }));
-            Told(nomads, _ => "Un camp nomade des Errants tient une planète entre chaque capitale et son plus proche rival : trois frégates et un soutien, "
-                + "qui ne bougent jamais. Les prendre est facultatif. Une caravane nomade traverse parfois la carte : à couler pour sa prime.");
-            Rule("Nomades", nomads, "Camps neutres entre les capitales et caravanes.");
+            var nomads = Group("nomads", [(NomadLevel.Off, "Absents"), (NomadLevel.Few, "Rares"), (NomadLevel.Many, "Nombreux")], l.Nomads, v => Set(s => s with { Nomads = v }));
+            Told(nomads, i => (NomadLevel)i switch
+            {
+                NomadLevel.Off => "Pas de nomades : ni camp ni caravane.",
+                NomadLevel.Few => "Un camp nomade des Errants tient une planète entre chaque capitale et son plus proche rival : trois frégates et un soutien, "
+                    + "qui ne bougent jamais. Les prendre est facultatif. Une caravane nomade traverse parfois la carte : à couler pour sa prime.",
+                _ => "Jusqu'à deux camps nomades entre chaque capitale et son plus proche rival, la caravane, et en plus : un camp lance parfois une petite bande "
+                    + "contre la planète voisine (celle du joueur ou d'une IA, la plus proche) ; des mercenaires campent près d'un camp, à engager contre des crédits.",
+            });
+            Rule("Nomades", nomads, "Camps neutres entre les capitales, caravanes, raids et mercenaires.");
         }
         var checks = new List<Control>();
         if (l.HasRaid)
@@ -1111,7 +1117,7 @@ public partial class Menu
         if (l.Mode == LobbyMode.Survival && l.WaveStrength != 100) more.Add($"vagues à {l.WaveStrength} %");
         if (l.Mode == LobbyMode.Attrition && l.WaveStrength != 100) more.Add($"renforts à {l.WaveStrength} %");
         if (l.Mode == LobbyMode.Campaign && !l.Resumed) more.Add(l.Peace == 0 ? "sans paix de départ" : $"{l.Peace} min de paix");
-        if (l.Mode == LobbyMode.Campaign && !l.Resumed && l.Nomads) more.Add("nomades");
+        if (l.Mode == LobbyMode.Campaign && !l.Resumed && l.Nomads != NomadLevel.Off) more.Add(l.Nomads == NomadLevel.Many ? "nomades nombreux" : "nomades");
         if (l.Mode == LobbyMode.Campaign && !l.Resumed && l.FleetCap != FleetCap.Normal) more.Add(l.FleetCap == FleetCap.Low ? "flottes réduites" : "flottes élargies");
         if (l.HasRaid && l.Raid) more.Add("raid");
         if (l.HasFog && !l.Fog) more.Add("sans brouillard");

@@ -117,6 +117,8 @@ public abstract record GalaxyCommand
         DealTerms Terms = DealTerms.None, TechId? Tech = null) : GalaxyCommand;
     /// <summary>Starts winning over the independents of `Planet` (Galaxies.Court).</summary>
     public sealed record Court(int Planet) : GalaxyCommand;
+    /// <summary>Hires the company of mercenaries camped at one of the issuer's planets (Galaxies.Hire).</summary>
+    public sealed record Hire(int Planet) : GalaxyCommand;
     /// <summary>Ends a deal with `Other`: breaks a truce or an alliance, gives up trade, stops or lets off a tribute.</summary>
     public sealed record EndDeal(Side Other, DealKind Kind) : GalaxyCommand;
     /// <summary>
@@ -503,6 +505,8 @@ public static partial class Commands
                 return Galaxies.ProposeDeal(g, issuer, p.To, p.Kind, p.Amount, p.PerMinute, p.Target, p.Planet, p.Terms, p.Tech);
             case GalaxyCommand.Court court:
                 return Galaxies.Court(g, issuer, court.Planet);
+            case GalaxyCommand.Hire hire:
+                return Planet(g, hire.Planet) ? Galaxies.Hire(g, issuer, hire.Planet) : Invalid;
             case GalaxyCommand.AnswerDeal a:
                 if (!Defined(a.Kind)) return Invalid;
                 if (a.Accept) return Galaxies.AcceptDeal(g, issuer, a.From, a.Kind);

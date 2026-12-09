@@ -28,13 +28,13 @@ public abstract record LobbyRequest
 /// <summary>A lobby's map and rules: everything but its mode and its seats; whether it takes spectators, offers the direct link, and its terrain.</summary>
 public sealed record LobbySettings(MapKind Map, MapSize Size, int Seed, bool Raid, bool Fog, int ZoneTarget, int AssaultMinutes, bool Spectators = true,
     bool Direct = false, TerrainDensity Terrain = TerrainDensity.Light, int Credits = (int)Scenario.StartCredits, int WaveStrength = 100, int Peace = 10,
-    FleetCap FleetCap = FleetCap.Normal, bool Nomads = true)
+    FleetCap FleetCap = FleetCap.Normal, NomadLevel Nomads = NomadLevel.Few)
 {
     public static LobbySettings Of(Lobby l) =>
         new(l.Map, l.Size, l.Seed, l.Raid, l.Fog, l.ZoneTarget, l.AssaultMinutes, l.Spectators, l.Direct, l.Terrain, l.Credits, l.WaveStrength, l.Peace, l.FleetCap, l.Nomads);
 
     /// <summary>Known values only: a map, a size, a terrain, a fleet cap, a seed from 1, and a zone target, an assault length, credits and a waves' strength the lobby offers.</summary>
-    public bool Sane => Enum.IsDefined(Map) && Enum.IsDefined(Size) && Enum.IsDefined(Terrain) && Enum.IsDefined(FleetCap) && Seed >= 1
+    public bool Sane => Enum.IsDefined(Map) && Enum.IsDefined(Size) && Enum.IsDefined(Terrain) && Enum.IsDefined(FleetCap) && Enum.IsDefined(Nomads) && Seed >= 1
         && Lobby.ZoneTargets.Contains(ZoneTarget) && Lobby.AssaultLengths.Contains(AssaultMinutes)
         && Lobby.StartCredits.Contains(Credits) && Lobby.WaveStrengths.Contains(WaveStrength) && CampaignSetup.PeaceMinutes.Contains(Peace);
 }

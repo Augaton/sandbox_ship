@@ -10068,3 +10068,71 @@ msgstr "Galaxy mini-map"
 #: Game/scripts/Ui/Options.cs
 msgid "Sur la carte de la campagne, quand la vue est zoomée."
 msgstr "On the campaign map, while the view is zoomed in."
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Des mercenaires campent à {0} : engage-les avant qu'ils ne repartent ({1})"
+msgstr "Mercenaries are camped at {0}: hire them before they leave ({1})"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Des mercenaires campent à {0} ({1})"
+msgstr "Mercenaries are camped at {0} ({1})"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Mercenaires engagés à {0}"
+msgstr "Mercenaries hired at {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "{0} engage les mercenaires de {1}"
+msgstr "{0} hires the mercenaries of {1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Les mercenaires de {0} repartent"
+msgstr "The mercenaries of {0} move on"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Mercenaires"
+msgstr "Mercenaries"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "{0} campent ici, à louer à qui tient la planète pendant encore {1}."
+msgstr "{0} are camped here, for hire to whoever holds the planet for another {1}."
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Engager les mercenaires ({0} cr)"
+msgstr "Hire the mercenaries ({0} cr)"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Absents"
+msgstr "None"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Rares"
+msgstr "Few"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Nombreux"
+msgstr "Many"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Pas de nomades : ni camp ni caravane."
+msgstr "No nomads: no camps, no caravans."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Jusqu'à deux camps nomades entre chaque capitale et son plus proche rival, la caravane, et en plus : un camp lance parfois une petite bande contre la planète voisine (celle du joueur ou d'une IA, la plus proche) ; des mercenaires campent près d'un camp, à engager contre des crédits."
+msgstr "Up to two nomad camps between each capital and its nearest rival, and the caravan, and more: a camp sometimes sends a small band against the planet next to it (a player's or an AI's, the nearest); mercenaries camp near a camp, to be hired for credits."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Camps neutres entre les capitales, caravanes, raids et mercenaires."
+msgstr "Neutral camps between the capitals, caravans, raids and mercenaries."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "nomades nombreux"
+msgstr "many nomads"
+
+#: Sim/GalaxyNomads.cs
+msgid "Pas de mercenaires ici"
+msgstr "No mercenaries here"
+
+#: Sim/GalaxyNomads.cs
+msgid "Pas votre planète"
+msgstr "Not your planet"

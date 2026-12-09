@@ -135,8 +135,9 @@ public static class Protocol
     /// 26: battle snapshots 20 (how long an entity stays jammed).
     /// 27: commands 8 (Surrender).
     /// 28: galaxy snapshots 9 (nomad camps, a caravan's fleet), the lobby's nomads setting.
+    /// 29: commands 9 (Hire), the nomads setting has three levels (a byte: 0 and 1 read as the old no and yes).
     /// </summary>
-    public const int Version = 28;
+    public const int Version = 29;
     /// <summary>Where a host listens for players, unless told otherwise.</summary>
     public const int DefaultPort = 24680;
     /// <summary>Where hosts call out to the local network, and the join screen listens.</summary>
@@ -337,7 +338,7 @@ public static class Protocol
                 w.Write7BitEncodedInt(v.WaveStrength);
                 w.Write7BitEncodedInt(v.Peace);
                 w.Write((byte)v.FleetCap);
-                w.Write(v.Nomads);
+                w.Write((byte)v.Nomads);
                 break;
             default: throw new ArgumentException($"Demande sans format : {q.GetType().Name}");
         }
@@ -354,7 +355,7 @@ public static class Protocol
         7 => new LobbyRequest.Remove(r.ReadVarint()),
         8 => new LobbyRequest.Settings(new LobbySettings(r.ReadEnum<MapKind>(), r.ReadEnum<MapSize>(), r.ReadVarint(), r.ReadBoolean(),
             r.ReadBoolean(), r.ReadVarint(), r.ReadVarint(), r.ReadBoolean(), r.ReadBoolean(), r.ReadEnum<TerrainDensity>(), r.ReadVarint(), r.ReadVarint(), r.ReadVarint(),
-            r.ReadEnum<FleetCap>(), r.ReadBoolean())),
+            r.ReadEnum<FleetCap>(), r.ReadEnum<NomadLevel>())),
         9 => new LobbyRequest.SetPersonality(r.ReadVarint(), r.ReadEnumOrNone<Personality>()),
         var tag => throw new InvalidDataException($"Demande inconnue : {tag}"),
     };

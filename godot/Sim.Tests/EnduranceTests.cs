@@ -195,9 +195,9 @@ public class EnduranceTests
         Assert.Equal(15, l.Peace);
         Assert.Equal(900, l.Setup().OpeningPeace);
         // Nomads are on by default, and the lobby's choice reaches the setup.
-        Assert.True(l.Setup().Nomads);
-        Assert.True(LobbyRules.Apply(l, Lobby.Host, true, new LobbyRequest.Settings(LobbySettings.Of(l) with { Nomads = false })));
-        Assert.False(l.Setup().Nomads);
+        Assert.Equal(NomadLevel.Few, l.Setup().Nomads);
+        Assert.True(LobbyRules.Apply(l, Lobby.Host, true, new LobbyRequest.Settings(LobbySettings.Of(l) with { Nomads = NomadLevel.Many })));
+        Assert.Equal(NomadLevel.Many, l.Setup().Nomads);
         Assert.False(LobbyRules.Apply(l, Lobby.Host, true, new LobbyRequest.Settings(LobbySettings.Of(l) with { Peace = 7 })));
         Assert.Equal(15, l.Peace);
         l.Peace = 7;

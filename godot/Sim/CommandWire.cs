@@ -11,9 +11,9 @@ public static partial class Commands
     /// <summary>
     /// Layout of commands below: client and host compare it when they connect. Bumped with any
     /// change. 3: Deploy. 4: ChooseEliteDoctrine. 5: a galaxy fleet sent with its rookies first (galaxy tag 22).
-    /// 6: UpgradeStructures (a selection's levels at once) and ChooseStationDoctrine. 7: Bombard (artillery shelling a spot). 8: Surrender (a side gives up).
+    /// 6: UpgradeStructures (a selection's levels at once) and ChooseStationDoctrine. 7: Bombard (artillery shelling a spot). 8: Surrender (a side gives up). 9: Hire (a galaxy command, tag 23).
     /// </summary>
-    public const int WireVersion = 8;
+    public const int WireVersion = 9;
 
     /// <summary>Most ids a list may carry: a whole battle's.</summary>
     const int MaxList = 1 << 16;
@@ -168,6 +168,7 @@ public static partial class Commands
                 w.Write((byte)(p.Tech is TechId tech ? (int)tech + 1 : 0));
                 break;
             case GalaxyCommand.Court court: Tag(w, 21); w.Write7BitEncodedInt(court.Planet); break;
+            case GalaxyCommand.Hire hire: Tag(w, 23); w.Write7BitEncodedInt(hire.Planet); break;
             default: throw new ArgumentException($"Commande sans format : {c.GetType().Name}");
         }
     }
@@ -197,6 +198,7 @@ public static partial class Commands
         20 => new GalaxyCommand.ProposeAccord(r.ReadSide(), r.ReadEnum<DealKind>(), r.ReadDouble(), r.ReadBoolean(), OptionalSide(r), OptionalPlanet(r), Terms(r.ReadByte()),
             r.ReadByte() is var tech and > 0 ? Wire.Known<TechId>(tech - 1) : null),
         21 => new GalaxyCommand.Court(CourtPlanet(r)),
+        23 => new GalaxyCommand.Hire(CourtPlanet(r)),
         var tag => throw new InvalidDataException($"Commande galactique inconnue : {tag}"),
     };
 

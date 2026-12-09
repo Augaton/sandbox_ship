@@ -6,6 +6,19 @@ using SandboxShip.Sim.Data;
 
 namespace SandboxShip.Sim;
 
+/// <summary>
+/// How present the nomads are in a new campaign. Few: a camp between each capital and its nearest
+/// rival, and the caravans. Many: up to two camps there, and the camps raid and mercenaries camp
+/// near them (Galaxies.StartIncident). The numbers are those of the old yes (1) and no (0).
+/// </summary>
+public enum NomadLevel { Off, Few, Many }
+
+public sealed partial class Galaxy
+{
+    /// <summary>The nomads this galaxy was made with (CampaignSetup.Nomads); an older save without it reads as Few if it has camps.</summary>
+    public NomadLevel Nomads;
+}
+
 public sealed partial class Planet
 {
     /// <summary>A nomad camp (GalaxyNomads.cs): an Errant planet with a small garrison, which a conquest makes an ordinary planet again.</summary>
@@ -46,11 +59,104 @@ public static partial class Galaxies
                     && ha + hb == d && Math.Abs(ha - hb) <= 1)
                 .OrderBy(p => Math.Abs(hops[a][p.Id] - hops[b][p.Id])).ThenBy(p => p.Id).FirstOrDefault();
             if (site is null) continue;
-            site.Owner = Faction.Errant;
-            site.Camp = true;
-            site.Mines = 1;
-            AddShipsAt(g, Faction.Errant, site.Id, CampGarrison());
+            Camp(g, site);
+            // Many: a second camp on the same road, away from the first, when the road is long enough for two.
+            if (g.Nomads != NomadLevel.Many || d < 3) continue;
+            var next = g.Planets.Where(p => p.Owner is null && p.Id != site.Id && hops[a].TryGetValue(p.Id, out var ha) && hops[b].TryGetValue(p.Id, out var hb) && ha + hb == d)
+                .OrderBy(p => Neighbours(g, site.Id).Contains(p.Id)).ThenBy(p => Math.Abs(hops[a][p.Id] - hops[b][p.Id])).ThenBy(p => p.Id).FirstOrDefault();
+            if (next is not null) Camp(g, next);
         }
+    }
+
+    static void Camp(Galaxy g, Planet site)
+    {
+        site.Owner = Faction.Errant;
+        site.Camp = true;
+        site.Mines = 1;
+        AddShipsAt(g, Faction.Errant, site.Id, CampGarrison());
+    }
+
+    /// <summary>The ships of a camp's raiding band: less than the Errants' war band (Spoils), and no more than a frontier garrison.</summary>
+    static ShipCounts CampBand(double time) => (time / 60) switch
+    {
+        < 12 => new() { [ShipClass.Frigate] = 2 },
+        < 25 => new() { [ShipClass.Frigate] = 3 },
+        _ => new() { [ShipClass.Frigate] = 3, [ShipClass.Battlecruiser] = 1 },
+    };
+
+    /// <summary>
+    /// A raid in progress: a band announced or out of its camp, or any Errant fleet that is not a garrison or a caravan,
+    /// away from the Errants' planets. Only one camp raid at a time.
+    /// </summary>
+    static bool CampRaidBusy(Galaxy g) =>
+        g.Ongoing.Exists(i => i.Kind == IncidentKind.WarBand && g.Planets[i.Planet].Camp)
+        || g.Fleets.Values.Any(f => f.Side == Faction.Errant && !(f.At is int at && g.Planets[at].Owner == Faction.Errant)
+            && !g.Ongoing.Exists(i => i.Kind == IncidentKind.Caravan && i.Fleet == f.Id));
+
+    /// <summary>
+    /// The raids a camp may send: from each camp, at the planet next to it of a galaxy faction that lies nearest
+    /// (the player's or an AI's, whatever it holds there: the band aims badly). None while one is on.
+    /// </summary>
+    static List<(Planet Camp, Planet Target)> CampRaids(Galaxy g)
+    {
+        if (g.Nomads != NomadLevel.Many || CampRaidBusy(g)) return [];
+        var raids = new List<(Planet, Planet)>();
+        foreach (var camp in g.Planets.Where(p => p.Camp && p.Owner == Faction.Errant && !BattleAt(g, p.Id)))
+        {
+            var target = Neighbours(g, camp.Id).Select(n => g.Planets[n]).Where(n => Held(g, n.Id) && !BattleAt(g, n.Id) && !g.Ongoing.Exists(i => i.Other == n.Id))
+                .OrderBy(n => Math.Abs(n.X - camp.X) + Math.Abs(n.Y - camp.Y)).ThenBy(n => n.Id).FirstOrDefault();
+            if (target is not null) raids.Add((camp, target));
+        }
+        return raids;
+    }
+
+    /// <summary>The company's ships wait this many galaxy seconds for someone to hire them.</summary>
+    public const double MercenaryTime = 240;
+
+    /// <summary>
+    /// Where a company of mercenaries may camp: a planet of a galaxy faction within two lanes of a camp, with
+    /// nothing else going on there. One company at a time. None without camps.
+    /// </summary>
+    static List<int> MercenarySites(Galaxy g)
+    {
+        if (g.Nomads != NomadLevel.Many || g.Ongoing.Exists(i => i.Kind == IncidentKind.Mercenaries)) return [];
+        var camps = g.Planets.Where(p => p.Camp && p.Owner == Faction.Errant).Select(p => p.Id).ToList();
+        if (camps.Count == 0) return [];
+        var near = Hops(g, camps);
+        return g.Planets.Where(p => Held(g, p.Id) && near.GetValueOrDefault(p.Id, int.MaxValue) <= 2 && !BattleAt(g, p.Id)
+            && !g.Ongoing.Exists(i => i.Planet == p.Id || i.Other == p.Id)).Select(p => p.Id).ToList();
+    }
+
+    /// <summary>The company at a planet, if mercenaries wait there.</summary>
+    public static Incident? CompanyAt(Galaxy g, int planet) =>
+        g.Ongoing.Find(i => i.Kind == IncidentKind.Mercenaries && i.Planet == planet);
+
+    /// <summary>What a company costs `side`: the price of its ships for its race, to the 50.</summary>
+    public static double MercenaryPrice(Galaxy g, Side side, ShipCounts ships) =>
+        Math.Ceiling(ships.Sum(s => s.Value * Data.Ships.Cost(s.Key, RaceOf(g, side))) / 50) * 50;
+
+    /// <summary>Whether `side` may hire the company at `planet` now, and if not, why.</summary>
+    public static Result CanHire(Galaxy g, Side side, int planet)
+    {
+        if ((uint)planet >= (uint)g.Planets.Count || !g.Factions.TryGetValue(side, out var f) || f.Eliminated) return Result.Fail("Ordre invalide");
+        if (CompanyAt(g, planet) is not { } company) return Result.Fail("Pas de mercenaires ici");
+        if (g.Planets[planet].Owner != side) return Result.Fail("Pas votre planète");
+        if (BattleAt(g, planet)) return Result.Fail("Bataille en cours");
+        if (f.Credits < MercenaryPrice(g, side, company.Ships)) return Result.Fail("Crédits insuffisants");
+        return Result.OK;
+    }
+
+    /// <summary>`side` pays and the company joins the fleet at its planet at once.</summary>
+    public static Result Hire(Galaxy g, Side side, int planet)
+    {
+        var r = CanHire(g, side, planet);
+        if (!r.Ok) return r;
+        var company = CompanyAt(g, planet)!;
+        g.Factions[side].Credits -= MercenaryPrice(g, side, company.Ships);
+        AddShipsAt(g, side, planet, company.Ships);
+        g.Ongoing.Remove(company);
+        g.Events.Add(new IncidentEnded(IncidentKind.Mercenaries, planet, -1, side));
+        return Result.OK;
     }
 
     /// <summary>Lanes a caravan's leg should cross at least, if the map has one that long: it must be a leg worth ambushing.</summary>

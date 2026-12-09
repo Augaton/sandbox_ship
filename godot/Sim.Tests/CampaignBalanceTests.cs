@@ -15,7 +15,7 @@ public class CampaignBalanceTests(ITestOutputHelper output)
     const double Limit = 60 * 60;
 
     /// <summary>The benches' galaxies, without the lobby's rules: with the nomad camps when NOMADS is set, to measure what they change.</summary>
-    internal static CampaignSetup? BenchSetup => Environment.GetEnvironmentVariable("NOMADS") is null ? null : new CampaignSetup(false, false, 0, Nomads: true);
+    internal static CampaignSetup? BenchSetup => Environment.GetEnvironmentVariable("NOMADS") is not { } nomads ? null : new CampaignSetup(false, false, 0, Nomads: nomads == "2" ? NomadLevel.Many : NomadLevel.Few);
 
     [Fact]
     public void Measures_AI_only_campaigns()
