@@ -6,7 +6,7 @@ using System.Buffers.Binary;
 
 namespace SandboxShip.Core;
 
-public sealed class MusicTrack
+public sealed partial class MusicTrack
 {
     /// <summary>Half the effects' rate: pads, basses and plucks have nothing above 11 kHz worth the memory.</summary>
     public const int Rate = 22050;

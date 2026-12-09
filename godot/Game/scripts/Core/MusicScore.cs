@@ -3,7 +3,7 @@
 // heard together.
 namespace SandboxShip.Core;
 
-public static class MusicScore
+public static partial class MusicScore
 {
     /// <summary>A chord: its bass note and the pad's notes, MIDI.</summary>
     readonly record struct Chord(int Bass, int[] Pad);

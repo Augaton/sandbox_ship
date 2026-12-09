@@ -74,6 +74,14 @@ public static class Music
         yield return Alone("drift", MusicTheme.Menu, MusicScore.Drift());
         foreach (var s in Layers("siege", MusicScore.SiegeCalm, MusicScore.SiegeMotion, MusicScore.SiegeFury)) yield return s;
         yield return Alone("front", MusicTheme.Galaxy, MusicScore.Front());
+        // The workshop's other directions, one galaxy piece and one battle piece each: B "Amirauté",
+        // C "Dérive", D "Puce". They join the same lots, last, so that each theme's first piece is still today's.
+        yield return Alone("galaxy-b", MusicTheme.Galaxy, MusicScore.GalaxyB());
+        foreach (var s in Layers("battle-b", MusicScore.BattleCalmB, MusicScore.BattleMotionB, MusicScore.BattleFuryB)) yield return s;
+        yield return Alone("galaxy-c", MusicTheme.Galaxy, MusicScore.GalaxyC());
+        foreach (var s in Layers("battle-c", MusicScore.BattleCalmC, MusicScore.BattleMotionC, MusicScore.BattleFuryC)) yield return s;
+        yield return Alone("galaxy-d", MusicTheme.Galaxy, MusicScore.GalaxyD());
+        foreach (var s in Layers("battle-d", MusicScore.BattleCalmD, MusicScore.BattleMotionD, MusicScore.BattleFuryD)) yield return s;
     }
 
     static Stem Alone(string name, MusicTheme theme, MusicTrack track, bool loop = true)
@@ -137,9 +145,12 @@ public static class Music
         System.IO.Directory.CreateDirectory(dir);
         var watch = System.Diagnostics.Stopwatch.StartNew();
         long bytes = 0;
+        List<(MusicTheme, string)> pieces = [];
         foreach (var s in Render())
         {
             bytes += s.Wav.Length;
+            if (s.Theme != MusicTheme.None && !pieces.Contains((s.Theme, s.Piece))) pieces.Add((s.Theme, s.Piece));
+            GD.Print($"  {s.Name} : {s.Frames / (double)MusicTrack.Rate:F2} s");
             // The loop alone, without the start copied past its end for Godot.
             var head = new byte[MusicTrack.HeaderSize];
             MusicTrack.Header(head, s.Frames);
@@ -148,6 +159,25 @@ public static class Music
             f.Write(s.Wav, MusicTrack.HeaderSize, s.Frames * 4);
         }
         GD.Print($"Musique : rendue en {watch.Elapsed.TotalSeconds:F2} s, {bytes / 1048576.0:F1} Mio de samples, dans {dir}");
+        Check(pieces);
+    }
+
+    /// <summary>The lot each theme turns through, and `MusicPlayer.Choose` on it a thousand times: never the same piece twice in a row, every piece reached.</summary>
+    static void Check(List<(MusicTheme Theme, string Piece)> pieces)
+    {
+        foreach (var theme in new[] { MusicTheme.Menu, MusicTheme.Galaxy, MusicTheme.Battle })
+        {
+            var lot = pieces.Where(p => p.Theme == theme).Select(p => p.Piece).ToList();
+            var (before, repeats, seen) = (lot[0], 0, new HashSet<string> { lot[0] });
+            for (var i = 0; i < 1000; i++)
+            {
+                var next = MusicPlayer.Choose(lot, before, Random.Shared);
+                if (next == before) repeats++;
+                seen.Add(next);
+                before = next;
+            }
+            GD.Print($"Lot {theme} ({lot.Count}) : {string.Join(", ", lot)} ; 1000 tirages, {repeats} répétition(s), {seen.Count} morceaux atteints");
+        }
     }
 }
 
@@ -280,8 +310,14 @@ public partial class MusicPlayer : Node
     {
         if (!pieces.TryGetValue(theme, out var list)) return null;
         if (!last.TryGetValue(theme, out var before)) return last[theme] = list[0];
-        var others = list.Where(p => p != before).ToList();
-        return last[theme] = others.Count == 0 ? before : others[Random.Shared.Next(others.Count)];
+        return last[theme] = Choose(list, before, Random.Shared);
+    }
+
+    /// <summary>Any piece of the lot but `before`, or `before` when it is alone.</summary>
+    internal static T Choose<T>(IReadOnlyList<T> list, T before, Random random) where T : notnull
+    {
+        var others = list.Where(p => !p.Equals(before)).ToList();
+        return others.Count == 0 ? before : others[random.Next(others.Count)];
     }
 
     static void Load(Deck deck, MusicTheme theme, AudioStream stream)

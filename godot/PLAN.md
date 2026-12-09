@@ -3128,6 +3128,42 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - Pas vérifié : suite complète (`dotnet test`) non relancée, le code de la simulation n'ayant pas changé ; aucun test modifié
     hors le banc, qui ne s'exécute que sous variable d'environnement.
 - Version 2.8.0 (2026-12-09) : nomades à trois niveaux, raids de camp et mercenaires (protocole 29, câblage des commandes 9), écran de fin de l'abandon en équipe, nom de sauvegarde traduit, essai réel par le relais et vérification à l'écran des lots 2.6 et 2.7 (entrées ci-dessus). Suite : 1099 tests, build sans avertissement, 0 texte sans traduction. Les serveurs dédiés `--server` sont à réinstaller en 2.8.0.
+- Musiques B, C et D en roulement (2026-12-09, à la demande de l'utilisateur, d'après la planche « Roulement » de l'atelier « Sons et musique » ; branche `musique`) :
+  - Décision : les lots de la galaxie et de la bataille passent de 3 à 6 morceaux, les 3 d'aujourd'hui (direction A) plus un morceau
+    de chacune des directions B « Amirauté », C « Dérive » et D « Puce ». Le menu reste à ses 2 morceaux. Le roulement n'a pas
+    bougé (`MusicPlayer.Pick`, `TurnFrom`, 150 s puis relais en fin de boucle, fondu de 4 s) ; `Pick` passe par `MusicPlayer.Choose`,
+    le même tirage sorti en fonction statique pour être essayé. Pas de règles de mélange (variations, distance, effacement sous les sons).
+  - Portés ligne à ligne depuis le moteur de l'atelier (`audio.js`, gardé hors du dépôt) : `Core/MusicVoices.cs` (instruments : cordes,
+    chœur, cor, timbale, taiko, cymbale ; pad FM, séquenceur, sub, clap, montée de bruit ; impulsion, triangle, arpège, bruit et grosse
+    caisse de puce, en `partial class MusicTrack`) et `Core/MusicScoreMore.cs` (partitions, graines de l'atelier). Seuls les tirages
+    aléatoires diffèrent (`System.Random` contre le générateur de l'atelier). Morceaux, tous rendus à la suite des autres :
+    `galaxy-b` (mi dorien, 92, 41,7 s), `galaxy-c` (la éolien, 100, 38,4 s), `galaxy-d` (ré mixolydien, 112, 34,3 s) ;
+    `battle-b-*` (do mineur, 120, 32,0 s), `battle-c-*` (mi phrygien, 110, 34,9 s), `battle-d-*` (la mineur, 150, 25,6 s), chacun en
+    trois couches. Les durées de boucle sont celles de l'atelier. Le premier morceau de chaque thème reste celui d'aujourd'hui
+    (les nouveaux sont rendus en dernier). Aucun nom de morceau n'est montré au joueur (rien à traduire, `lang.py --check` à 0),
+    synthèse maison : rien à créditer. Ni Sim, ni protocole, ni réglages, ni sauvegardes touchés.
+  - Niveau (`--music-dump` puis `tools/loudness.py`, aux volumes par défaut, même gain `TargetRms` que les autres) : galaxie
+    −25,8 (B), −26,5 (C), −26,3 (D) LUFS contre −26,2 à −26,1 pour les trois d'aujourd'hui ; bataille, couches réunies : calme
+    −34,6 (B), −32,2 (C), −34,4 (D) contre −31,0 à −32,4 ; calme + mouvement −32,5, −30,0, −31,0 contre −28,0 à −29,3 ; tout ensemble
+    −27,7, −26,8, −27,7 contre −26,6 à −27,0. B et D sont donc 2 à 3 dB plus bas au calme (l'équilibre des couches est celui de la
+    partition, le gain porte sur leur somme comme pour A), au même niveau au plus fort. Pics −1,6 à −14,9 dBFS avant le volume du
+    joueur, aucun échantillon écrêté ; couture de boucle entre 0,3 et 5,7 fois l'écart moyen entre deux échantillons (A : 0,2 à
+    3,4 ; `battle-d-calm` 5,7 et `galaxy-d` 4,1 sont des marches de triangle et d'impulsion à 4 bits, voulues).
+  - Mémoire et démarrage (export de développement, gamescope sans écran, `--start=menu --music-record`, dossier XDG vide, deux lancements
+    de chaque, charge de la machine de 7 à 14 sur 4 cœurs : bruit fort) : flux de musique 11,5 → 18,2 Mio (+6,7 Mio) ; « mémoire
+    de Godot » 146,6 → 168 à 191 Mio ; processus 589 à 612 Mio avant comme après ; rendu complet sur le fil de musique (priorité
+    basse) 69 et 71 s → 97 et 142 s ; le menu a commencé à jouer à 20,3 et 19,9 s avant, 27,9 et 25,9 s après, sur des charges différentes,
+    sans que le premier rendu (le menu, inchangé et toujours le premier) y change quoi que ce soit : non concluant. Images lentes
+    (plus de 25 ms, logiciel de rendu, 150 s) : 277 et 566 avant, 1107 et 309 après : le bruit de charge couvre tout écart. Le tampon
+    du fil de musique ne grandit pas (le plus long morceau reste `horizon`, 91 s). Rendu paresseux non fait : +6,7 Mio et quelque
+    40 s de fil de fond en plus sont jugés acceptables ; les morceaux nouveaux entrent dans le lot à mesure qu'ils sont rendus,
+    et la bataille ne pioche que dans ce qui est prêt. À reprendre si un poste plus modeste se plaint.
+  - Vérifié : `dotnet build` du jeu, 0 avertissement ; `lang.py --check` 0 ; `--music-dump` (durée de chaque pièce, lots par thème
+    et mille tirages de `Choose` sur chacun : menu 2 morceaux, galaxie 6, bataille 6 ; 0 répétition, tous les morceaux atteints).
+  - Pas vérifié : **jamais écouté**, ni dans le jeu ni hors du jeu ; le rendu n'a pas été comparé au son de l'atelier par corrélation
+    (`audio.js` n'a pas été exécuté sous node : la structure, les durées et les tonalités sont celles de la planche, et le niveau
+    est fixé par la même formule) ; aucun relais B, C ou D n'a été vu jouer dans le jeu (le roulement lui-même n'a pas changé) ;
+    `dotnet test Sim.Tests` non relancé, la simulation n'ayant pas changé.
 
 ## Ce qui change de technique
 
