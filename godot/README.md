@@ -191,7 +191,7 @@ assis), `--name=NOM`, `--port=N`, `--order=SECONDES` (les vaisseaux du joueur, c
 attaque-mouvement vers le centre à cet âge de la bataille), `--pause=SECONDES` (le joueur met alors la partie
 en pause pour tous), `--start=stress` (avec `--host` : la bataille de mesure, servie au joueur), `--menu=multiplayer` (l'écran « Multijoueur »), `--master=ADRESSE:PORT` (le serveur en ligne, à la
 place de celui des options), `--online` (avec `--host` : héberge en ligne), `--join=online` (choisit dans la liste la
-première partie hébergée en ligne, puis la rejoint par le serveur en ligne), `--beacon=PORT` (les annonces du réseau
+première partie hébergée en ligne ou serveur dédié inscrit, puis la rejoint), `--beacon=PORT` (les annonces du réseau
 local sur un autre port que 24681), `--probe` (mesure l'aller-retour d'un message, directement sur `--port` puis par
 `--master`, et s'arrête), `--password=MOT` (la partie hébergée, ou le serveur dédié, en demande un ; celui avec
 lequel `--join` répond), `--spectate` (avec `--join` : entre en spectateur), `--say=TEXTE` (une ligne dans la

@@ -73,6 +73,9 @@ public partial class Menu
         var l = Lobby.Create(m, NewSeed());
         l.SetKind(l.Seats[1], SeatKind.Open);
         if (Dev.Terrain is { } terrain) l.Terrain = terrain;
+        // A dev run (--seats, --teams): the bots added after the open seat, the teams in seat order.
+        if (Dev.Host && m != LobbyMode.Campaign) while (l.Seats.Count < Dev.Seats && l.AddBot() is not null) { }
+        if (Dev.Host) for (var i = 0; i < Math.Min(Dev.Teams.Length, l.Seats.Count); i++) l.SetTeam(l.Seats[i], Dev.Teams[i]);
         hostError = Session.Host(l, Dev.Port, online, hostPassword);
         seenChanges = Session.Changes;
         if (hostError is not null)
@@ -597,13 +600,13 @@ public partial class Menu
         seenChanges = -1;
     }
 
-    /// <summary>--join=online: the first game the online server relays, picked on the list (and captured so), then joined.</summary>
+    /// <summary>--join=online: the first game the online server relays or lists (a dedicated server too), picked on the list (and captured so), then joined.</summary>
     void DevJoinOnline(double now)
     {
         if (!devJoining || Session.Current is not null) return;
         if (double.IsNaN(devPicked))
         {
-            if (rows.Values.FirstOrDefault(r => r.Game.Kind == Found.Online && Unjoinable(r.Game) is null).Game is not { } game) return;
+            if (rows.Values.FirstOrDefault(r => r.Game.Kind != Found.Lan && Unjoinable(r.Game) is null).Game is not { } game) return;
             devPicked = now;
             Choose(game.Key);
             Main.Instance.Snap("liste", 30);

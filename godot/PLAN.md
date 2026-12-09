@@ -3016,6 +3016,29 @@ tests de `FixtureTests` et `CrossTests` les listent.
   Coût : la mini-carte ne se redessine que si la vue change ou toutes les 250 ms, sans allocation ; les camps ne coûtent rien
   au pas de galaxie (mesuré dans l'entrée Nomades). 1089 tests, build sans avertissement. Version 2.7.0 (protocole 28).
 
+- Essai réseau par le relais (2026-12-08 ; branche `reseau`). Relais local (`--relay --port=27129`), hôte et clients en gamescope sans écran,
+  `XDG_DATA_HOME` à part, rien hors de localhost. Protocole 28 partout (relais « version 2.7.0, relais 3 » ; aucun refus de version vu).
+  Le client lancé 6 à 8 s après l'hôte (`--join=online`) rejoint sans problème : la limite du banc n'a pas gêné ici.
+  - Joué (journaux et captures relus) : (a) bataille 1 contre 1 par le relais, le client abandonne par Échap, Quitter la partie…,
+    Abandonner la partie, Abandonner : écran « Défaite, Tu as abandonné la bataille. » chez lui, toast « Bob a abandonné la bataille. »
+    puis « Victoire » chez l'hôte ; 0 paquet écarté. (b) 2 contre 2 (hôte, client, deux IA ; équipes 1,2,1,2) : le client abandonne,
+    l'hôte voit le toast et la bataille continue ; le client voit « Tu as abandonné la bataille. » puis une carte vide, « Station
+    détruite », la mini-carte montrant son allié, sans écran de fin ni message de plus (comme prévu au lot Abandonner ; non corrigé :
+    un choix de conception, pas une panne). (c) campagne en ligne, nomades par défaut, petite galaxie : le client voit les camps
+    (anneau doré, garnison), l'instantané de galaxie 9 est relu sans erreur (300 octets en moyenne, 1,2 Kio/s), et le journal du
+    client porte « Une caravane nomade quitte Hesper pour Maru… » puis « n'est plus en route ». (d) `--server` inscrit au relais
+    (`--master`, `--public`) : deux clients le trouvent dans la liste et le joignent, la bataille part, le premier arrivé (chef)
+    abandonne, l'autre gagne, « Retour au salon » du chef ramène les deux au salon.
+  - Corrigé : rien dans le jeu ni dans Sim. Aucun défaut de réseau trouvé, aucune erreur ni avertissement du jeu aux journaux.
+    Outils de banc : `--seats` et `--teams` valent aussi pour `--host` (bots ajoutés après la place ouverte, équipes dans l'ordre
+    des places ; pas pour la campagne), `--join=online` choisit aussi un serveur dédié de la liste.
+  - Non vérifié : un client coupé du relais. Deux fois, au cours d'essais de campagne ×8, un client a vu « Connexion au serveur en
+    ligne perdue. » sans raison au journal du relais, sur une machine à charge 24 à 48 (images à 5 par seconde) ; trois autres
+    essais identiques sont restés connectés (jusqu'à 4 500 images) : attribué à la charge, non reproduit, non prouvé (la première
+    fois, le relais de l'essai avait aussi atteint son délai). Aussi non vérifié : refus d'un protocole différent, le panneau
+    « Camp nomade » et l'alerte de la caravane à l'écran du client (seul le journal l'a montré), le 2 contre 2 sans IA, un
+    abandon en équipe avec l'hôte comme allié, le relais léger `godot/Relay`, l'anglais, le mode Spectateur.
+
 ## Ce qui change de technique
 
 | Web | Godot |
