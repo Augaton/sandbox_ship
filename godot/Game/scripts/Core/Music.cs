@@ -41,6 +41,9 @@ public static class Music
     /// <summary>A battle's or a campaign's end: its sting over the music, which steps back.</summary>
     public static void Sting(bool won) => player?.Sting(won);
 
+    /// <summary>A big call (horn, alert, explosion, jump) sounds: the music steps back to `depth` of its level for `hold` seconds, then returns.</summary>
+    public static void Duck(double depth, double hold) => player?.DuckUnder(depth, hold);
+
     /// <summary>--music-record: the game's whole sound as it was mixed, saved as it quits.</summary>
     public static void SaveRecording() => player?.SaveRecording();
 
@@ -176,7 +179,7 @@ public static class Music
     /// intensity that swings around their thresholds (against the continuous mapping and linear ramps
     /// they replace), a layer's way out once the fighting stops, and the sting's duck.
     /// </summary>
-    static void CheckTransitions()
+    internal static void CheckTransitions()
     {
         var ok = true;
         // The cross-fade: of equal power all the way, eased at both ends, rising only.
@@ -248,6 +251,58 @@ public static class Music
         }
         ok &= biggest < 0.04;
         GD.Print($"Ponctuation : la musique recule à 0,3 en {tDown:F2} s, revient en {tUp:F2} s, plus grand saut par image {biggest:F4}");
+        // The layers keep to the bar: a gate that opens (and shuts) between two bar lines moves at the next one, and fast.
+        foreach (var bar in new[] { 60 / 104.0 * 4, 0.4 * 4 })
+        {
+            var gate = MusicMix.Motion();
+            double now = 0, prior = 0, worstStep = 0, opened = -1, rose = -1, shut = -1, fell = -1, sinceBar = 0;
+            for (var f = 0; f < 40 * 60; f++)
+            {
+                var t = f / 60.0;
+                var onBar = (sinceBar += 1 / 60.0) >= bar;
+                if (onBar) sinceBar -= bar;
+                // Fighting from 3.1 s to 12.1 s, then still: the gate opens as the intensity reaches it, and shuts 4 s after it falls.
+                prior = now;
+                now = gate.Update(t is >= 3.1 and < 12.1 ? 0.5 : 0, 1 / 60.0, onBar);
+                if (opened < 0 && gate.Open) opened = t;
+                if (opened >= 0 && rose < 0 && now > 0) rose = t;
+                if (rose >= 0 && shut < 0 && !gate.Open) shut = t;
+                if (shut >= 0 && fell < 0 && now < prior) fell = t;
+                worstStep = Math.Max(worstStep, Math.Abs(now - prior));
+            }
+            // Each ramp starts at the first bar line after the gate moved (within a frame of it), and no step is steeper than the ramp's.
+            double Line(double at) => Math.Ceiling(at / bar) * bar;
+            ok &= opened >= 3.1 && rose >= Line(opened) - 1 / 60.0 - 1e-6 && rose <= Line(opened) + 2 / 60.0
+                && shut > 0 && fell >= Line(shut) - 1 / 60.0 - 1e-6 && fell <= Line(shut) + 2 / 60.0 && worstStep <= 1.5 / 0.4 / 60 + 1e-9 && now == 0;
+            GD.Print($"Couche à la mesure (mesure {bar:F2} s) : porte ouverte à {opened:F2} s, la couche se lève à {rose:F2} s (première mesure {Line(opened):F2} s), "
+                + $"porte fermée à {shut:F2} s, elle baisse à {fell:F2} s (première mesure {Line(shut):F2} s), plus grand saut par image {worstStep:F4}");
+        }
+        // The big calls: the music steps back fast, holds, comes back slowly, without a jump at 60 images a second; a deeper call goes deeper, a shallower one changes nothing.
+        foreach (var (name, depth, hold) in new[] { ("Cor (0,45, 1,4 s)", 0.45, 1.4), ("Alerte (0,7, 0,6 s)", 0.7, 0.6) })
+        {
+            var ducker = new MusicMix.Ducker();
+            ducker.Trigger(depth, hold);
+            double level = 1, jump = 0, toDepth = -1, back = -1, deepest = 1;
+            for (var f = 1; f < 10 * 60; f++)
+            {
+                var next = ducker.Update(1 / 60.0);
+                jump = Math.Max(jump, Math.Abs(next - level));
+                level = next;
+                deepest = Math.Min(deepest, level);
+                if (toDepth < 0 && level <= depth + 0.02) toDepth = f / 60.0;
+                if (back < 0 && f > 20 && level >= 0.98) back = f / 60.0 - hold;
+            }
+            ok &= deepest >= depth - 0.02 && deepest <= depth + 0.005 && toDepth is > 0 and < 0.25 && back is > 0.8 and < 2.2 && jump < 0.45;
+            GD.Print($"Effacement, {name} : à {depth + 0.02:F2} en {toDepth:F2} s (creux {deepest:F3}), tenu {hold} s, revenu à 0,98 {back:F2} s après, plus grand saut par image {jump:F3}");
+        }
+        var mixed = new MusicMix.Ducker();
+        mixed.Trigger(0.7, 0.6);
+        mixed.Trigger(0.45, 1.4);
+        mixed.Trigger(0.7, 0.6);
+        double floor = 1;
+        for (var f = 0; f < 60; f++) floor = Math.Min(floor, mixed.Update(1 / 60.0));
+        ok &= floor < 0.47;
+        GD.Print($"Effacement, une alerte sous un cor : creux {floor:F3} (le plus profond tient)");
         GD.Print(ok ? "Transitions : OK" : "Transitions : ÉCHEC");
     }
 
@@ -309,10 +364,17 @@ internal static class MusicMix
         public readonly double On = on, Off = off;
         public bool Open { get; private set; }
         double below, ramp;
-        const double In = 2, Out = 5;
+        /// <summary>What the ramp follows: `Open`, at once, or as it stood at the last bar line when the layers keep to the bar.</summary>
+        bool applied;
+        /// <summary>Seconds to ride up and down: two and five, or 0.4 and 1.2 when the layers keep to the bar (they enter on a downbeat, so they can enter fast).</summary>
+        const double In = 2, Out = 5, BarIn = 0.4, BarOut = 1.2;
 
-        /// <summary>The layer's volume, 0 to 1, after `delta` seconds at this intensity.</summary>
-        public double Update(double intensity, double delta)
+        /// <summary>
+        /// The layer's volume, 0 to 1, after `delta` seconds at this intensity. `onBar` null: the layer
+        /// comes and goes as the gate opens and shuts. A bool: the layer keeps to the bar, and follows
+        /// the gate only from the frame where `onBar` is true (a bar line has just passed).
+        /// </summary>
+        public double Update(double intensity, double delta, bool? onBar = null)
         {
             if (!Open) Open = intensity >= On;
             else
@@ -320,14 +382,42 @@ internal static class MusicMix
                 below = intensity < Off ? below + delta : 0;
                 if (below >= hold) Open = false;
             }
-            ramp = Open ? Math.Min(1, ramp + delta / In) : Math.Max(0, ramp - delta / Out);
+            if (onBar is not false) applied = Open;
+            var (rise, fall) = onBar is null ? (In, Out) : (BarIn, BarOut);
+            ramp = applied ? Math.Min(1, ramp + delta / rise) : Math.Max(0, ramp - delta / fall);
             return ramp * ramp * (3 - 2 * ramp);
         }
 
-        /// <summary>The layer goes at its usual pace, at once.</summary>
-        public void Release() => (Open, below) = (false, 0);
+        /// <summary>The layer goes at its usual pace, at once (not waiting for a bar line).</summary>
+        public void Release() => (Open, below, applied) = (false, 0, false);
 
-        public void Reset() => (Open, below, ramp) = (false, 0, 0);
+        public void Reset() => (Open, below, ramp, applied) = (false, 0, 0, false);
+    }
+
+    /// <summary>
+    /// What the big calls do to the music: it steps back to a depth (fast), holds there, then returns
+    /// (slowly). A deeper call during the hold goes deeper; a shallower one changes nothing.
+    /// </summary>
+    internal sealed class Ducker
+    {
+        public double Level { get; private set; } = 1;
+        double goal = 1, hold;
+        /// <summary>Time constants, in seconds: going down 0.03 (a tenth of a second to get there), coming back 0.45 (a second and a half).</summary>
+        const double Down = 0.03, Up = 0.45;
+
+        public void Trigger(double depth, double seconds)
+        {
+            goal = hold > 0 ? Math.Min(goal, depth) : depth;
+            hold = Math.Max(hold, seconds);
+        }
+
+        public double Update(double delta)
+        {
+            if (hold > 0) hold -= delta;
+            else goal = 1;
+            Level += (goal - Level) * (1 - Math.Exp(-delta / (goal < Level ? Down : Up)));
+            return Level;
+        }
     }
 }
 
@@ -367,6 +457,11 @@ public partial class MusicPlayer : Node
     MusicTheme wanted = MusicTheme.None;
     bool started;
     double master, intensity, energy, duck = 1, hush = 1, sinceSting = 1e9;
+    /// <summary>The big calls' step back, apart from the stings'.</summary>
+    readonly MusicMix.Ducker under = new();
+    /// <summary>A battle piece's bar, in seconds, so that its layers enter on a downbeat; and the bar the playback was in last frame.</summary>
+    readonly Dictionary<AudioStream, double> bars = [];
+    int lastBar = -1;
     bool paused;
     /// <summary>The battle's second and third layers: when each comes in and goes, with hysteresis.</summary>
     readonly MusicMix.Gate[] gates = [MusicMix.Motion(), MusicMix.Fury()];
@@ -513,6 +608,8 @@ public partial class MusicPlayer : Node
         energy += beams * 0.0015;
     }
 
+    public void DuckUnder(double depth, double hold) => under.Trigger(depth, hold);
+
     public void Sting(bool won)
     {
         if (!stings.TryGetValue(won ? "victory" : "defeat", out var s)) return;
@@ -551,19 +648,29 @@ public partial class MusicPlayer : Node
         sinceSting += delta;
         duck = MusicMix.Follow(duck, sting.Playing || sinceSting < 0.3 ? Duck : 1, delta, DuckIn, DuckOut);
         hush = MusicMix.Follow(hush, paused ? Hush : 1, delta, HushIn, HushOut);
+        var calls = under.Update(delta);
         if (Current() is { Gain: >= 1 } now && now.Played >= Turn && now.Player.Stream is { } playing
             && playing.GetLength() - now.Player.GetPlaybackPosition() <= TurnFade && pieces.GetValueOrDefault(now.Theme)?.Count > 1)
         {
             TurnFrom(now);
         }
+        // The layers come and go on the downbeat: whether the battle piece has just passed a bar line.
+        bool? onBar = null;
+        if (Current() is { Theme: MusicTheme.Battle, Player: { Playing: true, Stream: { } piece } battlePlayer } && bars.TryGetValue(piece, out var bar))
+        {
+            var index = (int)Math.Floor(battlePlayer.GetPlaybackPosition() / bar);
+            onBar = index != lastBar;
+            lastBar = index;
+        }
+        else lastBar = -1;
         // Paused, the layers stay as they are.
-        for (var i = 0; i < gates.Length; i++) layers[i + 1] = gates[i].Update(intensity, paused ? 0 : delta);
+        for (var i = 0; i < gates.Length; i++) layers[i + 1] = gates[i].Update(intensity, paused ? 0 : delta, onBar);
         foreach (var d in decks)
         {
             if (d.Gain != d.Target) d.Gain = d.Gain < d.Target ? Math.Min(d.Target, d.Gain + d.Speed * delta) : Math.Max(d.Target, d.Gain - d.Speed * delta);
             if (!d.Player.Playing) continue;
             d.Played += delta;
-            var level = MusicMix.Fade(d.Gain) * master * duck * hush;
+            var level = MusicMix.Fade(d.Gain) * master * Math.Min(duck, calls) * hush;
             if (d.Gain <= 0 && d.Target <= 0)
             {
                 d.Player.Stop();
@@ -602,6 +709,7 @@ public partial class MusicPlayer : Node
             {
                 layering.Remove(s.Piece);
                 var battle = new AudioStreamSynchronized { StreamCount = parts.Length };
+                if (MusicScore.Bar(s.Piece) is > 0 and var length) bars[battle] = length;
                 for (var i = 0; i < parts.Length; i++)
                 {
                     battle.SetSyncStream(i, parts[i]);

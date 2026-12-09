@@ -3224,6 +3224,60 @@ tests de `FixtureTests` et `CrossTests` les listent.
     de contrôle n'a pas eu de combat) ; mémoire non remesurée ; coût à refaire au repos.
 - Version 2.9.0 (2026-12-09) : musiques B, C et D au roulement de la galaxie et de la bataille (six morceaux par thème), instruments, salle, fondus et couches de bataille des musiques d'avant retravaillés (entrées ci-dessus). Pas de changement de protocole (29) ni de simulation. Jamais écouté par l'agent : à juger à l'oreille dans le jeu.
 
+- Règles de mélange du son (2026-12-09 ; branche `melange`). Quatre règles de la planche « Le mélange en jeu » de l'atelier « Sons et
+  musique » ; la salle propre à chaque son était déjà portée. Aucune option : les réglages audio n'ont que le volume, le volume de la
+  musique et le silence, pas d'interrupteur de ce genre. Code : `SfxMix` (courbes, dans `Sfx.cs`), `MusicMix.Ducker` et `Gate` (`Music.cs`).
+  - Variations : **pas de trois prises par son** (variante bon marché) : elles tripleraient les flux de bruitages (42,8 Mio) et le jeu
+    n'a qu'un enregistrement par son (un fichier par son dans `assets/sounds`, pas de variantes de rendu). Reste la hauteur tirée à
+    ±0,4 demi-ton, passée aussi à la salle, et le niveau à ±6 % (la planche : de 0,88 à 1 ; centré ici pour que la puissance moyenne
+    reste celle d'avant : −0,001 dB sur 10 000 tirages). Dans `Sfx.Play`, donc pour tous les sons sauf `Tick` (sa hauteur dit la valeur
+    du curseur). Le tirage de lecture est un `Random.Shared` : hors de `Sim`.
+  - Distance : pas de copie « loin » rendue d'avance (elle doublerait la part directe en mémoire). `Sfx.Play` prend `far` (0 à 1) :
+    la part directe garde `1 − 0,45·far`, la salle passe à `1 + 1,5·far`, et le son joue sur un des trois bus passe-bas (`SfxFar1` à
+    `SfxFar3`, créés dans `Attach`, filtre à 12 dB par octave, envoyés au maître : le limiteur reste en aval), à la coupure
+    18 000·(1300/18 000)^far atteinte à 1/3, 2/3 et 1 (sous 1/6, bus du maître). Le lointain est quantifié à trois pas (planche : continu).
+    `BattleScreen.Play` donne `far = Far(zoom, éloignement du centre)`, avec le zoom plafonné à 1 : au zoom 1 et au centre, `far` vaut 0
+    et le son est celui d'avant ; au zoom 1 sur le bord de l'écran, 0,17 (coupure 11 kHz, direct 0,92, salle 1,26), donc un léger
+    changement du mélange d'une bataille de près ; au zoom 0,25, 0,56 au centre et 0,87 au bord. Le gain « de loin » existant
+    (`0,45 + 0,55·zoom`) reste. Les sons sans position (cors, alertes, saut) ne passent pas par là : `far` 0.
+  - La musique s'efface : `Music.Duck(profondeur, tenue)` appelé par `Sfx.Play` quand le son part vraiment (après le limiteur de
+    cadence) : cor 0,45 pendant 1,4 s, grosse explosion 0,5 pendant 1,4 s, alerte et saut 0,7 pendant 0,6 s (l'explosion simple de
+    la planche, 0,82, n'est pas portée : hors de la demande). Un son joué à un gain moindre creuse moins (saut lointain à 0,35 :
+    0,895 au lieu de 0,7). Descente en 0,1 s (constante de temps 0,03 s), retour en 1,5 s (0,45 s), un appel plus profond pendant la
+    tenue creuse plus, un plus léger ne change rien. Facteur à part (`MusicMix.Ducker`) ; avec l'effacement des ponctuations, c'est
+    le plus bas des deux qui compte, non leur produit ; la ponctuation elle-même n'est pas touchée. Dans la galaxie aussi : une
+    alerte de la galaxie y baisse la musique de la galaxie.
+  - Couches à la mesure : `MusicScore.Bar` donne la mesure de chaque morceau de bataille (4 temps de son tempo : 2,31, 1,90, 2,73, 2,0,
+    2,18 et 1,6 s) ; `MusicPlayer` regarde si la lecture vient de passer une ligne de mesure (`GetPlaybackPosition`, qui avance bien
+    sur le flux synchronisé : lu dans un vrai combat) et la porte (`Gate`, hystérésis inchangée) ne fait suivre sa rampe à son état
+    qu'à ce moment : une couche entre et sort sur un temps fort, en 0,4 s à l'entrée et 1,2 s à la sortie (2 s et 5 s hors mesure,
+    toujours le cas pour un morceau sans couches). La relâche d'une ponctuation reste immédiate. Attente d'une mesure au plus.
+  - Mesures. Mémoire (export de développement, gamescope sans écran, `--start=menu` avant, `--start=stress` après, dossier XDG
+    vide, machine chargée de 23 à 40 sur 4 cœurs : bruit fort) : flux de bruitages 42,8 Mio avant et après (pas de prises ni de copies),
+    pic du processus (VmHWM) 592 → 554 Mo (bruit), sons prêts 39,7 s → 37,5 s du lancement (bruit : rien d'ajouté au rendu, seulement
+    trois bus de filtre à la création). Le temps de démarrage des sons n'a donc pas changé qu'à ce bruit près ; non mesuré à machine
+    au repos. Courbes (`--sfx-dump=DIR`, qui lance `SfxMix.Check` et `Music.CheckTransitions`, « Mélange des bruitages : OK » et
+    « Transitions : OK ») : tirages dans les bornes, `far` à 0 au zoom 1 au centre, coupures et gains sur une grille zoom × éloignement ;
+    effacement : cor à 0,47 en 0,10 s, creux 0,450, retour à 0,98 en 1,50 s après la tenue ; alerte à 0,72 en 0,08 s, retour en 1,23 s ;
+    plus grand saut d'une image à 60 Hz 0,23 (cor) et 0,13 (alerte) : une descente de 2 dB en une image, voulue (rapide) ; couches
+    à la mesure sous deux tempos : la couche se lève à la première ligne après l'ouverture de la porte (à une image près), se rabat
+    à la première ligne après sa fermeture, plus grand saut par image 0,062 (rampe de 0,4 s), au lieu de 0,0125. Niveau : le niveau
+    moyen des sons ne change pas (variations centrées, `far` 0 au centre) ; le limiteur du bus est intact ; les WAV d'écoute n'écrêtent pas
+    (crêtes −10,0 à −11,7 dBFS, avant comme après, aux volumes par défaut).
+  - Écouter : `godot/build/ecoute-melange/avant/` et `apres/` (`rafale` : six Bullet et quatre Click, trois fois ; `distance` : une
+    explosion de près, à mi-chemin, au loin ; `effacement` : la musique de bataille au plus haut sous une alerte, un cor et une grosse
+    explosion). « Avant » est le jeu sans les règles, rendu avec les mêmes fonctions. Refaire : `SFX_LISTEN=1 godot --headless --path
+    godot/Game --audio-driver Dummy -- --sfx-dump=DIR`. Rendu hors ligne : le rééchantillonneur (linéaire) et le passe-bas (biquad, Q 0,5)
+    ne sont pas ceux de Godot, qui filtre à 12 dB par octave avec sa résonance par défaut.
+  - Vérifié : `dotnet build` du jeu, 0 avertissement ; `lang.py --check` 0 ; les courbes ci-dessus ; un lancement `--start=stress` sous
+    gamescope sans écran, son muet (pilote Dummy), 170 s sans erreur : les trois bus créés, la bataille jouée, les couches montées
+    (mouvement et fureur à 1,00 à l'intensité 0,88), la lecture avancée de 2,9 à 33,8 s.
+  - Pas vérifié : **jamais écouté**, ni dans le jeu ni hors du jeu ; rien ne dit que ces réglages sonnent bien (pitch ±0,4, creux du cor,
+    attente de la mesure, filtre de loin). Non vu : un son qui joue réellement sur un bus de loin (le pilote Dummy ne fait rien entendre
+    et rien ne trace le bus choisi), la descente de 2 dB par image du ducking (Godot lisse le volume sur sa mémoire tampon, non
+    vérifié : pas de clic attendu), l'entrée d'une couche sur une ligne de mesure à l'oreille (la décision est vérifiée sur valeurs,
+    la position lue sur le flux seulement par son avancée).
+
 ## Ce qui change de technique
 
 | Web | Godot |

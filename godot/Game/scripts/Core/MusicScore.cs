@@ -78,6 +78,14 @@ public static partial class MusicScore
         return t;
     }
 
+    /// <summary>A battle piece's bar in seconds (four beats of its tempo), 0 for a piece with no layers.</summary>
+    internal static double Bar(string piece) => 4 * piece switch
+    {
+        "battle" => BattleBeat, "assault" => AssaultBeat, "siege" => SiegeBeat,
+        "battle-b" => BattleBeatB, "battle-c" => BattleBeatC, "battle-d" => BattleBeatD,
+        _ => 0,
+    };
+
     /// <summary>Battle: 104 a minute, A minor, sixteen bars; the three layers below, in time with one another.</summary>
     const double BattleBeat = 60.0 / 104;
     const double BattleLoop = 16 * 4 * BattleBeat;

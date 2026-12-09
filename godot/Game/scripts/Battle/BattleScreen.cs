@@ -1080,8 +1080,9 @@ public partial class BattleScreen : Node
         var w = v.Size.X;
         var h = v.Size.Y;
         if (x < v.Position.X - w * 0.1 || x > v.End.X + w * 0.1 || y < v.Position.Y - h * 0.1 || y > v.End.Y + h * 0.1) return;
-        // Seen from afar, a battle is quieter.
-        Sfx.Play(s, ((x - v.Position.X) / w * 2 - 1) * 0.8, gain * Math.Min(1, 0.45 + Zoom * 0.55));
+        // Seen from afar, a battle is quieter, and what is far from the centre of the screen is duller still.
+        var off = Math.Max(Math.Abs(x - v.GetCenter().X) / (w / 2), Math.Abs(y - v.GetCenter().Y) / (h / 2));
+        Sfx.Play(s, ((x - v.Position.X) / w * 2 - 1) * 0.8, gain * Math.Min(1, 0.45 + Zoom * 0.55), far: SfxMix.Far(Zoom, off));
     }
 
     /// <summary>One of the player's things took a hit: structures always raise an alert, ships only out of sight.</summary>

@@ -34,6 +34,85 @@ public sealed class Limiter(IReadOnlyDictionary<Sound, double> gaps)
     }
 }
 
+/// <summary>
+/// The mixing rules of the effects, as plain curves (checked by `Check`, run by --sfx-dump): a repeated
+/// sound varies a little, a sound far from the camera is quieter and duller, the big calls make the
+/// music step back. From the workshop's board "Le mélange en jeu".
+/// </summary>
+internal static class SfxMix
+{
+    /// <summary>A sound's pitch is drawn within this many semitones either way, its level within this share of itself either way (centred, so the mix keeps its level).</summary>
+    public const double VarySemitones = 0.4, VaryLevel = 0.06;
+
+    /// <summary>Pitch factor and level factor from two draws of 0 to 1.</summary>
+    public static (double Pitch, double Level) Vary(double a, double b) => (Math.Pow(2, (2 * a - 1) * VarySemitones / 12), 1 + (2 * b - 1) * VaryLevel);
+
+    /// <summary>
+    /// How far a sound is, 0 (near) to 1: from the zoom (1 or more is as near as it gets) and from how far
+    /// off the screen's centre it is (0 at the centre, 1 at the edge).
+    /// </summary>
+    public static double Far(double zoom, double offCentre)
+    {
+        var z = Math.Clamp(zoom, 0, 1);
+        return Math.Clamp((1 - z) * 0.75 + Math.Clamp(offCentre, 0, 1) * 0.35 * (1 - z * 0.5), 0, 1);
+    }
+
+    /// <summary>Low-pass cutoff of a far sound, in Hz: open at 0, 1.3 kHz at 1, geometric between.</summary>
+    public static double Cutoff(double far) => 18000 * Math.Pow(1300 / 18000.0, far);
+
+    /// <summary>Shares of its level the direct sound keeps, and the room gains, at a distance.</summary>
+    public static double Direct(double far) => 1 - 0.45 * far;
+    public static double Room(double far) => 1 + 1.5 * far;
+
+    /// <summary>Filter buses, each at a third more of the way far: a sound plays on the nearest, or on none when it is near.</summary>
+    public const int FarBuses = 3;
+    public static int Bus(double far) => Math.Clamp((int)Math.Round(far * FarBuses), 0, FarBuses);
+    public static double BusFar(int bus) => (double)bus / FarBuses;
+
+    /// <summary>The big calls that make the music step back: how far down (share of its level) and for how long it holds, in seconds.</summary>
+    public static readonly Dictionary<Sound, (double Depth, double Hold)> Ducks = new()
+    {
+        [Sound.Horn] = (0.45, 1.4), [Sound.BigExplosion] = (0.5, 1.4), [Sound.Alert] = (0.7, 0.6), [Sound.Warp] = (0.7, 0.6),
+    };
+
+    /// <summary>A call played at a share of its volume (a far one) steps the music back by that share of its depth.</summary>
+    public static double Depth(double depth, double gain) => 1 - (1 - depth) * Math.Clamp(gain, 0, 1);
+
+    /// <summary>The rules on values: draws within bounds, far at the near end as the game was, cutoffs, gains and the duck's curve.</summary>
+    public static bool Check()
+    {
+        var ok = true;
+        var random = new Random(1);
+        double lo = 9, hi = 0, glo = 9, ghi = 0, power = 0;
+        const int Draws = 10000;
+        for (var i = 0; i < Draws; i++)
+        {
+            var (pitch, level) = Vary(random.NextDouble(), random.NextDouble());
+            (lo, hi, glo, ghi, power) = (Math.Min(lo, pitch), Math.Max(hi, pitch), Math.Min(glo, level), Math.Max(ghi, level), power + level * level);
+        }
+        var semis = (12 * Math.Log2(lo), 12 * Math.Log2(hi));
+        ok &= semis.Item1 >= -0.4001 && semis.Item2 <= 0.4001 && glo >= 0.94 && ghi <= 1.06 && Math.Abs(10 * Math.Log10(power / Draws)) < 0.05;
+        ok &= Vary(0.5, 0.5) == (1, 1);
+        GD.Print($"Variations : hauteur de {semis.Item1:F3} à {semis.Item2:F3} demi-ton, niveau de {glo:F3} à {ghi:F3}, puissance moyenne {10 * Math.Log10(power / Draws):+0.000;-0.000} dB sur {Draws} tirages");
+        ok &= Far(1, 0) == 0 && Far(3, 0) == 0 && Bus(Far(1, 0)) == 0;
+        GD.Print("Distance (le zoom 1 au centre est le son d'avant) :");
+        foreach (var zoom in new[] { 1.0, 0.75, 0.5, 0.25 })
+        {
+            foreach (var off in new[] { 0.0, 0.5, 1.0 })
+            {
+                var far = Far(zoom, off);
+                ok &= far >= 0 && far <= 1 && Cutoff(far) >= 1299 && Cutoff(far) <= 18001;
+                GD.Print($"  zoom {zoom:F2}, d={off:F1} : far {far:F2} ({Cutoff(far):F0} Hz, direct {Direct(far):F2}, salle {Room(far):F2}, bus {Bus(far)})");
+            }
+        }
+        ok &= Math.Abs(Cutoff(0) - 18000) < 1e-6 && Math.Abs(Cutoff(1) - 1300) < 1e-6 && Direct(0) == 1 && Room(0) == 1;
+        // Each far step is the same distance of the way down in pitch, and farther is never louder nor brighter.
+        for (var f = 0.0; f < 1; f += 0.01) ok &= Cutoff(f + 0.01) < Cutoff(f) && Direct(f + 0.01) < Direct(f);
+        GD.Print(ok ? "Mélange des bruitages : OK" : "Mélange des bruitages : ÉCHEC");
+        return ok;
+    }
+}
+
 public static class Sfx
 {
     /// <summary>Shortest gap between two plays of a sound, in ms: a battle fires hundreds of shots.</summary>
@@ -123,6 +202,15 @@ public static class Sfx
         {
             rooms[i] = new AudioStreamPlayer();
             node.AddChild(rooms[i]);
+        }
+        // The far sounds' buses, low-passed, sending to the master where the limiter is.
+        for (var k = 1; k <= SfxMix.FarBuses; k++)
+        {
+            var index = AudioServer.BusCount;
+            AudioServer.AddBus();
+            AudioServer.SetBusName(index, FarBus[k]);
+            AudioServer.SetBusSend(index, FarBus[0]);
+            AudioServer.AddBusEffect(index, new AudioEffectLowPassFilter { CutoffHz = (float)SfxMix.Cutoff(SfxMix.BusFar(k)), Db = AudioEffectFilter.FilterDB.Filter12Db });
         }
         var loop = RenderHum();
         for (var i = 0; i < hum.Length; i++)
@@ -249,23 +337,37 @@ public static class Sfx
     /// Plays a sound, panned from -1 (left) to 1 (right), at a share of the volume (distance,
     /// size), at a pitch (1 as written). Quiet when muted, and skipped when the same sound just
     /// played, or asked for before the sounds are rendered. Its room, if it has one, plays beside
-    /// it, wherever the sound is.
+    /// it, wherever the sound is. Each play differs a little from the last (pitch within 0.4
+    /// semitone, level within 6 %), the slider's tick excepted: its pitch tells the value. `far`, 0 to
+    /// 1, is the distance from the camera (SfxMix.Far): farther, the sound is duller, its direct part
+    /// quieter and its room louder. The big calls make the music step back (SfxMix.Ducks).
     /// </summary>
-    public static void Play(Sound sound, double pan = 0, double gain = 1, double pitch = 1)
+    public static void Play(Sound sound, double pan = 0, double gain = 1, double pitch = 1, double far = 0)
     {
         var settings = Settings.Current;
         if (!ready || settings.Muted || settings.Volume <= 0) return;
         if (!limiter.Allow(sound, Time.GetTicksMsec())) return;
         var level = settings.Volume * gain;
         if (level <= 0) return;
+        if (SfxMix.Ducks.TryGetValue(sound, out var duck)) Music.Duck(SfxMix.Depth(duck.Depth, gain), duck.Hold);
+        if (sound != Sound.Tick)
+        {
+            var (varied, louder) = SfxMix.Vary(Random.Shared.NextDouble(), Random.Shared.NextDouble());
+            (pitch, level) = (pitch * varied, level * louder);
+        }
+        far = Math.Clamp(far, 0, 1);
+        var bus = FarBus[SfxMix.Bus(far)];
         var step = (int)Math.Round((Math.Clamp(pan, -1, 1) + 1) / 2 * (PanSteps - 1));
         var call = sound is Sound.Horn or Sound.Alert or Sound.Built;
-        Start(call ? calls : players, call ? callStartedAt : startedAt, streams[(sound, step)], level, pitch);
-        if (roomStreams.TryGetValue(sound, out var room)) Start(rooms, roomStartedAt, room, level, pitch);
+        Start(call ? calls : players, call ? callStartedAt : startedAt, streams[(sound, step)], level * SfxMix.Direct(far), pitch, bus);
+        if (roomStreams.TryGetValue(sound, out var room)) Start(rooms, roomStartedAt, room, level * SfxMix.Room(far), pitch, bus);
     }
 
+    /// <summary>The buses a sound plays on: the master, then one low-passed each step farther (made in Attach).</summary>
+    static readonly StringName[] FarBus = ["Master", "SfxFar1", "SfxFar2", "SfxFar3"];
+
     /// <summary>Plays `stream` on the pool's first free player, else on the one that started first.</summary>
-    static void Start(AudioStreamPlayer[] pool, ulong[] started, AudioStreamWav stream, double level, double pitch)
+    static void Start(AudioStreamPlayer[] pool, ulong[] started, AudioStreamWav stream, double level, double pitch, StringName bus)
     {
         var voice = 0;
         for (var i = 0; i < pool.Length; i++)
@@ -279,6 +381,7 @@ public static class Sfx
         }
         var p = pool[voice];
         p.Stream = stream;
+        p.Bus = bus;
         p.VolumeDb = Mathf.LinearToDb((float)level);
         p.PitchScale = (float)pitch;
         p.Play();
@@ -366,9 +469,128 @@ public static class Sfx
     public static void Dump(string dir)
     {
         System.IO.Directory.CreateDirectory(dir);
+        // The mixing rules on values, and the music's curves (transitions, layers on the bar, the step back).
+        SfxMix.Check();
+        Music.CheckTransitions();
+        if (System.Environment.GetEnvironmentVariable("SFX_LISTEN") == "1")
+        {
+            Listen(dir);
+            return;
+        }
         foreach (var s in Enum.GetValues<Sound>()) WriteWav(System.IO.Path.Combine(dir, $"{s}.wav"), Render(s).Mono());
         var loop = RenderHum();
         WriteWav(System.IO.Path.Combine(dir, "BeamHum.wav"), [.. loop, .. loop]);
+    }
+
+    /// <summary>
+    /// SFX_LISTEN=1 with --sfx-dump: the mixing rules heard, offline, as `avant/` (the sounds as they were) and
+    /// `apres/` (the rules) in `dir`: a burst and clicks (`rafale`), an explosion near, half far and far
+    /// (`distance`), and a battle's music under an alert, a horn and a big explosion (`effacement`). At the
+    /// default volumes. Godot's own resampler and low-pass differ a little from the ones here.
+    /// </summary>
+    static void Listen(string dir)
+    {
+        var settings = new Settings();
+        double sfxVolume = settings.Volume, musicVolume = settings.MusicVolume * Music.Level;
+        var renders = new[] { Sound.Bullet, Sound.Click, Sound.Explosion, Sound.Alert, Sound.Horn, Sound.BigExplosion }.ToDictionary(s => s, Render);
+        // A sound at a pitch, a level and a distance: its dry part and its room as the game plays them, low-passed when far.
+        float[] Voice(Sound sound, double pitch, double level, double far)
+        {
+            var r = renders[sound];
+            var direct = Resample(r.Dry, pitch, level * SfxMix.Direct(far));
+            var wet = r.Left is null || r.Right is null ? [] : Resample(r.Left.Zip(r.Right, (l, rr) => 0.5f * (l + rr)).ToArray(), pitch, level * SfxMix.Room(far));
+            var voice = new float[Math.Max(direct.Length, wet.Length)];
+            for (var i = 0; i < voice.Length; i++) voice[i] = (i < direct.Length ? direct[i] : 0) + (i < wet.Length ? wet[i] : 0);
+            if (far > 0.01)
+            {
+                var low = new Biquad(Filter.Lowpass, SfxMix.Cutoff(SfxMix.BusFar(SfxMix.Bus(far))), 0.5);
+                for (var i = 0; i < voice.Length; i++) voice[i] = (float)low.Process(voice[i]);
+            }
+            return voice;
+        }
+        void Put(float[] scene, float[] sound, double at)
+        {
+            var start = (int)(at * Rate);
+            for (var i = 0; i < sound.Length && start + i < scene.Length; i++) scene[start + i] += (float)(sfxVolume * sound[i]);
+        }
+        // The battle's music at its height: the three layers of the first battle piece, 22 s of it, at the music's level.
+        var stems = Music.Render().Take(4).Where(s => s.Layer >= 0).ToArray();
+        var music = new float[22 * Rate];
+        foreach (var stem in stems)
+        {
+            for (var i = 0; i < music.Length; i++)
+            {
+                var (pos, k) = (i / 2, i % 2);
+                float Sample(int frame) => (short)(stem.Wav[MusicTrack.HeaderSize + frame * 4] | stem.Wav[MusicTrack.HeaderSize + frame * 4 + 1] << 8) / 32768f
+                    + (short)(stem.Wav[MusicTrack.HeaderSize + frame * 4 + 2] | stem.Wav[MusicTrack.HeaderSize + frame * 4 + 3] << 8) / 32768f;
+                music[i] += 0.5f * (k == 0 ? Sample(pos) : 0.5f * (Sample(pos) + Sample(pos + 1)));
+            }
+        }
+        foreach (var rules in new[] { false, true })
+        {
+            var folder = System.IO.Path.Combine(dir, rules ? "apres" : "avant");
+            System.IO.Directory.CreateDirectory(folder);
+            var random = new Random(7);
+            // Without the rules a sound is always the same; with them each play is drawn.
+            (double Pitch, double Level) Draw() => rules ? SfxMix.Vary(random.NextDouble(), random.NextDouble()) : (1, 1);
+            var burst = new float[9 * Rate];
+            for (var round = 0; round < 3; round++)
+            {
+                for (var k = 0; k < 6; k++)
+                {
+                    var (p, l) = Draw();
+                    Put(burst, Voice(Sound.Bullet, p, l, 0), round * 3 + k * 0.07);
+                }
+                for (var k = 0; k < 4; k++)
+                {
+                    var (p, l) = Draw();
+                    Put(burst, Voice(Sound.Click, p, l, 0), round * 3 + 0.8 + k * 0.12);
+                }
+            }
+            Save(folder, "rafale", burst);
+            var distance = new float[13 * Rate];
+            foreach (var (n, far) in new[] { (0, 0.0), (1, 0.5), (2, 1.0) }) Put(distance, Voice(Sound.Explosion, 1, 1, rules ? far : 0), 0.5 + n * 4);
+            Save(folder, "distance", distance);
+            var duck = new MusicMix.Ducker();
+            var scene = new float[music.Length];
+            double level = 1, goal = 1;
+            var calls = new[] { (3.0, Sound.Alert), (9.0, Sound.Horn), (15.0, Sound.BigExplosion) };
+            var frame = 0;
+            for (var i = 0; i < scene.Length; i++)
+            {
+                // The game's 60 images a second: a step at each, the volume ramped between.
+                if (i % (Rate / 60) == 0)
+                {
+                    level = goal;
+                    foreach (var (at, sound) in calls) if (frame == (int)(at * 60) && rules) duck.Trigger(SfxMix.Ducks[sound].Depth, SfxMix.Ducks[sound].Hold);
+                    goal = duck.Update(1 / 60.0);
+                    frame++;
+                }
+                var u = i % (Rate / 60) / (double)(Rate / 60);
+                scene[i] = (float)(musicVolume * music[i] * (level + (goal - level) * u));
+            }
+            foreach (var (at, sound) in calls) Put(scene, Voice(sound, 1, 1, 0), at);
+            Save(folder, "effacement", scene);
+        }
+        void Save(string folder, string name, float[] scene)
+        {
+            var peak = scene.Max(Math.Abs);
+            WriteWav(System.IO.Path.Combine(folder, $"{name}.wav"), scene);
+            GD.Print($"Écoute {System.IO.Path.GetFileName(folder)}/{name} : {scene.Length / (double)Rate:F1} s, crête {peak:F2} ({20 * Math.Log10(peak):F1} dBFS)");
+        }
+    }
+
+    /// <summary>A sound read at `step` times its speed (linear), at a level.</summary>
+    static float[] Resample(float[] x, double step, double level)
+    {
+        var y = new float[(int)((x.Length - 1) / step)];
+        for (var i = 0; i < y.Length; i++)
+        {
+            var pos = i * step;
+            var k = (int)pos;
+            y[i] = (float)(level * (x[k] + (pos - k) * (x[k + 1] - x[k])));
+        }
+        return y;
     }
 
     /// <summary>A mono, 16-bit WAV file.</summary>
