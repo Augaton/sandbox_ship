@@ -3,6 +3,8 @@
 // decides (and how often it thinks) differs. A measure, not a check, and a long one: it only runs
 // when asked,
 //   DIFFICULTY=1 dotnet test Sim.Tests --filter DifficultyBalance --logger "console;verbosity=detailed"
+// DIFFICULTY=NormalEasy (or HardNormal, HardEasy) runs that pair alone, and SEED_SHIFT=N plays other maps than the ones
+// the figures below were measured on (shifts of 1000 and 2000 are the ones PLAN.md quotes).
 // The figures of the last run are in PLAN.md.
 using SandboxShip.Sim.Data;
 using Xunit;
@@ -14,6 +16,8 @@ namespace SandboxShip.Sim.Tests;
 public class DifficultyBalanceTests(ITestOutputHelper output)
 {
     const int Seeds = 8;
+    /// <summary>SEED_SHIFT=N: other maps than the ones PLAN.md's figures were measured on (the default, 0, is those).</summary>
+    static readonly int Shift = int.TryParse(Environment.GetEnvironmentVariable("SEED_SHIFT"), out var n) ? n : 0;
     const double Limit = 60 * 60;
     static readonly Faction[] Races = [Faction.Klaed, Faction.Nairan, Faction.Nautolan];
 
@@ -44,11 +48,13 @@ public class DifficultyBalanceTests(ITestOutputHelper output)
     {
         if (Environment.GetEnvironmentVariable("DIFFICULTY") is null) return;
         (Difficulty Strong, Difficulty Weak)[] pairs = [(Difficulty.Hard, Difficulty.Normal), (Difficulty.Normal, Difficulty.Easy), (Difficulty.Hard, Difficulty.Easy)];
+        // DIFFICULTY=NormalEasy: that pair alone.
+        pairs = [.. pairs.Where(p => Environment.GetEnvironmentVariable("DIFFICULTY") is not { } only || only == "1" || only == $"{p.Strong}{p.Weak}")];
         var runs = (from pair in pairs
                     from size in new MapSize?[] { null, MapSize.Small, MapSize.Medium }
                     from swap in new[] { false, true }
                     from seed in Enumerable.Range(1, Seeds)
-                    select (Pair: pair, Size: size, Swap: swap, Seed: seed * 17 + 2)).ToList();
+                    select (Pair: pair, Size: size, Swap: swap, Seed: seed * 17 + 2 + Shift)).ToList();
         var won = new Difficulty?[runs.Count];
         Parallel.For(0, runs.Count, i =>
         {

@@ -166,12 +166,10 @@ public partial class Hud
                 !retreat ? "Seul l'attaquant peut se replier." : null));
             leave.Add(new("Laisser l'IA finir", "La bataille continue seule ; tu retrouves la carte galactique.", scene.Delegate, watching ? "Tu regardes cette bataille." : null));
         }
-        if (!inCampaign)
-        {
-            var about = net is null ? "Ton camp perd la bataille : tous tes vaisseaux et tes bâtiments sont perdus, puis l'écran de fin s'ouvre."
-                : "Ton camp perd la bataille : tous tes vaisseaux et tes bâtiments sont perdus. Les autres joueurs continuent selon les règles du mode.";
-            leave.Add(new("Abandonner la partie", about, () => Confirm("Abandonner la partie ?", about, "Abandonner", scene.Surrender, back), scene.SurrenderOff, true));
-        }
+        // Listed in a campaign battle too, greyed with its reason (SurrenderOff): there, the retreat and the AI are the ways out.
+        var about = net is null ? "Ton camp perd la bataille : tous tes vaisseaux et tes bâtiments sont perdus, puis l'écran de fin s'ouvre."
+            : "Ton camp perd la bataille : tous tes vaisseaux et tes bâtiments sont perdus. Les autres joueurs continuent selon les règles du mode.";
+        leave.Add(new("Abandonner la partie", about, () => Confirm("Abandonner la partie ?", about, "Abandonner", scene.Surrender, back), scene.SurrenderOff, true));
         if (net is not null)
             leave.Add(new("Quitter la partie", net.Session.Hosting ? "La partie s'arrête pour tous les joueurs." : "L'IA prend ta place jusqu'à la fin.", () => ConfirmLeave(back), null, true));
         else if (!inCampaign)

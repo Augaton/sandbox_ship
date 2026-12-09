@@ -3223,6 +3223,46 @@ tests de `FixtureTests` et `CrossTests` les listent.
     ni le fondu, ni les couches, ni la pause, ni la ponctuation n'ont été entendus ni vus passer dans une vraie bataille (le lancement
     de contrôle n'a pas eu de combat) ; mémoire non remesurée ; coût à refaire au repos.
 - Version 2.9.0 (2026-12-09) : musiques B, C et D au roulement de la galaxie et de la bataille (six morceaux par thème), instruments, salle, fondus et couches de bataille des musiques d'avant retravaillés (entrées ci-dessus). Pas de changement de protocole (29) ni de simulation. Jamais écouté par l'agent : à juger à l'oreille dans le jeu.
+- Vérification et retouches (2026-12-09 ; branche `verif2`). Gamescope sans écran, 1920×1080, `XDG_DATA_HOME` à part, entrée par `--input`,
+  galaxies fabriquées par un test jetable (supprimé : `Many`, graines 3 et 5, sauvegardées au premier mercenaire, à la première caravane et
+  à la première bande ; une bataille d'attaque contre les Errants), chargées par `--start=campaign --load=`. Aucun changement de Sim, de
+  protocole ni de sauvegarde.
+  - Vu et correct : (1) palette adaptée, galaxie `Many` : anneaux des camps (jaune des Errants), de la caravane et des mercenaires
+    (impulsion jaune autour de la planète d'une autre couleur : visible au sommet de l'impulsion, nulle au creux), planètes des trois camps
+    (orange, bleu ciel, vert) bien séparées. (4) Menu de partie puis « Abandonner la partie » puis écran de fin « Tu as abandonné la bataille. »
+    dans survie, zones, assaut, régicide, convoi, chasse au Colosse, attrition : l'entrée est dans « Quitter la partie… », avec son avertissement ;
+    l'écran de fin garde le titre du mode (« Fin de la survie », « Défaite ») et le tableau ; « Continuer à regarder » y est. (3) Bataille en
+    réseau direct (hôte et client sur 127.0.0.1) : le client qui abandonne voit le toast puis « Défaite — Tu as abandonné la bataille. », le tableau
+    et « L'hôte ramènera tout le monde au salon. » avec « Quitter la partie » et « Continuer à regarder » ; l'hôte reçoit l'avis (« Bob a abandonné la
+    bataille. » dans son journal) et voit « Victoire — La station ennemie est détruite. » (le texte ne dit pas que l'autre a abandonné : vrai, pas précis).
+    **Galaxie en réseau : il n'y a pas d'abandon** (ni commande, ni entrée de menu) ; le menu n'a que « Quitter la partie… » : pour l'hôte la partie
+    s'arrête pour tous et se sauvegarde, pour un client l'IA prend sa place. Constaté, pas changé. Le client ne règle pas la vitesse (×1 ×2 ×4 grisés).
+  - Corrigé : (1) la mini-carte de la galaxie ne marquait les camps que par la couleur et cachait la planète d'une flotte posée dessus (carré blanc
+    plein) : avec les couleurs adaptées, chaque camp y porte sa forme (`Draw.Mark`, comme la mini-carte de bataille), et le repère de flotte est
+    un carré creux, aussi en palette standard. Mesure de luminosité (Machado, CIELAB) : orange (L* 54) et vert (L* 58) du premier et du troisième camp
+    sont presque de même clarté (2 à 4 de L*) ; l'écart de teinte reste net (ΔE 37 à 53 pour un protanope ou un deutéranope), mais pour la clarté seule la
+    forme porte la distinction. Palette non changée (5:1 contre le fond tient pour les sept). (2) Une bataille de campagne n'affichait pas
+    « Abandonner la partie » du tout (le `if (!inCampaign)` du menu) : elle y est maintenant, grisée, avec la raison de `SurrenderOff`
+    (« En campagne, l'attaquant bat en retraite. »), à côté de « Retraite » et « Laisser l'IA finir » ; vu à l'écran.
+  - « Perdu 0 » d'un abandon (6) : **pas un défaut de l'abandon.** `Worlds.RemoveDead` compte `Stats.Lost` pour tout vaisseau retiré, tueur ou non ; vu à
+    l'écran, un abandon après quatre minutes donne Construits 7 / Perdus 7, l'assaut 9, le convoi 10, l'attrition 3. Le 0 vient d'un camp qui n'a
+    encore que sa station, ses plateformes et les 8 appareils du hangar de la station : « Perdus » ne compte jamais les bâtiments ni les appareils lancés,
+    dans aucune défaite (la cause n'était donc pas « pas de tueur »). Rien changé : `Stats.Lost` nourrit aussi les victoires sans perte et le succès
+    « Pertes acceptables ». Si l'écran doit dire les bâtiments perdus, ce serait une phrase de plus côté jeu, comptée dans `BattleScreen.Surrender()`.
+  - Nomades « Nombreux » (7) : **réel, pas du bruit.** `DIFFICULTY=NormalEasy` (paire seule, `SEED_SHIFT=N` pour d'autres cartes ; 48 parties par jeu de graines) :
+    Rares 34-14, 30-18, 32-16 (96 sur 144) contre Nombreux 26-22, 25-23, 24-24 (75 sur 144) : même sens sur les trois jeux, environ 2,6 écarts-types.
+    Ablations sur le jeu de base (`NOMADS=2`, garde temporaire par variable d'environnement, retirée) : sans raids 27-21, sans mercenaires 27-21,
+    garnison du second camp réduite à 2 frégates 25-23, second camp seulement sur les routes de 4 voies ou plus 26-22, second camp à un pas de la route 26-22 ;
+    **sans second camp 33-15, puis 30-18 et 32-16 sur les deux autres jeux** (95 sur 144 : comme Rares). Cause : le second camp, quel que soit
+    sa garnison ou sa place (probablement les planètes libres qu'il prend à l'IA qui se développe vite) ; les raids et les mercenaires n'y sont pour rien.
+    **Rien changé** : retirer le second camp laisse presque sans raid les parties à deux (un camp du milieu de route n'a pas de planète voisine tenue ;
+    le test des raids n'en trouve aucun en 60 min sur huit galaxies) : c'est défaire « Nombreux », pas le régler, à décider. Pistes : retirer le second camp
+    et élargir la cible d'un raid à deux voies ; ou garder Nombreux tel quel (la différence de niveaux y est de 52 % contre 67 %, à revenu rendu égal, hors du
+    jeu réel où Facile a en plus un revenu réduit). Le banc `DifficultyBalance` accepte `DIFFICULTY=NormalEasy|HardNormal|HardEasy` et `SEED_SHIFT`.
+  - Non vérifiable ici : **Windows** (pas de `wine` sur cette machine, rien installé) ; l'export Windows et le jeu sous Windows restent à essayer sur une machine Windows.
+  - Non fait : l'abandon en réseau par le relais et sur serveur dédié ; les bancs `CAMPAIGN=1` et `PERSONALITIES=1` (aucun changement de règle à mesurer) ; l'avis de
+    l'hôte sur l'écran de victoire n'a pas été capturé à l'instant même (le toast est court) : seule la ligne du journal l'atteste.
+  - Vérifié : `dotnet build` sans avertissement, `lang.py --check` 0 (aucun texte neuf), `dotnet test` 1100 réussis (un échec de durée, `FuzzTests.Battle_saves` à 1,1 s pour 1 s, vu une fois sous forte charge de la machine, absent à la reprise).
 
 - Règles de mélange du son (2026-12-09 ; branche `melange`). Quatre règles de la planche « Le mélange en jeu » de l'atelier « Sons et
   musique » ; la salle propre à chaque son était déjà portée. Aucune option : les réglages audio n'ont que le volume, le volume de la
