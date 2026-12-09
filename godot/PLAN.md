@@ -3332,6 +3332,33 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - Vu à l'écran (gamescope sans écran, `XDG_DATA_HOME` à part) : l'aide de la carte, en français et en anglais, défilée jusqu'aux deux
     paragraphes, sans texte coupé ; l'aide de la bataille en anglais. Captures en 1280×800 : `--resolution 1920x1080` n'a pas changé la taille
     de la capture, donc le français n'a pas été vu en 1920×1080. `--input` n'a pas de molette : défilement par glisser de la barre.
+- Coût du pas de galaxie (2026-12-09, à la demande de l'utilisateur ; branche `perfgalaxie`) : **aucune optimisation gardée**, le code de la
+  simulation est inchangé (donc rien à prouver bit à bit). Les mesures ci-dessous viennent d'un chronométrage temporaire, retiré.
+  - Profil par phase (`-c Release`, 4 galaxies moyennes à 3 joueurs IA, graines 1 à 4, jusqu'à 12 000 pas ; moyenne par pas ; machine
+    chargée par d'autres sessions). Nomades Absents : 28 347 pas, 0,57 à 0,60 ms ; Nombreux : 36 076 pas, 0,64 ms. Les batailles
+    automatiques (`AdvanceAutoBattles`) font 55 % du pas (0,33 ms ; Nombreux 0,45 ms) : `AutoSpeed` 15 × 0,1 s / (1/30 s) = 45 `StepWorld`
+    par pas de galaxie et par bataille. L'IA de galaxie 14 % (0,08 à 0,09 ms ; Nombreux 0,05) dont `Command` 0,048, `Spend` 0,026,
+    `HopsToEnemy` 0,009, `OfferDeals` 0,007 ; `DetectConflicts` 4,5 % (0,027). Tout le reste (production, diplomatie, déplacement des
+    flottes, ravitaillement, réparation, fusion, incidents, nomades, élimination) : moins de 0,01 ms chacun, ensemble moins de 8 %.
+  - Dans un `StepWorld` de bataille automatique (Absents, ms par pas de galaxie) : `UpdateShips` 0,070, `Separate` 0,059, `UpdateTargeting`
+    0,040, `UpdateWeapons` 0,035, `UpdateRepair` 0,019, grille 0,012, `UpdateVision` 0,013, abilités 0,013 ; Nombreux : séparation 0,099,
+    mouvement 0,078, ciblage 0,072, armes 0,054. Aucune phase ne dépasse 22 % d'un `StepWorld` ; ciblage seulement 9 à 16 % ici (les 35 %
+    de la grande bataille ne valent que pour une seule énorme bataille). Les médianes sont à 0,04 ms : le coût moyen est celui des pas qui ont
+    une bataille automatique.
+  - Les 2× de la règle d'essaim : aucun calcul répété trouvé ; le surcoût vient de batailles plus grosses (plus d'entités par `StepWorld`,
+    × 45), pas d'un travail fait deux fois. Le code des phases chaudes (grille, `Separate`, `Motion` réutilisés, rendez-vous de réparation
+    limité à deux fois par seconde) a déjà reçu les évitements évidents.
+  - Essayé et jeté : chemin court de `Movement.WrapAngle` (évite le `%` flottant quand `a + π` est déjà dans ]0, 2π[ ; identique par
+    construction, la même soustraction). Alterné dans un seul processus, 10 tours de 4 galaxies, temps CPU du processus : 4,6 à 7,5 s
+    (médiane 5,5) contre 4,2 à 6,6 s (médiane 5,4), minimum 4,61 contre 4,21 s : l'écart est dans le bruit de la machine (charge 6 à 10,
+    dispersion d'un tour à l'autre de ±25 %). Non gardé.
+  - Non essayé : `Command` / `Spend` de l'IA (LINQ, listes recopiées ; 8 % et 4 % du pas, appelés toutes les 2 s) : le gain visé serait
+    sous 5 % du pas avec le risque de changer l'ordre d'itération, donc le résultat ; copie contiguë des candidats du ciblage et caches
+    (pistes de l'entrée « grande bataille », 3 à 5 %). Le test d'identité (galaxies jouées avant / après, état comparé pas à pas) n'a pas
+    été écrit puisqu'aucun changement n'est gardé. Pas relancé : la suite complète. Pas mesuré : cartes Grande et Immense (profil), nomades
+    Rares.
+  - Piste, si elle vaut d'être reprise : seul un gain structurel sur les batailles automatiques (moins de `StepWorld` par pas de galaxie
+    ou pas de recalcul de ce qui ne change pas d'un pas de 1/30 s au suivant) pèserait plus que le bruit, et il changerait le résultat.
 
 ## Ce qui change de technique
 
