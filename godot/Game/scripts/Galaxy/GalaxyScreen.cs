@@ -628,7 +628,7 @@ public partial class GalaxyScreen : Node
     }
 
     /// <summary>What a save of this campaign is called unless the player names it: race, planets, now.</summary>
-    public string DefaultSaveName() => SaveSlots.DefaultName(Galaxy.Factions[Player].Race, Galaxy.Planets.Count(p => p.Owner == Player), DateTimeOffset.Now);
+    public string DefaultSaveName() => SaveSlots.DefaultName(Galaxy.Factions[Player].Race, Galaxy.Planets.Count(p => p.Owner == Player), DateTimeOffset.Now, Lang.T);
 
     /// <summary>
     /// Saves the campaign under the player's name, beside the automatic save. Not over the network,

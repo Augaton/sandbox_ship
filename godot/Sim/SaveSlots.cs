@@ -48,8 +48,8 @@ public static class SaveSlots
     public static Slot? Latest(string dir) => List(dir).FirstOrDefault();
 
     /// <summary>What a save is called by default: its race, its planets, when; "Kla'ed, 8 planètes, 02/11/2026 11:42".</summary>
-    public static string DefaultName(Faction race, int planets, DateTimeOffset when) =>
-        $"{Factions.Defs[race].Name}, {planets} planète{(planets > 1 ? "s" : "")}, {when.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}";
+    public static string DefaultName(Faction race, int planets, DateTimeOffset when, Func<string, string>? say = null) =>
+        $"{Factions.Defs[race].Name}, {(say ?? (t => t))($"{planets} planète{(planets > 1 ? "s" : "")}")}, {when.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}";
 
     /// <summary>The name a save shows: the player's, else its default one; the automatic save says that it is one.</summary>
     public static string NameOf(Slot s, TimeSpan offset)

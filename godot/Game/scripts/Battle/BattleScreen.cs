@@ -234,7 +234,7 @@ public partial class BattleScreen : Node
 
     /// <summary>What the save dialog offers to call it: "Escarmouche, Kla'ed, 23 min, 19/11/2026 14:05".</summary>
     public string DefaultSaveName() =>
-        BattleSaves.DefaultName(ReplayStore.Mode(World.Origin!, Opts.Mode == GameMode.Sandbox), World.Factions[Opts.Player].Race, World.Time, DateTimeOffset.Now);
+        BattleSaves.DefaultName(Lang.T(ReplayStore.Mode(World.Origin!, Opts.Mode == GameMode.Sandbox)), World.Factions[Opts.Player].Race, World.Time, DateTimeOffset.Now);
 
     /// <summary>Saves the battle under the player's name for it (the Escape menu's "Sauvegarder"); false when it cannot be.</summary>
     public bool SaveAs(string name)
@@ -952,8 +952,8 @@ public partial class BattleScreen : Node
                     // station under fire already says so (UnderFire).
                     if (!GaveUp && d.Side == Opts.Player && d.Kind == EntityKind.Structure) Alert($"Perte : {Names.TypeName(d.EntityType)}", d.X, d.Y, true);
                     // Out of a free-for-all before it ends, with no ally left holding a station (or in
-                    // regicide, a flagship): say so now, the others may fight on for long.
-                    if (d.EntityType == "station" && d.Side == Opts.Player && Opts.Campaign is null && Replay is null && w.Winner is null && !defeated && Modes.Out(w, Opts.Player))
+                    // regicide, a flagship), or out by one's own choice (allies fight on): say so now, the others may fight on for long.
+                    if (d.EntityType == "station" && d.Side == Opts.Player && Opts.Campaign is null && Replay is null && w.Winner is null && !defeated && (GaveUp || Modes.Out(w, Opts.Player)))
                     {
                         defeated = true;
                         Hud.ShowEnd(false);
