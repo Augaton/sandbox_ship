@@ -3359,6 +3359,7 @@ tests de `FixtureTests` et `CrossTests` les listent.
     Rares.
   - Piste, si elle vaut d'être reprise : seul un gain structurel sur les batailles automatiques (moins de `StepWorld` par pas de galaxie
     ou pas de recalcul de ce qui ne change pas d'un pas de 1/30 s au suivant) pèserait plus que le bruit, et il changerait le résultat.
+- Nomades « Nombreux » gardés tels quels (2026-12-09, décision de l'utilisateur) : le second camp coûte à Normale contre Facile (96 victoires sur 144 en « Rares », 75 en « Nombreux », voir « Vérification et retouches »). Retirer ce camp défait le niveau plus qu'il ne le règle ; le déséquilibre est accepté pour un niveau facultatif.
 
 ## Ce qui change de technique
 
