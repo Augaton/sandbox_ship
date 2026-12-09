@@ -20,6 +20,17 @@ public sealed partial class MusicTrack
     readonly double echoTime, echoFeedback;
     /// <summary>The reverb's size (comb feedback) and how much of it is heard.</summary>
     readonly double roomSize, roomWet;
+    /// <summary>
+    /// The rotation's first pieces (the menu's, the galaxy's, the battle's and their kin) get the livelier
+    /// instruments below: drifting detune, filters that move with each note, a different touch on every
+    /// note, a fuller room. The workshop's B, C and D, and the sound of their own instruments, stay as they were.
+    /// </summary>
+    readonly bool lively;
+    /// <summary>
+    /// What the livelier instruments draw from: a stream of its own, so that the score's own draws (which
+    /// notes the menu leaves out, how far each is out of time) fall as they always did.
+    /// </summary>
+    readonly Random life;
 
     /// <summary>
     /// The buffers of the track being written on this thread, kept from one track to the next and
@@ -31,7 +42,7 @@ public sealed partial class MusicTrack
     /// <summary>A track is being written on this thread, until it is mixed: a second one at once would write into its buffers.</summary>
     [ThreadStatic] static bool writing;
 
-    public MusicTrack(double seconds, double tail, int seed, double echoTime = 0.5, double echoFeedback = 0.35, double roomSize = 0.84, double roomWet = 0.3)
+    public MusicTrack(double seconds, double tail, int seed, double echoTime = 0.5, double echoFeedback = 0.35, double roomSize = 0.84, double roomWet = 0.3, bool lively = false)
     {
         if (writing) throw new InvalidOperationException("Une piste s'écrit déjà sur ce fil : elles partagent leurs tampons.");
         writing = true;
@@ -40,6 +51,7 @@ public sealed partial class MusicTrack
         var b = Buffers(total);
         (l, r, echoL, echoR, roomL, roomR) = (b[0], b[1], b[2], b[3], b[4], b[5]);
         rng = new Random(seed);
+        (this.lively, life) = (lively, new Random(seed * 7919 + 17));
         (this.echoTime, this.echoFeedback, this.roomSize, this.roomWet) = (echoTime, echoFeedback, roomSize, roomWet);
     }
 
@@ -64,6 +76,18 @@ public sealed partial class MusicTrack
     public double Jitter(double amount) => (rng.NextDouble() * 2 - 1) * amount;
     public double Chance() => rng.NextDouble();
 
+    /// <summary>A note's touch: its volume times a factor within `amount` of 1, from the track's own stream; 1 for the workshop's pieces.</summary>
+    double Touch(double amount) => lively ? 1 + (life.NextDouble() * 2 - 1) * amount : 1;
+
+    /// <summary>Between 0 and `most`, from the track's own stream; 0 for the workshop's pieces.</summary>
+    double Spread(double most) => lively ? life.NextDouble() * most : 0;
+
+    /// <summary>
+    /// A gentle saturation: the input less a cubic that bends it over, flat from 1.5 on (its top is 1). Small
+    /// inputs pass almost as they are (half a decibel down at 0.6), a loud one gains a few harmonics.
+    /// </summary>
+    static double Soft(double x) => Math.Abs(x) >= 1.5 ? Math.Sign(x) : x - 4 * x * x * x / 27;
+
     public static double Hz(double midi) => 440 * Math.Pow(2, (midi - 69) / 12);
 
     // Instruments. Each writes its note dry, and into the echo and the reverb by its sends.
@@ -77,7 +101,10 @@ public sealed partial class MusicTrack
     {
         var f = Hz(midi);
         var (h1, h2, h3) = (f * Math.Pow(2, -0.07 / 12), f, f * Math.Pow(2, 0.07 / 12));
+        var (b1, b2, b3) = (h1, h2, h3);
         var (p1, p2, p3) = (rng.NextDouble(), rng.NextDouble(), rng.NextDouble());
+        // Livelier: each saw's pitch wanders a few hundredths of a semitone, slowly and on its own, as three players would.
+        var wander = new[] { Spread(0.2) + 0.1, Spread(0.2) + 0.1, Spread(0.2) + 0.1, Spread(Math.Tau), Spread(Math.Tau), Spread(Math.Tau) };
         var (left, right) = (new Svf(0.7), new Svf(0.7));
         var breathe = rng.NextDouble() * Math.Tau;
         var (cut, tick) = (cutoff, 0);
@@ -86,7 +113,18 @@ public sealed partial class MusicTrack
             var env = Swell(t, length, attack, release) * volume / 2.2;
             if (env <= 0) return (0, 0);
             // The breath moves slowly: worked out every 32 samples.
-            if ((tick++ & 31) == 0) cut = cutoff * (1 + 0.18 * Math.Sin(t * 0.7 + breathe));
+            if ((tick++ & 31) == 0)
+            {
+                cut = cutoff * (1 + 0.18 * Math.Sin(t * 0.7 + breathe));
+                if (lively)
+                {
+                    // The filter opens as the chord swells in, instead of sitting where it ends.
+                    cut *= 0.6 + 0.4 * Math.Min(1, t / (attack + 0.5));
+                    h1 = b1 * Math.Pow(2, 0.035 * Math.Sin(Math.Tau * wander[0] * t + wander[3]) / 12);
+                    h2 = b2 * Math.Pow(2, 0.035 * Math.Sin(Math.Tau * wander[1] * t + wander[4]) / 12);
+                    h3 = b3 * Math.Pow(2, 0.035 * Math.Sin(Math.Tau * wander[2] * t + wander[5]) / 12);
+                }
+            }
             var (a, b, c) = (Saw(p1, h1), Saw(p2, h2), Saw(p3, h3));
             p1 = Wrap(p1 + h1 / Rate);
             p2 = Wrap(p2 + h2 / Rate);
@@ -100,6 +138,7 @@ public sealed partial class MusicTrack
     {
         var f = Hz(midi);
         var phase = 0.0;
+        volume *= Touch(0.06);
         Note(at, length + release, 0, 0, 0.08, t =>
         {
             var env = Swell(t, length, 0.03, release) * volume;
@@ -113,17 +152,27 @@ public sealed partial class MusicTrack
     public void Pluck(double at, double midi, double volume, double decay, double pan = 0, double echo = 0.3, double room = 0.35, double cutoff = 2600)
     {
         var f = Hz(midi);
-        var (p1, p2) = (0.0, 0.0);
+        var (p1, p2, p3) = (0.0, 0.0, Spread(1));
         var filter = new Svf(0.6);
         var ring = new Decay(0.004, decay);
+        volume *= Touch(0.12);
+        var (cut, tick) = (cutoff, 0);
         // Four and a half decays: some 40 dB down, then the note's last fade.
         Note(at, decay * 4.5, pan, echo, room, t =>
         {
             var env = ring.Next() * volume;
-            var x = Triangle(p1) + 0.3 * Math.Sin(p2 * Math.Tau) + 0.25 * Saw(p1, f);
+            double x;
+            if (lively)
+            {
+                // Two triangles three cents apart (each at 0.7071, so that their power adds up to one triangle's), and a filter that starts open and closes as the note rings.
+                if ((tick++ & 7) == 0) cut = cutoff * (0.75 + 0.45 * Math.Exp(-t / (0.06 + 0.3 * decay)));
+                x = 0.7071 * (Triangle(p1) + Triangle(p3)) + 0.3 * Math.Sin(p2 * Math.Tau) + 0.25 * Saw(p1, f);
+                p3 = Wrap(p3 + f * 1.0017 / Rate);
+            }
+            else x = Triangle(p1) + 0.3 * Math.Sin(p2 * Math.Tau) + 0.25 * Saw(p1, f);
             p1 = Wrap(p1 + f / Rate);
             p2 = Wrap(p2 + 2 * f / Rate);
-            return filter.Low(x, cutoff) * env;
+            return filter.Low(x, cut) * env;
         });
     }
 
@@ -134,18 +183,28 @@ public sealed partial class MusicTrack
     public void Lead(double at, double length, double midi, double volume, double pan = 0, double cutoff = 2600, double echo = 0.3, double room = 0.5)
     {
         var f = Hz(midi);
-        var (p1, p2) = (0.0, 0.0);
+        var (p1, p2, p3) = (0.0, 0.0, Spread(1));
         var filter = new Svf(0.7);
+        volume *= Touch(0.08);
+        // 5 Hz, a sixth of a semitone, from a third of a second in; livelier, a rate and a start of its own for each note.
+        var (rate, start) = (lively ? 4.6 + Spread(0.9) : 5, Spread(Math.Tau));
         Note(at, length + 0.5, pan, echo, room, t =>
         {
-            var env = Swell(t, length, 0.06, 0.5) * volume;
+            var env = Swell(t, length, lively ? 0.08 : 0.06, 0.5) * volume;
             if (env <= 0) return 0;
-            // 5 Hz, a sixth of a semitone, from a third of a second in.
-            var hz = f * (1 + 0.01 * Math.Clamp((t - 0.3) / 0.6, 0, 1) * Math.Sin(Math.Tau * 5 * t));
-            var x = Triangle(p1) + 0.35 * Math.Sin(p2 * Math.Tau) + 0.12 * Saw(p1, hz);
+            var hz = f * (1 + 0.01 * Math.Clamp((t - 0.3) / 0.6, 0, 1) * Math.Sin(Math.Tau * rate * t + start));
+            double x, cut = cutoff;
+            if (lively)
+            {
+                // A second triangle a few cents up, and the filter opening as the note is blown.
+                x = 0.7071 * (Triangle(p1) + Triangle(p3)) + 0.35 * Math.Sin(p2 * Math.Tau) + 0.12 * Saw(p1, hz);
+                p3 = Wrap(p3 + hz * 1.0023 / Rate);
+                cut *= 0.7 + 0.3 * Math.Min(1, t / 0.3);
+            }
+            else x = Triangle(p1) + 0.35 * Math.Sin(p2 * Math.Tau) + 0.12 * Saw(p1, hz);
             p1 = Wrap(p1 + hz / Rate);
             p2 = Wrap(p2 + hz / 2 / Rate);
-            return filter.Low(x, cutoff) * env;
+            return filter.Low(x, cut) * env;
         });
     }
 
@@ -155,12 +214,15 @@ public sealed partial class MusicTrack
         var f = Hz(midi);
         var (p1, p2, p3) = (0.0, 0.0, 0.0);
         var (d1, d2, d3) = (new Decay(0.003, 1.6), new Decay(0.002, 0.9), new Decay(0.002, 0.4));
+        // Livelier: each strike a little different, its partials a hair out of tune with the last one's.
+        volume *= Touch(0.1);
+        var (r2, r3) = (2.76 * Touch(0.004), 5.4 * Touch(0.004));
         Note(at, 8, pan, echo, room, t =>
         {
             var x = d1.Next() * Math.Sin(p1 * Math.Tau) + 0.35 * d2.Next() * Math.Sin(p2 * Math.Tau) + 0.15 * d3.Next() * Math.Sin(p3 * Math.Tau);
             p1 = Wrap(p1 + f / Rate);
-            p2 = Wrap(p2 + 2.76 * f / Rate);
-            p3 = Wrap(p3 + 5.4 * f / Rate);
+            p2 = Wrap(p2 + (lively ? r2 : 2.76) * f / Rate);
+            p3 = Wrap(p3 + (lively ? r3 : 5.4) * f / Rate);
             return x * volume;
         });
     }
@@ -169,15 +231,20 @@ public sealed partial class MusicTrack
     public void SawBass(double at, double length, double midi, double volume, double open = 900)
     {
         var f = Hz(midi);
-        var phase = 0.0;
+        var (phase, phase2) = (0.0, Spread(1));
         var filter = new Svf(1.4);
+        volume *= Touch(0.08);
         Note(at, length + 0.15, 0, 0, 0.05, t =>
         {
             var env = Swell(t, length, 0.006, 0.12) * volume;
             var cut = 130 + open * Math.Exp(-t / 0.09);
             var x = Saw(phase, f);
             phase = Wrap(phase + f / Rate);
-            return filter.Low(x, cut) * env;
+            if (!lively) return filter.Low(x, cut) * env;
+            // A second saw seven cents up thickens it, and the filter's output is pushed into a soft clip, made up a decibel for what it takes off.
+            x = 0.7071 * (x + Saw(phase2, f * 1.004));
+            phase2 = Wrap(phase2 + f * 1.004 / Rate);
+            return Soft(filter.Low(x, cut) * 1.2) / 1.2 * 1.12 * env;
         });
     }
 
@@ -190,13 +257,17 @@ public sealed partial class MusicTrack
             var hz = f * Math.Pow(2, detune / 12);
             var phase = rng.NextDouble();
             var filter = new Svf(0.9);
+            var touch = Touch(0.08);
             Note(at, length + 0.45, Math.Clamp(pan + side, -1, 1), 0.1, room, t =>
             {
-                var env = Swell(t, length, 0.05, 0.4) * volume / 2;
+                var env = Swell(t, length, 0.05, 0.4) * volume * touch / 2;
                 var cut = 500 + 1700 * Math.Min(1, t / 0.12) * (0.75 + 0.25 * Math.Exp(-t / 0.3));
-                var x = Saw(phase, hz);
-                phase = Wrap(phase + hz / Rate);
-                return filter.Low(x, cut) * env;
+                // Livelier: the note is hit a little flat and rises into tune, and the horn is pushed into a soft clip.
+                var fq = lively && t < 0.2 ? hz * (1 - 0.012 * Math.Exp(-t / 0.035)) : hz;
+                var x = Saw(phase, fq);
+                phase = Wrap(phase + fq / Rate);
+                var y = filter.Low(x, cut);
+                return (lively ? Soft(y * 1.2) / 1.2 : y) * env;
             });
         }
     }
@@ -205,11 +276,13 @@ public sealed partial class MusicTrack
     public void Kick(double at, double volume)
     {
         var phase = 0.0;
+        volume *= Touch(0.07);
+        var (tune, hit) = (Touch(0.03), Spread(1.5));
         Note(at, 0.9, 0, 0, 0.05, t =>
         {
-            var hz = 45 + 75 * Math.Exp(-t / 0.035);
+            var hz = (45 + 75 * Math.Exp(-t / 0.035)) * tune;
             phase = Wrap(phase + hz / Rate);
-            return (Math.Sin(phase * Math.Tau) * Strike(t, 0.002, 0.16) + 0.3 * Strike(t, 0.0005, 0.004) * NoiseAt(t)) * volume;
+            return (Math.Sin(phase * Math.Tau) * Strike(t, 0.002, 0.16) + 0.3 * Strike(t, 0.0005, 0.004) * NoiseAt(t + hit)) * volume;
         });
     }
 
@@ -218,11 +291,13 @@ public sealed partial class MusicTrack
     {
         var phase = 0.0;
         var band = new Svf(0.9);
+        volume *= Touch(0.08);
+        var (tune, from) = (Touch(0.03), Spread(1.5));
         Note(at, 0.4, pan, 0, 0.25, t =>
         {
-            phase = Wrap(phase + 190.0 / Rate);
+            phase = Wrap(phase + 190.0 * tune / Rate);
             var tone = Math.Sin(phase * Math.Tau) * Strike(t, 0.001, 0.05);
-            var noise = band.Band(NoiseAt(t), 1900) * Strike(t, 0.001, 0.09) * 1.6;
+            var noise = band.Band(NoiseAt(t + from), 1900) * Strike(t, 0.001, 0.09) * 1.6;
             return (0.5 * tone + noise) * volume;
         });
     }
@@ -231,7 +306,10 @@ public sealed partial class MusicTrack
     public void Hat(double at, double volume, double pan = 0, bool open = false)
     {
         var high = new Svf(0.7);
-        Note(at, open ? 0.5 : 0.12, pan, 0, 0.15, t => high.High(NoiseAt(t), 6500) * Strike(t, 0.001, open ? 0.16 : 0.025) * volume);
+        // Livelier: every tick reads other noise, a little brighter or duller, a little louder or softer.
+        volume *= Touch(0.12);
+        var (from, cut) = (Spread(1.5), 6500 * Touch(0.08));
+        Note(at, open ? 0.5 : 0.12, pan, 0, 0.15, t => high.High(NoiseAt(t + from), cut) * Strike(t, 0.001, open ? 0.16 : 0.025) * volume);
     }
 
     /// <summary>A low tom, falling a little in pitch: the slow drum of a fleet coming.</summary>
@@ -239,6 +317,8 @@ public sealed partial class MusicTrack
     {
         var f = Hz(midi);
         var phase = 0.0;
+        volume *= Touch(0.07);
+        f *= Touch(0.015);
         Note(at, 1.5, pan, 0, 0.4, t =>
         {
             phase = Wrap(phase + f * (1 + 0.4 * Math.Exp(-t / 0.05)) / Rate);
@@ -252,10 +332,13 @@ public sealed partial class MusicTrack
         var f = Hz(midi);
         var (p1, p2) = (0.0, rng.NextDouble());
         var filter = new Svf(0.8);
+        var (cut, tick, breathe) = (cutoff, 0, Spread(Math.Tau));
         Note(at, length + 2, 0, 0, 0.4, t =>
         {
             var env = Swell(t, length, 2, 2) * volume;
-            var x = 0.7 * Math.Sin(p1 * Math.Tau) + 0.5 * filter.Low(Saw(p2, f * 1.003), cutoff);
+            // Livelier: the filter breathes, slowly, a quarter either way.
+            if (lively && (tick++ & 31) == 0) cut = cutoff * (1 + 0.25 * Math.Sin(t * 0.45 + breathe));
+            var x = 0.7 * Math.Sin(p1 * Math.Tau) + 0.5 * filter.Low(Saw(p2, f * 1.003), cut);
             p1 = Wrap(p1 + f / Rate);
             p2 = Wrap(p2 + f * 1.003 / Rate);
             return x * env;
@@ -357,15 +440,18 @@ public sealed partial class MusicTrack
         return (ol, or);
     }
 
-    /// <summary>A plain Schroeder reverb into `output`: four damped combs side by side, then two allpasses; `spread` sets the right channel apart.</summary>
+    /// <summary>
+    /// A Freeverb into `output` at half the effects' rate (the delays of Sfx's room, halved): eight damped combs
+    /// side by side, then four allpasses; the workshop's pieces keep the first four and two. `spread` sets the right channel apart.
+    /// </summary>
     void Reverb(float[] input, int spread, float[] output)
     {
-        int[] combs = [558, 594, 638, 678];
-        int[] passes = [278, 220];
+        var (combs, passes) = lively ? (Sfx.FreeverbCombs, Sfx.FreeverbAllpasses) : (Sfx.FreeverbCombs[..4], Sfx.FreeverbAllpasses[..2]);
+        var gain = (float)(lively ? 0.125 : 0.25);
         Array.Clear(output, 0, total);
         foreach (var c in combs)
         {
-            var size = c + spread;
+            var size = c / 2 + spread;
             var buffer = new double[size];
             var (index, store) = (0, 0.0);
             for (var i = 0; i < total; i++)
@@ -374,12 +460,12 @@ public sealed partial class MusicTrack
                 store = y * 0.8 + store * 0.2;
                 buffer[index] = input[i] + store * roomSize;
                 if (++index == size) index = 0;
-                output[i] += (float)(y * 0.25);
+                output[i] += (float)y * gain;
             }
         }
         foreach (var p in passes)
         {
-            var size = p + spread;
+            var size = p / 2 + spread;
             var buffer = new double[size];
             var index = 0;
             for (var i = 0; i < total; i++)

@@ -17,7 +17,7 @@ public static partial class MusicScore
     /// </summary>
     public static MusicTrack Menu()
     {
-        var t = new MusicTrack(40, 12, 11, echoTime: 0.75, echoFeedback: 0.4, roomSize: 0.86, roomWet: 0.35);
+        var t = new MusicTrack(40, 12, 11, echoTime: 0.75, echoFeedback: 0.4, roomSize: 0.86, roomWet: 0.35, lively: true);
         Chord[] chords =
         [
             new(38, [53, 57, 60, 64]), new(34, [53, 57, 62, 65]), new(41, [52, 57, 60, 64]), new(36, [52, 55, 62, 64]),
@@ -49,7 +49,7 @@ public static partial class MusicScore
     {
         const double Beat = 60.0 / 90, Bars = 16;
         var loop = Bars * 4 * Beat;
-        var t = new MusicTrack(loop, 10, 23, echoTime: Beat * 0.75, echoFeedback: 0.3, roomSize: 0.84, roomWet: 0.3);
+        var t = new MusicTrack(loop, 10, 23, echoTime: Beat * 0.75, echoFeedback: 0.3, roomSize: 0.84, roomWet: 0.3, lively: true);
         Chord[] chords =
         [
             new(40, [55, 59, 62, 66]), new(36, [52, 55, 59, 62]), new(43, [54, 59, 62, 66]), new(38, [54, 57, 62, 64]),
@@ -89,7 +89,7 @@ public static partial class MusicScore
     ];
 
     static MusicTrack BattleTrack(int seed, double room = 0.28) =>
-        new(BattleLoop, 8, seed, echoTime: BattleBeat * 0.75, echoFeedback: 0.3, roomSize: 0.82, roomWet: room);
+        new(BattleLoop, 8, seed, echoTime: BattleBeat * 0.75, echoFeedback: 0.3, roomSize: 0.82, roomWet: room, lively: true);
 
     /// <summary>The first layer, always there in battle: a dark pad, a drone on the root, a slow drum on each bar.</summary>
     public static MusicTrack BattleCalm()
@@ -181,7 +181,7 @@ public static partial class MusicScore
             [new(0, 2, 71), new(2, 2.5, 74)],
             [new(0.5, 1.5, 71)],
         ];
-        var t = new MusicTrack(2 * chords.Length * Length, 12, 61, echoTime: 0.6, echoFeedback: 0.42, roomSize: 0.87, roomWet: 0.38);
+        var t = new MusicTrack(2 * chords.Length * Length, 12, 61, echoTime: 0.6, echoFeedback: 0.42, roomSize: 0.87, roomWet: 0.38, lively: true);
         for (var pass = 0; pass < 2; pass++)
         {
             for (var i = 0; i < chords.Length; i++)
@@ -233,7 +233,7 @@ public static partial class MusicScore
         ];
         var length = 8 * Beat;
         var loop = 2 * chords.Length * length;
-        var t = new MusicTrack(loop, 10, 67, echoTime: Beat * 2 / 3, echoFeedback: 0.32, roomSize: 0.85, roomWet: 0.32);
+        var t = new MusicTrack(loop, 10, 67, echoTime: Beat * 2 / 3, echoFeedback: 0.32, roomSize: 0.85, roomWet: 0.32, lively: true);
         int[] arp = [0, 1, 2, 3, 2, 1];
         for (var pass = 0; pass < 2; pass++)
         {
@@ -289,7 +289,7 @@ public static partial class MusicScore
             [new(0, 4, 71), new(4, 4, 74)],
         ];
         var length = 8 * Beat;
-        var t = new MusicTrack(2 * chords.Length * length, 10, 71, echoTime: Beat * 0.75, echoFeedback: 0.33, roomSize: 0.84, roomWet: 0.3);
+        var t = new MusicTrack(2 * chords.Length * length, 10, 71, echoTime: Beat * 0.75, echoFeedback: 0.33, roomSize: 0.84, roomWet: 0.3, lively: true);
         for (var pass = 0; pass < 2; pass++)
         {
             for (var i = 0; i < chords.Length; i++)
@@ -323,7 +323,7 @@ public static partial class MusicScore
     ];
 
     static MusicTrack AssaultTrack(int seed, double room = 0.26) =>
-        new(AssaultLoop, 8, seed, echoTime: AssaultBeat * 0.75, echoFeedback: 0.28, roomSize: 0.82, roomWet: room);
+        new(AssaultLoop, 8, seed, echoTime: AssaultBeat * 0.75, echoFeedback: 0.28, roomSize: 0.82, roomWet: room, lively: true);
 
     /// <summary>Its first layer: dark pads, a drone on the root, war drums on every bar (one, the and of two, three), a bell at each chord.</summary>
     public static MusicTrack AssaultCalm()
@@ -425,7 +425,7 @@ public static partial class MusicScore
     ];
 
     static MusicTrack SiegeTrack(int seed, double room = 0.28) =>
-        new(SiegeLoop, 8, seed, echoTime: SiegeBeat * 0.75, echoFeedback: 0.3, roomSize: 0.84, roomWet: room);
+        new(SiegeLoop, 8, seed, echoTime: SiegeBeat * 0.75, echoFeedback: 0.3, roomSize: 0.84, roomWet: room, lively: true);
 
     /// <summary>Its first layer: low pads with a thin shimmer over them, a drone, a heartbeat on every bar, two bells to a chord.</summary>
     public static MusicTrack SiegeCalm()
@@ -518,7 +518,7 @@ public static partial class MusicScore
     /// <summary>Victory: the battle's A minor turned to A major, brass swelling, a rising arpeggio, a bell.</summary>
     public static MusicTrack Victory()
     {
-        var t = new MusicTrack(4, 6, 51, echoTime: 0.3, echoFeedback: 0.3, roomSize: 0.86, roomWet: 0.4);
+        var t = new MusicTrack(4, 6, 51, echoTime: 0.3, echoFeedback: 0.3, roomSize: 0.86, roomWet: 0.4, lively: true);
         t.Kick(0, 0.25);
         t.Hat(0, 0.08, 0, true);
         foreach (var m in new[] { 57, 61, 64, 69 }) t.Brass(0, 1.8, m, 0.11, (m % 3 - 1) * 0.4);
@@ -533,7 +533,7 @@ public static partial class MusicScore
     /// <summary>Defeat: a low D minor fading out under a slow fall of four notes.</summary>
     public static MusicTrack Defeat()
     {
-        var t = new MusicTrack(4.5, 6, 53, echoTime: 0.45, echoFeedback: 0.35, roomSize: 0.88, roomWet: 0.45);
+        var t = new MusicTrack(4.5, 6, 53, echoTime: 0.45, echoFeedback: 0.35, roomSize: 0.88, roomWet: 0.45, lively: true);
         t.Tom(0, 50, 0.25);
         foreach (var m in new[] { 50, 53, 57 }) t.Pad(0, 3, m, 0.1, 1200, 0.4, 2.4);
         t.Drone(0, 3, 38, 0.08, 400);

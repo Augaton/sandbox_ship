@@ -1065,7 +1065,7 @@ public partial class BattleScreen : Node
                     break;
             }
         }
-        if (!Opts.Demo) Music.Feel(w.Events, w.Beams.Count);
+        if (!Opts.Demo) Music.Feel(w.Events, w.Beams.Count, Paused);
         w.Events.Clear();
     }
 

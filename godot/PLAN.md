@@ -3165,6 +3165,64 @@ tests de `FixtureTests` et `CrossTests` les listent.
     est fixé par la même formule) ; aucun relais B, C ou D n'a été vu jouer dans le jeu (le roulement lui-même n'a pas changé) ;
     `dotnet test Sim.Tests` non relancé, la simulation n'ayant pas changé.
 
+- Musiques : instruments et transitions (2026-12-09 ; branche `musique2`). Seulement la façon dont les morceaux d'avant (A : menu et
+  `drift`, galaxie, `horizon`, `front`, bataille, `assault`, `siege`, et les deux ponctuations) sonnent et s'enchaînent : ni notes, ni
+  tempo, ni durée de boucle, ni tonalité, ni les morceaux B, C et D (leurs WAV sortent identiques à l'octet près, vérifié sur un
+  `--music-dump` complet avant et après). Synthèse maison, aucun fichier audio.
+  - Instruments (`MusicSynth.cs`, réservés aux pistes créées avec `lively: true`, c'est-à-dire A ; B, C et D gardent le son de leurs
+    instruments). Les tirages nouveaux viennent d'un flux à part (`life`, graine fixe) : les tirages de la partition (quelles notes le
+    menu omet, l'écart de chaque note) tombent comme avant, et le rendu reste reproductible. Nappe : la hauteur de chacune des trois
+    scies dérive de quelques centièmes de demi-ton, lentement et chacune à son rythme, et le filtre s'ouvre pendant que l'accord
+    gonfle. Pincé : deux triangles à trois centièmes d'écart (chorus), filtre ouvert à l'attaque qui se referme pendant que la note
+    sonne, toucher différent à chaque note (±12 %). Mélodie : deuxième triangle, filtre qui s'ouvre, vibrato de taux et de départ
+    propres à chaque note. Cloche : partiels très légèrement désaccordés, toucher variable. Basse en scies : deuxième scie, saturation
+    douce (`Soft`, un cubique, avec un gain de rattrapage d'un décibel). Cuivres : attaque un peu bas puis montée en hauteur,
+    même saturation. Batterie : chaque coup lit un autre bruit, avec hauteur et toucher légèrement différents (avant, tous les coups de
+    caisse claire et de charleston étaient le même échantillon). Drone : le filtre respire. Salle : de 4 peignes et 2 passe-tout à
+    8 et 4, soit le Freeverb complet de `Sfx.Room` à demi-fréquence (les retards sont ceux de `Sfx.FreeverbCombs` et
+    `FreeverbAllpasses`, désormais partagés, divisés par deux ; `Sfx.Room` n'a pas changé).
+  - Niveau (`tools/loudness.py`, volumes par défaut, intégré en LUFS, avant → après) : chaque morceau A reste à 0,1 dB près (menu
+    −26,1 → −26,0 ; `drift` −26,0 → −26,0 ; galaxie −26,2 → −26,1 ; `horizon` −26,1 → −26,1 ; `front` −26,2 → −26,2). Bataille, couches
+    cumulées (calme / +mouvement / +fureur) : `battle` −31,0 / −28,0 / −26,6 → −30,7 / −28,2 / −26,8 ; `assault` −32,4 / −29,3 / −26,6
+    → −31,8 / −29,4 / −26,6 ; `siege` −30,6 / −28,9 / −27,0 → −30,2 / −28,8 / −27,0 (écart maximal 0,6 dB). Ponctuations −25,6 → −25,5 et
+    −25,2 → −25,2. Il a fallu deux rattrapages, trouvés à la mesure : les deux triangles du chorus à 0,7071 chacun (à 0,5 leur
+    puissance moyenne tombait de 3 dB) et le gain de la saturation (la couche de mouvement perdait 6 dB). Aucun échantillon écrêté,
+    pics −11,9 à −20,4 dBFS avant le volume du joueur. Couture de boucle (écart entre le dernier et le premier échantillon, en fois
+    l'écart moyen entre deux échantillons) : 0,4 à 2,0 après contre 0,2 à 4,2 avant ; le repliement de la queue sur le début n'a pas changé.
+  - Coût (`--music-dump` de A seul, processeur du processus par morceau, 3 passes alternées avant / après sur une machine chargée de 5 à
+    20 : bruit fort, écarts de 40 % entre passes d'une même version ; le meilleur de trois, puis la médiane) : menu 2,39 → 2,49 s
+    (médiane 2,96 → 3,07), bataille (trois couches) 4,04 → 4,40 s (4,37 → 4,51), galaxie 2,32 → 2,54 s (2,64 → 3,32), tous les morceaux A
+    31,99 → 37,34 s (37,6 → 49,8). Le meilleur de trois reste sous +30 % (+4, +9, +9 et +17 %) ; la médiane de la galaxie et du total en
+    dépasse, sans que je sache départager le bruit : à refaire sur une machine au repos. Mémoire : non remesurée (le lancement
+    `--music-record` complet n'a pas fini son rendu en 150 s sous cette charge) ; les durées en échantillons sont les mêmes, donc les
+    flux QOA aussi à quelques octets près, et la salle ne prend que quatre lignes de retard de plus, de moins de 800 valeurs.
+  - Transitions (`Music.cs`, `MusicMix` pour les courbes) : le fondu entre deux thèmes (et d'un morceau au suivant) est à puissance
+    constante (`MusicMix.Fade` : sinus d'un lissage de la progression ; la somme des carrés des deux côtés vaut 1 à 4e-16 près partout,
+    contre −3 dB au milieu en linéaire) et d'un seul temps pour la sortie et l'entrée (avant, la sortie durait toujours 2,5 s, l'entrée
+    4 s au lancement). Entrée du premier thème en douceur (même courbe, pente nulle au départ). Les couches de bataille passent par une
+    porte à hystérésis (`MusicMix.Gate`) : mouvement s'ouvre à l'intensité 0,26 et ne se ferme qu'après 4 s sous 0,12, fureur s'ouvre à
+    0,60 et ne se ferme qu'après 4 s sous 0,40 ; le volume suit une rampe lissée (2 s à l'entrée, 5 s à la sortie), plus de volume
+    continu qui suit l'intensité. Sous une intensité qui oscille autour des seuils, le volume d'une couche faisait demi-tour 20 à 79
+    fois en 120 s (59 pour la fureur à 0,50 ± 0,25 toutes les 4 s) ; il ne le fait plus du tout, et son plus grand saut par image à 60 Hz est
+    de 0,0125. Après un combat à l'intensité 0,95, la fureur sort à 19,6 s et le mouvement à 27,9 s. Ponctuation : la musique recule en
+    0,35 s au lieu d'un saut, revient en 4,2 s, et sur tous les thèmes (avant : la bataille seule) ; les couches se relâchent à leur
+    pas ; si le thème change dans la minute qui suit, le thème de bataille sort en 4 s au lieu de 2,5. Pause de bataille (`Music.Feel`
+    reçoit `Paused`) : la musique recule de moitié en 0,3 s, revient en 1,5 s, et l'intensité et les couches restent où elles sont
+    (avant, l'énergie retombait pendant la pause). Le roulement (150 s, fondu de 4 s) n'a pas bougé. Les couches ne sont pas calées
+    sur la mesure : une couche entre au moment où l'intensité passe le seuil.
+  - Écouter : `godot/build/ecoute-musique/avant/` (code de dev d4c13e7) et `apres/` (16 WAV chacun, nommés comme les morceaux : `menu`,
+    `drift`, `galaxy`, `horizon`, `front`, `battle-{calm,motion,fury}`, `assault-…`, `siege-…`, `victory`, `defeat`), dans `godot/build`
+    (ignoré par git). Refaire : `MUSIC_DUMP_A=1 godot --headless --path godot/Game --audio-driver Dummy -- --music-dump=DIR` (A seul, sans
+    B, C ni D ; sans la variable, tout) ; le même lancement affiche le temps de rendu et du processeur de chaque morceau, puis la
+    vérification des transitions (« Transitions : OK »).
+  - Vérifié : `dotnet build` du jeu, 0 avertissement ; `lang.py --check` 0 ; niveaux, pics et coutures ci-dessus ; B, C et D inchangés à
+    l'octet ; courbes de fondu et portes de couche sous des intensités qui oscillent (`CheckTransitions`) ; un lancement `--start=battle`
+    sous gamescope sans écran a joué le thème de bataille (couches au calme) sans erreur. Les « sept morceaux d'origine à l'octet
+    près » de l'entrée du 2026-11-03 ne valent plus pour A.
+  - Pas vérifié : **jamais écouté** : rien ne dit que cela sonne mieux, seulement ce qui a changé et ce que les mesures montrent ;
+    ni le fondu, ni les couches, ni la pause, ni la ponctuation n'ont été entendus ni vus passer dans une vraie bataille (le lancement
+    de contrôle n'a pas eu de combat) ; mémoire non remesurée ; coût à refaire au repos.
+
 ## Ce qui change de technique
 
 | Web | Godot |

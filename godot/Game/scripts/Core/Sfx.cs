@@ -822,6 +822,9 @@ public static class Sfx
         for (var i = 0; i < n; i++) output[start + i] += part[i];
     }
 
+    /// <summary>Freeverb's delays at 44.1 kHz, in samples: the music's room uses them at half that rate.</summary>
+    internal static readonly int[] FreeverbCombs = [1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617], FreeverbAllpasses = [556, 441, 341, 225];
+
     /// <summary>
     /// A room for one sound, in stereo: what comes back of `send` of it, ringing as long as `size`
     /// lets it (0 to 1). Freeverb's eight combs and four allpasses at 44.1 kHz, the right side's
@@ -830,7 +833,7 @@ public static class Sfx
     static (float[], float[]) Room(float[] dry, double send, double size)
     {
         var n = dry.Length + (int)Math.Round((0.4 + 2.6 * size) * Rate);
-        int[] combs = [1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617], allpasses = [556, 441, 341, 225];
+        int[] combs = FreeverbCombs, allpasses = FreeverbAllpasses;
         var feedback = 0.7 + 0.27 * size;
         const double Damp = 0.35;
         float[] Side(int spread)
