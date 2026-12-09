@@ -191,6 +191,36 @@ public class PerfTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>
+    /// Targeting alone, on a frozen fight: the scene's world played 20 s, then every retarget forced due and
+    /// Combat.UpdateTargeting timed, `rounds` times (PERF_TARGETING=rounds). The machine's noise is
+    /// mostly additive: compare the minimum and the median of two builds, not one run.
+    /// </summary>
+    [Fact]
+    public void Measures_targeting()
+    {
+        if (Environment.GetEnvironmentVariable("PERF_TARGETING") is not { } r) return;
+        foreach (var c in Cases().Where(c => c.Key is "stress" or "none" or "sandbox"))
+        {
+            var w = c.Make();
+            for (var i = 0; i < 1200 && w.Winner is null; i++)
+            {
+                StepWhole(w, c.CampaignSides);
+                w.Events.Clear();
+            }
+            var times = new List<double>();
+            for (var k = 0; k < int.Parse(r); k++)
+            {
+                foreach (var e in w.Entities) e.Retarget = 0;
+                var t = Stopwatch.GetTimestamp();
+                Combat.UpdateTargeting(w, 0);
+                times.Add(Stopwatch.GetElapsedTime(t).TotalMilliseconds);
+            }
+            times.Sort();
+            output.WriteLine($"ciblage forcé, {c.Key} : {w.Entities.Count} entités, minimum {times[0]:0.00} ms, médiane {times[times.Count / 2]:0.00} ms");
+        }
+    }
+
     static void StepWhole(World w, Side[] campaign)
     {
         Steps.StepWorld(w);

@@ -3106,6 +3106,28 @@ tests de `FixtureTests` et `CrossTests` les listent.
     la note « Mercenaires » et le bouton « Engager… » (grisé, 3 291 cr pour 3 300). Non vérifié : le clic d'embauche à l'écran, l'alerte, un raid
     de camp à l'écran, le bouton Nombreux du salon, l'anglais à l'écran, le réseau réel, la mercenaire d'une IA vue par un client.
 
+- Coût d'une grande bataille (2026-12-09, à la demande de l'utilisateur ; branche `perfbataille`) : **aucune optimisation gardée**,
+  le code de la simulation est inchangé (donc rien à prouver bit à bit : empreintes du banc identiques d'une passe à l'autre).
+  - Avant (`PERF=stress,none,sandbox`, `-c Release`, 60 s dont 300 pas de chauffe, deux passes ; machine chargée par d'autres
+    travaux, charge 17 : le bruit atteint 20 à 30 % d'une passe à l'autre). Mesure de scène, moyenne par pas : 1,95 et 2,14 ms
+    (médiane 1,71, p95 3,6 à 4,2, pire 30-40) ; ciblage 0,70 à 0,76. Campagne sans plafond : 3,44 et 4,64 ms ; ciblage 1,07 à
+    1,43, mouvement 0,65 à 0,88, séparation 0,55 à 0,70, réparation 0,43 à 0,62, armes 0,27 à 0,34. Bac à sable : 5,21 et
+    5,40 ms ; ciblage 1,74 à 1,80, séparation 0,92 à 0,95, réparation 0,77 à 0,81, mouvement 0,59 à 0,63. Empreintes : 557B1B57,
+    BC917DF5, 1422968F ; états 72E9FF5E…, 5CA53A71…, 1725517B…, les mêmes aux deux passes.
+  - Où va le ciblage (sans plafond, 3 600 pas) : 182 000 recherches, 74 millions de candidats vus (400 par recherche), 44 M d'un
+    autre camp, 23 M à portée, 9,6 M qui passent l'élagage de Promise et arrivent à Score. Coupes temporaires dans la boucle d'une
+    passe forcée : parcours et test de camp 15 %, Reach et portée 25 à 30 %, Promise 15 à 30 %, Score 15 à 25 % ; rien ne domine.
+  - Essayé et jeté : rejet par carrés avant la racine de Reach pour les cibles rondes (identique par construction, marge large) :
+    pas de gain mesuré, minimum et médiane d'une passe forcée alternée, 80 tours chacun : scène 26,3 contre 25,1 ms, sans plafond
+    35,2 contre 33,9, bac à sable 50,3 contre 50,5, soit dans le bruit ou pire. Non essayé : copie contiguë par passe (x, y, rayon,
+    camp) des candidats pour éviter de toucher les `Entity` ; caches de `OwnerOf` / `Incoming` / `Targeted` pour Score. Gain
+    attendu au mieux de l'ordre de 10 % du ciblage (3 à 5 % du pas), sous le bruit de cette machine : à reprendre sur une machine
+    au calme, avec le banc `Measures_targeting` ci-dessous.
+  - Outil gardé : `PERF_TARGETING=tours dotnet test Sim.Tests -c Release --filter Measures_targeting` (PerfTests.cs) force tous
+    les retours de cible d'un monde figé après 20 s de jeu et chronomètre `UpdateTargeting` seul ; minimum et médiane.
+  - Pas vérifié : suite complète (`dotnet test`) non relancée, le code de la simulation n'ayant pas changé ; aucun test modifié
+    hors le banc, qui ne s'exécute que sous variable d'environnement.
+
 ## Ce qui change de technique
 
 | Web | Godot |
