@@ -19,6 +19,8 @@ public partial class Main : Node
     bool swapping;
     /// <summary>The first screen is up: a capture counts its frames from there.</summary>
     bool started;
+    /// <summary>The first screen is shown (the loading screen has lifted once).</summary>
+    public bool Started => started;
     int frames;
 
     public override async void _Ready()

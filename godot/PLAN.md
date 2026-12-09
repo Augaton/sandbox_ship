@@ -2905,7 +2905,7 @@ tests de `FixtureTests` et `CrossTests` les listent.
     F9 demande confirmation et dit si l'état actuel est gardé (`SavesOnLeaving`). Touches reconfigurables ; F1 à F4 (signets) sont
     fixes et `Bindings.Conflicts` ne les voit pas.
   - Outil de test : `--input="FRAME:key:NOM;FRAME:click:TEXTE ou X,Y;FRAME:snap:NOM"` (`Core/DevInput.cs`) rejoue de vrais
-    événements souris et clavier ; frames absolues, compter 400 ou plus en solo et 1300 en réseau.
+    événements souris et clavier ; frames depuis le premier écran montré (voir « Vérification à l'écran des lots 2.6 et 2.7 »).
   - Écarté : les options « pause à la perte de focus » et « images par seconde » de la maquette (aucun réglage ne les porte :
     seule la limite d'images existe), les Replays (même raison qu'au lot 1), Recommencer en galaxie, « Abandonner » (lot à part).
   - Vérifié sur capture et au clic : bataille solo (1280×800 et 1920×1080, français et anglais), galaxie solo (1280×800),
@@ -3008,13 +3008,38 @@ tests de `FixtureTests` et `CrossTests` les listent.
   planète, ni sur la barre des flottes inactives, ni sur les alertes ; absent à 1920×1080 tant que la galaxie tient entière.
   Non vérifié : le glisser (même code que le clic), l'anglais à l'écran, l'écran de diplomatie, la palette adaptée, une galaxie
   en réseau, un tiroir ouvert à gauche sur une très petite fenêtre, la mesure du coût du dessin sur la plus grande galaxie.
-  `--input` : les images sont absolues et comptent 500 ou plus en solo pour que l'entrée arrive après la galaxie.
+  `--input` : les images comptent depuis le premier écran montré.
 - Passe de sécurité et de performance après la 2.6.0 (2026-12-08). Relu : abandon, nomades, mini-carte, menu unique. Rien à corriger.
   `Surrender` est refusée avant le journal et sans champ (le camp vient de l'hôte) ; l'instantané de galaxie 9 valide le genre
   d'événement (`Enum.IsDefined`), borne la flotte de la caravane (`Math.Max(0, …)`) et ne s'en sert que comme clé de
   recherche ; le salon lit `Nomads` comme un booléen ; le débit des ordres par joueur (`Protocol.Rate`) borne déjà le journal.
   Coût : la mini-carte ne se redessine que si la vue change ou toutes les 250 ms, sans allocation ; les camps ne coûtent rien
   au pas de galaxie (mesuré dans l'entrée Nomades). 1089 tests, build sans avertissement. Version 2.7.0 (protocole 28).
+
+- Vérification à l'écran des lots 2.6 et 2.7 (2026-12-08 ; branche `verif`). Gamescope sans écran, 1920×1080 et 1280×800, `XDG_DATA_HOME` à
+  part, entrée rejouée par `--input` ; galaxie fabriquée par un test jetable (supprimé : joueur sur 5 planètes, flottes inactives, files qui
+  se vident, caravane de la graine 6 ou 7) chargée par `--start=campaign --load=`. Aucun changement de protocole, de sauvegarde ni de simulation.
+  - Vu et correct : alerte « plus rien en construction » pour une planète, regroupée (« 3 planètes n'ont plus rien en construction ») au-delà
+    de deux, avec l'entrée du journal ; touches `I` (flotte inactive suivante, avec retour au début) et `B` (file vide suivante, dans l'ordre
+    des numéros) ; clic sur une puce de flotte inactive et sur une puce de file vide (le panneau passe à la planète), la barre se serre
+    avec « +N » quand le journal est ouvert ; boutons « 1 » (un vaisseau), « ½ » (la moitié de chaque classe), « Tout » (deux flottes de 2 et 14).
+    Mini-carte : glisser (vue déplacée, rectangle et carte suivent), en anglais, masquée sur l'écran Diplomatie (et la barre du bas avec elle),
+    galaxie immense en 1280×800 (cadre entier, sans toucher le panneau ni la barre), glisser sur cette galaxie. Salon : Nomades Oui/Non
+    lisible en français 1920×1080 et en anglais 1280×800, le choix « Non » retire « nomades » du résumé. Caravane : alerte « quitte … pour … »,
+    alerte de fin, deux entrées du journal. Camp pris à la main : flotte de 14 frégates envoyée par clic droit, bataille résolue seule,
+    « Ostra est à toi », la planète devient ordinaire (panneau sans note de camp). Menu en anglais : galaxie, bataille solo, entrée
+    « Give up the game », sa confirmation et l'écran de fin « You gave up the battle. ».
+  - Corrigé : (1) un joueur qui abandonne alors que ses alliés continuent (2 contre 2) restait devant un champ vide, un toast et aucun écran
+    de fin : `BattleScreen` (station détruite) et `BattleScreen.Modes` (vaisseau amiral perdu) ouvrent maintenant l'écran de fin « Tu as
+    abandonné la bataille. » avec « Continuer à regarder » (`GaveUp ||` devant `Modes.Out`) ; vu à l'écran. (2) Le nom proposé d'une
+    sauvegarde restait en français dans le menu anglais (« 1 planète », « Escarmouche ») : `SaveSlots.DefaultName` prend un traducteur
+    facultatif (`Lang.T`), `BattleScreen.DefaultSaveName` traduit le mode. (3) Outil `--input` : les images comptent maintenant depuis le
+    premier écran montré (comme `--frames`), plus d'entrée perdue pendant un chargement lent ; ajout de `rclick:X,Y` et `drag:X1,Y1>X2,Y2` ;
+    un bouton se désigne par son texte français ou anglais.
+  - Non vérifié : le menu d'une bataille de campagne, la galaxie en réseau, les camps avec les indépendants des vraies parties à la main
+    jusqu'au bout d'une partie, la palette adaptée de la mini-carte, le coût de dessin de la mini-carte sur la plus grande galaxie, l'abandon
+    en réseau par le relais et sur serveur dédié, les modes autres que standard à l'écran. Observé sans corriger : l'écran de fin d'un
+    abandon montre « Perdu 0 » (les pertes d'un abandon n'ont pas de tueur, donc ne sont pas comptées).
 
 ## Ce qui change de technique
 

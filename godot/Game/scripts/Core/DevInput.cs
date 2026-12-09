@@ -1,5 +1,7 @@
 // --input="FRAME:ACTION;...": a run that plays what a player would do, through the same input as a player's (the pointer moves
 // onto a button, then presses and releases it), to check a screen by using it. A click takes a frame after the pointer moved.
+// FRAME counts from the first screen shown (Main.Started), like --frames, so a slow load shifts nothing. Actions: key:NAME,
+// click:TEXT or X,Y, rclick:TEXT or X,Y (right button), drag:X1,Y1>X2,Y2 (press, move over a few frames, release), snap:NAME.
 using Godot;
 
 namespace SandboxShip.Core;
@@ -10,17 +12,23 @@ public static class DevInput
         .Select(s => s.Split(':', 2)).Select(p => (ulong.Parse(p[0]), p[1])).OrderBy(p => p.Item1).ToList();
     static int next;
     static Vector2? pressing;
+    /// <summary>The events of a drag, one a frame.</summary>
+    static readonly Queue<InputEvent> queued = new();
+    static ulong? shown;
 
     public static void Update(Main main)
     {
+        if (!main.Started) return;
+        var frame = Engine.GetProcessFrames() - (shown ??= Engine.GetProcessFrames());
         var viewport = main.GetViewport();
+        if (queued.TryDequeue(out var queuedEvent)) Input.ParseInputEvent(queuedEvent);
         if (pressing is { } at)
         {
             pressing = null;
             foreach (var pressed in new[] { true, false })
                 Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = pressed, Position = at, GlobalPosition = at, ButtonMask = pressed ? MouseButtonMask.Left : 0 });
         }
-        while (next < steps.Count && steps[next].Frame <= Engine.GetProcessFrames())
+        while (next < steps.Count && steps[next].Frame <= frame)
         {
             var (_, action) = steps[next++];
             var (kind, arg) = action.Split(':', 2) is [var k, var a] ? (k, a) : (action, "");
@@ -29,6 +37,21 @@ public static class DevInput
                 case "key":
                     var key = Enum.Parse<Key>(arg, true);
                     foreach (var pressed in new[] { true, false }) Input.ParseInputEvent(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = pressed });
+                    break;
+                case "drag" when arg.Split('>') is [var from, var to] && Point(from) is Vector2 start && Point(to) is Vector2 end:
+                    queued.Enqueue(new InputEventMouseMotion { Position = start, GlobalPosition = start });
+                    queued.Enqueue(Press(MouseButton.Left, start, true));
+                    for (var i = 1; i <= 8; i++)
+                    {
+                        var step = start.Lerp(end, i / 8f);
+                        queued.Enqueue(new InputEventMouseMotion { Position = step, GlobalPosition = step, ButtonMask = MouseButtonMask.Left });
+                    }
+                    queued.Enqueue(Press(MouseButton.Left, end, false));
+                    break;
+                case "rclick" when Point(arg) is Vector2 target:
+                    Input.ParseInputEvent(new InputEventMouseMotion { Position = target, GlobalPosition = target });
+                    queued.Enqueue(Press(MouseButton.Right, target, true));
+                    queued.Enqueue(Press(MouseButton.Right, target, false));
                     break;
                 case "click":
                     var point = arg.Split(',') is [var x, var y] && float.TryParse(x, out var fx) && float.TryParse(y, out var fy) ? new Vector2(fx, fy) : ButtonCenter(viewport, arg);
@@ -47,12 +70,17 @@ public static class DevInput
         }
     }
 
-    /// <summary>The middle of the first visible button whose text is `text`, or null.</summary>
+    static Vector2? Point(string text) => text.Split(',') is [var x, var y] && float.TryParse(x, out var fx) && float.TryParse(y, out var fy) ? new Vector2(fx, fy) : null;
+
+    static InputEventMouseButton Press(MouseButton button, Vector2 at, bool pressed) =>
+        new() { ButtonIndex = button, Pressed = pressed, Position = at, GlobalPosition = at, ButtonMask = pressed ? (MouseButtonMask)(1 << ((int)button - 1)) : 0 };
+
+    /// <summary>The middle of the first visible button whose text is `text` (in French, or as shown in English), or null.</summary>
     static Vector2? ButtonCenter(Node from, string text)
     {
         foreach (var c in from.GetChildren())
         {
-            if (c is Button b && b.IsVisibleInTree() && b.Text == text) return b.GetGlobalRect().GetCenter();
+            if (c is Button b && b.IsVisibleInTree() && (b.Text == text || Lang.T(b.Text) == text)) return b.GetGlobalRect().GetCenter();
             if (ButtonCenter(c, text) is { } inner) return inner;
         }
         return null;
