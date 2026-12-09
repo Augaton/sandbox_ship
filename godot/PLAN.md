@@ -3360,6 +3360,7 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - Piste, si elle vaut d'être reprise : seul un gain structurel sur les batailles automatiques (moins de `StepWorld` par pas de galaxie
     ou pas de recalcul de ce qui ne change pas d'un pas de 1/30 s au suivant) pèserait plus que le bruit, et il changerait le résultat.
 - Nomades « Nombreux » gardés tels quels (2026-12-09, décision de l'utilisateur) : le second camp coûte à Normale contre Facile (96 victoires sur 144 en « Rares », 75 en « Nombreux », voir « Vérification et retouches »). Retirer ce camp défait le niveau plus qu'il ne le règle ; le déséquilibre est accepté pour un niveau facultatif.
+- Version 2.10.0 (2026-12-09) : règles de mélange du son (variations de hauteur, distance, effacement de la musique, couches de bataille sur la mesure), aide en jeu pour les nomades, les flottes, la mini-carte, le menu et l'abandon, menu de campagne avec abandon grisé, mini-carte lisible en palette adaptée (entrées ci-dessus). Pas de changement de protocole (29) ni de simulation. Suite : 1100 tests, build sans avertissement, 0 texte sans traduction. Mélange du son jamais écouté : à juger à l'oreille.
 
 ## Ce qui change de technique
 
