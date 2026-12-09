@@ -67,15 +67,19 @@ public partial class GalaxyScreen
             var seen = Galaxies.VisiblePlanets(g, player);
             foreach (var p in g.Planets)
             {
-                var color = p.Owner is Side o ? Palette.Of(g, o) : Neutral;
-                DrawCircle(At(p.X, p.Y), 2.5f, color with { A = Galaxies.Known(g, player, p, seen) ? 1 : 0.5f });
+                var color = (p.Owner is Side o ? Palette.Of(g, o) : Neutral) with { A = Galaxies.Known(g, player, p, seen) ? 1 : 0.5f };
+                var at = At(p.X, p.Y);
+                // With adapted colors a side wears its shape as well (as in a battle's mini-map): two sides of close lightness still differ.
+                if (Palette.Marked && p.Owner is Side owner) Render.Draw.Mark(this, owner, at.X, at.Y, 3.4, color, 1);
+                else DrawCircle(at, 2.5f, color);
             }
             foreach (var f in g.Fleets.Values)
             {
                 if (f.Side != player) continue;
                 var (x, y) = scene.FleetPoint(f);
                 var c = At(x, y);
-                DrawRect(new Rect2(c - new Vector2(2, 2), new Vector2(4, 4)), Palette.Text);
+                // Hollow, so that a fleet at home leaves its planet's color to be read.
+                DrawRect(new Rect2(c - new Vector2(3, 3), new Vector2(6, 6)), Palette.Text, false, 1);
             }
             // What the view shows (the part of the map area a planet is centered in), kept inside the frame.
             var free = scene.FreeArea();
