@@ -24,7 +24,16 @@ public static class GalaxySave
     /// random events) needs no bump. Sides (see Side) needed none either: they are written as
     /// numbers, and the race names older saves wrote for them read as those races' own sides.
     /// </summary>
-    const int Version = 1;
+    /// <summary>
+    /// 2: the military academy is a building (Planet.Academy), no more a planet special: a save of version 1 that names it as a
+    /// special still reads, the planet having the academy at level 1 (Galaxies.FromOldSpecial).
+    /// </summary>
+    const int Version = 2;
+
+    /// <summary>The oldest version still read.</summary>
+    const int OldestVersion = 1;
+
+    static bool Reads(int version) => version is >= OldestVersion and <= Version;
 
     /// <summary>
     /// Most ships of a class a fleet of a save may hold: every ship of a planet fights its battle (the empire's cap bounds
@@ -178,7 +187,7 @@ public static class GalaxySave
     public static Galaxy? Deserialize(string text)
     {
         var s = Parse(text);
-        if (s is null || s.Version != Version || s.Planets.Count == 0 || !Sane(s)) return null;
+        if (s is null || !Reads(s.Version) || s.Planets.Count == 0 || !Sane(s)) return null;
         var g = new Galaxy
         {
             Time = s.Time, Player = s.Player, W = s.W, H = s.H, Planets = s.Planets, Lanes = s.Lanes, NextId = s.NextId, Seed = s.Seed, Winner = s.Winner,
@@ -251,6 +260,8 @@ public static class GalaxySave
             p.PlatformTier = Math.Clamp(p.PlatformTier, 1, 1 + Buildables.Defs[BuildableType.Platform].Tiers!.Count);
             (p.Platforms, p.Mines, p.MineSlots) = (Count(p.Platforms), Count(p.Mines), Count(p.MineSlots));
             (p.Lab, p.RepairDock, p.IonCannon, p.StarLance) = (Count(p.Lab), Count(p.RepairDock), Count(p.IonCannon), Count(p.StarLance));
+            p.Academy = Math.Clamp(p.Academy, 0, Galaxies.AcademyLevels);
+            Galaxies.FromOldSpecial(p);
             (p.Income, p.LanceCharge, p.Raising) = (Amount(p.Income), Amount(p.LanceCharge), Amount(p.Raising));
             if (p.Rally is int rally && !Known(rally)) p.Rally = null;
             if (p.Occupation is { } o && !double.IsFinite(o.Remaining)) p.Occupation = null;
@@ -271,6 +282,7 @@ public static class GalaxySave
             f.ArrivedAt = Amount(f.ArrivedAt);
             // Battles are not saved (Serialize): their fleets fight again from the map.
             f.BattleId = null;
+            Galaxies.SaneTraining(f);
         }
         if (!Enum.IsDefined(s.Nomads)) s.Nomads = NomadLevel.Off;
         s.Ongoing.RemoveAll(i => !Enum.IsDefined(i.Kind) || !Known(i.Planet) || i.Other != -1 && !Known(i.Other) || !double.IsFinite(i.Remaining));
@@ -324,7 +336,7 @@ public static class GalaxySave
     public static SaveInfo? Info(string path)
     {
         var s = Read(path) is string text ? Parse(text) : null;
-        if (s is null || s.Version != Version) return null;
+        if (s is null || !Reads(s.Version)) return null;
         var race = s.Sides ? s.Factions.Find(f => f.Id == s.Player)?.Race ?? (Faction)s.Player.Id : (Faction)s.Player.Id;
         // A side without a race of the game (a forged file): the list would fail as it names it.
         if (!Enum.IsDefined(race)) return null;

@@ -10241,3 +10241,119 @@ msgstr "{0}: {1} of {2} hired{3}"
 #: Sim/Structures.cs
 msgid "Pas de mercenaires dans une bataille de campagne"
 msgstr "No mercenaries in a campaign battle"
+
+#: Game/scripts/Galaxy/GalaxyHud.Academy.cs
+msgid "Interrompre"
+msgstr "Stop"
+
+#: Game/scripts/Galaxy/GalaxyHud.Academy.cs
+msgid "Formation interrompue : crédits rendus"
+msgstr "Training stopped: credits refunded"
+
+#: Game/scripts/Galaxy/GalaxyHud.Academy.cs
+msgid "Arrête la formation : aucun rang gagné, le prix payé revient dans la caisse."
+msgstr "Stops the training: no rank gained, the price paid goes back to the treasury."
+
+#: Game/scripts/Galaxy/GalaxyHud.Academy.cs
+msgid "Formation"
+msgstr "Training"
+
+#: Game/scripts/Galaxy/GalaxyHud.Academy.cs
+msgid "Académie militaire niveau {0} : chaque vaisseau de la flotte monte d'un rang, jusqu'au rang {1}. La flotte reste sur la planète pendant la formation."
+msgstr "Military academy level {0}: each ship of the fleet climbs one rank, up to rank {1}. The fleet stays on the planet during the training."
+
+#: Game/scripts/Galaxy/GalaxyHud.Academy.cs
+msgid "Formation de la flotte"
+msgstr "Fleet training"
+
+#: Game/scripts/Galaxy/GalaxyHud.Academy.cs
+msgid "Formation : {0}, encore {1} s"
+msgstr "Training: {0}, {1} s left"
+
+#: Game/scripts/Galaxy/GalaxyHud.Academy.cs
+msgid "Formation · {0}"
+msgstr "Training · {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Academy.cs
+msgid "Académie militaire niveau {0} : chaque vaisseau de la flotte monte d'un rang, jusqu'au rang {1}, {2} points de vaisseaux à la fois. Les rangs 3 et élite se gagnent au combat."
+msgstr "Military academy level {0}: each ship of the fleet climbs one rank, up to rank {1}, {2} points of ships at a time. Ranks 3 and elite are won in battle."
+
+#: Game/scripts/Galaxy/GalaxyHud.Academy.cs
+msgid "La flotte reste sur la planète et ne peut pas partir. Une bataille ici interrompt la formation : aucun rang gagné, le prix payé revient."
+msgstr "The fleet stays on the planet and cannot leave. A battle here stops the training: no rank gained, the price paid comes back."
+
+#: Game/scripts/Galaxy/GalaxyHud.Academy.cs
+msgid "Vers le rang {0}"
+msgstr "To rank {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Academy.cs
+msgid "Points formés"
+msgstr "Points trained"
+
+#: Game/scripts/Galaxy/GalaxyHud.Academy.cs
+msgid "Prix"
+msgstr "Price"
+
+#: Game/scripts/Galaxy/GalaxyHud.Academy.cs
+msgid "L'académie ne forme pas toute la flotte à la fois : les recrues d'abord. Un niveau de plus en prend davantage."
+msgstr "The academy does not train the whole fleet at once: rookies first. One more level takes more."
+
+#: Game/scripts/Galaxy/GalaxyHud.Academy.cs
+msgid "L'académie ne forme pas toute la flotte à la fois : les recrues d'abord. Détache une partie de la flotte pour former le reste ensuite."
+msgstr "The academy does not train the whole fleet at once: rookies first. Send part of the fleet away to train the rest afterwards."
+
+#: Game/scripts/Galaxy/GalaxyHud.Academy.cs
+msgid "Lancer la formation ({0} cr)"
+msgstr "Start training ({0} cr)"
+
+#: Game/scripts/Galaxy/GalaxyHud.Academy.cs
+msgid "Lancer la formation"
+msgstr "Start training"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "académie militaire niveau {0}"
+msgstr "military academy level {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Académie militaire niveau {0}"
+msgstr "Military academy level {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Académie militaire : un bâtiment à trois niveaux, cher, qui demande une station du même niveau. Les vaisseaux construits sur sa planète sortent au rang 1. Sa planète ouvre aussi le menu « Formation » de la flotte qui y est posée : chaque vaisseau y monte d'un rang, jusqu'au rang 2, contre des crédits et du temps ; les niveaux 2 et 3 prennent plus de vaisseaux à la fois, le niveau 2 donne accès au rang 2. Les rangs 3 et élite se gagnent au combat. Pendant la formation la flotte reste sur la planète ; une bataille ici l'interrompt, sans rang gagné et sans perte de crédits."
+msgstr "Military academy: a three-level building, dear, that needs a station of the same level. Ships built on its planet come out at rank 1. Its planet also opens the "Training" menu of the fleet docked there: each ship climbs one rank, up to rank 2, for credits and time; levels 2 and 3 take more ships at a time, level 2 gives access to rank 2. Ranks 3 and elite are won in battle. During the training the fleet stays on the planet; a battle here stops it, with no rank gained and no credits lost."
+
+#: Game/scripts/Ui/Codex.cs
+msgid "En campagne, une académie militaire fait sortir au rang {0} les vaisseaux qu'elle construit, et forme une flotte posée sur sa planète jusqu'au rang {1} : les rangs suivants se gagnent au combat."
+msgstr "In the campaign, a military academy turns out ships at rank {0} and trains a fleet docked on its planet up to rank {1}: the next ranks are won in battle."
+
+#: Sim/Galaxy.cs
+msgid "Améliorer l'académie"
+msgstr "Upgrade the academy"
+
+#: Sim/GalaxyAcademy.cs
+msgid "Flotte en formation"
+msgstr "Fleet in training"
+
+#: Sim/GalaxyAcademy.cs
+msgid "Pas d'académie"
+msgstr "No academy"
+
+#: Sim/GalaxyAcademy.cs
+msgid "Déjà en formation"
+msgstr "Already in training"
+
+#: Sim/GalaxyAcademy.cs
+msgid "Rien à former à ce niveau : le niveau 2 mène au rang 2"
+msgstr "Nothing to train at this level: level 2 leads to rank 2"
+
+#: Sim/GalaxyAcademy.cs
+msgid "Rien à former : rang 2 déjà atteint"
+msgstr "Nothing to train: rank 2 already reached"
+
+#: Sim/GalaxyAcademy.cs
+msgid "Pas en formation"
+msgstr "Not in training"
+
+#: Sim/GalaxyAcademy.cs
+msgid "Stage de formation"
+msgstr "Training course"

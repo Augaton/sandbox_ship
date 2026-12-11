@@ -5,7 +5,7 @@ using SandboxShip.Sim.Data;
 
 namespace SandboxShip.Sim;
 
-public enum GalaxyBuildKind { Ship, Hero, Station, Mine, Platform, PlatformTier, Lab, RepairDock, IonCannon, StarLance }
+public enum GalaxyBuildKind { Ship, Hero, Station, Mine, Platform, PlatformTier, Lab, RepairDock, IonCannon, StarLance, Academy }
 
 /// <summary>Something a planet can build: a ship class, a hero, or a building.</summary>
 public readonly record struct GalaxyBuild(GalaxyBuildKind Kind, ShipClass Cls = default, HeroId Hero = default)
@@ -50,6 +50,8 @@ public sealed partial class Planet : IPoint
     /// <summary>A lab lets its owner research; it stays on the ground, out of space battles.</summary>
     public int Lab;
     public int RepairDock, IonCannon;
+    /// <summary>Level of the military academy, 0 without one, up to Galaxies.AcademyLevels (GalaxyAcademy.cs); it stays on the ground like a lab.</summary>
+    public int Academy;
     /// <summary>A star lance stands here (not in the web version), and the seconds before it can fire again.</summary>
     public int StarLance;
     public double LanceCharge;
@@ -90,6 +92,8 @@ public sealed class Fleet
     public int Came;
     public double ArrivedAt;
     public int? BattleId;
+    /// <summary>The formation under way at its planet's academy, null otherwise (GalaxyAcademy.cs).</summary>
+    public Training? Training;
     /// <summary>Share of their hull the ships have left after their battles.</summary>
     public double Condition = 1;
 
@@ -500,6 +504,7 @@ public static partial class Galaxies
     {
         heroes ??= [];
         if (!g.Fleets.TryGetValue(fleetId, out var fleet) || fleet.At is not int at || fleet.BattleId is not null) return Result.Fail("Flotte indisponible");
+        if (fleet.Training is not null) return Result.Fail(InTraining);
         if (g.Planets[dest].Owner is Side partner && AtPeace(g, fleet.Side, partner)) return Result.Fail("Trêve en cours");
         var path = FindPath(g, at, dest);
         if (path is null) return Result.Fail(FindPath(g, at, dest, true) is null ? "Aucune route" : "Tempête ionique : voie fermée");
@@ -753,7 +758,8 @@ public static partial class Galaxies
     static void MergeFleets(Galaxy g)
     {
         var seen = new Dictionary<(int, Side), Fleet>();
-        foreach (var f in g.Fleets.Values.OrderBy(f => f.ArrivedAt).ToList())
+        // A fleet in formation is the one the others join: it keeps its formation.
+        foreach (var f in g.Fleets.Values.OrderBy(f => f.Training is null).ThenBy(f => f.ArrivedAt).ToList())
         {
             if (f.At is not int at || f.BattleId is not null) continue;
             if (!seen.TryGetValue((at, f.Side), out var into))
@@ -835,6 +841,8 @@ public static partial class Galaxies
             foreach (var f in fleets)
             {
                 f.BattleId = id;
+                // A battle ends a formation: the fleet fights as it is.
+                CancelTraining(g, f);
                 foreach (var c in Data.Ships.All) if (f.Ships.Of(c) > 0) ships.Increase(c, f.Ships.Of(c));
                 f.Ranks.Fit(f.Ships);
                 ranks.AddAll(f.Ranks);
@@ -1232,6 +1240,7 @@ public static partial class Galaxies
         [GalaxyBuildKind.Lab] = "Laboratoire", [GalaxyBuildKind.RepairDock] = Buildables.Defs[BuildableType.RepairDock].Name,
         [GalaxyBuildKind.IonCannon] = Buildables.Defs[BuildableType.IonCannon].Name,
         [GalaxyBuildKind.StarLance] = Buildables.Defs[BuildableType.StarLance].Name,
+        [GalaxyBuildKind.Academy] = "Académie militaire",
     };
 
     static BuildableType BuildableOf(GalaxyBuildKind kind) => kind switch
@@ -1249,6 +1258,7 @@ public static partial class Galaxies
         GalaxyBuildKind.Hero => $"{Data.Heroes.Defs[build.Hero].Name} ({Data.Heroes.Defs[build.Hero].Title})",
         GalaxyBuildKind.Station when planet.Station > 0 => "Améliorer la station",
         GalaxyBuildKind.PlatformTier => $"Plateformes niveau {Math.Min(3, planet.PlatformTier + 1)}",
+        GalaxyBuildKind.Academy when planet.Academy > 0 => "Améliorer l'académie",
         _ => BuildingNames[build.Kind],
     };
 
@@ -1274,6 +1284,9 @@ public static partial class Galaxies
                 return (GalaxyRules.LabCost, GalaxyRules.LabTime);
             case GalaxyBuildKind.StarLance:
                 return (LanceCost, LanceBuildTime);
+            case GalaxyBuildKind.Academy:
+                // At the top level there is no next one: nothing to pay (CanBuild refuses it anyway).
+                return planet.Academy < AcademyLevels ? (AcademyCosts[planet.Academy], AcademyTimes[planet.Academy]) : (0, 0);
             case GalaxyBuildKind.PlatformTier:
             {
                 var tier = Buildables.Defs[BuildableType.Platform].Tiers![Math.Min(planet.PlatformTier, 2) - 1];
@@ -1338,6 +1351,7 @@ public static partial class Galaxies
             GalaxyBuildKind.Lab => planet.Lab,
             GalaxyBuildKind.RepairDock => planet.RepairDock,
             GalaxyBuildKind.IonCannon => planet.IonCannon,
+            GalaxyBuildKind.Academy => planet.Academy,
             _ => 0,
         };
         switch (build.Kind)
@@ -1369,6 +1383,12 @@ public static partial class Galaxies
                 if (Have(build.Kind) >= 1) return Result.Fail("Déjà construit");
                 break;
             }
+            case GalaxyBuildKind.Academy:
+                // One level at a time, and a station of that level to teach in.
+                if (Queued(GalaxyBuildKind.Academy) > 0) return Result.Fail("Déjà en cours");
+                if (planet.Academy >= AcademyLevels) return Result.Fail("Niveau maximum");
+                if (planet.Station < planet.Academy + 1) return Result.Fail($"Station niveau {planet.Academy + 1} requise");
+                break;
             case GalaxyBuildKind.StarLance:
                 if (planet.Station < Station.Levels.Count) return Result.Fail($"Station niveau {Station.Levels.Count} requise");
                 if (HasLance(g, side) || held?.Took > 0) return Result.Fail("Une seule Lance stellaire");
@@ -1474,7 +1494,7 @@ public static partial class Galaxies
                 var built = Data.Ships.Defs[item.Cls].Squad ?? 1;
                 // A military academy's ships come out veterans; never its heroes.
                 RankCounts? ranks = null;
-                if (planet.Special == PlanetSpecial.Academy) (ranks = []).Add(item.Cls, AcademyRank, built);
+                if (planet.Academy > 0) (ranks = []).Add(item.Cls, AcademyRank, built);
                 Deliver(g, planet, new ShipCounts { [item.Cls] = built }, [], ranks);
                 what = Data.Ships.OrderName(item.Cls);
                 break;
@@ -1485,6 +1505,10 @@ public static partial class Galaxies
             case GalaxyBuildKind.Station:
                 planet.Station++;
                 what = planet.Station == 1 ? Station.Name : $"{Station.Name} niveau {planet.Station}";
+                break;
+            case GalaxyBuildKind.Academy:
+                planet.Academy++;
+                what = planet.Academy == 1 ? BuildingNames[item.Kind] : $"{BuildingNames[item.Kind]} niveau {planet.Academy}";
                 break;
             default:
                 switch (item.Kind)
@@ -1634,6 +1658,7 @@ public static partial class Galaxies
         }
         CancelLostRallies(g);
         UpdateProduction(g, dt);
+        UpdateTraining(g, dt);
         RaiseCapitals(g, dt);
         UpdateLances(g, dt);
         UpdateResearch(g, dt);

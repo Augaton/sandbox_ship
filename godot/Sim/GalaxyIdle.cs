@@ -6,11 +6,11 @@ namespace SandboxShip.Sim;
 public static partial class Galaxies
 {
     /// <summary>
-    /// The side's idle fleets, by id: docked at a planet, not fighting, with a ship or a hero.
+    /// The side's idle fleets, by id: docked at a planet, not fighting nor in formation, with a ship or a hero.
     /// A fleet on a lane, or one in a battle, is not idle.
     /// </summary>
     public static List<Fleet> IdleFleets(Galaxy g, Side side) =>
-        [.. g.Fleets.Values.Where(f => f.Side == side && f.At is not null && f.BattleId is null && Battle.CountShips(f.Ships) + f.Heroes.Count > 0).OrderBy(f => f.Id)];
+        [.. g.Fleets.Values.Where(f => f.Side == side && f.At is not null && f.BattleId is null && f.Training is null && Battle.CountShips(f.Ships) + f.Heroes.Count > 0).OrderBy(f => f.Id)];
 
     /// <summary>
     /// The side's planets that can build and build nothing, by id: a station, no battle over it, and

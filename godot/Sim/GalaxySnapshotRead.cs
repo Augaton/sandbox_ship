@@ -130,6 +130,9 @@ public static partial class GalaxySnapshot
     /// A planet's level or count of something (station, mines, platforms…), checked: the map draws
     /// one mark a station level, and a forged two billion froze the player's screen.
     /// </summary>
+    /// <summary>A time or a price as a float: finite and not negative, as a forged snapshot may claim otherwise.</summary>
+    static double Seconds(BinaryReader r) => r.ReadSingle() is var v && float.IsFinite(v) ? Math.Max(0, v) : 0;
+
     static int Level(BinaryReader r)
     {
         var n = r.ReadVarint();
@@ -258,11 +261,13 @@ public static partial class GalaxySnapshot
     static void ReadPlanet(BinaryReader r, Galaxy g, Planet p)
     {
         p.Special = r.ReadByte() is var special && special != byte.MaxValue ? Valid<PlanetSpecial>(special) : null;
+        // The academy, as a special, is no more: a host never sends it.
+        if (p.Special == PlanetSpecial.Academy) p.Special = null;
         var flags = r.ReadByte();
         p.Owner = (flags & Owned) != 0 ? SideOf(r) : null;
         p.Camp = (flags & Camped) != 0;
         // Out of sight, nothing is known of what guards it.
-        (p.Station, p.Mines, p.Platforms, p.PlatformTier, p.Lab, p.RepairDock, p.IonCannon, p.StarLance, p.LanceCharge) = (0, 0, 0, 1, 0, 0, 0, 0, 0);
+        (p.Station, p.Mines, p.Platforms, p.PlatformTier, p.Lab, p.RepairDock, p.IonCannon, p.StarLance, p.LanceCharge, p.Academy) = (0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
         p.Occupation = null;
         if ((flags & Seen) != 0)
         {
@@ -275,6 +280,7 @@ public static partial class GalaxySnapshot
             p.IonCannon = Level(r);
             p.StarLance = Level(r);
             if (p.StarLance > 0) p.LanceCharge = r.ReadSingle();
+            p.Academy = Math.Min(Level(r), Galaxies.AcademyLevels);
             if ((flags & Occupied) != 0) p.Occupation = new Occupation { Side = SideOf(r), Remaining = r.ReadSingle() };
         }
         p.Units = [];
@@ -322,6 +328,7 @@ public static partial class GalaxySnapshot
             if ((flags & Moving) != 0) (f.To, f.Progress) = (PlanetOf(r, g), r.ReadSingle());
             f.BattleId = (flags & Fighting) != 0 ? r.ReadVarint() : null;
             f.Condition = r.ReadSingle();
+            f.Training = (flags & Trained) != 0 ? new Training { Remaining = Seconds(r), Total = Seconds(r), Cost = Seconds(r) } : null;
             f.Path = [];
             if ((flags & Routed) != 0) for (var k = Count(r); k > 0; k--) f.Path.Add(PlanetOf(r, g));
             fleets[id] = f;

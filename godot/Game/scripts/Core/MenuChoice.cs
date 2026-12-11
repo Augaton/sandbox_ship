@@ -133,7 +133,7 @@ public static class Dev
     /// --veterans[=one|1|2|3|rescue]: a dev battle shows veterans and fleet orders: a fleet for the player, its first
     /// warships promoted, the fleet (or the best of it, or the ship of that rank) selected on a patrol; with rescue,
     /// the elite shot down at once and its crew's escape pod selected on its way home (Rescues.cs). A new
-    /// campaign's: veterans in the player's capital fleet and the Errants' guard, the capital an academy (GalaxyScreen.DevVeterans).
+    /// campaign's: veterans in the player's capital fleet and the Errants' guard, the capital with a level 1 academy (GalaxyScreen.DevVeterans).
     /// </summary>
     public static string? Veterans;
     /// <summary>

@@ -230,10 +230,10 @@ public static partial class GalaxyAi
         // research past its first levels, half an immense campaign.
         if (clumsy && raise is Wish r0) infra.Add(r0);
         var stations = own.Count(p => p.Station > 0 || p.Buildings.Exists(q => q.Kind == GalaxyBuildKind.Station));
-        // Where a station pays twice first: a shipyard builds faster, an academy builds veterans, a fortress holds more platforms.
+        // Where a station pays twice first: a shipyard builds faster, a fortress holds more platforms.
         var staging = byFront.Where(p => p.Station == 0 && !p.Buildings.Exists(q => q.Kind == GalaxyBuildKind.Station)
-                && (p.Income >= 3 || (!clumsy && p.Special is PlanetSpecial.Shipyard or PlanetSpecial.Academy)))
-            .OrderByDescending(p => !clumsy && p.Special is PlanetSpecial.Shipyard or PlanetSpecial.Academy or PlanetSpecial.Fortress).FirstOrDefault();
+                && (p.Income >= 3 || (!clumsy && p.Special is PlanetSpecial.Shipyard)))
+            .OrderByDescending(p => !clumsy && p.Special is PlanetSpecial.Shipyard or PlanetSpecial.Fortress).FirstOrDefault();
         if (staging is not null && stations < 1 + own.Count / (personality == Personality.Economic || Cunning(ai) ? 2.0 : 3.0)) infra.Add(At(staging, GalaxyBuild.Of(GalaxyBuildKind.Station)));
         // Research: a lab in the rear once the empire grows, then one tech after another.
         var rear = byFront.LastOrDefault();
@@ -262,6 +262,10 @@ public static partial class GalaxyAi
             else if (studious) infra.Insert(0, new Wish(-1, null, tech));
             else infra.Add(new Wish(-1, null, tech));
         }
+        // An academy where its fleets gather (its staging planet, the capital before it has one), before the capital's next level, its first two levels, once the fleet it would train is worth four times the price.
+        var school = own.Find(p => p.Academy > 0) ?? (ai.Staging is int gather && g.Planets[gather].Owner == side && g.Planets[gather].Station > 0 ? g.Planets[gather] : capital);
+        if (!clumsy && school is not null && school.Academy < AiAcademyLevels && armada >= BuildPrice(g, school, GalaxyBuild.Of(GalaxyBuildKind.Academy)) * 4)
+            infra.Add(At(school, GalaxyBuild.Of(GalaxyBuildKind.Academy)));
         if (!clumsy && raise is Wish r1) infra.Add(r1);
         foreach (var p in byFront)
         {
@@ -281,7 +285,7 @@ public static partial class GalaxyAi
         var crowded = !clumsy && Crowded(g, side);
         // Crowded, it builds where the biggest hulls can be built.
         if (crowded) yards = [.. yards.OrderByDescending(p => p.Station)];
-        var yard = yards.Find(p => !clumsy && p.Special is PlanetSpecial.Shipyard or PlanetSpecial.Academy && !crowded) ?? yards.FirstOrDefault();
+        var yard = yards.Find(p => !clumsy && (p.Special == PlanetSpecial.Shipyard || p.Academy > 0) && !crowded) ?? yards.FirstOrDefault();
         // A light ship wanted before the fleet filled up is given up.
         if (crowded && ai.Want is ShipClass light && Ships.Defs[light].Size != SizeClass.Large) ai.Want = null;
         // Up to level 3 (the dreadnoughts and titans), counting the levels already queued: the nearest to it first.
@@ -398,6 +402,9 @@ public static partial class GalaxyAi
         }
     }
 
+    /// <summary>Levels of the academy the AI builds: the second is the one that reaches rank 2.</summary>
+    const int AiAcademyLevels = 2;
+
     /// <summary>Galaxy seconds of income beyond which the AI passes over a purchase rather than save for it.</summary>
     const double SaveHorizon = 120;
 
@@ -431,11 +438,11 @@ public static partial class GalaxyAi
     /// <summary>What a planet brings, as the AI weighs it: for exchanges (Galaxies.PlanetValue).</summary>
     internal static double WorthOf(Planet p) => Worth(p);
 
-    static double Worth(Planet p) => p.Income + p.Mines * GalaxyRules.MineIncome + p.Station * 5 + p.Special switch
+    static double Worth(Planet p) => p.Income + p.Mines * GalaxyRules.MineIncome + p.Station * 5 + p.Academy * 2 + p.Special switch
     {
         PlanetSpecial.Ruins => 15,
         PlanetSpecial.Rich => p.MineSlots * GalaxyRules.MineIncome,
-        PlanetSpecial.Shipyard or PlanetSpecial.Archive or PlanetSpecial.Academy => 5,
+        PlanetSpecial.Shipyard or PlanetSpecial.Archive => 5,
         PlanetSpecial.Fortress or PlanetSpecial.Relay => 2,
         _ => 0,
     };
@@ -706,6 +713,11 @@ public static partial class GalaxyAi
         var own = g.Planets.Where(p => p.Owner == side).ToList();
         var clumsy = Clumsy(ai);
         var cunning = Cunning(ai);
+        // A planet with enemies near ends the formation held there: its fleet is wanted, whole.
+        foreach (var f in g.Fleets.Values.Where(f => f.Side == side && f.Training is not null && f.At is int).ToList())
+        {
+            if (Menace(g, side, g.Planets[f.At!.Value], seen) > 0) StopTraining(g, side, f.Id);
+        }
         var sent = Clumsy(ai) ? new HashSet<int>() : Defend(g, side, own, seen);
         var plan = Offensive(g, side, ai, own);
         var struck = false;
@@ -716,7 +728,7 @@ public static partial class GalaxyAi
         var derelicts = g.Ongoing.Where(i => i.Kind == IncidentKind.Derelict).Select(i => i.Planet).ToList();
         foreach (var fleet in g.Fleets.Values.ToList())
         {
-            if (fleet.Side != side || fleet.At is not int at || fleet.BattleId is not null || sent.Contains(fleet.Id)) continue;
+            if (fleet.Side != side || fleet.At is not int at || fleet.BattleId is not null || fleet.Training is not null || sent.Contains(fleet.Id)) continue;
             // A lane an ion storm closes leads nowhere for now.
             var near = Neighbours(g, at).Where(id => !StormOn(g, at, id)).Select(id => g.Planets[id]).ToList();
             var value = FleetStrength(fleet);
@@ -762,6 +774,10 @@ public static partial class GalaxyAi
                 }
                 if (hit) continue;
             }
+
+            // Nothing to strike: a fleet at its academy trains while it waits, if the treasury can pay it.
+            if (!clumsy && home && !worn && g.Planets[at].Academy > 0 && Menace(g, side, g.Planets[at], seen) == 0 && PlanTraining(g, fleet, g.Planets[at]) is { Ships: > 0 } lesson
+                && g.Factions[side].Credits >= lesson.Cost && Train(g, side, fleet.Id).Ok) continue;
 
             // A derelict within two lanes, for whoever gets there first: one ship goes to claim it.
             var wreck = derelicts.Where(d => d != at && Around(g, at).Contains(d) && !Heading(g, side, d)

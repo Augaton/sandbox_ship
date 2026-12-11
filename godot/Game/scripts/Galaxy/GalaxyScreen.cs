@@ -209,7 +209,7 @@ public partial class GalaxyScreen : Node
     /// <summary>
     /// Checking the veterans of the campaign (--veterans): the player's capital fleet grows and
     /// has veterans of every rank, every other fleet a few (the Errants' guard, the independents'
-    /// garrisons), and the capital is a military academy.
+    /// garrisons), and the capital has a level 1 military academy.
     /// </summary>
     void DevVeterans()
     {
@@ -232,7 +232,7 @@ public partial class GalaxyScreen : Node
             }
             f.Ranks.Fit(f.Ships);
         }
-        g.Planets[capital].Special = PlanetSpecial.Academy;
+        g.Planets[capital].Academy = 1;
     }
 
     /// <summary>The map's layers: the stars behind, the planets, what is drawn under and over them; then the HUD.</summary>

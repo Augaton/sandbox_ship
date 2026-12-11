@@ -9,7 +9,7 @@ namespace SandboxShip.Sim.Tests;
 
 public class SpecialsTests
 {
-    static readonly PlanetSpecial[] New = [PlanetSpecial.Nebula, PlanetSpecial.Relay, PlanetSpecial.Ruins, PlanetSpecial.Academy];
+    static readonly PlanetSpecial[] New = [PlanetSpecial.Nebula, PlanetSpecial.Relay, PlanetSpecial.Ruins];
 
     [Fact]
     public void Generated_galaxies_get_new_specials_apart_from_the_web_layout_and_the_classic_map_none()

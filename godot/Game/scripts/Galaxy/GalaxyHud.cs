@@ -19,7 +19,7 @@ public partial class GalaxyHud : CanvasLayer
     static readonly GalaxyBuildKind[] Buildings =
     [
         GalaxyBuildKind.Station, GalaxyBuildKind.Mine, GalaxyBuildKind.Platform, GalaxyBuildKind.PlatformTier,
-        GalaxyBuildKind.Lab, GalaxyBuildKind.RepairDock, GalaxyBuildKind.IonCannon, GalaxyBuildKind.StarLance,
+        GalaxyBuildKind.Lab, GalaxyBuildKind.Academy, GalaxyBuildKind.RepairDock, GalaxyBuildKind.IonCannon, GalaxyBuildKind.StarLance,
     ];
 
     enum Tab { Planet, Buildings, Ships, Research }
@@ -249,6 +249,7 @@ public partial class GalaxyHud : CanvasLayer
         GalaxyBuildKind.RepairDock => Assets.BuildingIcon(Race, BuildableType.RepairDock),
         GalaxyBuildKind.IonCannon => Assets.BuildingIcon(Race, BuildableType.IonCannon),
         GalaxyBuildKind.StarLance => Assets.BuildingIcon(Race, BuildableType.StarLance),
+        GalaxyBuildKind.Academy => AcademyIcon(),
         _ => null,
     };
 
@@ -583,7 +584,7 @@ public partial class GalaxyHud : CanvasLayer
         var f = g.Factions[Player];
         var research = $"{string.Concat(Techs.All.Select(t => f.Research[t]))}:{string.Join(",", ResearchQueue.Jobs(f).Select(j => j.Tech))}";
         if (p is null) return $"{tab}|none|{research}|{TransitSignature(Transit())}";
-        var fleets = string.Join(";", Galaxies.FleetsAt(g, p.Id).Select(fl => $"{fl.Side}:{DescribeShips(fl.Ships, fl.Heroes)}:{RanksSignature(fl.Ranks)}"));
+        var fleets = string.Join(";", Galaxies.FleetsAt(g, p.Id).Select(fl => $"{fl.Side}:{DescribeShips(fl.Ships, fl.Heroes)}:{RanksSignature(fl.Ranks)}:{fl.Training is not null}"));
         var battle = Galaxies.BattleAt(g, p.Id);
         var visible = Galaxies.Known(g, Player, p);
         // Several planets selected: which, how many of them are the player's, and their fleets.
@@ -591,7 +592,7 @@ public partial class GalaxyHud : CanvasLayer
             ? $"{string.Join(",", scene.Selection)}/{OwnTargets().Count}/"
                 + string.Join(";", scene.Selection.SelectMany(id => Galaxies.FleetsAt(g, id, Player)).Select(fl => DescribeShips(fl.Ships, fl.Heroes)))
             : "";
-        return string.Join("|", tab, p.Id, visible, p.Owner, p.Station, p.Mines, p.Platforms, p.PlatformTier, p.Lab, p.RepairDock, p.IonCannon, fleets, Courted(p),
+        return string.Join("|", tab, p.Id, visible, p.Owner, p.Station, p.Mines, p.Platforms, p.PlatformTier, p.Lab, p.Academy, p.RepairDock, p.IonCannon, fleets, Courted(p),
             string.Join(",", p.Units.Select(q => q.Kind)), string.Join(",", p.Buildings.Select(q => q.Kind)), battle, p.Occupation?.Side, research, selection, DepthSignature(p));
     }
 
@@ -612,7 +613,7 @@ public partial class GalaxyHud : CanvasLayer
         sendHeroes.Clear();
         buildBar = researchBar = null;
         condition = occupation = null;
-        courtLabel = null;
+        courtLabel = trainLabel = null;
         courtButton = null;
         hireButton = null;
         eta = rallyLabel = null;
@@ -739,6 +740,7 @@ public partial class GalaxyHud : CanvasLayer
         body.AddChild(Text($"{(p.Station > 0 ? $"Station niveau {p.Station}" : "Pas de station")}, plateformes {p.Platforms} / {Galaxies.PlatformCap(p)}", wrap: true));
         var extra = new List<string>();
         if (p.Lab > 0) extra.Add("laboratoire");
+        if (p.Academy > 0) extra.Add($"académie militaire niveau {p.Academy}");
         if (p.RepairDock > 0) extra.Add("dock de réparation");
         if (p.IonCannon > 0) extra.Add("canon ionique");
         if (extra.Count > 0) body.AddChild(Text($"Aussi : {string.Join(", ", extra)}", wrap: true));
@@ -830,6 +832,7 @@ public partial class GalaxyHud : CanvasLayer
             body.AddChild(H3("Ta flotte", condition));
             var veterans = DescribeVeterans(own.Ranks);
             if (veterans.Length > 0) body.AddChild(Text(veterans, Palette.Accent, wrap: true));
+            if (p.Owner == player && p.Academy > 0) RenderTraining(p, own);
             body.AddChild(QuickSend(own));
             foreach (var c in ShipyardClasses)
             {
@@ -1121,6 +1124,7 @@ public partial class GalaxyHud : CanvasLayer
             var which = tab == Tab.Ships ? p.Units : p.Buildings;
             if (which.Count > 0) Progress(buildBar, 1 - which[0].Remaining / which[0].Total, which[0].Remaining);
             var own = Galaxies.FleetsAt(g, p.Id, player).FirstOrDefault();
+            UpdateTrainingLine(own);
             if (condition is not null && own is not null)
             {
                 var c = own.Condition;
@@ -1218,6 +1222,7 @@ public partial class GalaxyHud : CanvasLayer
             if (p.Station > 0) lines.Add($"Station niveau {p.Station}");
             if (p.Platforms > 0) lines.Add($"{p.Platforms} plateforme{(p.Platforms > 1 ? "s" : "")}");
             if (p.IonCannon > 0) lines.Add("Canon ionique");
+            if (p.Academy > 0) lines.Add($"Académie militaire niveau {p.Academy}");
             lines.Add($"Revenu +{N(Math.Round(Galaxies.PlanetIncome(g, p), 1))}/s");
             foreach (var f in Galaxies.FleetsAt(g, p.Id).Where(f => Galaxies.FleetVisible(g, Player, f)))
                 lines.Add($"{NameOf(f.Side)} : {DescribeShips(f.Ships, f.Heroes)}{Condition(f)}");
@@ -1664,6 +1669,10 @@ public partial class GalaxyHud : CanvasLayer
         content.AddChild(HudKit.Para("Flottes : dans l'envoi d'une planète, « 1 », « ½ » et « Tout » règlent d'un coup les quantités. En bas, « Flottes inactives » et « File vide » listent ce qui attend un ordre ; "
             + $"{Bindings.Label(Bindings.Idle)} et {Bindings.Label(Bindings.EmptyQueue)} vont à la suivante, et une alerte prévient quand une file se vide. "
             + "Zoomée, la carte montre en bas à droite une mini-carte : un clic ou un glisser y déplace la vue (réglage « Mini-carte de la galaxie »).", Palette.Muted));
+        content.AddChild(HudKit.Para("Académie militaire : un bâtiment à trois niveaux, cher, qui demande une station du même niveau. Les vaisseaux construits sur sa planète sortent au rang 1. "
+            + "Sa planète ouvre aussi le menu « Formation » de la flotte qui y est posée : chaque vaisseau y monte d'un rang, jusqu'au rang 2, contre des crédits et du temps ; "
+            + "les niveaux 2 et 3 prennent plus de vaisseaux à la fois, le niveau 2 donne accès au rang 2. Les rangs 3 et élite se gagnent au combat. "
+            + "Pendant la formation la flotte reste sur la planète ; une bataille ici l'interrompt, sans rang gagné et sans perte de crédits.", Palette.Muted));
         // The codex comes back here when it is closed: time stays still until the help closes too.
         box.AddChild(Actions(Btn("Codex", () => ShowCodex()), Btn("Fermer", CloseModal, primary: true)));
         OpenModal(p);

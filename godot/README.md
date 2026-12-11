@@ -62,7 +62,7 @@ de leur promotion, trois frégates en réserve dont deux vétérans ; la flotte,
 le vaisseau de ce rang, sélectionnée, en position tenue, sur une patrouille suivie d'un déplacement en file ; avec `rescue`,
 l'élite abattu sur-le-champ et la capsule de sauvetage de son équipage sélectionnée sur le chemin de la station ; campagne neuve de
 `--start=campaign` : des vétérans de chaque rang dans la flotte de la capitale du joueur, grossie, quelques-uns
-dans toutes les autres flottes, et la capitale devient une académie militaire ; avec `--raid=1 --speed=8
+dans toutes les autres flottes, et la capitale reçoit une académie militaire de niveau 1 ; avec `--raid=1 --speed=8
 --choose=auto --answer=no --snap=DOSSIER`, l'invite de la première bataille), `--bombard[=aim]` (bataille locale : trois
 artilleries du joueur à 1 260 de la station ennemie, dans le brouillard, sélectionnées et bombardant la station à l'aveugle, jouées
 d'avance jusqu'à un obus qui éclate et deux en vol ; avec `aim`, l'ordre en cours de visée, le pointeur hors de leur portée ;
@@ -78,7 +78,7 @@ bataille de `--start`, ouvert depuis le menu Échap, ou de la galaxie de `--star
 `--battle-saves=DOSSIER` (les sauvegardes de bataille listées et gardées là au lieu de `user://battles` ; une capture les
 écrit alors, dont la sauvegarde automatique de la bataille qu'elle quitte), `--load=FICHIER` (reprend cette sauvegarde de
 bataille au démarrage), `--escape` (ouvre le menu Échap de la bataille une fois la vue prête), `--panel=QUOI` (sur la galaxie de `--start=campaign`, un
-onglet du panneau de planète, `buildings`, `ships`, `research`, ou un volet, `fleets`, `empire`, `log` ; en bataille, la production
+onglet du panneau de planète, `buildings`, `ships`, `research`, ou un volet, `fleets`, `empire`, `log`, ou, avec `--veterans`, `academy` (le menu de formation de la flotte de la capitale, académie de niveau 2) et `training` (la formation lancée) ; en bataille, la production
 ouverte sur `ships`, `buildings` ou `research`), `--deals[=open|accept|relations|opening]` (sur la galaxie de `--start=campaign`,
 la diplomatie ouverte sur des offres faites ; `opening` : pendant la paix de départ, l'intention « Faire la paix » ouverte),
 `--ui-scale` (une capture met l'interface à l'échelle comme le jeu : celle des réglages, sinon celle que demande la fenêtre ;

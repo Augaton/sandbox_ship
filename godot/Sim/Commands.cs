@@ -124,6 +124,10 @@ public abstract record GalaxyCommand
     /// a planet that cannot build it is passed over. Each planet once, at most the galaxy's.
     /// </summary>
     public sealed record EnqueueMany(GalaxyBuild Build, int[] Planets) : GalaxyCommand;
+    /// <summary>Starts the formation of a fleet docked at one of the issuer's planets with an academy (Galaxies.Train).</summary>
+    public sealed record Train(int Fleet) : GalaxyCommand;
+    /// <summary>Stops a fleet's formation; what it cost comes back (Galaxies.StopTraining).</summary>
+    public sealed record StopTraining(int Fleet) : GalaxyCommand;
     /// <summary>Hires the company of mercenaries camped at one of the issuer's planets (Galaxies.Hire).</summary>
     public sealed record Hire(int Planet) : GalaxyCommand;
     /// <summary>Hires mercenary ships of a class at one of the issuer's planets: they join its fleet at once (Galaxies.HireShip).</summary>
@@ -525,6 +529,10 @@ public static partial class Commands
                 return Galaxies.ProposeDeal(g, issuer, p.To, p.Kind, p.Amount, p.PerMinute, p.Target, p.Planet, p.Terms, p.Tech);
             case GalaxyCommand.Court court:
                 return Galaxies.Court(g, issuer, court.Planet);
+            case GalaxyCommand.Train t:
+                return OwnFleet(g, issuer, t.Fleet) ?? Galaxies.Train(g, issuer, t.Fleet);
+            case GalaxyCommand.StopTraining t:
+                return OwnFleet(g, issuer, t.Fleet) ?? Galaxies.StopTraining(g, issuer, t.Fleet);
             case GalaxyCommand.Hire hire:
                 return Planet(g, hire.Planet) ? Galaxies.Hire(g, issuer, hire.Planet) : Invalid;
             case GalaxyCommand.HireShip hs:

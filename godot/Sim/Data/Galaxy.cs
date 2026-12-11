@@ -7,6 +7,8 @@ public enum PlanetSpecial
     Rich, Shipyard, Fortress, Archive,
     // Not in the web version: generated galaxies only, drawn apart from the web's (Galaxies.AddNewSpecials).
     // Written by number on the wire: new kinds go at the end.
+    // Academy is no longer drawn: it became a building (Planet.Academy). It stays so that the numbers do not shift
+    // and older saves, which name it, still read: a planet read with it has the academy built, level 1 (Galaxies.FromOldSpecial).
     Nebula, Relay, Ruins, Academy,
 }
 
@@ -33,7 +35,6 @@ public static class GalaxyMap
         [PlanetSpecial.Nebula] = new("Nébuleuse", "Les flottes qui s'y trouvent sont invisibles pour leurs ennemis."),
         [PlanetSpecial.Relay] = new("Relais hyperspatial", "Les flottes de son propriétaire en repartent 50 % plus vite, jusqu'à la planète suivante."),
         [PlanetSpecial.Ruins] = new("Ruines anciennes", "La première faction à prendre la planète y trouve 1 500 crédits et un niveau de recherche."),
-        [PlanetSpecial.Academy] = new("Académie militaire", "Les vaisseaux construits ici sortent au rang 1."),
     };
 
     static readonly PlanetDef[] West =

@@ -138,8 +138,9 @@ public static class Protocol
     /// 29: commands 9 (Hire), the nomads setting has three levels (a byte: 0 and 1 read as the old no and yes).
     /// 30: commands 10 (EnqueueMany), battle snapshots 21 (no fleet cap in a battle); the cap now bounds an empire on the map.
     /// 31: commands 11 (HireShip, mercenary ships).
+    /// 32: commands 12 (Train, StopTraining), galaxy snapshots 10 (the military academy as a building, fleets in formation).
     /// </summary>
-    public const int Version = 31;
+    public const int Version = 32;
     /// <summary>Where a host listens for players, unless told otherwise.</summary>
     public const int DefaultPort = 24680;
     /// <summary>Where hosts call out to the local network, and the join screen listens.</summary>

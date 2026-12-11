@@ -422,6 +422,7 @@ public class CommandsTests
             new GalaxyCommand.ProposeAccord(new Side(4), DealKind.Bundle, 120, true, Terms: DealTerms.Truce | DealTerms.Trade | DealTerms.Tribute),
             new GalaxyCommand.ProposeAccord(new Side(1), DealKind.Tech, 400, Tech: TechId.Repair),
             new GalaxyCommand.Court(9), new GalaxyCommand.Hire(10), new GalaxyCommand.HireShip(11, ShipClass.Corvette),
+            new GalaxyCommand.Court(9), new GalaxyCommand.Hire(10), new GalaxyCommand.HireShip(11, ShipClass.Corvette), new GalaxyCommand.Train(12), new GalaxyCommand.StopTraining(13),
             new GalaxyCommand.EnqueueMany(GalaxyBuild.Ship(ShipClass.Frigate), [5, 1, 8]), new GalaxyCommand.EnqueueMany(GalaxyBuild.HeroOf(Heroes.Of(Faction.Nairan).First().Id), [2]),
         ];
         foreach (var c in galaxy)

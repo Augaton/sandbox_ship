@@ -283,10 +283,13 @@ public partial class Codex : VBoxContainer
         // Its crew rescued (Rescues.cs).
         var rescue = Para($"Détruit au rang d'élite, il éjecte son équipage dans une capsule de sauvetage : recueilli par une station ou un Transporteur allié, "
             + $"l'équipage fait sortir au rang {Rescues.CrewRank} le prochain vaisseau de cette classe.", Palette.Muted);
-        if (EliteDoctrines.Of(c) is not { } pair) return [Para(learns, Palette.Muted), buildings, Para(steps, Palette.Muted), rescue];
+        // The campaign's academy (Galaxies.AcademyRank, TrainMaxRank).
+        var academy = Para($"En campagne, une académie militaire fait sortir au rang {Galaxies.AcademyRank} les vaisseaux qu'elle construit, et forme une flotte posée sur sa planète "
+            + $"jusqu'au rang {Galaxies.TrainMaxRank} : les rangs suivants se gagnent au combat.", Palette.Muted);
+        if (EliteDoctrines.Of(c) is not { } pair) return [Para(learns, Palette.Muted), buildings, Para(steps, Palette.Muted), academy, rescue];
         // An elite's doctrines, one to take for good.
         var (a, b) = (EliteDoctrines.Defs[pair.Offense], EliteDoctrines.Defs[pair.Defense]);
-        return [Para(learns, Palette.Muted), buildings, Para(steps, Palette.Muted),
+        return [Para(learns, Palette.Muted), buildings, Para(steps, Palette.Muted), academy,
             Para($"Doctrine d'élite, une seule et pour de bon : {a.Name} ({a.Effect}) ou {b.Name} ({b.Effect}).", Palette.Muted), rescue];
     }
 

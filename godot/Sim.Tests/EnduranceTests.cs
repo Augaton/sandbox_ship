@@ -139,7 +139,8 @@ public class EnduranceTests
     [Fact]
     public void A_fortified_capital_raises_its_lost_platforms_while_its_faction_holds_it()
     {
-        var g = Three(peace: 0);
+        // Under the opening peace: the rule is the capital's, not the AIs' wars (a galaxy drawn otherwise had one attack at 150 s).
+        var g = Three(peace: 30);
         var cap = Capital(g, Klaed);
         Assert.Equal((CapitalStation, CapitalPlatforms), (cap.Station, cap.Platforms));
         cap.Platforms = 0;

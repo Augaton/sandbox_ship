@@ -124,6 +124,18 @@ public partial class GalaxyHud
                 Callable.From(() => Enqueue(GalaxyBuild.Of(GalaxyBuildKind.Lab))).CallDeferred();
                 break;
             }
+            // The formation menu, over the capital's fleet (an academy of level 2 given if it has none); `training`: the formation started, the panel showing it.
+            case "academy":
+            case "training":
+            {
+                var capital = G.Planets.First(p => p.Owner == Player);
+                capital.Academy = Math.Max(capital.Academy, 2);
+                G.Factions[Player].Credits = Math.Max(G.Factions[Player].Credits, 20000);
+                if (Galaxies.FleetsAt(G, capital.Id, Player).FirstOrDefault() is not { } fleet) break;
+                if (what == "training") scene.Sink.Send(new GalaxyCommand.Train(fleet.Id));
+                else Callable.From(() => ShowAcademy(fleet.Id)).CallDeferred();
+                break;
+            }
             case "ships": tab = Tab.Ships; break;
             case "research": tab = Tab.Research; break;
             case "fleets": ToggleDrawer(Drawer.Fleets); break;

@@ -52,8 +52,9 @@ public static partial class GalaxySnapshot
     /// AI's counter-offers (offers' and DealOffered's Counter), no more the peace price an AI asks.
     /// 8: the veterans of fleets and of what each side brings to a battle, the military academy.
     /// 9: the nomad camps (a planet's flag) and a caravan's fleet in the random events.
+    /// 10: the military academy's level (a planet's), and the viewer's fleets in formation.
     /// </summary>
-    public const ushort Version = 9;
+    public const ushort Version = 10;
     const uint Magic = 0x504E5347, ChartMagic = 0x54484347;
 
     /// <summary>What never changes in a campaign (see the layout above): sent once to each player, before its first snapshot.</summary>
@@ -240,7 +241,7 @@ public static partial class GalaxySnapshot
     /// <summary>
     /// u8 special (255: none: ruins explored go), u8 flags, [n owner]; where the team has eyes: n
     /// station, mines, platforms, platform tier, lab, repair dock, ion cannon, star lance, [f32
-    /// lance charge], [n occupier, f32 left]; the viewer's own: its two queues, n loops (each u8
+    /// lance charge], academy, [n occupier, f32 left]; the viewer's own: its two queues, n loops (each u8
     /// class), [n rally point]. The rest is the chart's.
     /// </summary>
     static void WritePlanet(Galaxy g, BinaryWriter w, Planet p, Side viewer, HashSet<int> seen)
@@ -263,6 +264,7 @@ public static partial class GalaxySnapshot
             w.Write7BitEncodedInt(p.IonCannon);
             w.Write7BitEncodedInt(p.StarLance);
             if (p.StarLance > 0) w.Write((float)p.LanceCharge);
+            w.Write7BitEncodedInt(p.Academy);
             if (occupied)
             {
                 w.Write7BitEncodedInt(p.Occupation!.Side.Id);
@@ -292,11 +294,11 @@ public static partial class GalaxySnapshot
     }
 
     // Fleet flags.
-    const int Docked = 1, Moving = 2, Fighting = 4, Routed = 8;
+    const int Docked = 1, Moving = 2, Fighting = 4, Routed = 8, Trained = 16;
 
     /// <summary>
     /// n id, n side, ships, veterans, heroes, u8 flags, [n docked at], n from, [n next, f32 progress],
-    /// [n battle], f32 condition; the viewer's own on the move, n planets of its way after the next.
+    /// [n battle], f32 condition, [f32 left, f32 total, f32 price of the formation under way: the viewer's own only]; the viewer's own on the move, n planets of its way after the next.
     /// </summary>
     static void WriteFleet(BinaryWriter w, Fleet f, Side viewer)
     {
@@ -307,7 +309,9 @@ public static partial class GalaxySnapshot
         w.Write7BitEncodedInt(f.Heroes.Count);
         foreach (var h in f.Heroes) WriteHero(w, h);
         var routed = f.Side == viewer && f.To is not null;
-        w.Write((byte)((f.At is not null ? Docked : 0) | (f.To is not null ? Moving : 0) | (f.BattleId is not null ? Fighting : 0) | (routed ? Routed : 0)));
+        var training = f.Side == viewer ? f.Training : null;
+        w.Write((byte)((f.At is not null ? Docked : 0) | (f.To is not null ? Moving : 0) | (f.BattleId is not null ? Fighting : 0) | (routed ? Routed : 0)
+            | (training is not null ? Trained : 0)));
         if (f.At is int at) w.Write7BitEncodedInt(at);
         w.Write7BitEncodedInt(f.From);
         if (f.To is int to)
@@ -317,6 +321,12 @@ public static partial class GalaxySnapshot
         }
         if (f.BattleId is int battle) w.Write7BitEncodedInt(battle);
         w.Write((float)f.Condition);
+        if (training is not null)
+        {
+            w.Write((float)training.Remaining);
+            w.Write((float)training.Total);
+            w.Write((float)training.Cost);
+        }
         if (!routed) return;
         w.Write7BitEncodedInt(f.Path.Count);
         foreach (var id in f.Path) w.Write7BitEncodedInt(id);

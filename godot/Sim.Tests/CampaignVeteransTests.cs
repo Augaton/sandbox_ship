@@ -156,7 +156,7 @@ public class CampaignVeteransTests
     {
         var g = CreateGalaxy(Faction.Klaed, [Faction.Nairan], false, errants: false, incidents: false);
         var home = g.Planets[West];
-        home.Special = PlanetSpecial.Academy;
+        home.Academy = 1;
         g.Factions[Faction.Klaed].Credits = 100000;
         var f = Home(g);
         var ace = new HeroId(Faction.Klaed, HeroRole.Ace);
@@ -180,7 +180,7 @@ public class CampaignVeteransTests
         Assert.Equal((1, 0, 0), ByRank(sent.Ranks, ShipClass.Frigate));
 
         // Anywhere else, rookies.
-        home.Special = null;
+        home.Academy = 0;
         Assert.True(SetRally(g, Faction.Klaed, West, null).Ok);
         var frigates = f.Ships.Of(ShipClass.Frigate);
         Assert.True(EnqueueBuild(g, Faction.Klaed, West, GalaxyBuild.Ship(ShipClass.Frigate)).Ok);
@@ -241,16 +241,39 @@ public class CampaignVeteransTests
     {
         var g = Quiet();
         var orin = g.Planets.First(p => p.Owner is null);
-        orin.Special = PlanetSpecial.Academy;
+        orin.Academy = 2;
         var f = Home(g);
         var cls = f.Ships.Keys.First();
         var text = GalaxySave.Serialize(g, 1);
-        Assert.Contains("\"academy\"", text);
-        Assert.Equal(PlanetSpecial.Academy, GalaxySave.Deserialize(text)!.Planets[orin.Id].Special);
+        Assert.Equal(2, GalaxySave.Deserialize(text)!.Planets[orin.Id].Academy);
         // More veterans than ships, as a forged save may claim.
         f.Ranks = Ranks(cls, 0, 0, f.Ships.Of(cls) + 5);
         var back = GalaxySave.Deserialize(GalaxySave.Serialize(g, 1))!;
         Assert.Equal(f.Ships.Of(cls), back.Fleets[f.Id].Ranks.Of(cls, 3));
+    }
+
+    [Fact]
+    public void A_version_1_save_that_names_the_academy_as_a_special_loads_with_the_building_at_level_1()
+    {
+        var g = Quiet();
+        var orin = g.Planets.First(p => p.Owner is null);
+        var other = g.Planets.Last(p => p.Owner is null && p.Id != orin.Id);
+        orin.Special = PlanetSpecial.Academy;
+        other.Special = PlanetSpecial.Relay;
+        var text = GalaxySave.Serialize(g, 1);
+        Assert.Contains("\"academy\"", text);
+        var old = text.Replace("\"version\":2", "\"version\":1");
+        Assert.NotEqual(text, old);
+        var back = GalaxySave.Deserialize(old)!;
+        Assert.Null(back.Planets[orin.Id].Special);
+        Assert.Equal(1, back.Planets[orin.Id].Academy);
+        Assert.Equal(PlanetSpecial.Relay, back.Planets[other.Id].Special);
+        Assert.Equal(0, back.Planets[other.Id].Academy);
+        // A version 2 save that still names it (forged) reads the same way, and a newer one is not read.
+        Assert.Equal(1, GalaxySave.Deserialize(text)!.Planets[orin.Id].Academy);
+        Assert.Null(GalaxySave.Deserialize(text.Replace("\"version\":2", "\"version\":3")));
+        // The number of the special is unchanged, as the wire writes it.
+        Assert.Equal(7, (int)PlanetSpecial.Academy);
     }
 
     [Fact]
