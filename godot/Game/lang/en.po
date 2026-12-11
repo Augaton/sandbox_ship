@@ -10237,3 +10237,7 @@ msgstr "{0}: no planet could hire it{1}"
 #: Game/scripts/Galaxy/GalaxyHud.cs
 msgid "{0} : {1} sur {2} engagés{3}"
 msgstr "{0}: {1} of {2} hired{3}"
+
+#: Sim/Structures.cs
+msgid "Pas de mercenaires dans une bataille de campagne"
+msgstr "No mercenaries in a campaign battle"

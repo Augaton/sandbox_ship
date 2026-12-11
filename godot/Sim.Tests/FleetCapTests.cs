@@ -201,16 +201,20 @@ public class FleetCapTests(ITestOutputHelper output)
         g.Factions[Faction.Klaed].AI = new GalaxyAIState { Difficulty = Difficulty.Normal };
         var most = 0.0;
         var capped = 0;
+        var given = new Dictionary<Side, double>();
         while (g.Winner is null && g.Time < 30 * 60)
         {
             // Rich, so that credits never hold it back: only the cap can.
             foreach (var f in g.Factions.Values) f.Credits = 5_000_000;
             RunGalaxy(g, 5);
+            // A planet won over brings its garrison whatever the cap says: what it brings past the cap is allowed, what the yards add is not.
+            var joined = g.Events.OfType<Joined>().Select(j => j.Side).ToHashSet();
             g.Events.Clear();
             foreach (var side in g.Factions.Keys)
             {
                 var points = FleetPoints(g, side);
-                most = Math.Max(most, points);
+                if (joined.Contains(side)) given[side] = Math.Max(given.GetValueOrDefault(side), points);
+                most = Math.Max(most, points - Math.Max(0, given.GetValueOrDefault(side) - Reserves.CapPoints(FleetCap.Low)));
                 if (points + 1 > Reserves.CapPoints(FleetCap.Low)) capped++;
             }
         }

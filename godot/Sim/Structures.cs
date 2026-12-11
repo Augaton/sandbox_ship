@@ -323,6 +323,8 @@ public static class Structures
         var station = StationOf(world, side);
         if (!world.Factions.TryGetValue(side, out var f) || station is null) return Result.Fail("Aucune station");
         if (!Hirable(cls)) return Result.Fail("Pas de mercenaires de cette classe");
+        // A campaign battle (no Origin) has no mercenaries: its ships are the empire's, bound by its fleet cap.
+        if (world.Origin is null) return Result.Fail("Pas de mercenaires dans une bataille de campagne");
         if (station.Level < def.MinStationLevel) return Result.Fail($"Station niveau {def.MinStationLevel} requise");
         if (f.Credits < HireCost(world, side, cls)) return Result.Fail("Crédits insuffisants");
         return Result.OK;

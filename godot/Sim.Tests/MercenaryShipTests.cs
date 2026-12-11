@@ -79,6 +79,14 @@ public class MercenaryShipTests
     }
 
     [Fact]
+    public void A_campaign_battle_hires_no_mercenaries_the_empire_cap_would_not_count()
+    {
+        var w = Battle();
+        w.Origin = null;
+        Assert.False(Commands.Apply(w, Klaed, new Command.HireShip(ShipClass.Frigate)).Ok);
+    }
+
+    [Fact]
     public void The_commands_survive_the_wire()
     {
         using var ms = new MemoryStream();
