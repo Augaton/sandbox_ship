@@ -147,7 +147,12 @@ jobs:
           echo "BUILD_NAME=$v" >> "$GITHUB_ENV"
           mkdir -p ../../dist
           mv linux "SandboxShip-$v-linux-x86_64"
+          # The archive carries the installer script, its launcher and icon; the AppImage below does not need them.
+          extra="install.sh sandbox-ship.desktop"
+          for f in $extra; do cp "../packaging/$f" "SandboxShip-$v-linux-x86_64/"; done
+          cp ../Game/icon.png "SandboxShip-$v-linux-x86_64/"
           tar -czf "../../dist/SandboxShip-$v-linux-x86_64.tar.gz" "SandboxShip-$v-linux-x86_64"
+          (cd "SandboxShip-$v-linux-x86_64" && rm $extra icon.png)
           mv windows "SandboxShip-$v-windows-x86_64"
           zip -qr "../../dist/SandboxShip-$v-windows-x86_64.zip" "SandboxShip-$v-windows-x86_64"
           ls -l ../../dist

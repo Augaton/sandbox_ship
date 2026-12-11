@@ -69,6 +69,13 @@ Les fichiers de chaque version sont sur la page [Releases](../../releases). Les 
   sauvegardes, les réglages et le profil (`%APPDATA%\Godot\app_userdata\Sandbox Ship`) restent,
   sauf si l'on choisit de les effacer. Sans fenêtre : `SandboxShip-…-setup.exe /VERYSILENT`, et
   `unins000.exe /VERYSILENT` dans le dossier du jeu, qui garde alors les sauvegardes.
+  L'assistant demande aussi le mode d'affichage (fenêtre, plein écran, sans bordure) et la taille de
+  l'interface, qu'il inscrit dans `settings.json` seulement si le joueur n'en a pas encore ; un
+  raccourci sur le bureau est proposé. Rien d'autre à installer : le moteur et .NET sont dans le jeu.
+- **Linux, script d'installation** : dans l'archive extraite, `./install.sh` pose le jeu dans
+  `~/.local/share/SandboxShip` avec une entrée du menu des applications, vérifie OpenSSL et
+  pose les mêmes questions (`--yes`, `--dir`, `--display`, `--scale`, `--desktop` pour s'en passer ;
+  `--uninstall` retire le jeu et garde les sauvegardes).
 - **Archives** : extraire l'archive Linux, puis lancer `./SandboxShip.x86_64` ; ou le zip
   Windows, puis lancer `SandboxShip.exe`. L'exécutable et son dossier `data_Game_*` restent côte
   à côte.
