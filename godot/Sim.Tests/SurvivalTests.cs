@@ -170,6 +170,17 @@ public class SurvivalTests
     }
 
     [Fact]
+    public void A_beaten_wave_pays_a_share_of_its_value_so_that_income_follows_the_waves()
+    {
+        Assert.Equal(240, Sim.Survival.Reward(1));
+        for (var n = 2; n <= 60; n++) Expect.Greater(Sim.Survival.Reward(n), Sim.Survival.Reward(n - 1));
+        // Wave 20: an eighth of what the Errants bring, against 1 000 credits before.
+        Expect.Greater(Sim.Survival.Reward(20), 1400);
+        Expect.Greater(Sim.Survival.Budget(30, 1), Sim.Survival.Budget(20, 1) * 1.8);
+        Expect.Less(Sim.Survival.Budget(20, 1), 13000);
+    }
+
+    [Fact]
     public void The_pace_quickens_to_a_floor_and_elite_Errants_come_past_the_twentieth()
     {
         Assert.Equal(Sim.Survival.Interval, Sim.Survival.Spacing(1));
@@ -183,8 +194,9 @@ public class SurvivalTests
         var plain = ErrantShips(w).First(e => e.Cls == ShipClass.Bomber);
         var w2 = Survival();
         Next(w2, 26);
-        var elite = ErrantShips(w2).First(e => e.Cls == ShipClass.Frigate);
-        Expect.Greater(elite.MaxHull, Ships.Defs[ShipClass.Frigate].Hull * HullMult(w2, Errants) / (1 + 0.1 * 3) * 1.25);
+        // Any hull will do: which classes the draw picks changes with the budget.
+        var elite = ErrantShips(w2).First(e => e.Cls is ShipClass.Frigate or ShipClass.Torpedo or ShipClass.Battlecruiser or ShipClass.Bulwark or ShipClass.Carrier);
+        Expect.Greater(elite.MaxHull, Ships.Defs[elite.Cls].Hull * HullMult(w2, Errants) / (1 + 0.1 * 3) * 1.25);
         Expect.Greater(HullMult(w2, Errants), HullMult(w, Errants));
         Assert.NotNull(plain);
     }

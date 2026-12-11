@@ -20,7 +20,7 @@ public sealed class SurvivalTally
 public static class Survival
 {
     /// <summary>Seconds before the first wave; then between two, a little shorter each time down to the floor.</summary>
-    public const double Grace = 150, Interval = 90, MinInterval = 50;
+    public const double Grace = 150, Interval = 90, MinInterval = 70;
     /// <summary>Once a wave is beaten, the next one comes after this many seconds at most.</summary>
     public const double Breather = 25;
     /// <summary>A boss every this many waves: a dreadnought, a titan, a leviathan, the colossus; then several at once.</summary>
@@ -57,7 +57,7 @@ public static class Survival
     public static double Budget(int wave, int seats)
     {
         var n = wave - 1;
-        return (400 + 250 * n + 35 * n * n) * (1 + 0.4 * (seats - 1));
+        return (400 + 250 * n + 20 * n * n) * (1 + 0.4 * (seats - 1));
     }
 
     /// <summary>The waves' strength as a factor of their budget: the lobby's (SkirmishOptions.WaveStrength), else the usual.</summary>
@@ -67,7 +67,10 @@ public static class Survival
     public static double Spacing(int wave) => Math.Max(MinInterval, Interval - 2 * (wave - 1));
 
     /// <summary>Credits each seat still standing gets for beating wave `wave`.</summary>
-    public static int Reward(int wave) => 200 + 40 * wave;
+    public static int Reward(int wave) => (int)Math.Max(200 + 40 * wave, Math.Round(RewardShare * Budget(wave, 1)));
+
+    /// <summary>The part of a wave's value (one seat's budget) it pays each seat standing once beaten, so that income follows the waves.</summary>
+    public const double RewardShare = 0.12;
 
     /// <summary>The Errants' research level for wave `wave`: 0 up to the twentieth, then one more every two waves.</summary>
     public static int Elite(int wave) => wave <= EliteFrom ? 0 : (wave - EliteFrom + 1) / 2;
