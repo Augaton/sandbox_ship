@@ -1,7 +1,7 @@
-// The fleet cap of campaign battles (not in the web version): each side fields so many fleet points
-// at once, its ships and those in hyperspace; the rest waits in its reserve and comes in as room
-// frees up. The attacker comes in by hyperspace from the start, the defender starts placed. What
-// never came in goes back to the galaxy as it was. Skirmishes and modes have no cap.
+// The empire's fleet cap (not in the web version): a side owns no more points of ships and heroes
+// than the campaign's cap lets it, its fleets and its queued orders together; production stops
+// there, a side above it keeps its fleets and builds nothing, and a battle engages everything on
+// its planet. Small craft weigh by the squadron they are built in.
 //   FLEETCAP=1 dotnet test Sim.Tests -c Release --filter Measures_the_fleet_cap --logger "console;verbosity=detailed"
 using System.Diagnostics;
 using SandboxShip.Sim.Data;
@@ -17,221 +17,216 @@ public class FleetCapTests(ITestOutputHelper output)
     static readonly Side A = Lobby.SideOf(0), D = Lobby.SideOf(1);
     const double AutoDt = 1.0 / 30;
 
-    /// <summary>40 points of battlecruisers, 80 of frigates, 40 of fighters: 160 points.</summary>
-    static ShipCounts Mixed() => new() { [ShipClass.Battlecruiser] = 10, [ShipClass.Frigate] = 40, [ShipClass.Fighter] = 40 };
+    /// <summary>A galaxy of two sides, none of them played or thought for, a capital each, a cap of `cap`.</summary>
+    static (Galaxy G, Planet Home) Quiet(FleetCap cap = FleetCap.Normal)
+    {
+        var g = CreateGalaxy(Faction.Klaed, [Faction.Nairan], true, errants: false, incidents: false, setup: CampaignSetup.Of(0, cap));
+        g.Player = (Faction)99;
+        foreach (var f in g.Factions.Values) f.AI = null;
+        g.Truces.Clear();
+        var home = g.Planets.First(p => p.Owner == Faction.Klaed);
+        return (g, home);
+    }
 
-    static World Fight(ShipCounts attackers, ShipCounts defenders, int cap, double condition = 1, RankCounts? ranks = null, List<HeroId>? heroes = null) =>
-        Battle.CreatePlanetBattle(
-            new BattleSide { Side = A, Race = Faction.Klaed, Ships = attackers, Condition = condition, Ranks = ranks ?? [], Heroes = heroes ?? [] },
-            new BattleSide { Side = D, Race = Faction.Nairan, Ships = defenders }, PlanetDefense.None, 5, fleetCap: cap);
-
-    static List<Entity> ShipsOf(World w, Side side) => [.. w.Entities.Where(e => e.Kind == EntityKind.Ship && e.Side == side && !e.Launched)];
-
-    static int Points(IEnumerable<ShipClass> classes) => classes.Sum(Reserves.Points);
+    /// <summary>Takes every ship and hero of a side off the map, queues included.</summary>
+    static void Strip(Galaxy g, Side side)
+    {
+        foreach (var f in g.Fleets.Values.Where(f => f.Side == side).ToList()) g.Fleets.Remove(f.Id);
+        foreach (var p in g.Planets.Where(p => p.Owner == side)) p.Units.Clear();
+    }
 
     [Fact]
-    public void Points_go_by_size_and_weight_and_any_ship_fits_under_the_lowest_cap()
+    public void Points_go_by_the_order_so_small_craft_weigh_by_the_squadron()
     {
         Assert.Equal(1, Reserves.Points(ShipClass.Fighter));
         Assert.Equal(1, Reserves.Points(ShipClass.Corvette));
         Assert.Equal(2, Reserves.Points(ShipClass.Frigate));
-        Assert.Equal(2, Reserves.Points(ShipClass.Artillery));
         Assert.Equal(4, Reserves.Points(ShipClass.Battlecruiser));
         Assert.Equal(6, Reserves.Points(ShipClass.Dreadnought));
         Assert.Equal(12, Reserves.Points(ShipClass.Titan));
         Assert.Equal(20, Reserves.Points(ShipClass.Colossus));
-        Assert.True(Reserves.CapPoints(FleetCap.Low) < Reserves.CapPoints(FleetCap.Normal));
-        Assert.True(Reserves.CapPoints(FleetCap.Normal) < Reserves.CapPoints(FleetCap.High));
-        Assert.All(Ships.All, c => Assert.True(Reserves.Points(c) <= Reserves.CapPoints(FleetCap.Low)));
-    }
-
-    [Fact]
-    public void The_defender_starts_placed_up_to_the_cap_and_the_attacker_comes_in_by_hyperspace()
-    {
-        var w = Fight(Mixed(), Mixed(), 60);
-        Assert.Equal(60, w.FleetCap);
-        // The defender: as much of its fleet as fits, every class in it, the rest in reserve.
-        var placed = ShipsOf(w, D);
-        Assert.Equal(60, Reserves.Used(w, D));
-        Assert.Equal((3, 16, 16), (placed.Count(e => e.Cls == ShipClass.Battlecruiser), placed.Count(e => e.Cls == ShipClass.Frigate), placed.Count(e => e.Cls == ShipClass.Fighter)));
-        Assert.Equal(160 - 60, Points(w.Factions[D].Reserve.Select(s => s.Cls)));
-        // The attacker: nothing on the field yet, as much in hyperspace at its end of the map.
-        Assert.Empty(ShipsOf(w, A));
-        Assert.Equal(60, Points(w.Jumps.Where(j => j.Side == A).Select(j => j.Cls)));
-        Assert.All(w.Jumps, j => Assert.True(j.X > Battle.Width / 2));
-        Assert.Equal(new Point(Battle.Width - 500, Battle.Height / 2), w.Factions[A].Arrival);
-        Assert.Equal(Battle.Survivors(w, A), Mixed());
-        // In hyperspace, it has not lost.
-        Assert.Null(Battle.Outcome(w, A, D));
-        Steps.Run(w, Reserves.JumpTimeOf(ShipClass.Battlecruiser) + 0.1);
-        Assert.Empty(w.Jumps);
-        Assert.Equal(60, Reserves.Used(w, A));
-        Assert.Equal(60, Points(ShipsOf(w, A).Select(e => e.Cls)));
-    }
-
-    [Fact]
-    public void Without_a_cap_a_planet_battle_is_as_it_was()
-    {
-        var w = Fight(Mixed(), Mixed(), 0);
-        Assert.Equal(160, Reserves.Used(w, A));
-        Assert.Equal(160, Reserves.Used(w, D));
-        Assert.Empty(w.Jumps);
-        Assert.Empty(w.Factions[A].Reserve);
-        Assert.Null(w.Factions[A].Arrival);
-        Assert.Equal(int.MaxValue, Reserves.Room(w, A));
-    }
-
-    [Fact]
-    public void A_ship_waits_for_room_under_the_cap_and_is_told_why()
-    {
-        var w = Fight(Mixed(), Mixed(), 60);
-        var f = w.Factions[D];
-        var (x, y) = (f.Arrival!.Value.X, f.Arrival!.Value.Y - 300);
-        var frigate = new ReserveShip(ShipClass.Frigate);
-        Assert.Equal(Result.Fail("Plafond de flotte atteint"), Reserves.CanDeploy(w, D, frigate, x, y));
-        // The command goes through the same guard.
-        Assert.Equal("Plafond de flotte atteint", Commands.Apply(w, D, new Command.Deploy(ShipClass.Frigate, null, x, y)).Reason);
-        // Two fighters lost: room for one frigate, or for two of a squadron of four.
-        foreach (var e in ShipsOf(w, D).Where(e => e.Cls == ShipClass.Fighter).Take(2).ToList()) w.Entities.Remove(e.Id);
-        Assert.True(Reserves.CanDeploy(w, D, frigate, x, y).Ok);
-        Assert.True(Reserves.Deploy(w, D, new ReserveShip(ShipClass.Fighter), x, y).Ok);
-        Assert.Equal(2, w.Jumps.Count(j => j.Side == D));
-        Assert.Equal(60, Reserves.Used(w, D));
-        Assert.False(Reserves.CanDeploy(w, D, new ReserveShip(ShipClass.Fighter), x, y + 200).Ok);
-    }
-
-    [Fact]
-    public void A_side_comes_in_at_its_end_of_the_map_even_with_nothing_there()
-    {
-        var w = Fight(Mixed(), [], 60);
-        var f = w.Factions[A];
-        var entry = f.Arrival!.Value;
-        // Its whole opening force is still in hyperspace: no ship of its own to come in by.
-        w.Jumps.Clear();
-        f.Reserve.Add(new ReserveShip(ShipClass.Frigate));
-        Assert.True(Reserves.CanDeploy(w, A, new ReserveShip(ShipClass.Frigate), entry.X - 300, entry.Y + 200).Ok);
-        Assert.Equal(Result.Fail("Trop loin de tes forces"), Reserves.CanDeploy(w, A, new ReserveShip(ShipClass.Frigate), Battle.Width / 2, entry.Y));
-    }
-
-    [Fact]
-    public void A_side_with_a_reserve_has_not_lost_and_calls_it_in_once_its_field_is_empty()
-    {
-        var w = Fight(new ShipCounts { [ShipClass.Frigate] = 4 }, Mixed(), 60);
-        Steps.Run(w, 3);
-        // The defender loses every ship on the field: its reserve is still there.
-        foreach (var e in ShipsOf(w, D)) w.Entities.Remove(e.Id);
-        Assert.Null(Battle.Outcome(w, A, D));
-        Steps.Run(w, 1.1);
-        Assert.True(Reserves.Used(w, D) > 0);
-        Assert.InRange(Reserves.Used(w, D), 1, 60);
-        Assert.Null(Battle.Outcome(w, A, D));
-        // With nothing anywhere, it has.
-        w.Jumps.Clear();
-        w.Factions[D].Reserve.Clear();
-        foreach (var e in ShipsOf(w, D)) w.Entities.Remove(e.Id);
-        Assert.Equal(BattleResult.Attacker, Battle.Outcome(w, A, D));
-    }
-
-    [Fact]
-    public void What_never_came_in_goes_back_as_it_was_ranks_wear_and_heroes()
-    {
-        var hero = Heroes.Of(Faction.Klaed).First(h => h.Base == ShipClass.Scout).Id;
-        var ranks = new RankCounts();
-        ranks.Add(ShipClass.Frigate, 3, 2);
-        ranks.Add(ShipClass.Frigate, 1, 30);
-        var w = Fight(Mixed(), Mixed(), 60, condition: 0.5, ranks: ranks, heroes: [hero]);
-        // Nothing fought yet: the fleet's ships, its wear, its veterans and its hero, all of them.
-        Assert.Equal(Mixed(), Battle.Survivors(w, A));
-        Assert.Equal(0.5, Battle.SurvivorCondition(w, A), 9);
-        Assert.Equal([hero], Battle.HeroSurvivors(w, A));
-        var back = Veterans.Survivors(w, A);
-        Assert.Equal((30, 2), (back.Of(ShipClass.Frigate, 1), back.Of(ShipClass.Frigate, 3)));
-        // Out of hyperspace, the opening frigates take the best ranks and the fleet's wear.
-        Steps.Run(w, Reserves.JumpTimeOf(ShipClass.Battlecruiser) + 0.1);
-        var frigates = ShipsOf(w, A).Where(e => e.Cls == ShipClass.Frigate).ToList();
-        Assert.Equal(2, frigates.Count(e => e.Rank == 3));
-        Assert.All(frigates, e => Assert.Equal(0.5, e.Hull / e.MaxHull, 9));
-        Assert.True(ShipsOf(w, A).Single(e => e.Hero == hero).Hull > 0.99 * ShipsOf(w, A).Single(e => e.Hero == hero).MaxHull);
-        back = Veterans.Survivors(w, A);
-        Assert.Equal((30, 2), (back.Of(ShipClass.Frigate, 1), back.Of(ShipClass.Frigate, 3)));
-        Assert.Equal(Mixed(), Battle.Survivors(w, A));
-        Assert.Equal(0.5, Battle.SurvivorCondition(w, A), 9);
-    }
-
-    [Fact]
-    public void A_fleet_waiting_weighs_as_much_as_on_the_field()
-    {
-        foreach (var condition in new[] { 1.0, 0.6 })
+        // A bomber, a third of a point; a fighter a quarter; a corvette a half; a frigate two.
+        Assert.Equal(Grain / 3, ShipWeight(ShipClass.Bomber));
+        Assert.Equal(Grain / 3, ShipWeight(ShipClass.Scout));
+        Assert.Equal(Grain / 4, ShipWeight(ShipClass.Fighter));
+        Assert.Equal(Grain / 2, ShipWeight(ShipClass.Corvette));
+        Assert.Equal(2 * Grain, ShipWeight(ShipClass.Frigate));
+        // Whatever the squadron, an order weighs its class's points, and a squadron's size divides the grain.
+        foreach (var cls in Ships.Warships)
         {
-            var open = Fight(Mixed(), Mixed(), 0, condition);
-            var capped = Fight(Mixed(), Mixed(), 60, condition);
-            Assert.Equal(Battle.Power(open, A, D), Battle.Power(capped, A, D), Battle.Power(open, A, D) * 1e-9);
-            Assert.Equal(Battle.Power(open, D, A), Battle.Power(capped, D, A), Battle.Power(open, D, A) * 1e-9);
+            var squad = Ships.Defs[cls].Squad ?? 1;
+            Assert.Equal(0, Grain % squad);
+            Assert.Equal(Reserves.Points(cls) * Grain, ShipWeight(cls) * squad);
+            Assert.Equal(Reserves.Points(cls) * Grain, OrderWeight(GalaxyBuild.Ship(cls)));
         }
+        // No order but a ship's or a hero's weighs anything, and no order outweighs the lowest cap.
+        Assert.Equal(0, OrderWeight(GalaxyBuild.Of(GalaxyBuildKind.Mine)));
+        Assert.All(Ships.Warships, c => Assert.True(Reserves.Points(c) <= Reserves.CapPoints(FleetCap.Low)));
+        Assert.Equal(150, Reserves.CapPoints(FleetCap.Low));
+        Assert.Equal(300, Reserves.CapPoints(FleetCap.Normal));
+        Assert.Equal(500, Reserves.CapPoints(FleetCap.High));
     }
 
     [Fact]
-    public void The_battle_ai_calls_its_reinforcements_in_by_its_fleet_not_at_the_far_end()
+    public void A_side_owns_its_fleets_in_battle_too_its_heroes_and_its_queue_and_nobody_elses()
     {
-        var w = Fight(Mixed(), [], 60);
-        Steps.Run(w, Reserves.JumpTimeOf(ShipClass.Battlecruiser) + 0.1);
-        // Its fleet has crossed half the map; a few losses free room.
-        foreach (var e in ShipsOf(w, A)) e.X -= 1400;
-        foreach (var e in ShipsOf(w, A).Where(e => e.Cls == ShipClass.Frigate).Take(3).ToList()) w.Entities.Remove(e.Id);
-        // The battle AI thinks once a second: on the turn of one.
-        w.Time = Math.Floor(w.Time) + 1;
-        Battle.UpdateBattleAI(w, [A], 0.5);
-        var called = w.Jumps.Where(j => j.Side == A).ToList();
-        Assert.NotEmpty(called);
-        Assert.All(called, j => Assert.True(j.X < Battle.Width - 500 - Reserves.ArrivalReach, $"saut à {j.X:0}"));
-        // With nothing of its own on the field, at its end of the map.
-        foreach (var e in ShipsOf(w, A)) w.Entities.Remove(e.Id);
-        w.Jumps.Clear();
-        w.Time += 1;
-        Battle.UpdateBattleAI(w, [A], 0.5);
-        Assert.NotEmpty(w.Jumps);
-        Assert.All(w.Jumps, j => Assert.True(Worlds.Hypot(j.X - (Battle.Width - 500), j.Y - Battle.Height / 2) <= Reserves.ArrivalReach + 1));
+        var (g, home) = Quiet();
+        Strip(g, Faction.Klaed);
+        Strip(g, Faction.Nairan);
+        Assert.Equal(0, FleetWeight(g, Faction.Klaed));
+        var fleet = AddShipsAt(g, Faction.Klaed, home.Id, new ShipCounts { [ShipClass.Frigate] = 3, [ShipClass.Bomber] = 4, [ShipClass.Fighter] = 2 })!;
+        // 3 frigates, 6; four bombers, 1 and 1/3; two fighters, a half.
+        Assert.Equal(6 * Grain + 80 + 30, FleetWeight(g, Faction.Klaed));
+        Assert.Equal(6 + 4 / 3.0 + 0.5, FleetPoints(g, Faction.Klaed), 6);
+        // A hero weighs as his hull.
+        var hero = Heroes.Of(Faction.Klaed).First().Id;
+        fleet.Heroes.Add(hero);
+        Assert.Equal(6 * Grain + 80 + 30 + HeroWeight(hero), FleetWeight(g, Faction.Klaed));
+        // Fleets in a battle are still its side's.
+        var before = FleetWeight(g, Faction.Klaed);
+        fleet.BattleId = 99;
+        Assert.Equal(before, FleetWeight(g, Faction.Klaed));
+        // An order in a yard's queue weighs the order, a building nothing.
+        Assert.True(EnqueueBuild(g, Faction.Klaed, home.Id, GalaxyBuild.Ship(ShipClass.Bomber)).Ok);
+        Assert.Equal(before + Grain, FleetWeight(g, Faction.Klaed));
+        Assert.True(EnqueueBuild(g, Faction.Klaed, home.Id, GalaxyBuild.Of(GalaxyBuildKind.Mine)).Ok);
+        Assert.Equal(before + Grain, FleetWeight(g, Faction.Klaed));
+        Assert.Equal(0, FleetWeight(g, Faction.Nairan));
     }
 
     [Fact]
-    public void The_battle_ai_brings_its_reserve_in_as_room_frees_up_never_past_the_cap()
+    public void Production_stops_at_the_cap_whatever_the_credits_and_says_why()
     {
-        var w = Fight(Mixed(), Mixed(), 60);
-        var called = false;
-        for (var t = 0.0; t < 120 && Battle.Outcome(w, A, D) is null; t += AutoDt)
-        {
-            var before = w.Factions[A].Reserve.Count + w.Factions[D].Reserve.Count;
-            Steps.StepWorld(w, AutoDt);
-            Battle.UpdateBattleAI(w, [A, D], AutoDt);
-            Assert.InRange(Reserves.Used(w, A), 0, 60);
-            Assert.InRange(Reserves.Used(w, D), 0, 60);
-            called |= w.Factions[A].Reserve.Count + w.Factions[D].Reserve.Count < before;
-        }
-        Assert.True(called);
+        var (g, home) = Quiet(FleetCap.Low);
+        Strip(g, Faction.Klaed);
+        home.Station = 3;
+        var cap = Reserves.CapPoints(FleetCap.Low);
+        // 140 points: one frigate fits, a battlecruiser (4) does not.
+        AddShipsAt(g, Faction.Klaed, home.Id, new ShipCounts { [ShipClass.Dreadnought] = 23, [ShipClass.Frigate] = 1 });
+        Assert.Equal(cap - 10, FleetPoints(g, Faction.Klaed));
+        g.Factions[Faction.Klaed].Credits = 1_000_000;
+        var big = GalaxyBuild.Ship(ShipClass.Dreadnought);
+        Assert.True(CanBuild(g, Faction.Klaed, home.Id, GalaxyBuild.Ship(ShipClass.Battlecruiser)).Ok);
+        Assert.True(CanBuild(g, Faction.Klaed, home.Id, big).Ok);
+        Assert.True(EnqueueBuild(g, Faction.Klaed, home.Id, big).Ok);
+        // 146 points: a battlecruiser (4) fits, a dreadnought (6) no longer.
+        Assert.Equal(cap - 4, FleetPoints(g, Faction.Klaed));
+        var refused = CanBuild(g, Faction.Klaed, home.Id, big);
+        Assert.False(refused.Ok);
+        Assert.StartsWith("Plafond de flotte atteint", refused.Reason);
+        Assert.Contains("146 / 150", refused.Reason);
+        Assert.True(EnqueueBuild(g, Faction.Klaed, home.Id, GalaxyBuild.Ship(ShipClass.Battlecruiser)).Ok);
+        // 150 of 150: nothing more, not a frigate, not a hero; a building yes.
+        foreach (var cls in new[] { ShipClass.Frigate, ShipClass.Fighter, ShipClass.Scout })
+            Assert.StartsWith("Plafond de flotte atteint", CanBuild(g, Faction.Klaed, home.Id, GalaxyBuild.Ship(cls)).Reason);
+        Assert.StartsWith("Plafond de flotte atteint", CanBuild(g, Faction.Klaed, home.Id, GalaxyBuild.HeroOf(Heroes.Of(Faction.Klaed).First().Id)).Reason);
+        Assert.True(CanBuild(g, Faction.Klaed, home.Id, GalaxyBuild.Of(GalaxyBuildKind.Mine)).Ok || CanBuild(g, Faction.Klaed, home.Id, GalaxyBuild.Of(GalaxyBuildKind.Lab)).Ok);
+        // The cap is said before the credits: nothing to save for.
+        g.Factions[Faction.Klaed].Credits = 0;
+        Assert.StartsWith("Plafond de flotte atteint", CanBuild(g, Faction.Klaed, home.Id, GalaxyBuild.Ship(ShipClass.Frigate)).Reason);
+        // The other side is not held by it.
+        var their = g.Planets.First(p => p.Owner == Faction.Nairan);
+        their.Station = 1;
+        g.Factions[Faction.Nairan].Credits = 10_000;
+        Assert.True(CanBuild(g, Faction.Nairan, their.Id, GalaxyBuild.Ship(ShipClass.Frigate)).Ok);
+        // Losses free room again.
+        var fleet = FleetsAt(g, home.Id, Faction.Klaed).Single();
+        fleet.Ships[ShipClass.Dreadnought] -= 2;
+        g.Factions[Faction.Klaed].Credits = 1_000_000;
+        Assert.True(CanBuild(g, Faction.Klaed, home.Id, GalaxyBuild.Ship(ShipClass.Frigate)).Ok);
     }
 
-    /// <summary>A new campaign of the lobby's, at war at once, nobody thinking: a fleet of `ships` attacks a capital, the battle resolving on its own.</summary>
-    static (Galaxy G, GalaxyBattle B) Attacked(Lobby lobby, ShipCounts ships)
+    [Fact]
+    public void A_side_above_the_cap_keeps_its_fleets_and_builds_nothing_and_a_loop_waits()
     {
-        var g = CreateGalaxy(lobby.Slots(), 4, errants: false, incidents: false, setup: lobby.Setup());
-        g.Player = (Faction)99;
-        foreach (var f in g.Factions.Values) f.AI = null;
-        g.Truces.Clear();
-        var home = g.Planets.First(p => p.Owner == A);
-        AddShipsAt(g, D, home.Id, ships)!.ArrivedAt = 1;
+        var (g, home) = Quiet(FleetCap.Low);
+        home.Station = 1;
+        // Older saves, ships won, ships found: well past 150 points.
+        AddShipsAt(g, Faction.Klaed, home.Id, new ShipCounts { [ShipClass.Battlecruiser] = 60 });
+        var before = FleetsAt(g, home.Id, Faction.Klaed).Sum(f => f.Ships.Of(ShipClass.Battlecruiser));
+        g.Factions[Faction.Klaed].Credits = 1_000_000;
+        Assert.True(FleetPoints(g, Faction.Klaed) > Reserves.CapPoints(FleetCap.Low));
+        Assert.False(EnqueueBuild(g, Faction.Klaed, home.Id, GalaxyBuild.Ship(ShipClass.Scout)).Ok);
+        // A loop is allowed to be set, and builds nothing while over.
+        Assert.True(SetLoop(g, Faction.Klaed, home.Id, ShipClass.Frigate, true).Ok);
+        RunGalaxy(g, 60);
+        Assert.Empty(home.Units);
+        Assert.Equal(before, FleetsAt(g, home.Id, Faction.Klaed).Sum(f => f.Ships.Of(ShipClass.Battlecruiser)));
+        // It goes on once losses bring the side back under.
+        var fleet = FleetsAt(g, home.Id, Faction.Klaed).Single();
+        fleet.Ships[ShipClass.Battlecruiser] = 10;
         StepGalaxy(g);
-        return (g, Assert.Single(g.Battles));
+        Assert.NotEmpty(home.Units);
     }
 
     [Fact]
-    public void A_campaign_keeps_its_fleet_cap_in_its_battles_its_saves_and_its_lobby()
+    public void Mercenaries_count_against_the_cap_as_built_ships_do()
+    {
+        var g = CreateGalaxy(Faction.Klaed, [Faction.Nairan], true, errants: false, incidents: false, setup: new CampaignSetup(false, false, 0, FleetCap.Low, NomadLevel.Many));
+        g.Player = (Faction)99;
+        var home = g.Planets.First(p => p.Owner == Faction.Klaed);
+        var company = new Incident { Kind = IncidentKind.Mercenaries, Planet = home.Id, Ships = new ShipCounts { [ShipClass.Battlecruiser] = 2 }, Remaining = 100 };
+        g.Ongoing.Add(company);
+        g.Factions[Faction.Klaed].Credits = 1_000_000;
+        Strip(g, Faction.Klaed);
+        Assert.True(CanHire(g, Faction.Klaed, home.Id).Ok);
+        AddShipsAt(g, Faction.Klaed, home.Id, new ShipCounts { [ShipClass.Battlecruiser] = 36 });
+        // 144 + 8 is past 150.
+        var r = CanHire(g, Faction.Klaed, home.Id);
+        Assert.False(r.Ok);
+        Assert.StartsWith("Plafond de flotte atteint", r.Reason);
+    }
+
+    [Fact]
+    public void A_battle_engages_everything_on_the_planet_with_no_reserve_and_no_jump()
+    {
+        var ships = new ShipCounts { [ShipClass.Frigate] = 120, [ShipClass.Fighter] = 40, [ShipClass.Battlecruiser] = 10 };
+        var w = Battle.CreatePlanetBattle(new BattleSide { Side = A, Race = Faction.Klaed, Ships = ships },
+            new BattleSide { Side = D, Race = Faction.Nairan, Ships = new ShipCounts { [ShipClass.Frigate] = 300 } }, PlanetDefense.None, 5);
+        foreach (var side in new[] { A, D })
+        {
+            Assert.Empty(w.Factions[side].Reserve);
+        }
+        Assert.Empty(w.Jumps);
+        Assert.Equal(170, w.Entities.Count(e => e.Kind == EntityKind.Ship && e.Side == A && !e.Launched));
+        Assert.Equal(300, w.Entities.Count(e => e.Kind == EntityKind.Ship && e.Side == D && !e.Launched));
+    }
+
+    [Fact]
+    public void The_AI_never_owns_more_than_the_cap_and_keeps_spending_on_the_rest_at_it()
+    {
+        // Low, so that it binds; without events, whose derelict ships and mercenaries come from outside the yards.
+        var g = CreateGalaxy(Faction.Klaed, [Faction.Nairan], true, 12, setup: CampaignSetup.Of(0, FleetCap.Low), errants: false, incidents: false);
+        g.Player = (Faction)99;
+        g.Factions[Faction.Klaed].AI = new GalaxyAIState { Difficulty = Difficulty.Normal };
+        var most = 0.0;
+        var capped = 0;
+        while (g.Winner is null && g.Time < 30 * 60)
+        {
+            // Rich, so that credits never hold it back: only the cap can.
+            foreach (var f in g.Factions.Values) f.Credits = 5_000_000;
+            RunGalaxy(g, 5);
+            g.Events.Clear();
+            foreach (var side in g.Factions.Keys)
+            {
+                var points = FleetPoints(g, side);
+                most = Math.Max(most, points);
+                if (points + 1 > Reserves.CapPoints(FleetCap.Low)) capped++;
+            }
+        }
+        Assert.True(most <= Reserves.CapPoints(FleetCap.Low), $"{most} points");
+        Assert.True(capped > 0, "the cap never bound: a poor test");
+    }
+
+    [Fact]
+    public void A_campaign_keeps_its_fleet_cap_in_its_saves_and_its_lobby()
     {
         var lobby = Lobby.Create(LobbyMode.Campaign, 3);
         lobby.FleetCap = FleetCap.Low;
         Assert.True(lobby.Sane());
-        var (g, b) = Attacked(lobby, Mixed());
+        var g = CreateGalaxy(lobby.Slots(), 4, errants: false, incidents: false, setup: lobby.Setup());
         Assert.Equal(FleetCap.Low, g.FleetCap);
-        Assert.Equal(Reserves.CapPoints(FleetCap.Low), b.World.FleetCap);
+        Assert.Equal(Reserves.CapPoints(FleetCap.Low), FleetCapPoints(g));
         var text = GalaxySave.Serialize(g);
         Assert.Equal(FleetCap.Low, GalaxySave.Deserialize(text)!.FleetCap);
         // A save from before the cap: normal.
@@ -247,73 +242,50 @@ public class FleetCapTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void A_battle_resolving_on_its_own_goes_on_past_its_time_while_reserves_wait()
+    public void A_save_above_the_cap_reads_back_whole_and_still_cannot_build()
     {
-        var lobby = Lobby.Create(LobbyMode.Campaign, 3);
-        lobby.FleetCap = FleetCap.Low;
-        var (g, b) = Attacked(lobby, new ShipCounts { [ShipClass.Frigate] = 120 });
-        Assert.NotEmpty(b.World.Factions[D].Reserve);
-        b.Elapsed = GalaxyRules.AutoTimeout + 1;
-        StepGalaxy(g);
-        Assert.Contains(b, g.Battles);
-        // Nothing left to come in: it falls back as before.
-        b.World.Factions[D].Reserve.Clear();
-        b.World.Jumps.Clear();
-        StepGalaxy(g);
-        Assert.DoesNotContain(b, g.Battles);
-        Assert.Equal(BattleResult.Retreat, g.Events.OfType<BattleEnded>().Last().Result);
+        var (g, home) = Quiet(FleetCap.Low);
+        home.Station = 1;
+        AddShipsAt(g, Faction.Klaed, home.Id, new ShipCounts { [ShipClass.Battlecruiser] = 50, [ShipClass.Bomber] = 7 });
+        var back = GalaxySave.Deserialize(GalaxySave.Serialize(g))!;
+        Assert.Equal(FleetWeight(g, Faction.Klaed), FleetWeight(back, Faction.Klaed));
+        Assert.True(FleetPoints(back, Faction.Klaed) > Reserves.CapPoints(FleetCap.Low));
+        back.Factions[Faction.Klaed].Credits = 1_000_000;
+        Assert.StartsWith("Plafond de flotte atteint", CanBuild(back, Faction.Klaed, home.Id, GalaxyBuild.Ship(ShipClass.Scout)).Reason);
     }
 
     [Fact]
-    public void A_snapshot_carries_the_cap_the_arrival_and_a_long_reserve_and_refuses_forged_ones()
+    public void A_battle_snapshot_carries_a_long_reserve_in_a_few_bytes_and_refuses_forged_ones()
     {
-        var w = Fight(new ShipCounts { [ShipClass.Fighter] = 3000, [ShipClass.Frigate] = 5 }, Mixed(), 60);
+        World Held(int reserve)
+        {
+            var w = Battle.CreatePlanetBattle(new BattleSide { Side = A, Race = Faction.Klaed, Ships = new ShipCounts { [ShipClass.Frigate] = 5 } },
+                new BattleSide { Side = D, Race = Faction.Nairan, Ships = new ShipCounts { [ShipClass.Frigate] = 4 } }, PlanetDefense.None, 5);
+            for (var i = 0; i < reserve; i++) w.Factions[A].Reserve.Add(new ReserveShip(ShipClass.Fighter));
+            return w;
+        }
         byte[] Write(World world)
         {
             using var ms = new MemoryStream();
             using (var bw = new BinaryWriter(ms)) Snapshot.Write(world, A, bw);
             return ms.ToArray();
         }
-        var bytes = Write(w);
+        var bytes = Write(Held(3000));
         var replica = new World();
         Snapshot.Read(new BinaryReader(new MemoryStream(bytes)), replica);
-        Assert.Equal(60, replica.FleetCap);
-        Assert.Equal(w.Factions[A].Reserve, replica.Factions[A].Reserve);
-        Assert.Equal(w.Factions[A].Arrival, replica.Factions[A].Arrival);
-        // The viewer's HUD counts what the host does, and checks the same.
-        Assert.Equal(Reserves.Used(w, A), Reserves.Used(replica, A));
-        Assert.Equal(Write(replica), bytes);
+        Assert.Equal(3000, replica.Factions[A].Reserve.Count);
+        Assert.Equal(bytes, Write(replica));
         // Thousands of fighters in a few bytes: one run of a kind.
         Assert.True(bytes.Length < 4000, $"{bytes.Length} octets");
-        // A cap past any, a run of no ship, a reserve past any.
-        foreach (var (cap, reserve, empty) in new[] { (Reserves.MaxCap + 1, 1, false), (60, 1, true), (60, Reserves.MaxReserve + 1, false) })
-        {
-            var forged = Fight(new ShipCounts { [ShipClass.Frigate] = 4 }, [], cap);
-            forged.Factions[A].Reserve.Clear();
-            for (var i = 0; i < reserve; i++) forged.Factions[A].Reserve.Add(new ReserveShip(ShipClass.Stealth));
-            var data = Write(forged);
-            if (empty) data[RunCount(data, forged.Factions[A].Arrival!.Value)] = 0;
-            Assert.Throws<InvalidDataException>(() => Snapshot.Read(new BinaryReader(new MemoryStream(data)), new World()));
-        }
+        Assert.Throws<InvalidDataException>(() => Snapshot.Read(new BinaryReader(new MemoryStream(Write(Held(Reserves.MaxReserve + 1)))), new World()));
+        // The version moved with the cap's leaving the battle.
+        Assert.Equal(21, Snapshot.Version);
     }
 
     /// <summary>
-    /// Where the count of a reserve's only run sits in a snapshot: one run, a stealth cruiser, no
-    /// hero, one of it, no veterans, then the arrival point.
-    /// </summary>
-    static int RunCount(byte[] data, Point arrival)
-    {
-        byte[] run = [1, (byte)ShipClass.Stealth, 0, 1, 0, 1, .. BitConverter.GetBytes((float)arrival.X), .. BitConverter.GetBytes((float)arrival.Y)];
-        for (var i = 0; i + run.Length <= data.Length; i++)
-        {
-            if (data.AsSpan(i, run.Length).SequenceEqual(run)) return i + 3;
-        }
-        throw new InvalidOperationException("Pas de réserve dans l'instantané");
-    }
-
-    /// <summary>
-    /// The measure behind the three caps (PLAN.md): two fleets of more than a thousand ships over a
-    /// fortified planet, each cap in turn, then none; entities on the field and milliseconds a step.
+    /// The measure behind the three caps (PLAN.md): two fleets of the cap's size over a fortified planet,
+    /// every ship on the field at once, as in the campaign, then three times the Normal fleet, past any cap
+    /// since the rule; entities on the field and milliseconds a step.
     /// </summary>
     [Fact]
     public void Measures_the_fleet_cap()
@@ -335,12 +307,11 @@ public class FleetCapTests(ITestOutputHelper output)
                 entities.Add(w.Entities.Count);
                 w.Events.Clear();
             }
-            // The first seconds pay for the JIT and the jumps: measured past them.
+            // The first seconds pay for the JIT: measured past them.
             var settled = steps.Skip(300).Order().ToList();
             var fielded = entities.Skip(300).ToList();
-            output.WriteLine($"plafond {(cap == 0 ? "aucun" : cap.ToString())} : {fielded.Average():0} entités en moyenne ({fielded.Max()} au plus), "
-                + $"{settled.Average():0.00} ms par pas (médiane {settled[settled.Count / 2]:0.00}, 95e centile {settled[settled.Count * 95 / 100]:0.00}), "
-                + $"{w.Time:0} s, réserves {w.Factions[A].Reserve.Count} et {w.Factions[D].Reserve.Count}");
+            output.WriteLine($"flottes de {(cap == 0 ? "trois fois la flotte de mesure" : cap + " points")} : {fielded.Average():0} entités en moyenne ({fielded.Max()} au plus), "
+                + $"{settled.Average():0.00} ms par pas (médiane {settled[settled.Count / 2]:0.00}, 95e centile {settled[settled.Count * 95 / 100]:0.00}), {w.Time:0} s");
             // Then to the end, as the galaxy resolves a battle on its own: how long it takes, and how it ends.
             var auto = Stress.Planet(7, cap);
             BattleResult? result = null;

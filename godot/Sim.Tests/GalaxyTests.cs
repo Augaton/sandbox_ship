@@ -319,17 +319,17 @@ public class GalaxyTests
         Assert.Equal((GalaxySnapshot.MaxLevel, 0, 0.0, (int?)null), (p.RepairDock, p.IonCannon, p.Income, p.Rally));
         Assert.Equal(0, p.Buildings.Single().Remaining);
         var sent = back.Fleets[fleet.Id];
-        Assert.Equal(Reserves.MaxReserve, sent.Ships.Of(ShipClass.Frigate));
+        Assert.Equal(GalaxySave.MaxOfAClass, sent.Ships.Of(ShipClass.Frigate));
         Assert.False(sent.Ships.ContainsKey(ShipClass.Fighter));
         Assert.Equal(1, sent.Condition);
         Assert.DoesNotContain(back.Lanes, l => l.B == 99_999);
         Assert.False(back.Fleets.ContainsKey(lost.Id));
 
-        // The fleet gets there, the battle starts and plays, its reserve no larger than a battle's.
+        // The fleet gets there, the battle starts and plays, every ship of it on the field.
         var clock = System.Diagnostics.Stopwatch.StartNew();
         for (var i = 0; i < 120 && back.Battles.Count == 0; i++) RunGalaxy(back, 1);
         var b = Assert.Single(back.Battles);
-        Assert.InRange(b.World.Factions[Faction.Klaed].Reserve.Count, 1, Reserves.MaxReserve);
+        Assert.InRange(b.World.Entities.Count(e => e.Kind == EntityKind.Ship && e.Side == Faction.Klaed && !e.Launched), GalaxySave.MaxOfAClass, GalaxySave.MaxOfAClass + 20);
         Assert.Equal(Station.Levels.Count, Worlds.StationOf(b.World, Faction.Nairan)!.Level);
         Assert.True(Enum.IsDefined(OutlookOf(b, Faction.Klaed)));
         Steps.Run(b.World, 2);

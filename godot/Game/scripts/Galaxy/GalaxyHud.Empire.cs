@@ -110,6 +110,20 @@ public partial class GalaxyHud
         switch (what)
         {
             case "buildings": tab = Tab.Buildings; break;
+            // Several planets selected, each with a station, a lab ordered on all of them: the toast says how many took it.
+            case "group":
+            {
+                var g = G;
+                var own = g.Planets.First(p => p.Owner == Player);
+                var more = g.Planets.Where(p => p.Owner != Player).OrderBy(p => Math.Abs(p.X - own.X) + Math.Abs(p.Y - own.Y)).Take(3).ToList();
+                foreach (var p in more) (p.Owner, p.Station, p.MineSlots) = (Player, 1, 2);
+                g.Factions[Player].Credits = Galaxies.BuildPrice(g, own, GalaxyBuild.Of(GalaxyBuildKind.Lab)) * 2.5;
+                scene.Selection.Clear();
+                scene.Selection.AddRange(more.Select(p => p.Id).Prepend(own.Id));
+                tab = Tab.Buildings;
+                Callable.From(() => Enqueue(GalaxyBuild.Of(GalaxyBuildKind.Lab))).CallDeferred();
+                break;
+            }
             case "ships": tab = Tab.Ships; break;
             case "research": tab = Tab.Research; break;
             case "fleets": ToggleDrawer(Drawer.Fleets); break;

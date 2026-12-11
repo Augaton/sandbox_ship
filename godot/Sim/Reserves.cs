@@ -15,8 +15,9 @@ namespace SandboxShip.Sim;
 public readonly record struct ReserveShip(ShipClass Cls, HeroId? Hero = null);
 
 /// <summary>
-/// A campaign's fleet cap in its battles (World.FleetCap, Reserves.CapPoints), chosen in the
-/// lobby: low for a small machine, high for a big one. Normal first: the default, older saves'.
+/// A campaign's fleet cap (Reserves.CapPoints), chosen in the lobby: the most points of ships and
+/// heroes an empire may own on the galaxy map, its production queues included (GalaxyFleetCap.cs).
+/// Low for a small machine, high for a big one. Normal first: the default, older saves'.
 /// </summary>
 public enum FleetCap { Normal, Low, High }
 
@@ -44,10 +45,10 @@ public static class Reserves
     /// </summary>
     public const int MaxListed = 4096;
     /// <summary>
-    /// Most ships a snapshot may list in a reserve: a campaign fleet held back by the fleet cap
-    /// may keep thousands waiting. And the highest fleet cap one may give (CapPoints stays far under).
+    /// Most ships a snapshot may list in a reserve, and a battle may start with: a campaign fleet of
+    /// a forged save may keep thousands.
     /// </summary>
-    public const int MaxReserve = 1 << 16, MaxCap = 1 << 16;
+    public const int MaxReserve = 1 << 16;
     /// <summary>Seconds in hyperspace: small craft, medium ships, the line's large hulls, and the capitals, who announce themselves longer.</summary>
     public const double SmallJumpTime = 1.5, MediumJumpTime = 2, JumpTime = 3, CapitalJumpTime = 6;
     /// <summary>Room between the craft of a squadron coming in together.</summary>
@@ -56,10 +57,7 @@ public static class Reserves
     public const double ShockReach = 220;
     const double ShockSpeed = 320;
 
-    /// <summary>How far round its arrival point (FactionState.Arrival) a side's reserve may come in.</summary>
-    public const double ArrivalReach = 800;
-
-    /// <summary>The fleet points of each cap, measured in PLAN.md (entities on the field, milliseconds a step).</summary>
+    /// <summary>The fleet points of each cap: of an empire on the galaxy map (PLAN.md has what its battles cost).</summary>
     public static int CapPoints(FleetCap cap) => cap switch
     {
         FleetCap.Low => 150,
@@ -68,9 +66,11 @@ public static class Reserves
     };
 
     /// <summary>
-    /// What a ship weighs against the fleet cap, by its size and its weight: 1 for a small craft, 2
-    /// for a medium ship, 4 for a battlecruiser or a bulwark, 6 for a carrier or a dreadnought (their
-    /// craft and turrets), 12 for a titan, 20 for a leviathan or a colossus. A hero weighs as its hull.
+    /// What an order of ships weighs against the fleet cap, by its size and its weight: 1 for a small
+    /// craft, 2 for a medium ship, 4 for a battlecruiser or a bulwark, 6 for a carrier or a dreadnought
+    /// (their craft and turrets), 12 for a titan, 20 for a leviathan or a colossus. A hero weighs as its
+    /// hull. A class built by squadrons (Ships.Defs.Squad) weighs this for the whole squadron, so each
+    /// of its ships a share of it (Galaxies.ShipWeight): a bomber, a third of a point.
     /// </summary>
     public static int Points(ShipClass cls) => cls switch
     {
@@ -79,18 +79,6 @@ public static class Reserves
         ShipClass.Carrier or ShipClass.Dreadnought => 6,
         _ => Ships.Defs[cls].Size switch { SizeClass.Small => 1, SizeClass.Medium => 2, _ => 4 },
     };
-
-    /// <summary>The fleet points a side has on the field: its ships (not the craft their hangars launch, nor pods) and those in hyperspace.</summary>
-    public static int Used(World world, Side side)
-    {
-        var n = 0;
-        foreach (var e in world.Entities) if (e.Kind == EntityKind.Ship && e.Side == side && !e.Launched && !e.Pod) n += Points(e.Cls);
-        foreach (var j in world.Jumps) if (j.Side == side) n += Points(j.Cls);
-        return n;
-    }
-
-    /// <summary>The fleet points a side may still call in under the cap; without one, as many as it likes.</summary>
-    public static int Room(World world, Side side) => world.FleetCap > 0 ? Math.Max(0, world.FleetCap - Used(world, side)) : int.MaxValue;
 
     /// <summary>Whether any side still has ships in its reserve or in hyperspace: a battle under a fleet cap is still being fought.</summary>
     public static bool AnyPending(World world)
@@ -135,8 +123,6 @@ public static class Reserves
     {
         if (!double.IsFinite(x) || !double.IsFinite(y)) return Result.Fail("Point invalide");
         if (!world.Factions.TryGetValue(side, out var f) || !f.Reserve.Contains(ship)) return Result.Fail("Pas en réserve");
-        // Under a fleet cap (a campaign battle), a ship waits for room on the field.
-        if (world.FleetCap > 0 && Points(ship.Cls) > Room(world, side)) return Result.Fail("Plafond de flotte atteint");
         var def = Ships.Defs[ship.Cls];
         var girth = def.Beam > 0 ? def.Beam : def.Radius;
         if (x < girth || y < girth || x > world.Width - girth || y > world.Height - girth) return Result.Fail("Hors de la carte");
@@ -146,8 +132,7 @@ public static class Reserves
             if (Hypot(j.X - x, j.Y - y) < girth + (other.Beam > 0 ? other.Beam : other.Radius)) return Result.Fail("Point d'arrivée déjà pris");
         }
         // One pass over the battle, nothing allocated: the AI tries several points, the view one a frame.
-        // A campaign battle's sides may always come in at their end of the map.
-        var near = f.Arrival is Point arrival && Hypot(arrival.X - x, arrival.Y - y) <= ArrivalReach;
+        var near = false;
         foreach (var e in world.Entities)
         {
             // Never on top of a building, one's own included: it could not get out.
@@ -170,8 +155,6 @@ public static class Reserves
         if (!r.Ok) return r;
         var reserve = world.Factions[side].Reserve;
         var many = ship.Hero is null ? Math.Min(Ships.Defs[ship.Cls].Squad ?? 1, reserve.Count(s => s == ship)) : 1;
-        // Under a cap, as many of the squadron as there is room for: CanDeploy found room for one.
-        if (world.FleetCap > 0) many = Math.Min(many, Room(world, side) / Points(ship.Cls));
         var angle = Heading(world, side, x, y);
         var (ax, ay) = (-Math.Sin(angle), Math.Cos(angle));
         for (var i = 0; i < many; i++)
@@ -211,20 +194,19 @@ public static class Reserves
     /// <summary>
     /// Calls the whole reserve in where the side's fleet gathers: at the rally point or round it,
     /// else on the way there from the station, else by the station; a squadron at a time. A ship
-    /// with nowhere to go, or no room under the fleet cap, waits. The AI does so at every thought.
+    /// with nowhere to go waits. The AI does so at every thought.
     /// </summary>
     public static void CallAll(World world, Side side)
     {
         if (!world.Factions.TryGetValue(side, out var f) || f.Reserve.Count == 0) return;
         var station = StationOf(world, side);
-        // A campaign's reserve may hold hundreds of ships: one there is no room for is not tried,
-        // nor one of a kind that just found no point (nothing frees one meanwhile).
-        var room = Room(world, side);
+        // A reserve may hold hundreds of ships (a campaign's, in a save from before they all fought):
+        // one of a kind that just found no point is not tried again (nothing frees one meanwhile).
         List<ReserveShip>? stuck = null;
         foreach (var ship in f.Reserve.ToList())
         {
             // Gone already with its squadron.
-            if (Points(ship.Cls) > room || stuck?.Contains(ship) == true || !f.Reserve.Contains(ship)) continue;
+            if (stuck?.Contains(ship) == true || !f.Reserve.Contains(ship)) continue;
             var called = false;
             foreach (var (x, y) in Gathering(f, station))
             {
@@ -233,7 +215,6 @@ public static class Reserves
                 break;
             }
             if (!called) (stuck ??= []).Add(ship);
-            else if (world.FleetCap > 0) room = Room(world, side);
         }
     }
 
@@ -246,10 +227,6 @@ public static class Reserves
             foreach (var k in new[] { 0.6, 0.3 }) yield return (station.X + (f.RallyX - station.X) * k, station.Y + (f.RallyY - station.Y) * k);
             for (var i = 0; i < 8; i++) yield return (station.X + Math.Cos(i * Math.Tau / 8) * 450, station.Y + Math.Sin(i * Math.Tau / 8) * 450);
         }
-        // A campaign battle's end of the map, when the fleet it gathers by is too near a foe's structure.
-        if (f.Arrival is not Point at) yield break;
-        yield return (at.X, at.Y);
-        for (var i = 0; i < 6; i++) yield return (at.X + Math.Cos(i * Math.Tau / 6) * 400, at.Y + Math.Sin(i * Math.Tau / 6) * 400);
     }
 
     /// <summary>How many ships of this class the side has in reserve or on their way.</summary>
@@ -263,8 +240,7 @@ public static class Reserves
 
     /// <summary>
     /// Jumps count down; a ship whose jump is over comes out, and the craft about it are thrown
-    /// aside. Under a fleet cap, a side with nothing left on the field calls its reserve in by
-    /// itself: held back, it would only stall the battle until the attacker fell back.
+    /// aside.
     /// </summary>
     public static void Update(World world, double dt)
     {
@@ -287,11 +263,6 @@ public static class Reserves
             Rescues.Board(world, f, s);
             world.Events.Add(new Delivered(s.Id));
             if (s.Size == SizeClass.Large) Shock(world, s);
-        }
-        if (world.FleetCap <= 0 || Math.Floor(world.Time) == Math.Floor(world.Time - dt)) return;
-        foreach (var f in world.Factions.Values)
-        {
-            if (f.Reserve.Count > 0 && Used(world, f.Id) == 0) CallAll(world, f.Id);
         }
     }
 

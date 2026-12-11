@@ -26,6 +26,12 @@ public static class GalaxySave
     /// </summary>
     const int Version = 1;
 
+    /// <summary>
+    /// Most ships of a class a fleet of a save may hold: every ship of a planet fights its battle (the empire's cap bounds
+    /// a fleet on the map, not a save's bytes), and a forged save of a billion frigates would freeze it. Far above any fleet played.
+    /// </summary>
+    public const int MaxOfAClass = 2000;
+
     sealed class SavedGalaxy
     {
         public int Version;
@@ -233,7 +239,7 @@ public static class GalaxySave
             foreach (var (c, count) in ships.ToList())
             {
                 if (count <= 0) ships.Remove(c);
-                else ships[c] = Math.Min(count, Reserves.MaxReserve);
+                else ships[c] = Math.Min(count, MaxOfAClass);
             }
         }
         for (var i = 0; i < n; i++)

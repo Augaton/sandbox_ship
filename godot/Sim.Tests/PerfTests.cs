@@ -69,8 +69,8 @@ public class PerfTests(ITestOutputHelper output)
     [
         new("stress", "bataille de mesure (--start=stress)", () => Stress.Create(7), []),
         new("dense", "bataille de mesure en terrain dense", () => Stress.Create(7, TerrainDensity.Dense), []),
-        new("high", "bataille de campagne, plafond Élevé", () => Stress.Planet(7, Reserves.CapPoints(FleetCap.High)), [A, D]),
-        new("none", "bataille de campagne, sans plafond", () => Stress.Planet(7, 0), [A, D]),
+        new("high", "bataille de campagne, deux flottes au plafond Élevé", () => Stress.Planet(7, Reserves.CapPoints(FleetCap.High)), [A, D]),
+        new("none", "bataille de campagne, trois fois la flotte de mesure (hors plafond)", () => Stress.Planet(7, 0), [A, D]),
         new("six", "escarmouche à six camps, carte immense, 30 min jouées", () => SixSides(30), []),
         new("sandbox", "bac à sable, deux armées jusqu'à la limite", () => Sandbox(), []),
     ];

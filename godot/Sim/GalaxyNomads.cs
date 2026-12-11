@@ -142,6 +142,10 @@ public static partial class Galaxies
         if (CompanyAt(g, planet) is not { } company) return Result.Fail("Pas de mercenaires ici");
         if (g.Planets[planet].Owner != side) return Result.Fail("Pas votre planète");
         if (BattleAt(g, planet)) return Result.Fail("Bataille en cours");
+        // Hired ships count against the cap as built ones do.
+        var weight = 0L;
+        foreach (var (cls, n) in company.Ships) weight += (long)n * ShipWeight(cls);
+        if (OverCap(g, side, (int)Math.Min(weight, int.MaxValue)) is { } over) return over;
         if (f.Credits < MercenaryPrice(g, side, company.Ships)) return Result.Fail("Crédits insuffisants");
         return Result.OK;
     }

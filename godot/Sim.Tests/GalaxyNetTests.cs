@@ -214,7 +214,7 @@ public class GalaxyNetTests(ITestOutputHelper output)
         Assert.Equal(BattleStatus.Auto, b.Status);
         Assert.Empty(b.Commanders);
         RunGalaxy(g, 120);
-        Assert.Empty(g.Battles);
+        Assert.DoesNotContain(b, g.Battles);
 
         // Another battle: Alice chose, then Bob leaves before choosing; it goes as she chose.
         AddShipsAt(g, Alice, bobHome, new ShipCounts { [ShipClass.Battlecruiser] = 2 });

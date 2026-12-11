@@ -168,7 +168,7 @@ public class RescueTests
     }
 
     [Fact]
-    public void A_pod_is_no_warship_victory_fleet_cap_experience_statistics()
+    public void A_pod_is_no_warship_victory_experience_statistics()
     {
         // A campaign battle: the attacker left with nothing but a pod is beaten.
         var attacker = new BattleSide { Side = Klaed, Ships = new ShipCounts { [ShipClass.Frigate] = 1 } };
@@ -177,12 +177,10 @@ public class RescueTests
             PlanetDefense.None);
         var frigate = w.Entities.First(e => e.Side == Klaed && e.Kind == EntityKind.Ship);
         Assert.Null(Battle.Outcome(w, Klaed, Nairan));
-        var used = Reserves.Used(w, Klaed);
         Down(w, frigate);
         var pod = Assert.Single(Pods(w));
         Assert.Equal(BattleResult.Defender, Battle.Outcome(w, Klaed, Nairan));
-        // It takes no room under the fleet cap, and weighs nothing in the outlook.
-        Assert.Equal(used - Reserves.Points(ShipClass.Frigate), Reserves.Used(w, Klaed));
+        // It weighs nothing in the outlook.
         Assert.Equal(0, Battle.Power(w, Klaed, Nairan));
         // Downing it teaches nothing, and counts as neither a kill nor a loss.
         var hunter = w.Entities.First(e => e.Side == Nairan && e.Kind == EntityKind.Ship);

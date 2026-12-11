@@ -117,6 +117,11 @@ public abstract record GalaxyCommand
         DealTerms Terms = DealTerms.None, TechId? Tech = null) : GalaxyCommand;
     /// <summary>Starts winning over the independents of `Planet` (Galaxies.Court).</summary>
     public sealed record Court(int Planet) : GalaxyCommand;
+    /// <summary>
+    /// The same build ordered on each of `Planets`, in that order, while the treasury lasts (Galaxies.EnqueueMany):
+    /// a planet that cannot build it is passed over. Each planet once, at most the galaxy's.
+    /// </summary>
+    public sealed record EnqueueMany(GalaxyBuild Build, int[] Planets) : GalaxyCommand;
     /// <summary>Hires the company of mercenaries camped at one of the issuer's planets (Galaxies.Hire).</summary>
     public sealed record Hire(int Planet) : GalaxyCommand;
     /// <summary>Ends a deal with `Other`: breaks a truce or an alliance, gives up trade, stops or lets off a tribute.</summary>
@@ -471,6 +476,15 @@ public static partial class Commands
                 var build = b.Build;
                 if (!Planet(g, b.Planet) || !Defined(build.Kind) || !Defined(build.Cls) || build.Kind == GalaxyBuildKind.Hero && !Hero(build.Hero)) return Invalid;
                 return Galaxies.EnqueueBuild(g, issuer, b.Planet, build);
+            }
+            case GalaxyCommand.EnqueueMany m:
+            {
+                // A hostile list: bounded by the galaxy, each planet once and real, the build a known one.
+                var build = m.Build;
+                if (m.Planets.Length == 0 || m.Planets.Length > g.Planets.Count || !m.Planets.All(id => Planet(g, id)) || m.Planets.Distinct().Count() != m.Planets.Length) return Invalid;
+                if (!Defined(build.Kind) || !Defined(build.Cls) || build.Kind == GalaxyBuildKind.Hero && !Hero(build.Hero)) return Invalid;
+                var batch = Galaxies.EnqueueMany(g, issuer, m.Planets, build);
+                return batch.Took > 0 ? Result.OK : batch.Refusals.Count > 0 ? batch.Refusals[0] : Result.Fail("Aucune planète n'a pu lancer cet ordre");
             }
             case GalaxyCommand.CancelBuild b:
                 if (!Planet(g, b.Planet) || !Defined(b.Queue)) return Invalid;

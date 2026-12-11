@@ -2,6 +2,8 @@
 // within the hour, and how long they take. A measure, not a check, and a long one: it only
 // runs when asked,
 //   CAMPAIGN=1 dotnet test Sim.Tests --filter CampaignBalance --logger "console;verbosity=detailed"
+// CAP=low|high sets the empires' fleet cap (Normal by default), NOMADS=1|2 the nomad camps. It also tells how
+// big the fleets got: the empire's points and ships at most, the biggest single fleet, the share of small craft.
 using SandboxShip.Sim.Data;
 using Xunit;
 using Xunit.Abstractions;
@@ -11,11 +13,20 @@ namespace SandboxShip.Sim.Tests;
 
 public class CampaignBalanceTests(ITestOutputHelper output)
 {
-    const int Seeds = 6;
+    static readonly int Seeds = int.Parse(Environment.GetEnvironmentVariable("SEEDS") ?? "6");
     const double Limit = 60 * 60;
 
     /// <summary>The benches' galaxies, without the lobby's rules: with the nomad camps when NOMADS is set, to measure what they change.</summary>
-    internal static CampaignSetup? BenchSetup => Environment.GetEnvironmentVariable("NOMADS") is not { } nomads ? null : new CampaignSetup(false, false, 0, Nomads: nomads == "2" ? NomadLevel.Many : NomadLevel.Few);
+    internal static CampaignSetup? BenchSetup
+    {
+        get
+        {
+            var nomads = Environment.GetEnvironmentVariable("NOMADS");
+            var cap = Environment.GetEnvironmentVariable("CAP") is { } named ? Enum.Parse<FleetCap>(named, true) : (FleetCap?)null;
+            if (nomads is null && cap is null) return null;
+            return new CampaignSetup(false, false, 0, cap ?? FleetCap.Normal, nomads is null ? NomadLevel.Off : nomads == "2" ? NomadLevel.Many : NomadLevel.Few);
+        }
+    }
 
     [Fact]
     public void Measures_AI_only_campaigns()
@@ -25,7 +36,7 @@ public class CampaignBalanceTests(ITestOutputHelper output)
                     from players in new[] { 2, 3 }
                     from seed in Enumerable.Range(1, Seeds)
                     select (Size: size, Players: players, Seed: seed * 7 + 1)).ToList();
-        var results = new (Faction? Winner, double Time, int Truces, int Incidents)[runs.Count];
+        var results = new (Faction? Winner, double Time, int Truces, int Incidents, double Points, int Ships, int Biggest, double Small)[runs.Count];
         Parallel.For(0, runs.Count, i =>
         {
             var (size, players, seed) = runs[i];
@@ -35,26 +46,47 @@ public class CampaignBalanceTests(ITestOutputHelper output)
             g.Factions[Faction.Klaed].AI = new GalaxyAIState { Difficulty = Difficulty.Normal };
             var truces = 0;
             var incidents = 0;
+            double points = 0, small = 0, crafts = 0;
+            int ships = 0, biggest = 0;
             while (g.Winner is null && g.Time < Limit)
             {
                 RunGalaxy(g, 10);
                 truces += g.Events.Count(e => e is TruceSigned);
                 incidents += g.Events.Count(e => e is IncidentStarted);
                 g.Events.Clear();
+                foreach (var side in g.Factions.Keys)
+                {
+                    points = Math.Max(points, FleetPoints(g, side));
+                    ships = Math.Max(ships, g.Fleets.Values.Where(f => f.Side == side).Sum(f => Battle.CountShips(f.Ships)));
+                }
+                foreach (var f in g.Fleets.Values.Where(f => g.Factions.ContainsKey(f.Side)))
+                {
+                    biggest = Math.Max(biggest, Battle.CountShips(f.Ships));
+                    foreach (var (cls, n) in f.Ships)
+                    {
+                        crafts += n;
+                        if (Ships.Defs[cls].Size == SizeClass.Small) small += n;
+                    }
+                }
             }
-            results[i] = (g.Winner is Side won ? RaceOf(g, won) : null, g.Time, truces, incidents);
+            results[i] = (g.Winner is Side won ? RaceOf(g, won) : null, g.Time, truces, incidents, points, ships, biggest, crafts > 0 ? small / crafts : 0);
         });
         var lengths = new List<double>();
         for (var i = 0; i < runs.Count; i++)
         {
             var (size, players, seed) = runs[i];
-            var (winner, time, truces, incidents) = results[i];
+            var (winner, time, truces, incidents, points, ships, biggest, small) = results[i];
             output.WriteLine($"{size} à {players}, graine {seed}: {winner?.ToString() ?? "aucun vainqueur"} en {Js.Round(time / 60)} min, "
-                + $"{truces} trêve(s), {incidents} événement(s)");
+                + $"{truces} trêve(s), {incidents} événement(s) ; au plus {points:0} points, {ships} vaisseaux, flotte de {biggest}, petits appareils {small:P0}");
             if (winner is not null) lengths.Add(time);
         }
         lengths.Sort();
         output.WriteLine($"--- terminées : {lengths.Count} / {runs.Count} ---");
+        output.WriteLine($"plus grosse flotte : médiane {results.Select(r => r.Biggest).Order().ElementAt(runs.Count / 2)}, au plus {results.Max(r => r.Biggest)} ; "
+            + $"vaisseaux d'un empire : médiane {results.Select(r => r.Ships).Order().ElementAt(runs.Count / 2)}, au plus {results.Max(r => r.Ships)} ; "
+            + $"points d'un empire : au plus {results.Max(r => r.Points):0} ; petits appareils : médiane {results.Select(r => r.Small).Order().ElementAt(runs.Count / 2):P0}");
+        if (lengths.Count > 0)
+            output.WriteLine($"durée moyenne {lengths.Average() / 60:0.0} min");
         if (lengths.Count > 0)
             output.WriteLine($"durée : médiane {Js.Round(lengths[lengths.Count / 2] / 60)} min, de {Js.Round(lengths[0] / 60)} à {Js.Round(lengths[^1] / 60)} min");
     }

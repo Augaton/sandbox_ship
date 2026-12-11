@@ -68,8 +68,6 @@ public static partial class Snapshot
         replica.SandboxTools = (flags & 2) != 0;
         replica.Winner = (flags & 4) != 0 ? r.ReadSide() : null;
         replica.LastDamage = r.ReadDouble();
-        var cap = r.ReadVarint();
-        replica.FleetCap = cap is >= 0 and <= Reserves.MaxCap ? cap : throw new InvalidDataException($"Plafond de flotte de {cap}");
         ReadMode(r, replica.Mode);
         ReadSides(r, replica);
         ReadFields(r, replica);
@@ -258,14 +256,6 @@ public static partial class Snapshot
                 if (n < 0 || n > Reserves.MaxReserve) throw new InvalidDataException($"{n} vétérans de rang {rank} en réserve");
                 f.ReserveRanks.Add(cls, rank, n);
             }
-        }
-        f.Arrival = null;
-        if (r.ReadBoolean())
-        {
-            var (x, y) = ((double)r.ReadSingle(), (double)r.ReadSingle());
-            // On the map: CanDeploy measures from it.
-            if (!double.IsFinite(x) || !double.IsFinite(y)) throw new InvalidDataException("Point d'arrivée invalide");
-            f.Arrival = new Point(Math.Clamp(x, 0, replica.Width), Math.Clamp(y, 0, replica.Height));
         }
     }
 

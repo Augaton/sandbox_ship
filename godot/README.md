@@ -25,7 +25,7 @@ dotnet test godot/SandboxShip.slnx          # tests de la simulation, sans Godot
 # galaxie), OUTLOOK=1 (calibration de l'issue probable des invites ; -c Release --filter Measures_the_outlook),
 # BATTLESAVE=1 (une bataille de MINUTES=60 min sauvegardée et relue, contre la même rejouée depuis le début ;
 # -c Release --filter Measures_a_long_battle_s_save),
-# FLEETCAP=1 (coût des batailles de campagne à chaque plafond de flotte ; -c Release --filter Measures_the_fleet_cap),
+# FLEETCAP=1 (coût d'une bataille de campagne dont chaque camp a la flotte d'un plafond ; -c Release --filter Measures_the_fleet_cap),
 # PERF=1 (temps et allocations par pas, partie par partie, dans les pires batailles ; -c Release --filter Measures_the_simulation ;
 # PERF_SAVES=DOSSIER y écrit ces batailles en sauvegardes, pour --load=FICHIER --measure)
 # dotnet test godot/Sim.Tests --filter Balance --logger "console;verbosity=detailed"
@@ -67,11 +67,11 @@ dans toutes les autres flottes, et la capitale devient une académie militaire ;
 artilleries du joueur à 1 260 de la station ennemie, dans le brouillard, sélectionnées et bombardant la station à l'aveugle, jouées
 d'avance jusqu'à un obus qui éclate et deux en vol ; avec `aim`, l'ordre en cours de visée, le pointeur hors de leur portée ;
 `--zoom=0.6` les montre en entier), `--fleet-cap=low|normal|high|none`
-(plafond de flotte des batailles de `--start=campaign` ; avec `--start=stress`, la scène devient une bataille de campagne de
-plus de mille vaisseaux au-dessus d'une planète fortifiée, sous ce plafond, les deux camps à l'IA de bataille de la campagne :
-la mesure du plafond, `none` pour la même bataille sans lui), `--armada` (une campagne neuve donne au joueur, à sa capitale,
-une flotte de la bataille de mesure : 192 vaisseaux, 376 points ; avec `--raid=1 --choose=command --answer=no`, une bataille où
-sa réserve attend sous le plafond), `--measure` (toute bataille mesurée comme `--start=stress` : un pas par image, puis le
+(plafond de flotte de l'empire dans `--start=campaign` ; avec `--start=stress`, la scène devient une bataille de campagne au-dessus
+d'une planète fortifiée, chaque camp avec la flotte de ce plafond (`none` : trois fois la flotte de mesure), tout ce qui est sur la
+planète se bat, les deux camps à l'IA de bataille de la campagne), `--armada` (une campagne neuve donne au joueur, à sa capitale,
+une flotte de la bataille de mesure : 192 vaisseaux, 306 points, juste au-dessus du plafond Normal : la production y est refusée),
+`--measure` (toute bataille mesurée comme `--start=stress` : un pas par image, puis le
 détail de l'image dans la console avant de quitter ; une sauvegarde chargée ne reste pas en pause), `--codex=QUOI` (le codex ouvert sur une classe, `frigate`, un héros, `hero-admiral`, ou
 une race, `race-nairan`, précédés au besoin de la race à montrer, `nairan:titan` ; avec `--menu=codex`, ou au-dessus d'une
 bataille de `--start`, ouvert depuis le menu Échap, ou de la galaxie de `--start=campaign`, depuis l'aide),

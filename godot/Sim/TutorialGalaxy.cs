@@ -1,7 +1,7 @@
 // The campaign tutorial's galaxy (Game/scripts/Ui/CampaignTutorial.cs), small and fixed: the
 // classic one, the player Kla'ed at Vesper against a Nairan AI at the far end. A peace of an hour
-// between the two keeps the rival from attacking, no incident strikes, and under the lowest fleet
-// cap the player's fleet, bigger than it, leaves a reserve in its first battle. The rival is easy
+// between the two keeps the rival from attacking, no incident strikes, and the player's fleet
+// takes about half of the empire's fleet cap, room left to build. The rival is easy
 // and defensive, and the player's two neighbours well guarded: a balanced AI swept the galaxy to
 // them in four minutes, ten with their garrisons. The rival leaves them alone for good (Spares). It
 // is never saved (Galaxy.Tutorial): the player's campaign stays as it was. Not in the web version.
@@ -21,12 +21,12 @@ public static class TutorialGalaxy
     public const double Credits = 20000;
     /// <summary>Galaxy seconds of peace between the great factions: longer than the tutorial takes.</summary>
     public const double Peace = 60 * 60;
-    /// <summary>The fleet cap of its battles: the lowest, 150 points.</summary>
-    public const FleetCap Cap = FleetCap.Low;
+    /// <summary>The fleet cap of the empires: the usual, 300 points.</summary>
+    public const FleetCap Cap = FleetCap.Normal;
 
     /// <summary>
-    /// What waits at the capital besides the two frigates and two scouts every capital has: 170 points
-    /// in all, past the cap, the ships of the line and the craft a player meets first.
+    /// What waits at the capital besides the two frigates and two scouts every capital has: some 145
+    /// points in all, about half the cap, the ships of the line and the craft a player meets first.
     /// </summary>
     public static ShipCounts Fleet() => new()
     {
@@ -36,7 +36,7 @@ public static class TutorialGalaxy
 
     /// <summary>
     /// What guards each of the player's neighbours besides their own garrison: Orin stands long
-    /// enough for the first ships to fall and free room for the reserve, and the rival leaves both alone.
+    /// enough for the battle to be one to command, and the rival leaves both alone.
     /// </summary>
     public static ShipCounts Garrison() => new()
     {
@@ -65,7 +65,7 @@ public static class TutorialGalaxy
     /// <summary>What a galaxy command the galaxy took teaches, by the name its step waits for; null for nothing.</summary>
     public static string? Taught(GalaxyCommand c) => c switch
     {
-        GalaxyCommand.EnqueueBuild => "build",
+        GalaxyCommand.EnqueueBuild or GalaxyCommand.EnqueueMany => "build",
         GalaxyCommand.SendFleet or GalaxyCommand.RedirectFleet => "send",
         GalaxyCommand.ChooseBattle => "battle",
         GalaxyCommand.StartTech => "tech",

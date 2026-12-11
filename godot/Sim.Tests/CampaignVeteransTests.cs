@@ -190,26 +190,20 @@ public class CampaignVeteransTests
     }
 
     [Fact]
-    public void Veterans_waiting_to_come_in_count_for_the_outlook_as_they_do_on_the_field()
+    public void Veterans_count_for_the_outlook_of_a_campaign_battle()
     {
-        // Under a fleet cap, the whole attacking fleet waits in hyperspace or in the reserve as
-        // the battle opens; without one, it starts on the field. Elite or rookies, the same edge.
-        double PowerOf(int elites, int cap)
+        // Elite or rookies, the same fleet: the edge of rank 3 shows in the power.
+        double PowerOf(int elites)
         {
             var ships = new ShipCounts { [ShipClass.Frigate] = 20, [ShipClass.Battlecruiser] = 4 };
             var ranks = Ranks(ShipClass.Frigate, 0, 0, elites);
             ranks.AddAll(Ranks(ShipClass.Battlecruiser, 0, 0, Math.Min(4, elites)));
             var w = Battle.CreatePlanetBattle(new BattleSide { Side = Faction.Klaed, Ships = ships, Ranks = ranks },
-                new BattleSide { Side = Faction.Nairan, Ships = new ShipCounts { [ShipClass.Frigate] = 20 } }, new PlanetDefense { Station = 1 }, fleetCap: cap);
+                new BattleSide { Side = Faction.Nairan, Ships = new ShipCounts { [ShipClass.Frigate] = 20 } }, new PlanetDefense { Station = 1 });
             return Battle.Power(w, Faction.Klaed, Faction.Nairan);
         }
-        var cap = Reserves.CapPoints(FleetCap.Low);
-        var field = PowerOf(20, 0) / PowerOf(0, 0);
-        var waiting = PowerOf(20, cap) / PowerOf(0, cap);
         // Rank 3: 15 % more damage and hull, but neither the shields nor the turrets' hull grow: 1.24 here.
-        // Before, those waiting counted as rookies: 1 under a cap, that is in any battle of a campaign.
-        Expect.Greater(field, 1.2);
-        Expect.Close(field, waiting, 6);
+        Expect.Greater(PowerOf(20) / PowerOf(0), 1.2);
     }
 
     [Fact]
@@ -223,7 +217,7 @@ public class CampaignVeteransTests
         var other = foe.Ships.Keys.First();
         foe.Ranks = Ranks(other, 0, 1);
         var w = Battle.CreatePlanetBattle(new BattleSide { Side = Faction.Klaed, Ships = f.Ships.Clone(), Ranks = f.Ranks.Clone() },
-            new BattleSide { Side = Faction.Nairan, Ships = foe.Ships.Clone(), Ranks = foe.Ranks.Clone() }, PlanetDefense.None, fleetCap: Reserves.CapPoints(FleetCap.Low));
+            new BattleSide { Side = Faction.Nairan, Ships = foe.Ships.Clone(), Ranks = foe.Ranks.Clone() }, PlanetDefense.None);
         var b = new GalaxyBattle { Id = 50, PlanetId = GalaxyMap.Capitals[1], Attacker = Faction.Klaed, Defender = Faction.Nairan, From = West, World = w };
         g.Battles.Add(b);
         f.BattleId = foe.BattleId = 50;

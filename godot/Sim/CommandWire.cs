@@ -11,12 +11,15 @@ public static partial class Commands
     /// <summary>
     /// Layout of commands below: client and host compare it when they connect. Bumped with any
     /// change. 3: Deploy. 4: ChooseEliteDoctrine. 5: a galaxy fleet sent with its rookies first (galaxy tag 22).
-    /// 6: UpgradeStructures (a selection's levels at once) and ChooseStationDoctrine. 7: Bombard (artillery shelling a spot). 8: Surrender (a side gives up). 9: Hire (a galaxy command, tag 23).
+    /// 6: UpgradeStructures (a selection's levels at once) and ChooseStationDoctrine. 7: Bombard (artillery shelling a spot). 8: Surrender (a side gives up). 9: Hire (a galaxy command, tag 23). 10: EnqueueMany (a build on several planets at once, galaxy tag 24).
     /// </summary>
-    public const int WireVersion = 9;
+    public const int WireVersion = 10;
 
     /// <summary>Most ids a list may carry: a whole battle's.</summary>
     const int MaxList = 1 << 16;
+
+    /// <summary>Most planets one build command may name: far more than the largest galaxy has.</summary>
+    public const int MaxPlanets = 1024;
 
     public static void Write(BinaryWriter w, Command c)
     {
@@ -169,6 +172,11 @@ public static partial class Commands
                 break;
             case GalaxyCommand.Court court: Tag(w, 21); w.Write7BitEncodedInt(court.Planet); break;
             case GalaxyCommand.Hire hire: Tag(w, 23); w.Write7BitEncodedInt(hire.Planet); break;
+            case GalaxyCommand.EnqueueMany m:
+                Tag(w, 24);
+                w.Write((byte)m.Build.Kind); w.Write((byte)m.Build.Cls); HeroOf(w, m.Build.Hero);
+                WriteIds(w, m.Planets);
+                break;
             default: throw new ArgumentException($"Commande sans format : {c.GetType().Name}");
         }
     }
@@ -199,6 +207,7 @@ public static partial class Commands
             r.ReadByte() is var tech and > 0 ? Wire.Known<TechId>(tech - 1) : null),
         21 => new GalaxyCommand.Court(CourtPlanet(r)),
         23 => new GalaxyCommand.Hire(CourtPlanet(r)),
+        24 => new GalaxyCommand.EnqueueMany(new GalaxyBuild(r.ReadEnum<GalaxyBuildKind>(), r.ReadEnum<ShipClass>(), HeroOf(r)), PlanetsOf(r)),
         var tag => throw new InvalidDataException($"Commande galactique inconnue : {tag}"),
     };
 
@@ -220,6 +229,16 @@ public static partial class Commands
     {
         w.Write7BitEncodedInt(ids.Length);
         foreach (var id in ids) w.Write7BitEncodedInt(id);
+    }
+
+    /// <summary>The planets a build goes to, in the order chosen: no more than a galaxy has (Commands.Apply checks each).</summary>
+    static int[] PlanetsOf(BinaryReader r)
+    {
+        var n = r.ReadVarint();
+        if (n is < 0 or > MaxPlanets) throw new InvalidDataException($"Liste de {n} planètes");
+        var planets = new int[n];
+        for (var i = 0; i < n; i++) planets[i] = CourtPlanet(r);
+        return planets;
     }
 
     static int[] ReadIds(BinaryReader r)

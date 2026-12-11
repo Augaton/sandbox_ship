@@ -856,7 +856,7 @@ public static partial class Galaxies
         var att = SideOf(attacker, attackers);
         var def = SideOf(defender, defenders);
         var world = Battle.CreatePlanetBattle(att, def, defense, (int)Math.Floor(GalaxyRand(g) * 2147483646) + 1,
-            lane is null && g.Planets[planetId].Special == PlanetSpecial.Nebula, Reserves.CapPoints(g.FleetCap));
+            lane is null && g.Planets[planetId].Special == PlanetSpecial.Nebula);
         var status = Human(g, attacker) || Human(g, defender) ? BattleStatus.Pending : BattleStatus.Auto;
         Attacked(g, attacker, defender);
         g.Battles.Add(new GalaxyBattle
@@ -1316,7 +1316,13 @@ public static partial class Galaxies
     public static int PlatformCap(Planet planet) => planet.Station * 2 + (planet.Special == PlanetSpecial.Fortress ? 2 : 0);
 
     /// <summary>Whether the side can queue this at the planet right now, and if not, why.</summary>
-    public static Result CanBuild(Galaxy g, Side side, int planetId, GalaxyBuild build)
+    public static Result CanBuild(Galaxy g, Side side, int planetId, GalaxyBuild build) => CanBuild(g, side, planetId, build, null);
+
+    /// <summary>
+    /// As above; `held`, in a dry run of EnqueueMany, what the planets before this one would have taken: credits,
+    /// fleet weight, and the one-of-a-kind orders (a hero, a lance, a class at its limit) they would have made.
+    /// </summary>
+    static Result CanBuild(Galaxy g, Side side, int planetId, GalaxyBuild build, Ordered? held)
     {
         var planet = g.Planets[planetId];
         if (!g.Factions.TryGetValue(side, out var f) || planet.Owner != side) return Result.Fail("Planète non contrôlée");
@@ -1365,14 +1371,14 @@ public static partial class Galaxies
             }
             case GalaxyBuildKind.StarLance:
                 if (planet.Station < Station.Levels.Count) return Result.Fail($"Station niveau {Station.Levels.Count} requise");
-                if (HasLance(g, side)) return Result.Fail("Une seule Lance stellaire");
+                if (HasLance(g, side) || held?.Took > 0) return Result.Fail("Une seule Lance stellaire");
                 break;
             case GalaxyBuildKind.Hero:
             {
                 var def = Data.Heroes.Defs[build.Hero];
                 if (def.Id.Faction != f.Race) return Result.Fail("Héros d'une autre faction");
                 if (planet.Station < def.MinStationLevel) return Result.Fail($"Station niveau {def.MinStationLevel} requise");
-                if (HeroInService(g, build.Hero)) return Result.Fail("Déjà en service");
+                if (HeroInService(g, build.Hero) || held?.Took > 0) return Result.Fail("Déjà en service");
                 var wait = f.HeroCooldowns.GetValueOrDefault(build.Hero);
                 if (wait > 0) return Result.Fail($"Disponible dans {Math.Ceiling(wait)} s");
                 break;
@@ -1382,11 +1388,13 @@ public static partial class Galaxies
                 var yard = Shipyard(planet, build.Cls);
                 if (!yard.Ok) return yard;
                 var def = Data.Ships.Defs[build.Cls];
-                if (def.Limit is int limit && ClassCount(g, side, build.Cls) >= limit) return Result.Fail(def.LimitReason);
+                if (def.Limit is int limit && ClassCount(g, side, build.Cls) + (held?.Took ?? 0) >= limit) return Result.Fail(def.LimitReason);
                 break;
             }
         }
-        if (f.Credits < BuildCost(g, planet, build, planet.Station).Cost) return Result.Fail("Crédits insuffisants");
+        // The cap before the credits: a side at it is told so, not that it lacks credits it may never spend.
+        if (OverCap(g, side, OrderWeight(build), held?.Weight ?? 0) is { } over) return over;
+        if (f.Credits - (held?.Spent ?? 0) < BuildCost(g, planet, build, planet.Station).Cost) return Result.Fail(NoCredits);
         return Result.OK;
     }
 
@@ -1426,16 +1434,21 @@ public static partial class Galaxies
         return r;
     }
 
+    /// <summary>What an order costs and takes at the planet: a station upgrade queued behind another one is priced at the level it will reach.</summary>
+    static (double Cost, double Time) Priced(Galaxy g, Planet planet, GalaxyBuild build)
+    {
+        var ahead = planet.Station + planet.Buildings.Count(q => q.Kind == GalaxyBuildKind.Station);
+        return BuildCost(g, planet, build, ahead, Logistics(g, planet));
+    }
+
     public static Result EnqueueBuild(Galaxy g, Side side, int planetId, GalaxyBuild build)
     {
         var r = CanBuild(g, side, planetId, build);
         if (!r.Ok) return r;
         var planet = g.Planets[planetId];
-        // A station upgrade queued behind another one is priced at the level it will reach.
-        var ahead = planet.Station + planet.Buildings.Count(q => q.Kind == GalaxyBuildKind.Station);
-        var (cost, time) = BuildCost(g, planet, build, ahead, Logistics(g, planet));
+        var (cost, time) = Priced(g, planet, build);
         var f = g.Factions[side];
-        if (f.Credits < cost) return Result.Fail("Crédits insuffisants");
+        if (f.Credits < cost) return Result.Fail(NoCredits);
         f.Credits -= cost;
         QueueFor(planet, build).Add(new GalaxyQueueItem { Kind = build.Kind, Cls = build.Cls, Hero = build.Hero, Remaining = time, Total = time, Cost = cost });
         return Result.OK;

@@ -38,20 +38,24 @@ public sealed class TutorialGalaxyTests : IDisposable
     }
 
     [Fact]
-    public void Its_first_battle_leaves_a_reserve_under_the_cap()
+    public void Its_fleet_takes_about_half_the_cap_and_leaves_room_to_build_and_all_of_it_fights()
     {
         var g = TutorialGalaxy.Create();
         var fleet = Galaxies.FleetsAt(g, TutorialGalaxy.Capital, Player).Single();
         Assert.True(Battle.CountShips(fleet.Ships) > 0);
-        var points = Data.Ships.All.Sum(c => Reserves.Points(c) * fleet.Ships.Of(c));
-        Assert.True(points > Reserves.CapPoints(TutorialGalaxy.Cap) + 10, $"{points} points");
+        var points = Galaxies.FleetPoints(g, Player);
+        var cap = Reserves.CapPoints(TutorialGalaxy.Cap);
+        Assert.InRange(points, cap * 0.4, cap * 0.6);
+        // Room for a battlecruiser and a full queue of frigates.
+        Assert.True(Galaxies.CanBuild(g, Player, TutorialGalaxy.Capital, GalaxyBuild.Ship(ShipClass.Battlecruiser)).Ok);
         Assert.True(Commands.Apply(g, Player, new GalaxyCommand.SendFleet(fleet.Id, TutorialGalaxy.Target)).Ok);
         for (var t = 0; t < 120 && !Galaxies.WaitingForPlayer(g); t++) Galaxies.RunGalaxy(g, 1);
         var b = Assert.Single(g.Battles, x => x.PlanetId == TutorialGalaxy.Target);
         Assert.Equal(BattleStatus.Pending, b.Status);
         Assert.True(Commands.Apply(g, Player, new GalaxyCommand.ChooseBattle(b.Id, BattleStatus.Tactical)).Ok);
-        Assert.Equal(Reserves.CapPoints(TutorialGalaxy.Cap), b.World.FleetCap);
-        Assert.NotEmpty(b.World.Factions[Player].Reserve);
+        // Everything on the planet is on the field, nothing waits.
+        Assert.Equal(Battle.CountShips(fleet.Ships), b.World.Entities.Count(e => e.Kind == EntityKind.Ship && e.Side == Player));
+        Assert.Empty(b.World.Factions[Player].Reserve);
     }
 
     [Fact]
@@ -74,29 +78,20 @@ public sealed class TutorialGalaxyTests : IDisposable
         var b = Assert.Single(g.Battles, x => x.PlanetId == TutorialGalaxy.Target);
         Do(new GalaxyCommand.ChooseBattle(b.Id, BattleStatus.Tactical), "battle");
 
-        // 7, in the battle: the fleet past the cap waits in the reserve; once ships fall, one is called in.
+        // 7, in the battle: the whole fleet fights, the card on the cap read, and the battle won.
         var w = b.World;
         const double dt = 1.0 / 30;
-        string? deployed = null;
         for (var t = 0.0; t < 15 * 60 && Battle.Outcome(w, b.Attacker, b.Defender) is null; t += dt)
         {
             Steps.StepWorld(w, dt);
             Battle.UpdateBattleAI(w, [b.Defender], dt);
             if (Math.Floor(w.Time) == Math.Floor(w.Time - dt)) continue;
-            // Once a second, as a player would: the fleet attacks, and a ship of the reserve is dragged next to it.
+            // Once a second, as a player would: the fleet attacks.
             var mine = w.Entities.Where(e => e.Kind == EntityKind.Ship && e.Side == Player && !e.Launched).ToList();
             var theirs = w.Entities.Where(e => e.Side == b.Defender && e.Kind != EntityKind.Hardpoint).ToList();
             if (mine.Count > 0 && theirs.Count > 0)
                 Commands.Apply(w, Player, new Command.Move([.. mine.Select(e => e.Id)], theirs.Average(e => e.X), theirs.Average(e => e.Y), AttackMove: true));
-            if (deployed is null && w.Factions[Player].Reserve is [var waiting, ..]
-                && mine.FirstOrDefault(e => Reserves.CanDeploy(w, Player, waiting, e.X, e.Y).Ok) is { } near)
-            {
-                var call = new Command.Deploy(waiting.Cls, waiting.Hero, near.X, near.Y);
-                Assert.True(Commands.Apply(w, Player, call).Ok);
-                deployed = TutorialGalaxy.Taught(call);
-            }
         }
-        Assert.Equal("deploy", deployed);
         var result = Battle.Outcome(w, b.Attacker, b.Defender);
         Assert.Equal(BattleResult.Attacker, result);
         Galaxies.ConcludeBattle(g, b.Id, result!.Value);

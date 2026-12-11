@@ -540,9 +540,9 @@ public class GalaxyAiTests
     }
 
     [Fact]
-    public void A_fleet_far_past_the_fleet_cap_strikes_several_planets_at_once()
+    public void A_fleet_strikes_whole_whatever_its_size_the_empire_cap_bounding_it_and_no_battle_cap_splitting_it()
     {
-        foreach (var many in new[] { true, false })
+        foreach (var n in new[] { 60, 70 })
         {
             // Kaldra, Thessa and Nadir, next to Calyx, are Kla'ed, each with a station.
             var g = Versus("Calyx", "Brume", "Tarsis", "Yvra", "Pélion");
@@ -551,16 +551,11 @@ public class GalaxyAiTests
                 g.Planets[Id(name)].Owner = Faction.Klaed;
                 g.Planets[Id(name)].Station = 1;
             }
-            // 800 fleet points, the cap 300: one strike would leave most of them waiting in its reserve. With 240
-            // points, the fleet strikes whole, as before.
-            var n = many ? 200 : 60;
             AddShipsAt(g, Faction.Nairan, Id("Calyx"), new ShipCounts { [ShipClass.Battlecruiser] = n });
             RunGalaxy(g, 1);
             var going = g.Fleets.Values.Where(f => f.Side == Faction.Nairan && f.At is null && f.Ships.Of(ShipClass.Battlecruiser) > 0).ToList();
-            // Half again the cap goes to the first, what is left to the next.
-            Assert.Equal(many ? 2 : 1, going.Select(f => f.To).Distinct().Count());
-            Assert.All(going, f => Expect.Greater(f.Ships.Of(ShipClass.Battlecruiser), many ? 50 : n - 1));
-            Assert.Equal(n, g.Fleets.Values.Where(f => f.Side == Faction.Nairan).Sum(f => f.Ships.Of(ShipClass.Battlecruiser)));
+            Assert.Single(going);
+            Assert.Equal(n, going[0].Ships.Of(ShipClass.Battlecruiser));
         }
     }
 
@@ -589,7 +584,7 @@ public class GalaxyAiTests
         var g = Versus("Calyx", "Tarsis");
         g.Planets[Id("Calyx")].Station = 2;
         g.Planets[Id("Tarsis")].Station = 1;
-        AddShipsAt(g, Faction.Nairan, Id("Calyx"), Frigates(Reserves.CapPoints(g.FleetCap) / 2));
+        AddShipsAt(g, Faction.Nairan, Id("Calyx"), Frigates(Reserves.CapPoints(g.FleetCap) / 4));
         g.Factions[Faction.Nairan].Credits = 200_000;
         // Two minutes: time for its mines first, not for the fleet to be worn down.
         RunGalaxy(g, 120);

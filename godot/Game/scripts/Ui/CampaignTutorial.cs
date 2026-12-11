@@ -1,6 +1,6 @@
 // The campaign's tutorial: ten steps on a small fixed galaxy (Sim/TutorialGalaxy.cs), each done by
 // doing it, on the card of the battle's tutorial (Guide.cs). It lives with its galaxy and stays on
-// screen during the galaxy's battles (GalaxyScreen.Sleep), where it teaches the fleet cap; it
+// screen during the galaxy's battles (GalaxyScreen.Sleep); it
 // sees the galaxy's commands and the battle's (Saw). Its galaxy is never saved: the player's own
 // campaign, automatic save or any other, is never written nor cleared (SaveSlots.CampaignFile,
 // GalaxySave.Save).
@@ -58,9 +58,10 @@ public partial class CampaignTutorial : Guide
             new("L'invite de bataille", "Une rencontre arrête la galaxie : « Commander la bataille » ouvre la vue tactique, « Résolution automatique » la règle sans toi. "
                 + "En bataille, « Laisser l'IA finir », dans le menu, te rend la carte. Commande celle-ci.",
                 () => Did.Contains("battle")),
-            new("Plafond de flotte et renforts", $"Sur le terrain, ta flotte tient au plus {cap} points : « Flotte », en tête du panneau de réserve, les compte. "
-                + "Le reste attend en réserve. Quand un vaisseau tombe, une place se libère : glisse un vaisseau de la réserve sur la carte.",
-                () => Did.Contains("deploy") || Did.Contains("battle") && !galaxy.Galaxy.Battles.Exists(b => b.Attacker == galaxy.Player || b.Defender == galaxy.Player)),
+            new("Plafond de flotte", $"Ton empire ne peut pas posséder plus de {cap} points de vaisseaux, ceux en file de production compris : « Flotte », en haut de la carte, les compte. "
+                + "Un vaisseau lourd pèse plus, et les petits appareils se comptent par escouade : un bombardier, un tiers de point. Passé le plafond, les chantiers refusent. "
+                + "Tout ce qui est sur la planète se bat : commande la bataille jusqu'au bout.",
+                () => Did.Contains("battle") && !galaxy.Galaxy.Battles.Exists(b => b.Attacker == galaxy.Player || b.Defender == galaxy.Player)),
             new("La recherche", "Onglet « Recherche » : lance une technologie. Il faut un laboratoire sur une de tes planètes ; ta capitale en a un.",
                 () => Did.Contains("tech")),
             new("Les indépendants", $"Une planète indépendante peut te rejoindre sans combat. Sélectionne {Name(TutorialGalaxy.Courted)}, voisine de ta capitale, "

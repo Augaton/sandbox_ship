@@ -220,7 +220,7 @@ public static class BattleSaves
         bool Queues(FactionState f) =>
             f.Queue.TrueForAll(q => Time(q.Remaining, q.Total, q.Cost)) && f.BuildQueue.TrueForAll(q => Time(q.Remaining, q.Total, q.Cost))
             && (f.Researching is not { } job || Time(job.Remaining, job.Total, job.Cost)) && f.ResearchQueue.TrueForAll(j => Time(j.Remaining, j.Total, j.Cost))
-            && OnMap(f.RallyX, f.RallyY) && (f.Arrival is not Point a || OnMap(a.X, a.Y));
+            && OnMap(f.RallyX, f.RallyY);
         var sane = GalaxySave.Complete(w) && w.Origin is not null
             && w.Width is >= World.MinSide and <= World.MaxSide && w.Height is >= World.MinSide and <= World.MaxSide && Finite(w.Time) && w.Time >= 0 && w.StepCount >= 0
             && w.Factions.ContainsKey(info.Player) && w.Factions.All(f => f.Key == f.Value.Id && Finite(f.Value.Credits) && Queues(f.Value))

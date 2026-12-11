@@ -10149,3 +10149,55 @@ msgstr "Fleets: in a planet's send panel, \"1\", \"½\" and \"All\" set the quan
 #: Game/scripts/Ui/Hud.Dialogs.cs
 msgid "[b]Menu.[/b] Échap ouvre le menu de la partie : sauvegarde, réglages, aide et « Quitter la partie… ». En solo, il suspend la bataille, et {0} / {1} sauvegardent et rechargent en un geste. Dans « Quitter la partie… », « Abandonner la partie » donne la bataille perdue ; il manque en campagne (on y bat en retraite), en bac à sable, au didacticiel et en rediffusion."
 msgstr "[b]Menu.[/b] Escape opens the game menu: save, settings, help and \"Leave the game…\". Alone, it pauses the battle, and {0} / {1} save and load in one move. In \"Leave the game…\", \"Give up the game\" gives the battle up as lost; it is missing in the campaign (you retreat there), in the sandbox, in the tutorial and in a replay."
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "{0} : aucune planète n'a pu le lancer{1}"
+msgstr "{0}: no planet could start it{1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "{0} : {1} sur {2} lancés{3}"
+msgstr "{0}: {1} of {2} started{3}"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "{0} planète{1}, flotte {2} / {3}"
+msgstr "{0} planet{1}, fleet {2} / {3}"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Plafond de flotte atteint : {0} points sur {1}, vaisseaux en file compris. Aucun chantier ne produit tant que des vaisseaux ne sont pas perdus."
+msgstr "Fleet cap reached: {0} points of {1}, queued ships included. No yard produces until ships are lost."
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Plafond de flotte : {0} points sur {1}, vaisseaux en file compris. Un vaisseau pèse selon sa taille, 1 pour un petit appareil, 2 pour une frégate, jusqu'à 20 pour un Colosse ; les petits appareils se comptent par escouade, un bombardier pour un tiers de point."
+msgstr "Fleet cap: {0} points of {1}, queued ships included. A ship weighs by its size, 1 for a small craft, 2 for a frigate, up to 20 for a Colossus; small craft count by squadron, a bomber for a third of a point."
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Clic : un vaisseau sur chacune des {0} planètes, tant que les crédits et le plafond de flotte le permettent. Clic droit : production en boucle sur toutes. Les héros, sur {1} seulement."
+msgstr "Click: one ship on each of the {0} planets, while credits and the fleet cap allow. Right click: production loop on all. Heroes, on {1} only."
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Clic : sur chaque planète sélectionnée, dans l'ordre de sélection, tant que les crédits suffisent."
+msgstr "Click: on each selected planet, in the order selected, while credits last."
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "{0}/{1} planètes"
+msgstr "{0}/{1} planets"
+
+#: Game/scripts/Ui/CampaignTutorial.cs
+msgid "Ton empire ne peut pas posséder plus de {0} points de vaisseaux, ceux en file de production compris : « Flotte », en haut de la carte, les compte. Un vaisseau lourd pèse plus, et les petits appareils se comptent par escouade : un bombardier, un tiers de point. Passé le plafond, les chantiers refusent. Tout ce qui est sur la planète se bat : commande la bataille jusqu'au bout."
+msgstr "Your empire may own no more than {0} points of ships, those in production queues included: \"fleet\", at the top of the map, counts them. A heavy ship weighs more, and small craft count by squadron: a bomber, a third of a point. Past the cap, the yards refuse. Everything on the planet fights: command the battle to the end."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Chaque camp possède au plus {0} points de flotte sur la carte, vaisseaux en file compris (une frégate 2, un croiseur 4, un cuirassé 6, un Titan 12 ; les petits appareils par escouade : un bombardier, un tiers de point) ; passé le plafond, les chantiers ne produisent plus. Toute la flotte d'une planète se bat. {1}"
+msgstr "Each side owns at most {0} fleet points on the map, queued ships included (a frigate 2, a battlecruiser 4, a dreadnought 6, a Titan 12; small craft by squadron: a bomber, a third of a point); past the cap, the yards stop producing. A planet's whole fleet fights. {1}"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Points de flotte par camp sur la carte ; passé le plafond, plus de production."
+msgstr "Fleet points per side on the map; past the cap, no more production."
+
+#: Sim/Commands.cs
+msgid "Aucune planète n'a pu lancer cet ordre"
+msgstr "No planet could start this order"
+
+#: Sim/GalaxyFleetCap.cs
+msgid "Plafond de flotte atteint ({0} / {1} points, cet ordre en ajoute {2})"
+msgstr "Fleet cap reached ({0} / {1} points, this order adds {2})"

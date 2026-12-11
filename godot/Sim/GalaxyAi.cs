@@ -158,7 +158,10 @@ public static partial class GalaxyAi
         var def = Personalities.Defs[ai.Personality];
         foreach (var c in Ships.All) if (weights.TryGetValue(c, out var w)) weights[c] = w * def.Lean(Ships.Defs[c].Size);
         // Classes at their limit are left out: wanting one would block every other purchase.
+        // Nor those whose order would not fit under the fleet cap: it buys what it may, or nothing.
+        var room = FleetRoom(g, side);
         var options = Ships.All.Where(c => weights.ContainsKey(c) && planet.Station >= Ships.Defs[c].MinStationLevel
+            && OrderWeight(GalaxyBuild.Ship(c)) <= room
             && (Ships.Defs[c].Limit is not int limit || ClassCount(g, side, c) < limit)).ToList();
         if (!Clumsy(ai) && Crowded(g, side)) options.RemoveAll(c => Ships.Defs[c].Size != SizeClass.Large);
         if (options.Count == 0) return null;
@@ -173,20 +176,12 @@ public static partial class GalaxyAi
     }
 
     /// <summary>
-    /// Whether the faction has ships enough for half a battle (half the fleet cap, in points, queued
-    /// ships included): past that, swarms of light craft came at the player (over 400 ships in one
-    /// fleet). It then buys big hulls only, and raises its shipyards to build them (measured in
+    /// Whether the faction holds half of what the fleet cap lets it own (its fleets and its queued
+    /// orders, Galaxies.FleetWeight): past that, swarms of light craft came at the player (over 400 ships
+    /// in one fleet). It then buys big hulls only, and raises its shipyards to build them (measured in
     /// PLAN.md: no weaker, and no fleet past 92 ships).
     /// </summary>
-    static bool Crowded(Galaxy g, Side side)
-    {
-        var points = 0;
-        foreach (var f in g.Fleets.Values)
-            if (f.Side == side) foreach (var (c, n) in f.Ships) points += n * Reserves.Points(c);
-        foreach (var p in g.Planets)
-            if (p.Owner == side) foreach (var q in p.Units) if (q.Kind == GalaxyBuildKind.Ship) points += (Ships.Defs[q.Cls].Squad ?? 1) * Reserves.Points(q.Cls);
-        return points >= Reserves.CapPoints(g.FleetCap) / 2;
-    }
+    static bool Crowded(Galaxy g, Side side) => FleetWeight(g, side) * 2 >= (long)FleetCapPoints(g) * Grain;
 
     /// <summary>What pays best first, as far as its stations allow: the hard AI's order.</summary>
     static readonly TechId[] ScholarOrder =
@@ -406,17 +401,8 @@ public static partial class GalaxyAi
     /// <summary>Galaxy seconds of income beyond which the AI passes over a purchase rather than save for it.</summary>
     const double SaveHorizon = 120;
 
-    /// <summary>A strike takes this much more than the fleet cap lets fight at once, or than its target asks.</summary>
+    /// <summary>A rescue takes this much more than what its planet asks.</summary>
     const double SplitShare = 1.5;
-
-    /// <summary>The strength of the share of a fleet that fits under the fleet cap at once, its classes in proportion: all of it below the cap.</summary>
-    static double CapShare(Galaxy g, Fleet f)
-    {
-        var points = 0;
-        foreach (var (c, n) in f.Ships) points += n * Reserves.Points(c);
-        var value = FleetStrength(f);
-        return points <= 0 ? value : value * Math.Min(1, Reserves.CapPoints(g.FleetCap) / (double)points);
-    }
 
     /// <summary>
     /// Ships of a fleet worth about `strength`, each class in proportion; null when that is most of
@@ -741,19 +727,16 @@ public static partial class GalaxyAi
                 .OrderByDescending(p => cunning ? Worth(p) / (Guard(p) + 500) : Worth(p)).ToList();
             if (targets.Count > 0 && !worn)
             {
-                // A fleet far past what the fleet cap lets fight at once splits, but for the easy AI: each strike takes
-                // half again what fits under the cap, or what its target asks, and what is left strikes the next target,
-                // or stays. One huge fleet took a planet at a time, its reserve waiting, and the campaign dragged on.
-                var cap = clumsy ? double.PositiveInfinity : CapShare(g, fleet);
                 var hit = false;
+                // The whole fleet goes: it fights whole, whatever its size (the empire's cap bounds it), and was held back before only
+                // by a battle's cap, which no battle has any more.
                 foreach (var t in clumsy ? targets.Take(1) : targets)
                 {
-                    if (fleet.At is null || FleetStrength(fleet) < Bar(t)) continue;
-                    var share = clumsy ? null : Share(fleet, Math.Max(cap, Bar(t)) * SplitShare);
-                    if (!SendFleet(g, fleet.Id, t.Id, share, share is null ? null : fleet.Heroes).Ok) continue;
+                    if (FleetStrength(fleet) < Bar(t) || !SendFleet(g, fleet.Id, t.Id).Ok) continue;
                     hit = true;
                     struck |= t.Owner is not null;
                     rival |= Rival(t);
+                    break;
                 }
                 if (hit) continue;
             }

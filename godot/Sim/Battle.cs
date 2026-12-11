@@ -73,59 +73,31 @@ public static class Battle
         Data.Ships.All.Sum(c => ships.Of(c) * Data.Ships.UnitValue(c)) + (heroes ?? []).Sum(h => Data.Heroes.Defs[h].Cost);
 
     /// <summary>
-    /// A side's ships round (x, y), facing `angle`. Under the world's fleet cap, only those that
-    /// open the battle (Opening): the others wait in its reserve, with the veterans among them and
-    /// the fleet's wear. With `jump`, the opening ships come in by hyperspace instead, there. No
-    /// more of a class than a reserve holds, nor a reserve of more (Reserves.MaxReserve, as a
-    /// snapshot reads it), whatever the fleets of a forged save add up to; none below zero.
+    /// All of a side's ships round (x, y), facing `angle`, as its fleets left the galaxy: what is
+    /// on the planet fights (the empire's fleet cap, on the map, bounds what a side may own; see
+    /// GalaxyFleetCap.cs). No more of a class than a snapshot reads (Reserves.MaxReserve), whatever
+    /// the fleets of a forged save add up to; none below zero.
     /// </summary>
-    internal static void PlaceShips(World world, BattleSide side, double x, double y, double angle, bool jump = false)
+    internal static void PlaceShips(World world, BattleSide side, double x, double y, double angle)
     {
         var list = side.Heroes.Select(h => new ReserveShip(Data.Heroes.Defs[h].Base, h))
             .Concat(Data.Ships.All.SelectMany(c => Enumerable.Repeat(new ReserveShip(c), Math.Clamp(side.Ships.Of(c), 0, Reserves.MaxReserve))))
             // Heavy ships in the middle, as for a move order.
             .OrderByDescending(k => Data.Ships.Defs[k.Cls].Radius).ToList();
-        // Survival's waves and the assault's fleets come here too, never under a cap.
-        var quota = world.FleetCap > 0 ? Opening(side, world.FleetCap) : null;
-        var f = quota is not null ? world.Factions[side.Side] : null;
-        var opening = new List<ReserveShip>(list.Count);
-        var taken = new ShipCounts();
-        foreach (var k in list)
-        {
-            if (k.Hero is null && quota is not null && taken.Of(k.Cls) >= quota.Of(k.Cls))
-            {
-                if (f!.Reserve.Count < Reserves.MaxReserve) f.Reserve.Add(k);
-            }
-            else
-            {
-                opening.Add(k);
-                if (k.Hero is null) taken.Increase(k.Cls);
-            }
-        }
-        var offsets = Movement.FormationOffsets(opening.Count, 90).OrderBy(p => Hypot(p.X, p.Y)).ToList();
+        var offsets = Movement.FormationOffsets(list.Count, 90).OrderBy(p => Hypot(p.X, p.Y)).ToList();
         var placed = new ShipCounts();
-        for (var i = 0; i < opening.Count; i++)
+        for (var i = 0; i < list.Count; i++)
         {
             var (px, py) = (x + offsets[i].X, y + offsets[i].Y);
-            if (jump)
-            {
-                Reserves.JumpIn(world, side.Side, opening[i], px, py, angle);
-                continue;
-            }
-            if (opening[i].Hero is HeroId hero)
+            if (list[i].Hero is HeroId hero)
             {
                 SpawnHero(world, side.Side, hero, px, py, angle);
                 continue;
             }
-            var s = SpawnShip(world, side.Side, opening[i].Cls, px, py, angle);
+            var s = SpawnShip(world, side.Side, list[i].Cls, px, py, angle);
             Enlist(world, s, side.Ranks.RankOf(s.Cls, placed.Of(s.Cls)), side.Condition);
             placed.Increase(s.Cls);
         }
-        if (f is null) return;
-        // The best veterans of each class were placed first: the others wait, and come in with their rank (Reserves.Update).
-        f.ReserveRanks = side.Ranks.Clone();
-        f.ReserveRanks.Take(placed);
-        f.ReserveCondition = side.Condition;
     }
 
     /// <summary>A campaign ship comes into battle as its fleet left it: its veteran rank, and its hull (its parts too) worn to `condition`.</summary>
@@ -137,51 +109,15 @@ public static class Battle
     }
 
     /// <summary>
-    /// How many ships of each class open a battle under a fleet cap of `cap` points: the heroes
-    /// always (a few points at most); then each class in proportion to its share of the fleet's
-    /// points, so that the opening force looks like the fleet; then, while there is room, one more
-    /// of each class in turn, the heaviest first. The others wait in reserve.
-    /// </summary>
-    internal static ShipCounts Opening(BattleSide side, int cap)
-    {
-        var room = cap - side.Heroes.Sum(h => Reserves.Points(Data.Heroes.Defs[h].Base));
-        var classes = Data.Ships.All.Where(c => side.Ships.Of(c) > 0).OrderByDescending(c => Data.Ships.Defs[c].Radius).ToList();
-        // In long: the fleets of a forged save would add up past int and let them all in at once.
-        var total = classes.Sum(c => (long)Reserves.Points(c) * side.Ships.Of(c));
-        if (total <= room) return side.Ships.Clone();
-        var quota = new ShipCounts();
-        foreach (var c in classes)
-        {
-            quota[c] = room <= 0 ? 0 : (int)((long)side.Ships.Of(c) * room / total);
-        }
-        var left = room - classes.Sum(c => Reserves.Points(c) * quota[c]);
-        for (var more = true; more;)
-        {
-            more = false;
-            foreach (var c in classes)
-            {
-                if (quota[c] >= side.Ships.Of(c) || Reserves.Points(c) > left) continue;
-                quota[c]++;
-                left -= Reserves.Points(c);
-                more = true;
-            }
-        }
-        return quota;
-    }
-
-    /// <summary>
     /// Defender on the left around its station, attacker arriving from the right. Both sides
     /// bring their research, and the AI handles their ship abilities unless told otherwise.
-    /// Under a fleet cap of `fleetCap` points (a campaign's, World.FleetCap), the defender starts
-    /// with what fits on the field and the attacker comes in by hyperspace at once; the rest of
-    /// each fleet waits in its reserve, called in at its end of the map as room frees up.
+    /// Every ship on the planet fights: there is no cap on what a battle engages (the empire's cap
+    /// on the galaxy map bounds both fleets already).
     /// </summary>
-    public static World CreatePlanetBattle(BattleSide attacker, BattleSide defender, PlanetDefense defense, int seed = 1, bool nebula = false,
-        int fleetCap = 0)
+    public static World CreatePlanetBattle(BattleSide attacker, BattleSide defender, PlanetDefense defense, int seed = 1, bool nebula = false)
     {
         var w = CreateWorld(Width, Height, seed);
         w.Fog = true;
-        w.FleetCap = Math.Max(0, fleetCap);
         foreach (var side in new[] { defender, attacker })
         {
             var f = AddSide(w, side.Side, side.Race ?? (Faction)side.Side.Id, 0, color: side.Color);
@@ -207,19 +143,8 @@ public static class Battle
         }
         if (defense.RepairDock > 0) SpawnStructure(w, defender.Side, BuildableType.RepairDock, home.X - 260, home.Y + 260);
         if (defense.IonCannon > 0) SpawnStructure(w, defender.Side, BuildableType.IonCannon, home.X - 260, home.Y - 260);
-        var (front, entry) = (new Point(home.X + 550, home.Y), new Point(Width - 500, home.Y));
-        if (w.FleetCap > 0)
-        {
-            // Each side's reserve comes in where its fleet stands, and gathers there.
-            foreach (var (side, at) in new[] { (defender.Side, front), (attacker.Side, entry) })
-            {
-                var f = w.Factions[side];
-                f.Arrival = at;
-                (f.RallyX, f.RallyY) = (at.X, at.Y);
-            }
-        }
-        PlaceShips(w, defender, front.X, front.Y, 0);
-        PlaceShips(w, attacker, entry.X, entry.Y, Math.PI, jump: w.FleetCap > 0);
+        PlaceShips(w, defender, home.X + 550, home.Y, 0);
+        PlaceShips(w, attacker, Width - 500, home.Y, Math.PI);
         if (nebula) Terrains.PlanetNebula(w, home, new Point(Width - 500, home.Y));
         return w;
     }
@@ -429,40 +354,8 @@ public static class Battle
     }
 
     /// <summary>
-    /// Under a fleet cap, a side's reinforcements gather by its fleet on the field (its warship
-    /// nearest the middle of them all), where the reserve may come in, and not at its end of the
-    /// map: coming from there one after the other, they were beaten one at a time, and an AI
-    /// with the stronger fleet no longer took a fortified planet (a campaign between AIs, 37
-    /// minutes without the cap, took 208 under it, 99 with this). With nothing of its own on the
-    /// field, its arrival point.
-    /// </summary>
-    static void RallyAtFleet(World world, Side side)
-    {
-        if (!world.Factions.TryGetValue(side, out var f)) return;
-        double sx = 0, sy = 0;
-        var n = 0;
-        foreach (var e in world.Entities)
-        {
-            if (e.Kind != EntityKind.Ship || e.Side != side || e.Launched || e.Size == SizeClass.Small) continue;
-            (sx, sy, n) = (sx + e.X, sy + e.Y, n + 1);
-        }
-        Entity? lead = null;
-        if (n > 0)
-        {
-            var (cx, cy) = (sx / n, sy / n);
-            foreach (var e in world.Entities)
-            {
-                if (e.Kind != EntityKind.Ship || e.Side != side || e.Launched || e.Size == SizeClass.Small) continue;
-                if (lead is null || Hypot(e.X - cx, e.Y - cy) < Hypot(lead.X - cx, lead.Y - cy)) lead = e;
-            }
-        }
-        if (lead is not null) (f.RallyX, f.RallyY) = (lead.X, lead.Y);
-        else if (f.Arrival is Point at) (f.RallyX, f.RallyY) = (at.X, at.Y);
-    }
-
-    /// <summary>
-    /// Once per second, each side calls in its reserve as far as the fleet cap leaves room, and
-    /// its idle warships attack-move towards the nearest foe they can see; seeing none, towards a
+    /// Once per second, each side calls in its reserve (a battle saved before every ship fought may
+    /// hold one), and its idle warships attack-move towards the nearest foe they can see; seeing none, towards a
     /// foe's station, or else to scout the middle.
     /// </summary>
     public static void UpdateBattleAI(World world, IEnumerable<Side> sides, double dt)
@@ -470,7 +363,6 @@ public static class Battle
         if (Math.Floor(world.Time) == Math.Floor(world.Time - dt)) return;
         foreach (var side in sides)
         {
-            if (world.FleetCap > 0) RallyAtFleet(world, side);
             Reserves.CallAll(world, side);
             var idle = new List<Entity>();
             // Its elites take their doctrine, those promoted or brought back from the campaign since the last second.

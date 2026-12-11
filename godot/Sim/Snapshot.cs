@@ -54,8 +54,9 @@ public static partial class Snapshot
     /// 18: the escape pod (a ship class, its crew's class with its record) and what befalls its crew (CrewNews).
     /// 19: the bombardment (an order of the viewer's ships) and a siege shell's burst (a kind of strike landing).
     /// 20: how long an entity stays jammed (its hull shows it).
+    /// 21: no more fleet cap in a battle (the empire's, on the galaxy map, is not the battle's): neither the cap nor the viewer's arrival point.
     /// </summary>
-    public const ushort Version = 20;
+    public const ushort Version = 21;
     /// <summary>In a stance's byte: the ship is falling back to be repaired (Mending). The flags have no bit left, and few ships are.</summary>
     const byte MendingBit = 0x80;
     const uint Magic = 0x504E5353;
@@ -152,7 +153,6 @@ public static partial class Snapshot
         w.Write((byte)((world.Fog ? 1 : 0) | (world.SandboxTools ? 2 : 0) | (world.Winner is not null ? 4 : 0)));
         if (world.Winner is Side winner) w.Write7BitEncodedInt(winner.Id);
         w.Write(world.LastDamage);
-        w.Write7BitEncodedInt(world.FleetCap);
         // The battle mode's state, its length first: a reader checks it took all of it.
         var mode = ModeBytes(world.Mode);
         w.Write7BitEncodedInt(mode.Length);
@@ -384,12 +384,6 @@ public static partial class Snapshot
         {
             w.Write((byte)cls);
             for (var rank = 1; rank <= Veterans.MaxRank; rank++) w.Write7BitEncodedInt(f.ReserveRanks.Of(cls, rank));
-        }
-        w.Write(f.Arrival is not null);
-        if (f.Arrival is Point arrival)
-        {
-            w.Write((float)arrival.X);
-            w.Write((float)arrival.Y);
         }
     }
 

@@ -52,24 +52,28 @@ public static class Stress
         return w;
     }
 
-    /// <summary>One faction's fleet of the scene, 192 ships and 376 fleet points (Reserves.Points): a campaign's dev runs give it to the player (--armada).</summary>
+    /// <summary>One faction's fleet of the scene, 192 ships and 306 fleet points (Galaxies.FleetWeight): a campaign's dev runs give it to the player (--armada).</summary>
     public static ShipCounts Armada() => new(Fleet.ToDictionary(k => k.Cls, k => k.Count));
 
+    /// <summary>The points of the scene's fleet: what a Normal fleet cap lets an empire own.</summary>
+    public static int ArmadaPoints => (int)Math.Round(Fleet.Sum(k => (long)k.Count * Galaxies.ShipWeight(k.Cls)) / (double)Galaxies.Grain);
+
     /// <summary>
-    /// A campaign battle for measuring the fleet cap: two fleets of more than a thousand ships
-    /// between them (three times the scene's, a leviathan, two titans and a hero each) over a
-    /// fortified planet, Kla'ed attacking (side 0), Nairan defending (side 1), under a cap of
-    /// `fleetCap` points (0: none). The campaign's battle AI plays both (Battle.UpdateBattleAI).
+    /// A campaign battle for measuring what a big one costs: two fleets of about `points` fleet points each (the
+    /// scene's fleet, every class in proportion, a hero too) over a fortified planet, Kla'ed attacking (side 0),
+    /// Nairan defending (side 1). Everything on the planet fights, as in the campaign, where an empire's cap
+    /// (Galaxies.FleetCapPoints) is what bounds a fleet; 0 points: three times the scene's fleet, past any cap. The campaign's battle AI plays both (Battle.UpdateBattleAI).
     /// </summary>
-    public static World Planet(int seed = 7, int fleetCap = 0)
+    public static World Planet(int seed = 7, int points = 0)
     {
-        static BattleSide Side(Faction race)
+        var scale = points <= 0 ? 3 : points / (double)ArmadaPoints;
+        BattleSide Side(Faction race)
         {
             var ships = new ShipCounts();
-            foreach (var (cls, count) in Fleet) ships[cls] = cls switch { ShipClass.Leviathan => 1, ShipClass.Titan => 2, _ => count * 3 };
+            foreach (var (cls, count) in Fleet) if ((int)Math.Round(count * scale) is > 0 and var n) ships[cls] = n;
             return new BattleSide { Side = race, Ships = ships, Heroes = [Heroes.Of(race).First().Id] };
         }
         var defense = new PlanetDefense { Station = 3, Platforms = 3, PlatformTier = 3, Mines = 2, RepairDock = 1, IonCannon = 1 };
-        return Battle.CreatePlanetBattle(Side(Faction.Klaed), Side(Faction.Nairan), defense, seed, fleetCap: fleetCap);
+        return Battle.CreatePlanetBattle(Side(Faction.Klaed), Side(Faction.Nairan), defense, seed);
     }
 }

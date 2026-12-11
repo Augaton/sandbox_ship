@@ -435,10 +435,15 @@ public partial class GalaxyHud : CanvasLayer
     /// <summary>The player's planets among those the orders go to.</summary>
     List<int> OwnTargets() => [.. scene.Targets.Where(id => G.Planets[id].Owner == Player)];
 
-    /// <summary>A ship goes to every selected planet, one each; heroes and buildings, to the planet shown.</summary>
+    /// <summary>
+    /// A ship or a building goes to every selected planet of the player's, in the order they were selected, while the
+    /// treasury lasts (one command, Galaxies.EnqueueMany); a hero, to the planet shown. The planets that cannot are
+    /// passed over, and the toast tells how many took it: worked out on this machine's galaxy first, which over the
+    /// network may lag the host's by a moment.
+    /// </summary>
     void Enqueue(GalaxyBuild build)
     {
-        List<int> targets = build.Kind == GalaxyBuildKind.Ship ? OwnTargets() : scene.Selected is int shown ? [shown] : [];
+        List<int> targets = build.Kind == GalaxyBuildKind.Hero ? scene.Selected is int shown ? [shown] : [] : OwnTargets();
         if (targets.Count == 1)
         {
             var r = scene.Sink.Send(new GalaxyCommand.EnqueueBuild(targets[0], build));
@@ -446,15 +451,12 @@ public partial class GalaxyHud : CanvasLayer
         }
         else if (targets.Count > 1)
         {
-            var refused = targets.Select(id => scene.Sink.Send(new GalaxyCommand.EnqueueBuild(id, build))).Where(r => !r.Ok).ToList();
-            var took = targets.Count - refused.Count;
-            var name = Ships.Defs[build.Cls].Name;
-            Toast(took switch
-            {
-                0 => $"{name} : aucune planète n'a pris l'ordre{Refusals(refused)}",
-                1 => $"{name} : 1 planète sur {targets.Count} a pris l'ordre{Refusals(refused)}",
-                _ => $"{name} : {took} planètes sur {targets.Count} ont pris l'ordre{Refusals(refused)}",
-            });
+            var batch = Galaxies.EnqueueMany(G, Player, targets, build, dry: true);
+            var name = G.Planets[targets[0]] is var p ? Galaxies.BuildName(p, build) : "";
+            if (batch.Took > 0) scene.Sink.Send(new GalaxyCommand.EnqueueMany(build, [.. targets]));
+            Toast(batch.Took == 0
+                ? $"{name} : aucune planète n'a pu le lancer{Refusals(batch.Refusals)}"
+                : $"{name} : {batch.Took} sur {batch.Asked} lancés{Refusals(batch.Refusals)}");
         }
         RefreshSoon();
     }
@@ -529,7 +531,14 @@ public partial class GalaxyHud : CanvasLayer
         income.TooltipText = f.Weariness >= 1
             ? $"Lassitude de guerre : {N(Math.Round(f.Weariness))} sur {N(Galaxies.WearyMax)}. Les pertes et les fronts tenus contre d'autres grands camps l'augmentent ; la paix la fait retomber."
             : "";
-        owned.Text = $"{n} planète{(n > 1 ? "s" : "")}";
+        // The empire's fleet against its cap: ships and queued orders, a squadron counting once.
+        var cap = Galaxies.FleetCapPoints(g);
+        var used = (int)Math.Ceiling(Galaxies.FleetPoints(g, player));
+        owned.Text = $"{n} planète{(n > 1 ? "s" : "")}, flotte {used} / {cap}";
+        HudKit.Paint(owned, used >= cap ? Palette.Accent : Palette.Muted);
+        owned.TooltipText = used >= cap
+            ? $"Plafond de flotte atteint : {used} points sur {cap}, vaisseaux en file compris. Aucun chantier ne produit tant que des vaisseaux ne sont pas perdus."
+            : $"Plafond de flotte : {used} points sur {cap}, vaisseaux en file compris. Un vaisseau pèse selon sa taille, 1 pour un petit appareil, 2 pour une frégate, jusqu'à 20 pour un Colosse ; les petits appareils se comptent par escouade, un bombardier pour un tiers de point.";
         var job = f.Researching;
         var waiting = f.ResearchQueue.Count;
         researching.Text = job is not null
@@ -632,14 +641,14 @@ public partial class GalaxyHud : CanvasLayer
         {
             var yards = OwnTargets().Count;
             body.AddChild(Text(yards > 1
-                ? $"Clic : un vaisseau sur chacune des {yards} planètes. Clic droit : production en boucle sur toutes. Les héros, sur {p.Name} seulement."
+                ? $"Clic : un vaisseau sur chacune des {yards} planètes, tant que les crédits et le plafond de flotte le permettent. Clic droit : production en boucle sur toutes. Les héros, sur {p.Name} seulement."
                 : "Clic droit sur un vaisseau : production en boucle, qui attend les crédits.", Palette.Muted, wrap: true));
             var builds = ShipyardClasses.Select(GalaxyBuild.Ship).Concat(Heroes.Of(Race).Select(h => GalaxyBuild.HeroOf(h.Id)));
             RenderBuilds(p, [.. builds]);
         }
         else
         {
-            if (many > 1) body.AddChild(Text($"Sur {p.Name} seulement.", Palette.Muted, wrap: true));
+            if (many > 1) body.AddChild(Text("Clic : sur chaque planète sélectionnée, dans l'ordre de sélection, tant que les crédits suffisent.", Palette.Muted, wrap: true));
             RenderBuilds(p, [.. Buildings.Select(GalaxyBuild.Of)]);
         }
     }
@@ -1075,8 +1084,11 @@ public partial class GalaxyHud : CanvasLayer
                     ShipState(b, p, build.Cls);
                     continue;
                 }
-                var r = Galaxies.CanBuild(g, player, p.Id, build);
-                var detail = $"{N(Galaxies.BuildPrice(g, p, build))} cr, {N(Js.Round(Galaxies.BuildTime(g, p, build)))} s";
+                // Several planets selected: enabled while one of them can, with how many can.
+                var targets = OwnTargets();
+                var ready = targets.Count > 1 ? targets.Count(id => Galaxies.CanBuild(g, player, id, build).Ok) : 0;
+                var r = ready > 0 ? Result.OK : Galaxies.CanBuild(g, player, p.Id, build);
+                var detail = $"{N(Galaxies.BuildPrice(g, p, build))} cr, " + (targets.Count > 1 ? $"{ready}/{targets.Count} planètes" : $"{N(Js.Round(Galaxies.BuildTime(g, p, build)))} s");
                 var tip = r.Ok ? detail : r.Reason;
                 // A station's next level: what it brings, as over the battle's button.
                 if (build.Kind == GalaxyBuildKind.Station && StationTip(p.Station) is { Length: > 0 } preview) tip = $"{tip}\n{preview}";

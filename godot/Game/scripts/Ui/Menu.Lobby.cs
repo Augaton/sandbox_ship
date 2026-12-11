@@ -951,10 +951,11 @@ public partial class Menu
             Rule("Paix de départ", peace, "Aucune attaque entre grands camps pendant ce temps.");
             FleetCap[] caps = [FleetCap.Low, FleetCap.Normal, FleetCap.High];
             var cap = Group("fleetcap", caps.Select(v => (v, FleetCapName(v))), l.FleetCap, v => Set(s => s with { FleetCap = v }));
-            Told(cap, i => $"En bataille, chaque camp a au plus {Reserves.CapPoints(caps[i])} points de flotte sur le terrain (un chasseur 1, une frégate 2, "
-                + "un croiseur 4, un cuirassé 6, un Titan 12) ; le reste attend en réserve et saute dès qu'une place se libère. "
+            Told(cap, i => $"Chaque camp possède au plus {Reserves.CapPoints(caps[i])} points de flotte sur la carte, vaisseaux en file compris (une frégate 2, "
+                + "un croiseur 4, un cuirassé 6, un Titan 12 ; les petits appareils par escouade : un bombardier, un tiers de point) ; passé le plafond, "
+                + "les chantiers ne produisent plus. Toute la flotte d'une planète se bat. "
                 + caps[i] switch { FleetCap.Low => "Pour une petite machine.", FleetCap.High => "Pour une grosse machine.", _ => "" });
-            Rule("Plafond de flotte", cap, "Points par camp en bataille ; le reste attend en réserve.");
+            Rule("Plafond de flotte", cap, "Points de flotte par camp sur la carte ; passé le plafond, plus de production.");
             var nomads = Group("nomads", [(NomadLevel.Off, "Absents"), (NomadLevel.Few, "Rares"), (NomadLevel.Many, "Nombreux")], l.Nomads, v => Set(s => s with { Nomads = v }));
             Told(nomads, i => (NomadLevel)i switch
             {

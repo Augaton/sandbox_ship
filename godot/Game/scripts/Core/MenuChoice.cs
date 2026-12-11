@@ -191,7 +191,7 @@ public static class Dev
     /// <summary>--ui-scale: a capture scales the interface as the game would (Display.Scale): the settings' scale, else the window's.</summary>
     public static bool UiScale;
 
-    /// <summary>The fleet points of --fleet-cap: 0 for none.</summary>
+    /// <summary>The fleet points of --fleet-cap: 0 for none (with --start=stress, the size of each side's fleet).</summary>
     public static int FleetCapPoints => FleetCap is null or "none" ? 0 : Reserves.CapPoints(Enum.Parse<Sim.FleetCap>(FleetCap, true));
 
     /// <summary>This run sets a campaign played alone going by itself: its flags act at galaxy ages that a paused galaxy would never reach.</summary>

@@ -799,14 +799,9 @@ public partial class Hud : CanvasLayer
         reserveSeen = f.Reserve.Count;
         reservePanel.Visible = f.Reserve.Count > 0;
         if (f.Reserve.Count == 0) return;
-        var cap = World.FleetCap;
-        var used = cap > 0 ? Reserves.Used(World, Player) : 0;
-        var room = cap > 0 ? cap - used : int.MaxValue;
-        var title = cap <= 0 ? "Réserve : glisse un vaisseau sur la carte"
-            : room <= 0 ? $"Flotte {used} / {cap} : plafond atteint, les renforts attendent une place"
-            : $"Flotte {used} / {cap} : glisse un renfort sur la carte";
+        const string title = "Réserve : glisse un vaisseau sur la carte";
         if (reserveTitle.Text != title) reserveTitle.Text = title;
-        HudKit.Paint(reserveTitle, cap > 0 && room <= 0 ? Palette.Accent : Palette.Muted);
+        HudKit.Paint(reserveTitle, Palette.Muted);
         var c = scene.Controls;
         var armed = c.Mode is DeployMode dm ? dm.Ship : (ReserveShip?)null;
         // Counted in one pass: a reserve holds few kinds.
@@ -843,22 +838,13 @@ public partial class Hud : CanvasLayer
             }, n =>
             {
                 var b = (LabelButton)n;
-                var points = Reserves.Points(ship.Cls);
-                // Greyed for want of room under the fleet cap: waiting, never "ready".
-                var waits = points > room;
-                b.Line(1).Text = count > 1 ? (waits ? $"×{count}, en attente" : $"×{count}") : waits ? "en attente" : "prêt";
-                // Whole texts, each translated as one.
-                var tip = cap <= 0
-                    ? $"{name} : glisse-le sur la carte, ou clique ici puis sur la carte (Maj : plusieurs) ; clic droit : tous au point de ralliement. Il arrive par l'hyperespace près de tes forces, jamais près d'un bâtiment ennemi."
-                    : points > room
-                    ? $"{name} ({points} points de flotte) : plafond de flotte atteint, il attend qu'une place se libère sur le terrain."
-                    : $"{name} ({points} points de flotte sur {cap}) : glisse-le sur la carte, ou clique ici puis sur la carte (Maj : plusieurs) ; clic droit : tous au point de ralliement. Il arrive par l'hyperespace près de tes forces ou à ton bord de la carte.";
+                b.Line(1).Text = count > 1 ? $"×{count}" : "prêt";
+                var tip = $"{name} : glisse-le sur la carte, ou clique ici puis sur la carte (Maj : plusieurs) ; clic droit : tous au point de ralliement. Il arrive par l'hyperespace près de tes forces, jamais près d'un bâtiment ennemi.";
                 // A skirmish's reserve has no veterans: nothing to count, ten times a second.
                 var ranked = ship.Hero is null && f.ReserveRanks.Count > 0;
                 var veterans = ranked ? ReserveVeterans(f, ship.Cls, count) : null;
                 b.TooltipText = veterans is { Count: > 0 } ? $"{tip}\nVétérans, les meilleurs d'abord : {string.Join(", ", veterans)}." : tip;
                 n.GetChild<InsigniaIcon>(n.GetChildCount() - 1).Rank = ranked ? f.ReserveRanks.RankOf(ship.Cls, Jumping(ship.Cls)) : 0;
-                b.Disabled = waits;
                 b.Marked = held;
                 b.Paint();
             }));
