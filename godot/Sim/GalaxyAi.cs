@@ -501,7 +501,11 @@ public static partial class GalaxyAi
                     && (Worth(q) < Worth(p) || DefenseValue(g, q) - FleetStrength(f) >= menace[q.Id] * 1.1)))
                 .Where(f => SafeRoute(g, side, f.At!.Value, p.Id, seen))
                 .OrderByDescending(FleetStrength).ToList();
-            if (DefenseValue(g, p) + helpers.Sum(FleetStrength) < menace[p.Id]) continue;
+            if (DefenseValue(g, p) + helpers.Sum(FleetStrength) < menace[p.Id])
+            {
+                if (!Clumsy(g.Factions[side].AI!)) HireDefenders(g, side, p, menace[p.Id] * 1.1);
+                continue;
+            }
             foreach (var f in helpers)
             {
                 if (need <= 0) break;
@@ -515,6 +519,24 @@ public static partial class GalaxyAi
             }
         }
         return sent;
+    }
+
+    /// <summary>Spare credits, over a mercenary's price, below which the AI does not hire.</summary>
+    const double HireMargin = 1.25;
+
+    /// <summary>
+    /// A planet no fleet can save in time gets mercenaries, the dearest class it can pay with a margin,
+    /// until it holds against `menace` or the money runs short; a few at a time, as it thinks again.
+    /// </summary>
+    static void HireDefenders(Galaxy g, Side side, Planet p, double menace)
+    {
+        for (var i = 0; i < 3 && DefenseValue(g, p) < menace; i++)
+        {
+            var credits = g.Factions[side].Credits;
+            var pick = Data.Ships.Defs.Values.Where(d => CanHireShip(g, side, p.Id, d.Id).Ok && HireShipPrice(g, p, d.Id) * HireMargin <= credits)
+                .OrderByDescending(d => HireShipPrice(g, p, d.Id)).FirstOrDefault();
+            if (pick is null || !HireShip(g, side, p.Id, pick.Id).Ok) return;
+        }
     }
 
     /// <summary>

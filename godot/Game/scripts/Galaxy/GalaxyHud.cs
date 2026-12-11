@@ -54,6 +54,8 @@ public partial class GalaxyHud : CanvasLayer
     /// <summary>Planet and fleet the send quantities were typed for: they are kept only while both stay the same.</summary>
     string lastFleet = "";
     readonly List<(LabelButton B, GalaxyBuild Build)> buttons = [];
+    /// <summary>The mercenaries switch of the ships tab: a click hires at once, for more, instead of queueing.</summary>
+    bool hiring;
     readonly Dictionary<TechId, LabelButton> techButtons = [];
     readonly List<(ShipClass Cls, SpinBox Box)> sendShips = [];
     readonly List<(HeroId Hero, CheckBox Box)> sendHeroes = [];
@@ -444,10 +446,27 @@ public partial class GalaxyHud : CanvasLayer
     void Enqueue(GalaxyBuild build)
     {
         List<int> targets = build.Kind == GalaxyBuildKind.Hero ? scene.Selected is int shown ? [shown] : [] : OwnTargets();
+        GalaxyCommand Order(int planet) => hiring && build.Kind == GalaxyBuildKind.Ship ? new GalaxyCommand.HireShip(planet, build.Cls) : new GalaxyCommand.EnqueueBuild(planet, build);
         if (targets.Count == 1)
         {
-            var r = scene.Sink.Send(new GalaxyCommand.EnqueueBuild(targets[0], build));
+            var r = scene.Sink.Send(Order(targets[0]));
             if (!r.Ok) Toast(r.Reason);
+        }
+        else if (targets.Count > 1 && hiring && build.Kind == GalaxyBuildKind.Ship)
+        {
+            // Mercenaries: one on each planet that can take them, in the order selected, until the treasury runs dry.
+            var refused = new List<Result>();
+            foreach (var id in targets)
+            {
+                var r = scene.Sink.Send(Order(id));
+                if (r.Ok) continue;
+                refused.Add(r);
+                if (r.Reason == "Crédits insuffisants") break;
+            }
+            var name = Ships.Defs[build.Cls].Name;
+            Toast(refused.Count == targets.Count
+                ? $"{name} : aucune planète n'a pu l'engager{Refusals(refused)}"
+                : $"{name} : {targets.Count - refused.Count} sur {targets.Count} engagés{Refusals(refused)}");
         }
         else if (targets.Count > 1)
         {
@@ -953,6 +972,11 @@ public partial class GalaxyHud : CanvasLayer
     void RenderBuilds(Planet p, List<GalaxyBuild> builds)
     {
         var which = builds[0].Kind == GalaxyBuildKind.Ship ? QueueSide.Units : QueueSide.Buildings;
+        if (which == QueueSide.Units)
+        {
+            body.AddChild(HudKit.Check("Mercenaires", hiring, on => { hiring = on; RefreshSoon(); },
+                $"Engager au lieu de construire : les vaisseaux arrivent tout de suite, pour {Structures.MercenaryPremium:0.#} fois le prix. Il faut la station du niveau voulu."));
+        }
         var grid = Grid();
         foreach (var build in builds)
         {
@@ -1133,15 +1157,16 @@ public partial class GalaxyHud : CanvasLayer
         var build = GalaxyBuild.Ship(cls);
         var targets = OwnTargets();
         var many = targets.Count > 1;
-        var ready = targets.Count(id => Galaxies.CanBuild(g, Player, id, build).Ok);
-        var loops = targets.Count(id => g.Planets[id].Repeat.Contains(cls));
+        var ready = targets.Count(id => hiring ? Galaxies.CanHireShip(g, Player, id, cls).Ok : Galaxies.CanBuild(g, Player, id, build).Ok);
+        var loops = hiring ? 0 : targets.Count(id => g.Planets[id].Repeat.Contains(cls));
         // The planet shown speaks for the others when none of them can.
-        var r = ready > 0 ? Result.OK : Galaxies.CanBuild(g, Player, p.Id, build);
-        var price = N(Galaxies.BuildPrice(g, p, build));
-        var detail = many ? $"{price} cr, {ready}/{targets.Count} planètes" : $"{price} cr, {N(Js.Round(Galaxies.BuildTime(g, p, build)))} s";
+        var r = ready > 0 ? Result.OK : hiring ? Galaxies.CanHireShip(g, Player, p.Id, cls) : Galaxies.CanBuild(g, Player, p.Id, build);
+        var price = N(hiring ? Galaxies.HireShipPrice(g, p, cls) : Galaxies.BuildPrice(g, p, build));
+        var wait = hiring ? "tout de suite" : $"{N(Js.Round(Galaxies.BuildTime(g, p, build)))} s";
+        var detail = many ? $"{price} cr, {ready}/{targets.Count} planètes" : $"{price} cr, {wait}";
         var line = b.PriceLine(r, detail);
         if (loops > 0) line += loops == targets.Count ? ", en boucle" : $", boucle {loops}/{targets.Count}";
-        var hint = many ? "Clic : un sur chaque planète sélectionnée. Clic droit : production en boucle sur toutes." : "Clic droit : production en boucle.";
+        var hint = hiring ? "Mercenaires : livrés à l'instant, sans file." : many ? "Clic : un sur chaque planète sélectionnée. Clic droit : production en boucle sur toutes." : "Clic droit : production en boucle.";
         b.Disabled = !r.Ok && loops == 0;
         b.Line(1).Text = line;
         b.TooltipText = $"{(r.Ok ? detail : r.Reason)}. {hint}";

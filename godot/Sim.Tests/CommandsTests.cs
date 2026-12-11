@@ -395,7 +395,7 @@ public class CommandsTests
             new Command.SetStance([10], Stance.Aggressive), new Command.ChooseEliteDoctrine([11, 12], EliteDoctrine.Escort),
             new Command.Deploy(ShipClass.Leviathan, null, 1500.5, -2), new Command.Deploy(ShipClass.Titan, new HeroId(Faction.Klaed, HeroRole.Admiral), 3, 4),
             new Command.UpgradeStructures([3, 12, 300000]), new Command.ChooseStationDoctrine(StationDoctrine.Trade),
-            new Command.Bombard([13, 14], 950.5, -12.25, true), new Command.Bombard([], 1, 2), new Command.Surrender(),
+            new Command.Bombard([13, 14], 950.5, -12.25, true), new Command.Bombard([], 1, 2), new Command.Surrender(), new Command.HireShip(ShipClass.Carrier),
         ];
         foreach (var c in battle)
         {
@@ -421,7 +421,7 @@ public class CommandsTests
             new GalaxyCommand.ProposeAccord(new Side(2), DealKind.Ultimatum, Planet: 7),
             new GalaxyCommand.ProposeAccord(new Side(4), DealKind.Bundle, 120, true, Terms: DealTerms.Truce | DealTerms.Trade | DealTerms.Tribute),
             new GalaxyCommand.ProposeAccord(new Side(1), DealKind.Tech, 400, Tech: TechId.Repair),
-            new GalaxyCommand.Court(9), new GalaxyCommand.Hire(10),
+            new GalaxyCommand.Court(9), new GalaxyCommand.Hire(10), new GalaxyCommand.HireShip(11, ShipClass.Corvette),
             new GalaxyCommand.EnqueueMany(GalaxyBuild.Ship(ShipClass.Frigate), [5, 1, 8]), new GalaxyCommand.EnqueueMany(GalaxyBuild.HeroOf(Heroes.Of(Faction.Nairan).First().Id), [2]),
         ];
         foreach (var c in galaxy)

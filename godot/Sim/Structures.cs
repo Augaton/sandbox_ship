@@ -308,6 +308,39 @@ public static class Structures
         return Result.OK;
     }
 
+    /// <summary>What a mercenary costs, against building the same ship: they come ready, from nowhere.</summary>
+    public const double MercenaryPremium = 2.5;
+
+    /// <summary>Whether a class may be hired: what a shipyard builds, bar the one-of-a-kind ships.</summary>
+    public static bool Hirable(ShipClass cls) => Ships.Defs[cls] is { FromHangar: false, Limit: null };
+
+    public static double HireCost(World world, Side side, ShipClass cls) => Js.Round(ShipCost(world, side, cls) * MercenaryPremium);
+
+    /// <summary>Whether the side can hire this class now: a station of the right level, and the credits. No yard, no queue.</summary>
+    public static Result CanHireShip(World world, Side side, ShipClass cls)
+    {
+        var def = Ships.Defs[cls];
+        var station = StationOf(world, side);
+        if (!world.Factions.TryGetValue(side, out var f) || station is null) return Result.Fail("Aucune station");
+        if (!Hirable(cls)) return Result.Fail("Pas de mercenaires de cette classe");
+        if (station.Level < def.MinStationLevel) return Result.Fail($"Station niveau {def.MinStationLevel} requise");
+        if (f.Credits < HireCost(world, side, cls)) return Result.Fail("Crédits insuffisants");
+        return Result.OK;
+    }
+
+    /// <summary>Pays the premium; the whole order (a squadron's ships) waits in reserve at once.</summary>
+    public static Result HireShip(World world, Side side, ShipClass cls)
+    {
+        var r = CanHireShip(world, side, cls);
+        if (!r.Ok) return r;
+        var f = world.Factions[side];
+        f.Credits -= HireCost(world, side, cls);
+        var many = Ships.Defs[cls].Squad ?? 1;
+        f.Stats.Built += many;
+        for (var i = 0; i < many; i++) f.Reserve.Add(new ReserveShip(cls, null));
+        return Result.OK;
+    }
+
     static bool HeroInService(World world, Side side, HeroId id)
     {
         foreach (var e in world.Entities) if (e.Hero == id && e.Side == side) return true;

@@ -23,6 +23,24 @@ public class GalaxyAiTests
     static bool Heading(Fleet f, int planet) => f.At == planet || f.To == planet || f.Path.Contains(planet);
 
     [Fact]
+    public void A_menaced_planet_no_fleet_can_save_gets_mercenaries_when_the_AI_is_rich()
+    {
+        foreach (var rich in new[] { true, false })
+        {
+            var g = Versus("Nadir");
+            var nadir = g.Planets[Id("Nadir")];
+            nadir.Station = 1;
+            AddShipsAt(g, Faction.Klaed, Id("Sorel"), Frigates(12));
+            g.Factions[Faction.Nairan].Credits = rich ? 500000 : 0;
+            var before = FleetsAt(g, nadir.Id, Faction.Nairan).Sum(f => f.Ships.Sum(s => s.Value));
+            RunGalaxy(g, 1);
+            var after = FleetsAt(g, nadir.Id, Faction.Nairan).Sum(f => f.Ships.Sum(s => s.Value));
+            if (rich) Expect.Greater(after, before);
+            else Assert.Equal(before, after);
+        }
+    }
+
+    [Fact]
     public void A_planet_an_enemy_fleet_draws_near_gets_help_from_within_two_lanes()
     {
         foreach (var strong in new[] { true, false })

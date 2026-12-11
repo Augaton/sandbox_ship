@@ -597,6 +597,19 @@ public static class Ai
         return r;
     }
 
+    /// <summary>Spare credits, over the mercenary's price, below which the AI does not hire.</summary>
+    const double HireMargin = 1.25;
+
+    /// <summary>Hires a mercenary of the class when the credits outside its savings cover the price with a margin; Normal and Hard only.</summary>
+    static bool TryHire(World world, FactionState f, ShipClass cls)
+    {
+        var ai = f.AI!;
+        if (!Difficulties[ai.Difficulty].Adapts || !Hirable(cls)) return false;
+        var saved = ai.Guarded ? ai.Saved + ai.BigSaved : 0;
+        if (f.Credits - saved < HireCost(world, f.Id, cls) * HireMargin) return false;
+        return HireShip(world, f.Id, cls).Ok;
+    }
+
     /// <summary>The dear purchase, once saved up for, with what is put aside for it; dropped once it can no longer be made.</summary>
     static void PursueBig(World world, FactionState f, Entity station, Entity? enemy)
     {
@@ -628,6 +641,12 @@ public static class Ai
                 ai.GoalAt = world.Time;
             }
             if (ai.Goal is not { } goal) return;
+            // Outmatched with the yard busy and money to spare, it hires what it cannot wait to build.
+            if (defensive && goal.Kind == GoalKind.Ship && f.Queue.Count >= 2 && TryHire(world, f, goal.Cls))
+            {
+                ai.Goal = null;
+                return;
+            }
             var r = Pursue(world, f, station, goal, enemy);
             if (r.Ok)
             {

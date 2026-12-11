@@ -163,6 +163,35 @@ public static partial class Galaxies
         return Result.OK;
     }
 
+    /// <summary>Price of hiring one order of a class: the build price times the premium (Structures.MercenaryPremium).</summary>
+    public static double HireShipPrice(Galaxy g, Planet planet, ShipClass cls) =>
+        Js.Round(BuildPrice(g, planet, GalaxyBuild.Ship(cls)) * Structures.MercenaryPremium);
+
+    /// <summary>Whether the side can hire this class at the planet now: a station of the right level, no battle, the credits.</summary>
+    public static Result CanHireShip(Galaxy g, Side side, int planetId, ShipClass cls)
+    {
+        if (!g.Factions.TryGetValue(side, out var f) || g.Planets[planetId] is not { } planet || planet.Owner != side) return Result.Fail("Planète non contrôlée");
+        if (!Structures.Hirable(cls)) return Result.Fail("Pas de mercenaires de cette classe");
+        var yard = Shipyard(planet, cls);
+        if (!yard.Ok) return yard;
+        if (BattleAt(g, planetId)) return Result.Fail("Bataille en cours");
+        if (OverCap(g, side, OrderWeight(GalaxyBuild.Ship(cls))) is { } full) return full;
+        if (f.Credits < HireShipPrice(g, planet, cls)) return Result.Fail("Crédits insuffisants");
+        return Result.OK;
+    }
+
+    /// <summary>`side` pays the premium and the ships are delivered at once, as a built order would be.</summary>
+    public static Result HireShip(Galaxy g, Side side, int planetId, ShipClass cls)
+    {
+        var r = CanHireShip(g, side, planetId, cls);
+        if (!r.Ok) return r;
+        var planet = g.Planets[planetId];
+        g.Factions[side].Credits -= HireShipPrice(g, planet, cls);
+        Deliver(g, planet, new ShipCounts { [cls] = Data.Ships.Defs[cls].Squad ?? 1 }, []);
+        g.Events.Add(new PlanetBuilt(planetId, side, Data.Ships.OrderName(cls), true));
+        return Result.OK;
+    }
+
     /// <summary>Lanes a caravan's leg should cross at least, if the map has one that long: it must be a leg worth ambushing.</summary>
     const int CaravanReach = 3;
 

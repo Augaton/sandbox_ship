@@ -87,6 +87,7 @@ public class ProtocolTests
         yield return new GalaxyCommand.Hire(6);
         yield return new GalaxyCommand.EnqueueMany(GalaxyBuild.Ship(ShipClass.Bomber), [3, 9, 4]);
         yield return new GalaxyCommand.EnqueueMany(GalaxyBuild.Of(GalaxyBuildKind.Mine), [0]);
+        yield return new GalaxyCommand.HireShip(6, ShipClass.Frigate);
         yield return new GalaxyCommand.ChooseBattle(4, BattleStatus.Tactical);
         yield return new GalaxyCommand.DelegateBattle(4);
         yield return new GalaxyCommand.Retreat(4);

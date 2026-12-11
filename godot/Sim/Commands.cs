@@ -31,6 +31,8 @@ public abstract record Command
     /// <summary>`Count` ships of a class at once (Shift: five), as many as the queue and the credits allow.</summary>
     public sealed record EnqueueShip(ShipClass Cls, int Count = 1) : Command;
     public sealed record EnqueueHero(HeroId Hero) : Command;
+    /// <summary>Hires a mercenary ship: it joins the reserve at once, for more than the price of building it (Structures.HireShip).</summary>
+    public sealed record HireShip(ShipClass Cls) : Command;
     /// <summary>The station's next level.</summary>
     public sealed record UpgradeStation : Command;
     /// <summary>The next level of a platform or an outpost.</summary>
@@ -124,6 +126,8 @@ public abstract record GalaxyCommand
     public sealed record EnqueueMany(GalaxyBuild Build, int[] Planets) : GalaxyCommand;
     /// <summary>Hires the company of mercenaries camped at one of the issuer's planets (Galaxies.Hire).</summary>
     public sealed record Hire(int Planet) : GalaxyCommand;
+    /// <summary>Hires mercenary ships of a class at one of the issuer's planets: they join its fleet at once (Galaxies.HireShip).</summary>
+    public sealed record HireShip(int Planet, ShipClass Cls) : GalaxyCommand;
     /// <summary>Ends a deal with `Other`: breaks a truce or an alliance, gives up trade, stops or lets off a tribute.</summary>
     public sealed record EndDeal(Side Other, DealKind Kind) : GalaxyCommand;
     /// <summary>
@@ -233,6 +237,8 @@ public static partial class Commands
                 }
                 return first;
             }
+            case Command.HireShip hs:
+                return Defined(hs.Cls) ? Structures.HireShip(world, issuer, hs.Cls) : Invalid;
             case Command.EnqueueHero h:
                 return Hero(h.Hero) ? Structures.EnqueueHero(world, issuer, h.Hero) : Invalid;
             case Command.UpgradeStation:
@@ -521,6 +527,8 @@ public static partial class Commands
                 return Galaxies.Court(g, issuer, court.Planet);
             case GalaxyCommand.Hire hire:
                 return Planet(g, hire.Planet) ? Galaxies.Hire(g, issuer, hire.Planet) : Invalid;
+            case GalaxyCommand.HireShip hs:
+                return Planet(g, hs.Planet) && Defined(hs.Cls) ? Galaxies.HireShip(g, issuer, hs.Planet, hs.Cls) : Invalid;
             case GalaxyCommand.AnswerDeal a:
                 if (!Defined(a.Kind)) return Invalid;
                 if (a.Accept) return Galaxies.AcceptDeal(g, issuer, a.From, a.Kind);

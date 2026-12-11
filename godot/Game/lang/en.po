@@ -10201,3 +10201,39 @@ msgstr "No planet could start this order"
 #: Sim/GalaxyFleetCap.cs
 msgid "Plafond de flotte atteint ({0} / {1} points, cet ordre en ajoute {2})"
 msgstr "Fleet cap reached ({0} / {1} points, this order adds {2})"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Engager au lieu de construire : les vaisseaux arrivent tout de suite, pour {0} fois le prix. Il faut la station du niveau voulu."
+msgstr "Hire instead of building: the ships arrive at once, for {0} times the price. The station must be of the required level."
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "tout de suite"
+msgstr "at once"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Mercenaires : livrés à l'instant, sans file."
+msgstr "Mercenaries: delivered instantly, no queue."
+
+#: Game/scripts/Ui/Hud.cs
+msgid "Engager au lieu de construire : le vaisseau arrive tout de suite en réserve, pour {0} fois le prix. Ni file, ni chantier naval."
+msgstr "Hire instead of building: the ship joins the reserve at once, for {0} times the price. No queue, no shipyard."
+
+#: Game/scripts/Ui/Hud.cs
+msgid "{0} cr, tout de suite"
+msgstr "{0} cr, at once"
+
+#: Game/scripts/Ui/Hud.cs
+msgid ". Mercenaire : livré en réserve à l'instant."
+msgstr ". Mercenary: delivered to the reserve instantly."
+
+#: Sim/GalaxyNomads.cs
+msgid "Pas de mercenaires de cette classe"
+msgstr "No mercenaries of this class"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "{0} : aucune planète n'a pu l'engager{1}"
+msgstr "{0}: no planet could hire it{1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "{0} : {1} sur {2} engagés{3}"
+msgstr "{0}: {1} of {2} hired{3}"

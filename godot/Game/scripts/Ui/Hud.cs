@@ -80,6 +80,8 @@ public partial class Hud : CanvasLayer
     /// <summary>Last rendered signature of each queue.</summary>
     readonly Dictionary<HFlowContainer, string> lists = [];
     readonly Dictionary<ShipClass, LabelButton> shipButtons = [];
+    /// <summary>The mercenaries switch of the ships tab: a click hires the ship at once, for more, instead of queueing it.</summary>
+    bool hiring;
     readonly Dictionary<BuildableType, LabelButton> structureButtons = [];
     readonly Dictionary<TechId, LabelButton> techButtons = [];
     readonly Dictionary<HeroId, LabelButton> heroButtons = [];
@@ -316,12 +318,14 @@ public partial class Hud : CanvasLayer
 
         var ships = AddTab(Tab.Ships, "Vaisseaux");
         var shipList = Scrolled(ships);
+        shipList.AddChild(HudKit.Check("Mercenaires", false, on => { hiring = on; Refresh(); },
+            $"Engager au lieu de construire : le vaisseau arrive tout de suite en réserve, pour {Structures.MercenaryPremium:0.#} fois le prix. Ni file, ni chantier naval."));
         var shipRow = Grid(shipList);
         foreach (var cls in ShipyardClasses)
         {
             var b = BuildButton(Ships.OrderName(cls), Assets.ShipIcon(Race, cls));
             // Shift: five at once, as many as the queue and the credits allow.
-            b.Pressed += () => Report(scene.Sink.Send(new Command.EnqueueShip(cls, Input.IsKeyPressed(Key.Shift) ? 5 : 1)));
+            b.Pressed += () => Report(scene.Sink.Send(hiring ? new Command.HireShip(cls) : new Command.EnqueueShip(cls, Input.IsKeyPressed(Key.Shift) ? 5 : 1)));
             // Right click: keep this class in production.
             b.GuiInput += ev =>
             {
@@ -953,7 +957,7 @@ public partial class Hud : CanvasLayer
     /// <summary>
     /// The lines of the buttons, by what they describe, made once rather than at every refresh.
     /// Kind: 0 a ship's price (Extra: in a loop), 1 a structure's, 2 a tech level's (Extra: the
-    /// level), 3 a tech's name (Extra: level and queued), 4 a hero's price, 5 a tech's effect.
+    /// level), 3 a tech's name (Extra: level and queued), 4 a hero's price, 5 a tech's effect, 6 a mercenary's price.
     /// </summary>
     readonly Dictionary<(int Kind, int Id, int Extra), string> details = [];
 
@@ -1002,6 +1006,16 @@ public partial class Hud : CanvasLayer
         foreach (var (cls, b) in shipButtons)
         {
             Unlocked(b, level, Ships.Defs[cls].MinStationLevel);
+            if (hiring)
+            {
+                var hire = Structures.HireCost(w, Player, cls);
+                b.SetColor(1, Palette.Accent);
+                if (!details.TryGetValue((6, (int)cls, (int)hire), out var line)) details[(6, (int)cls, (int)hire)] = line = $"{N(hire)} cr, tout de suite";
+                SetButton(b, Structures.CanHireShip(w, Player, cls), line,
+                    after: ". Mercenaire : livré en réserve à l'instant.");
+                Outline(b, null, false);
+                continue;
+            }
             var loop = f.Repeat.Contains(cls);
             b.SetColor(1, loop ? Palette.Ok : Palette.Accent);
             // The price as the side pays it (an arsenal's large hulls less): part of the line's key.
