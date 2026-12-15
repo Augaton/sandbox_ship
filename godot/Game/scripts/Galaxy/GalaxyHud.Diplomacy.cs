@@ -430,6 +430,69 @@ public partial class GalaxyHud
             case IncidentEnded i:
                 OnIncidentEnd(i);
                 break;
+            case FleetHeld h:
+                OnFleetHeld(h);
+                break;
+        }
+    }
+
+    /// <summary>The clocks of the fleets a raid holds at the planet shown, by fleet.</summary>
+    readonly List<(int Fleet, Label Clock)> heldLines = [];
+
+    /// <summary>The fleets a raid band holds at the planet: what they are, whose, and how long there is to beat the band before it takes them away.</summary>
+    void RenderHeld(Planet p)
+    {
+        foreach (var f in Galaxies.HeldAt(G, p.Id).Where(x => Galaxies.FleetVisible(G, Player, x)))
+        {
+            body.AddChild(H3(f.Side == Player ? "Ta flotte, captive" : $"Flotte {NameOf(f.Side)}, captive"));
+            body.AddChild(Text($"{DescribeShips(f.Ships, f.Heroes)}{Condition(f)}", wrap: true));
+            var clock = Text("", Palette.Danger, wrap: true);
+            body.AddChild(clock);
+            heldLines.Add((f.Id, clock));
+            body.AddChild(Text("Les raideurs la gardent sur la planète : elle sera libre si leur bande est battue ici, sinon ils l'emmènent avec leur butin.", Palette.Muted, wrap: true));
+        }
+    }
+
+    void UpdateHeld()
+    {
+        foreach (var (id, clock) in heldLines)
+        {
+            if (!IsInstanceValid(clock)) continue;
+            clock.Text = G.Fleets.TryGetValue(id, out var f) && f.HeldUntil is double until ? $"Emmenée dans {Left(until - G.Time)}" : "";
+        }
+    }
+
+    /// <summary>
+    /// A raid band captures a fleet, loses it or carries it off: an alert for the player's own, with what to do about it, a line
+    /// for a planet it sees. The camps of the AIs make no noise.
+    /// </summary>
+    void OnFleetHeld(FleetHeld h)
+    {
+        var (name, mine, n) = (PlanetName(h.PlanetId), h.Side == Player, h.Count);
+        switch (h.Fate)
+        {
+            case HeldFate.Captured when mine:
+                Alert(n == 1
+                    ? $"Ta flotte (1 vaisseau) est capturée à {name} : bats les raideurs avant {Minutes(Galaxies.CaptiveHold)} pour la reprendre"
+                    : $"Ta flotte ({n} vaisseaux) est capturée à {name} : bats les raideurs avant {Minutes(Galaxies.CaptiveHold)} pour la reprendre", h.PlanetId);
+                break;
+            case HeldFate.Captured when Galaxies.Known(G, Player, G.Planets[h.PlanetId]):
+                Notify($"Une bande errante capture la flotte de {NameOf(h.Side)} à {name}", h.PlanetId);
+                break;
+            case HeldFate.Freed when mine:
+                Notify(n == 1 ? $"Flotte reprise à {name} : 1 vaisseau libéré" : $"Flotte reprise à {name} : {n} vaisseaux libérés", h.PlanetId);
+                Sfx.Play(Sound.Built);
+                break;
+            case HeldFate.Freed when Galaxies.Known(G, Player, G.Planets[h.PlanetId]):
+                Notify($"La flotte de {NameOf(h.Side)} est libérée à {name}", h.PlanetId);
+                break;
+            case HeldFate.CarriedOff when mine:
+                Notify(n == 1 ? $"Ta flotte (1 vaisseau) a été emmenée de {name} par les raideurs" : $"Ta flotte ({n} vaisseaux) a été emmenée de {name} par les raideurs", h.PlanetId);
+                Sfx.Play(Sound.Alert);
+                break;
+            case HeldFate.CarriedOff when Galaxies.Known(G, Player, G.Planets[h.PlanetId]):
+                Notify($"Les raideurs emmènent la flotte de {NameOf(h.Side)} de {name}", h.PlanetId);
+                break;
         }
     }
 
@@ -473,13 +536,16 @@ public partial class GalaxyHud
     {
         var stake = Galaxies.RaidStake(G, G.Planets[target]);
         var fleet = Galaxies.FleetsAt(G, target, Player).Count > 0;
+        var taken = fleet && Galaxies.RaidWouldCapture(G, G.Planets[target]);
         var name = PlanetName(target);
         var seconds = N(Galaxies.WarBandWarning);
-        return (stake > 0, fleet) switch
+        return (stake > 0, fleet, taken) switch
         {
-            (true, true) => $"Raid sur {name} dans {seconds} s : {N(stake)} cr, la production et ta flotte en jeu",
-            (true, false) => $"Raid sur {name} dans {seconds} s : {N(stake)} cr et la production en jeu",
-            (false, true) => $"Raid sur {name} dans {seconds} s : la production et ta flotte en jeu",
+            (true, true, true) => $"Raid sur {name} dans {seconds} s : {N(stake)} cr et la production en jeu, ta flotte isolée sera capturée",
+            (false, true, true) => $"Raid sur {name} dans {seconds} s : la production en jeu, ta flotte isolée sera capturée",
+            (true, true, _) => $"Raid sur {name} dans {seconds} s : {N(stake)} cr, la production et ta flotte en jeu",
+            (true, false, _) => $"Raid sur {name} dans {seconds} s : {N(stake)} cr et la production en jeu",
+            (false, true, _) => $"Raid sur {name} dans {seconds} s : la production et ta flotte en jeu",
             _ => $"Raid sur {name} dans {seconds} s : la production en jeu",
         };
     }
@@ -545,12 +611,19 @@ public partial class GalaxyHud
                     notes.Add(("Flotte abandonnée", $"{DescribeShips(i.Ships)}, abîmés : à la première flotte qui s'arrête ici.", Palette.Accent));
                     break;
                 case IncidentKind.WarBand when i.Planet == p.Id:
-                    notes.Add(("Bande errante", Sim.Battle.CountShips(i.Ships) > 0 ? $"Elle sort de l'ombre sur la voie vers {PlanetName(i.Other)}. Elle pille, ne prend rien."
+                    notes.Add(("Bande errante", Sim.Battle.CountShips(i.Ships) > 0
+                        ? (g.Nomads == NomadLevel.Many ? $"Elle sort de l'ombre sur la voie vers {PlanetName(i.Other)}. Elle pille et capture les flottes isolées."
+                            : $"Elle sort de l'ombre sur la voie vers {PlanetName(i.Other)}. Elle pille, ne prend rien.")
+                        : g.Nomads == NomadLevel.Many ? $"Elle se rassemble ici et frappera {PlanetName(i.Other)}. Elle pille et capture les flottes isolées."
                         : $"Elle se rassemble ici et frappera {PlanetName(i.Other)}. Elle pille, ne prend rien.", Palette.Of(Faction.Errant)));
                     break;
                 case IncidentKind.WarBand when i.Other == p.Id:
                     notes.Add(("Bande errante en approche", Sim.Battle.CountShips(i.Ships) > 0 ? $"Elle arrive par la voie de {PlanetName(i.Planet)} : sans défense, la planète sera pillée."
                         : $"Elle se rassemble à {PlanetName(i.Planet)} : sans défense, la planète sera pillée.", Palette.Danger));
+                    if (g.Nomads == NomadLevel.Many && Galaxies.RaidWouldCapture(g, p) && p.Owner == Player)
+                    {
+                        notes.Add(("Flotte isolée", "Sans station ni plateforme, la flotte posée ici serait capturée, non combattue : renforce-la, ou replie-la.", Palette.Danger));
+                    }
                     break;
                 case IncidentKind.Caravan when i.Planet == p.Id || i.Other == p.Id:
                     notes.Add(("Caravane nomade", $"En route de {PlanetName(i.Planet)} à {PlanetName(i.Other)}, sans armes : qui la coule touche la prime de ses vaisseaux.", Palette.Of(Faction.Errant)));

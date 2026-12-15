@@ -578,6 +578,7 @@ public partial class GalaxyHud : CanvasLayer
         UpdateExtras(planet);
         UpdateLance(planet);
         UpdateGhosts(planet);
+        UpdateHeld();
         UpdateSite(planet);
         UpdateInstitute();
         UpdateIdle();
@@ -591,7 +592,8 @@ public partial class GalaxyHud : CanvasLayer
         var f = g.Factions[Player];
         var research = $"{string.Concat(Techs.All.Select(t => f.Research[t]))}:{string.Join(",", ResearchQueue.Jobs(f).Select(j => j.Tech))}";
         if (p is null) return $"{tab}|none|{research}|{TransitSignature(Transit())}";
-        var fleets = string.Join(";", Galaxies.FleetsAt(g, p.Id).Select(fl => $"{fl.Side}:{DescribeShips(fl.Ships, fl.Heroes)}:{RanksSignature(fl.Ranks)}:{fl.Training is not null}:{fl.Dig is not null}"));
+        var fleets = string.Join(";", Galaxies.FleetsAt(g, p.Id).Select(fl => $"{fl.Side}:{DescribeShips(fl.Ships, fl.Heroes)}:{RanksSignature(fl.Ranks)}:{fl.Training is not null}:{fl.Dig is not null}"))
+            + "/" + string.Join(";", Galaxies.HeldAt(g, p.Id).Select(fl => $"{fl.Id}:{DescribeShips(fl.Ships, fl.Heroes)}"));
         var battle = Galaxies.BattleAt(g, p.Id);
         var visible = Galaxies.Known(g, Player, p);
         // Several planets selected: which, how many of them are the player's, and their fleets.
@@ -622,6 +624,7 @@ public partial class GalaxyHud : CanvasLayer
         condition = occupation = null;
         courtLabel = trainLabel = null;
         ghostLines.Clear();
+        heldLines.Clear();
         sweepButton = null;
         probeLabel = digLabel = null;
         probeButton = digButton = null;
@@ -776,6 +779,7 @@ public partial class GalaxyHud : CanvasLayer
         {
             RenderFleet(p, previous, checkedHeroes);
             RenderGhosts(p);
+            RenderHeld(p);
         }
         // Fleets hidden in a nebula do not show.
         foreach (var f in Galaxies.FleetsAt(g, p.Id).Where(x => x.Side != player && Galaxies.FleetVisible(g, player, x)))
@@ -1703,7 +1707,9 @@ public partial class GalaxyHud : CanvasLayer
             + "Les prendre est facultatif ; un camp pris devient une planète ordinaire. Une caravane sans armes traverse parfois la carte : qui la coule touche la valeur de ses vaisseaux. "
             + $"En Nombreux, un camp lance une petite bande contre la planète voisine toutes les {N(Galaxies.RaidGap / 60)} à {N((Galaxies.RaidGap + Galaxies.RaidSpread) / 60)} minutes environ, une à la fois, et des mercenaires campent {Minutes(Galaxies.MercenaryTime)} sur une planète proche d'un camp : si elle est à toi, le bouton « Engager les mercenaires » de la planète les achète contre des crédits. "
             + $"Un raid est annoncé {N(Galaxies.WarBandWarning)} s à l'avance avec ce qu'il met en jeu : des crédits (une minute du revenu de la planète), sa production et une flotte qui s'y trouve. "
-            + $"Une planète pillée perd ces crédits et ne rapporte que la moitié pendant {Minutes(Galaxies.DisturbTime)} ; aucun raid ne la vise d'ici là. Un raid repoussé rend à son défenseur {HudKit.Percent(Galaxies.SalvageShare)} de sa valeur, en plus des primes.", Palette.Muted));
+            + $"Une planète pillée perd ces crédits et ne rapporte que la moitié pendant {Minutes(Galaxies.DisturbTime)} ; aucun raid ne la vise d'ici là. Un raid repoussé rend à son défenseur {HudKit.Percent(Galaxies.SalvageShare)} de sa valeur, en plus des primes. "
+            + $"Une flotte isolée (sans station, plateforme, canon ionique ni bassin sur la planète, sans héros ni grande coque) que la bande écrase d'au moins {N(Galaxies.CaptureOdds)} fois n'est pas combattue : elle est capturée, retenue {Minutes(Galaxies.CaptiveHold)} sur la planète. "
+            + "Elle ne combat ni n'obéit, mais compte toujours dans ton plafond de flotte ; battre la bande là-bas la libère telle qu'elle était, sinon la bande la pille et l'emmène pour de bon.", Palette.Muted));
         content.AddChild(HudKit.Para("Flottes : dans l'envoi d'une planète, « 1 », « ½ » et « Tout » règlent d'un coup les quantités. En bas, « Flottes inactives » et « File vide » listent ce qui attend un ordre ; "
             + $"{Bindings.Label(Bindings.Idle)} et {Bindings.Label(Bindings.EmptyQueue)} vont à la suivante, et une alerte prévient quand une file se vide. "
             + "Zoomée, la carte montre en bas à droite une mini-carte : un clic ou un glisser y déplace la vue (réglage « Mini-carte de la galaxie »).", Palette.Muted));

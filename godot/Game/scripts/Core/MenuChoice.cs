@@ -180,6 +180,8 @@ public static class Dev
     public static bool Armada;
     /// <summary>--ghosts: a new campaign of a dev run puts a rival planet beside the player's capital, a detachment of the player's stealth cruisers docked there at its mission, and a sweep to try.</summary>
     public static bool Ghosts;
+    /// <summary>--captive[=rescue]: a new campaign of a dev run (Nomads: Many) with a lone fleet of the player's beside its capital and a raid band announced against it, which captures it; with `rescue`, the band already holds it and a strong fleet is on its way.</summary>
+    public static string? Captive;
     /// <summary>--measure: any battle of a dev run is measured as the stress scene is (StressProbe): one step a frame, its report printed as the capture quits.</summary>
     public static bool Measure;
     /// <summary>--codex=WHAT: the codex opened on WHAT (Codex.Open: "frigate", "hero-admiral", "race-nairan", "nairan:frigate"), with --menu=codex or over a battle of --start.</summary>
@@ -281,6 +283,7 @@ public static class Dev
                 case "--fleet-cap" when value == "none" || Enum.TryParse<Sim.FleetCap>(value, true, out _): FleetCap = value.ToLowerInvariant(); break;
                 case "--armada": Armada = true; break;
                 case "--ghosts": Ghosts = true; break;
+                case "--captive": Captive = value == "rescue" ? value : "held"; break;
                 case "--measure": Measure = true; break;
                 case "--codex": Codex = value; break;
                 case "--panel": Panel = value; break;

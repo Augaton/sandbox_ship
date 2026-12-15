@@ -10379,8 +10379,8 @@ msgid "Butin repris sur les raideurs : +{0} cr"
 msgstr "Salvage taken back from the raiders: +{0} cr"
 
 #: Game/scripts/Galaxy/GalaxyHud.cs
-msgid "Nomades : selon l'option « Nomades » du salon (Absents, Rares, Nombreux), les Errants tiennent des camps, des planètes entre les capitales : une garnison faible qui ne sort jamais, ni station ni construction. Les prendre est facultatif ; un camp pris devient une planète ordinaire. Une caravane sans armes traverse parfois la carte : qui la coule touche la valeur de ses vaisseaux. En Nombreux, un camp lance une petite bande contre la planète voisine toutes les {0} à {1} minutes environ, une à la fois, et des mercenaires campent {2} sur une planète proche d'un camp : si elle est à toi, le bouton « Engager les mercenaires » de la planète les achète contre des crédits. Un raid est annoncé {3} s à l'avance avec ce qu'il met en jeu : des crédits (une minute du revenu de la planète), sa production et une flotte qui s'y trouve. Une planète pillée perd ces crédits et ne rapporte que la moitié pendant {4} ; aucun raid ne la vise d'ici là. Un raid repoussé rend à son défenseur {5} de sa valeur, en plus des primes."
-msgstr "Nomads: according to the lobby's \"Nomads\" option (None, Few, Many), the Errants hold camps, planets between the capitals: a weak garrison that never leaves, no station, nothing to build. Taking them is optional; a camp that is taken becomes an ordinary planet. An unarmed caravan sometimes crosses the map: whoever sinks it earns the value of its ships. With Many, a camp sends a small band against the planet next to it about every {0} to {1} minutes, one at a time, and mercenaries camp for {2} on a planet near a camp: if it is yours, the planet's \"Hire the mercenaries\" button buys them for credits. A raid is announced {3} s ahead with what it puts at stake: credits (a minute of the planet's income), its production and a fleet docked there. A pillaged planet loses those credits and pays only half for {4}; no raid aims at it meanwhile. A raid that is beaten gives its defender {5} of its worth, on top of the bounties."
+msgid "Nomades : selon l'option « Nomades » du salon (Absents, Rares, Nombreux), les Errants tiennent des camps, des planètes entre les capitales : une garnison faible qui ne sort jamais, ni station ni construction. Les prendre est facultatif ; un camp pris devient une planète ordinaire. Une caravane sans armes traverse parfois la carte : qui la coule touche la valeur de ses vaisseaux. En Nombreux, un camp lance une petite bande contre la planète voisine toutes les {0} à {1} minutes environ, une à la fois, et des mercenaires campent {2} sur une planète proche d'un camp : si elle est à toi, le bouton « Engager les mercenaires » de la planète les achète contre des crédits. Un raid est annoncé {3} s à l'avance avec ce qu'il met en jeu : des crédits (une minute du revenu de la planète), sa production et une flotte qui s'y trouve. Une planète pillée perd ces crédits et ne rapporte que la moitié pendant {4} ; aucun raid ne la vise d'ici là. Un raid repoussé rend à son défenseur {5} de sa valeur, en plus des primes. Une flotte isolée (sans station, plateforme, canon ionique ni bassin sur la planète, sans héros ni grande coque) que la bande écrase d'au moins {6} fois n'est pas combattue : elle est capturée, retenue {7} sur la planète. Elle ne combat ni n'obéit, mais compte toujours dans ton plafond de flotte ; battre la bande là-bas la libère telle qu'elle était, sinon la bande la pille et l'emmène pour de bon."
+msgstr "Nomads: according to the lobby's \"Nomads\" option (None, Few, Many), the Errants hold camps, planets between the capitals: a weak garrison that never leaves, no station, nothing to build. Taking them is optional; a camp that is taken becomes an ordinary planet. An unarmed caravan sometimes crosses the map: whoever sinks it earns the value of its ships. With Many, a camp sends a small band against the planet next to it about every {0} to {1} minutes, one at a time, and mercenaries camp for {2} on a planet near a camp: if it is yours, the planet's \"Hire the mercenaries\" button buys them for credits. A raid is announced {3} s ahead with what it puts at stake: credits (a minute of the planet's income), its production and a fleet docked there. A pillaged planet loses those credits and pays only half for {4}; no raid aims at it meanwhile. A raid that is beaten gives its defender {5} of its worth, on top of the bounties. A lone fleet (no station, platform, ion cannon or dock on the planet, no hero or large hull) that the band outweighs at least {6} times over is not fought: it is captured and held on the planet for {7}. It neither fights nor obeys, but still counts against your fleet cap; beating the band there frees it as it was, or else the band pillages the planet and carries it off for good."
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Raid sur {0} dans {1} s : {2} cr, la production et ta flotte en jeu"
@@ -11601,3 +11601,83 @@ msgstr "This fleet is out of reach, or no longer seen"
 #: Sim/GalaxyGoals.cs
 msgid "Cette flotte est trop forte pour vous deux"
 msgstr "This fleet is too strong for the two of you"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Ta flotte, captive"
+msgstr "Your fleet, captive"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Flotte {0}, captive"
+msgstr "{0} fleet, captive"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Les raideurs la gardent sur la planète : elle sera libre si leur bande est battue ici, sinon ils l'emmènent avec leur butin."
+msgstr "The raiders hold it on the planet: it is free if their band is beaten here, otherwise they take it away with their loot."
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Emmenée dans {0}"
+msgstr "Carried off in {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Ta flotte (1 vaisseau) est capturée à {0} : bats les raideurs avant {1} pour la reprendre"
+msgstr "Your fleet (1 ship) is captured at {0}: beat the raiders within {1} to take it back"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Ta flotte ({0} vaisseaux) est capturée à {1} : bats les raideurs avant {2} pour la reprendre"
+msgstr "Your fleet ({0} ships) is captured at {1}: beat the raiders within {2} to take it back"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Une bande errante capture la flotte de {0} à {1}"
+msgstr "An errant band captures {0}'s fleet at {1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Flotte reprise à {0} : 1 vaisseau libéré"
+msgstr "Fleet taken back at {0}: 1 ship freed"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Flotte reprise à {0} : {1} vaisseaux libérés"
+msgstr "Fleet taken back at {0}: {1} ships freed"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "La flotte de {0} est libérée à {1}"
+msgstr "{0}'s fleet is freed at {1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Ta flotte (1 vaisseau) a été emmenée de {0} par les raideurs"
+msgstr "Your fleet (1 ship) was carried off from {0} by the raiders"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Ta flotte ({0} vaisseaux) a été emmenée de {1} par les raideurs"
+msgstr "Your fleet ({0} ships) was carried off from {1} by the raiders"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Les raideurs emmènent la flotte de {0} de {1}"
+msgstr "The raiders carry off {0}'s fleet from {1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Raid sur {0} dans {1} s : {2} cr et la production en jeu, ta flotte isolée sera capturée"
+msgstr "Raid on {0} in {1} s: {2} cr and its production at stake, your lone fleet will be captured"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Raid sur {0} dans {1} s : la production en jeu, ta flotte isolée sera capturée"
+msgstr "Raid on {0} in {1} s: its production at stake, your lone fleet will be captured"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Elle sort de l'ombre sur la voie vers {0}. Elle pille et capture les flottes isolées."
+msgstr "It comes out of the dark on the lane to {0}. It pillages and captures lone fleets."
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Elle se rassemble ici et frappera {0}. Elle pille et capture les flottes isolées."
+msgstr "It gathers here and will strike {0}. It pillages and captures lone fleets."
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Flotte isolée"
+msgstr "Lone fleet"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Sans station ni plateforme, la flotte posée ici serait capturée, non combattue : renforce-la, ou replie-la."
+msgstr "With no station or platform, the fleet here would be captured, not fought: reinforce it, or pull it back."
+
+#: Sim/GalaxyCapture.cs
+msgid "Flotte captive"
+msgstr "Fleet is captive"

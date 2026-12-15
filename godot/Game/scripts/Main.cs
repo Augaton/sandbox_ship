@@ -127,10 +127,11 @@ public partial class Main : Node
     static MenuChoice DevCampaign()
     {
         var cap = Dev.FleetCap is { } named and not "none" ? Enum.Parse<FleetCap>(named, true) : FleetCap.Normal;
-        if (Dev.Seats <= 2) return new MenuChoice { Size = Dev.Size, FleetCap = cap, Load = Dev.Load };
+        var nomads = Dev.Captive is not null ? NomadLevel.Many : NomadLevel.Few;
+        if (Dev.Seats <= 2) return new MenuChoice { Size = Dev.Size, FleetCap = cap, Load = Dev.Load, Nomads = nomads };
         var lobby = Lobby.Create(LobbyMode.Campaign, 7);
         while (lobby.Seats.Count < Dev.Seats && lobby.AddBot() is not null) { }
-        return new MenuChoice { Size = Dev.Size, Seats = lobby.Slots(), Seed = lobby.Seed, FleetCap = cap };
+        return new MenuChoice { Size = Dev.Size, Seats = lobby.Slots(), Seed = lobby.Seed, FleetCap = cap, Nomads = nomads };
     }
 
     /// <summary>Leaves the game: the "Quitter" entry of the menu, and the end of a capture.</summary>

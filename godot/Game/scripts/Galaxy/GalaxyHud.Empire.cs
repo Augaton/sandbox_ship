@@ -117,6 +117,11 @@ public partial class GalaxyHud
                 if (G.Fleets.Values.FirstOrDefault(f => f.Side == Player && f.IsGhost && f.At is int at && Galaxies.HostileGround(G, G.Planets[at], Player)) is { At: int hidden })
                     Callable.From(() => scene.ShowPlanet(hidden)).CallDeferred();
                 break;
+            // With --captive: the planet the band is aimed at, or where the fleet it holds stands, shown.
+            case "captive":
+                if ((G.Ongoing.Find(i => i.Kind == IncidentKind.WarBand)?.Other ?? G.Fleets.Values.FirstOrDefault(f => f.Side == Player && f.HeldUntil is not null)?.At) is int held)
+                    Callable.From(() => scene.ShowPlanet(held)).CallDeferred();
+                break;
             // A sweep of the capital, where a ghost of the rival hides (--ghosts): found out, its battle waits.
             case "sweep":
                 G.Factions[Player].Credits = Math.Max(G.Factions[Player].Credits, 1000);

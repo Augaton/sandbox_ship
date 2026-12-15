@@ -306,6 +306,7 @@ public partial class GalaxyScreen : Node
         }
         if (Dev.Veterans is not null && saved is null) DevVeterans();
         if (Dev.Ghosts && saved is null) DevGhosts();
+        if (Dev.Captive is not null && saved is null) DevCaptive(Dev.Captive == "rescue");
         Sink = new LocalSink<GalaxyCommand>(c => Commands.Apply(Galaxy, Player, c));
         if (Dev.Skip > 0 && saved is null) PlayAhead(Dev.Skip);
     }
@@ -336,6 +337,39 @@ public partial class GalaxyScreen : Node
         Selection.Add(front.Id);
         var spare = Galaxies.Neighbours(g, front.Id).Where(id => id != capital && g.Planets[id].Owner is not Side o && !Galaxies.FleetsAt(g, id).Any()).Select(id => (int?)id).FirstOrDefault();
         if (spare is int other) Galaxies.AddShipsAt(g, g.Player, other, new ShipCounts { [ShipClass.Stealth] = 2 });
+    }
+
+    /// <summary>
+    /// Checking the capture (--captive): the first planet beside the player's capital is the player's, with nothing to guard it but two
+    /// frigates, and a band of five is announced against it from the next planet over; the band captures them as the galaxy plays on
+    /// (--speed=8). With `rescue`, the band already holds them there, and the capital's fleet, grown, is sent to take them back.
+    /// </summary>
+    void DevCaptive(bool rescue)
+    {
+        var g = Galaxy;
+        if (g.Planets.FindIndex(p => p.Owner == g.Player) is not (var capital and >= 0)) return;
+        g.Truces.Clear();
+        var front = g.Planets[Galaxies.Neighbours(g, capital).First(id => Galaxies.Neighbours(g, id).Any(n => n != capital))];
+        var from = Galaxies.Neighbours(g, front.Id).First(n => n != capital);
+        foreach (var f in Galaxies.FleetsAt(g, front.Id).ToList()) g.Fleets.Remove(f.Id);
+        (front.Owner, front.Station, front.Platforms, front.Mines) = (g.Player, 0, 0, 1);
+        var lone = Galaxies.AddShipsAt(g, g.Player, front.Id, new ShipCounts { [ShipClass.Frigate] = 2 })!;
+        var band = new ShipCounts { [ShipClass.Frigate] = 5 };
+        if (rescue)
+        {
+            Galaxies.AddShipsAt(g, Faction.Errant, front.Id, band);
+            lone.HeldUntil = g.Time + 100;
+            Galaxies.AddShipsAt(g, g.Player, capital, new ShipCounts { [ShipClass.Battlecruiser] = 4 });
+            Galaxies.SendFleet(g, Galaxies.FleetsAt(g, capital, g.Player).First().Id, front.Id);
+        }
+        else
+        {
+            g.Ongoing.Add(new Incident { Kind = IncidentKind.WarBand, Planet = from, Other = front.Id, Remaining = Galaxies.WarBandWarning, Ships = band });
+            g.Events.Add(new IncidentStarted(IncidentKind.WarBand, from, front.Id, g.Player));
+        }
+        Selected = front.Id;
+        Selection.Clear();
+        Selection.Add(front.Id);
     }
 
     /// <summary>
@@ -1038,7 +1072,8 @@ public partial class GalaxyScreen : Node
                 // The owner's fleets and its allies' on its left, the others on its right.
                 var p = g.Planets[at];
                 var side = p.Owner is Side owner ? Galaxies.Allies(g, f.Side, owner) : f.Side == player;
-                FleetMarker(o, Sx(p.X) + (side ? -1 : 1) * (Radius(p) + 18), Sy(p.Y), side ? 0 : Math.PI, color, count, elite, Galaxies.Cloaked(f));
+                FleetMarker(o, Sx(p.X) + (side ? -1 : 1) * (Radius(p) + 18), Sy(p.Y), side ? 0 : Math.PI, color, count, elite, Galaxies.Cloaked(f),
+                    f.HeldUntil is double until ? Math.Max(0, until - g.Time) : null);
             }
             else if (f.To is int to)
             {
@@ -1062,13 +1097,21 @@ public partial class GalaxyScreen : Node
     /// Fleet marker: a triangle in its side's color pointing along `angle`, with the ship count
     /// above it; with an `elite` aboard, the elite's insignia (Insignia.Draw) beside the count,
     /// on the side away from where it points: away from the planet a docked fleet stands by.
+    /// A fleet a raid holds (`held`: the seconds before it is carried off) is dimmed, edged and counted in the danger color, a clock under it.
     /// </summary>
-    static void FleetMarker(DrawCanvas o, double x, double y, double angle, Color c, int count, bool elite, bool ghost = false)
+    static void FleetMarker(DrawCanvas o, double x, double y, double angle, Color c, int count, bool elite, bool ghost = false, double? held = null)
     {
         const double r = 8;
         Vector2 Pt(double a) => new((float)(x + Math.Cos(angle + a) * r), (float)(y + Math.Sin(angle + a) * r));
         Vector2[] tri = [Pt(0), Pt(2.5), Pt(-2.5)];
-        if (ghost)
+        if (held is double left)
+        {
+            o.DrawColoredPolygon(tri, c with { A = 0.3f });
+            o.DrawPolyline([.. tri, tri[0]], Palette.Danger, 2);
+            Draw.Text(o, HudKit.Bold, $"{(int)left / 60}:{(int)left % 60:00}", x + (Math.Cos(angle) > 0 ? -9 : 9), y + 20, 11, Palette.Danger, 1);
+            c = Palette.Danger;
+        }
+        else if (ghost)
         {
             // A ghost (only its own side sees it): the same triangle, hollow, its edge in the side's color.
             o.DrawColoredPolygon(tri, c with { A = 0.22f });
