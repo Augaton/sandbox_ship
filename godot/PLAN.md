@@ -3592,7 +3592,7 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - Décisions à valider (les défauts retenus, les questions n'ayant pas eu de réponse ; le plus simple et le plus doux à chaque fois) : (1) le soutien est un renfort de crédits, pas une flotte envoyée : une flotte réelle
     se heurte à `SendFleet` (qui refuse la planète d'un camp en paix) et déplacerait les ordres de l'IA ; (2) « rendre un service » = payer 300 crédits ; (3) le « tour » du maquettiste = 20 s (`Ancients.Turn`) ;
     (4) menace de 90 s, perte de 15 de parole quand elle tombe, +3 quand on la tient, un ultimatum du joueur à une IA qui le défie ne déclare plus la guerre sur-le-champ (test changé par conception) ; entre deux IA il
-    la déclare toujours ; (5) objectif = prendre une planète seulement (défendre ou détruire une flotte : non fait) ; (6) contre-offre = la moitié, prise à confiance ≥ 0 ; (7) un message d'IA n'ouvre plus une fenêtre :
+    la déclare toujours ; (5) objectif = prendre une planète seulement (défendre ou détruire une flotte : ajoutés ensuite, voir l'entrée « Objectifs communs : défendre et détruire une flotte ») ; (6) contre-offre = la moitié, prise à confiance ≥ 0 ; (7) un message d'IA n'ouvre plus une fenêtre :
     une carte à côté du panneau de planète, un message à la fois, et « Diplomatie (N) » en accent dans la barre du haut ; seul l'ultimatum garde sa fenêtre (et les offres d'un autre joueur, en réseau) ; (8) « Ta réputation »
     devient « Ta parole » dans l'en-tête de l'écran ; (9) une alerte à laquelle le joueur répond sans les 200 crédits reste ouverte au lieu d'être perdue.
   - Réseau et sauvegarde : cinq commandes (`AskSupport` 35, `ReturnService` 36, `HoldThreat` 37, `SetGoal` 38, `CounterOffer` 39), validées par l'hôte (camps connus, joueur et IA, règle de la simulation) ; l'instantané porte les
@@ -3615,9 +3615,48 @@ tests de `FixtureTests` et `CrossTests` les listent.
     guerre venue autrement, ultimatum d'IA), contre-offre, file et paix de départ, félicitations, alerte, objectifs (conditions, atteint par l'un ou l'autre, manqué au seuil exact, sans objet, parts mesurées, offensive
     tirée), réplique, sauvegarde et ancienne sauvegarde, sauvegarde et instantané forgés, commandes de l'hôte, cadence des messages) ; `AccordsTests` (deux ultimatums : la menace reste ouverte, puis la guerre),
     `DiplomacyTests` (offre de 2 min), `BuildManyTests`, `AncientsTests`, `CommandsTests` (versions, commandes) ajustés ; `Replays` relit la version 14. Aucun test de graine changé.
-  - Reste : objectifs « défendre » et « détruire une flotte » ; un soutien en flotte réelle ; une alerte qui espace davantage ses rappels quand le joueur la laisse tomber ; l'écran n'a pas de vue des messages passés
-    (le fil les garde) ; l'IA ne réagit pas encore aux objectifs qu'elle voudrait fixer elle-même ; la diplomatie entre deux joueurs est celle d'avant ; le didacticiel n'est pas touché ; pas d'entrée de codex (il n'en a
+  - Reste : un soutien en flotte réelle ; une alerte qui espace davantage ses rappels quand le joueur la laisse tomber ; l'écran n'a pas de vue des messages passés
+    (le fil les garde) ; (l'IA propose maintenant elle-même des objectifs : voir l'entrée suivante) ; la diplomatie entre deux joueurs est celle d'avant ; le didacticiel n'est pas touché ; pas d'entrée de codex (il n'en a
     pas pour la diplomatie) ; contacts et objectifs mesurés avec une IA seule et un joueur passif, pas avec un joueur qui joue (à juger au jeu).
+
+- Objectifs communs : défendre et détruire une flotte (2026-12-15 ; branche `objectifs`, suite de « Diplomatie, un vrai système »). Demande : ajouter, aux objectifs entre alliés, « défendre une planète » et
+  « détruire une flotte », mêmes gains et pertes que « prendre une planète » (+15 de confiance et +5 de parole atteint ; −15 et −8 manqué, avec reproche si la part du joueur est sous le quart de la force demandée),
+  le choix du type dans la fenêtre d'alliance, la progression lisible comme celle d'une prise, des cartes de contact cohérentes, une IA qui propose et accepte ces objectifs par une règle simple. `Protocol.Version` 36 → 37,
+  `GalaxySnapshot.Version` 14 → 15, `Commands.WireVersion` 15 → 16 (`SetGoal` prendre garde l'étiquette 38 et ses octets ; l'étiquette 40 porte le type et le camp visé ; les rediffusions de la version 15 se relisent) ;
+  `GalaxySave.Version` (2) inchangé : une ancienne sauvegarde se relit, ses objectifs sont des « prendre » (valeurs par défaut).
+  - Règle retenue (code dans `Sim/GalaxyGoals.cs`, `Sim/GalaxyContacts.cs`, un crochet dans `Galaxy.ConcludeBattle`) : le type s'ajoute à l'objectif (`AimKind` : prendre, défendre, détruire), le délai (45 tours, 15 min),
+    la ligne du reproche (`Line` = le quart de la force demandée) et les gains sont ceux de la prise.
+    1. Défendre : une planète de l'un des deux alliés qu'une flotte vue d'un ennemi commun (en guerre avec les deux) menace, posée sur elle ou sur une voisine (ou en route), pour 300 au moins. Force demandée : 1,5 fois
+       cette menace, 400 au moins. Atteint si, à la fin des 15 min, la planète est toujours à l'un des deux, que la barre est pleine (la plus grande force gardée par chacun sur elle, à la manière de la prise) et que la part
+       du joueur atteint la ligne ; une planète qui tombe manque l'objectif sur-le-champ ; une bataille en cours à l'échéance est attendue. Manqué avec une part du joueur sous la ligne : le reproche.
+    2. Détruire une flotte : la flotte posée d'un ennemi commun, vue, d'au moins 300, à deux voies au plus d'une planète de l'un des deux et pas plus forte que leurs forces ensemble (`Muster`). La valeur demandée est celle de
+       cette flotte (arrondie au-dessus) ; elle se compte en valeur détruite de ses vaisseaux, bataille après bataille (`CreditGoals`, appelé quand une bataille se conclut), par l'un des deux alliés (ou leurs alliés
+       pour le total) ; seules les pertes causées par le joueur et par l'IA comptent dans leur part. Sans objet si l'ennemi est éliminé ou n'est plus en guerre avec les deux. Manqué à l'échéance si la valeur n'est pas atteinte.
+    3. L'IA répond avec ce qu'elle fait déjà : elle « accepte » tout objectif que `CanSetGoal` laisse fixer. Pour une planète à défendre, `Defend` la compte parmi les siennes (`pinned`) et garde ses flottes dessus ;
+       pour une flotte à détruire, son offensive vise d'abord la planète où elle est. Rien de tout cela sans objectif en cours (le banc est inchangé, mesure plus bas).
+    4. L'IA propose (`GalaxyAi.Rally`, une note `DealKind.Notice`, `NoticeKind.Defense` ou `Hunt`, comme les félicitations et l'alerte : même `NoticeGap` de dix minutes, file de trois au plus, jamais au didacticiel,
+       jamais par l'IA facile, seulement à un joueur allié sans objectif en cours) : « défendre » seulement si l'une de ses planètes est menacée par un ennemi commun (menace d'au moins 300 et au moins la moitié de la valeur
+       de sa défense) ; sinon « détruire » seulement si une flotte d'ennemi commun est connue et vaut au plus 0,8 fois ses propres flottes. L'accepter fixe l'objectif ; sans réponse ou refusée, rien ne change.
+  - Décisions à valider (défauts retenus, les plus simples) : (1) « détruire » se compte en valeur détruite, pas par l'identité d'une flotte : les numéros de flotte ne tiennent pas (fusion à quai, scission d'un envoi,
+    survivants rebaptisés par un règlement de bataille) ; le numéro n'est suivi qu'au mieux pour montrer où la flotte se trouve ; (2) la valeur demandée est la flotte vue à la désignation, pas ce qui la rejoindra ensuite ;
+    (3) les coups de la Lance et des armes antiques ne comptent pas dans la valeur détruite ; (4) défendre manque dès que la planète tombe, et exige la barre pleine et la part du joueur à l'échéance (pas seulement tenir) ;
+    (5) les alliés ne combattent pas côte à côte dans une bataille de galaxie (règle d'avant : l'allié ne défend que la planète non fortifiée dont le propriétaire n'a aucune flotte) : « défendre » demande donc que
+    l'un ou l'autre ait ses vaisseaux sur la planète ; (6) l'IA qui propose « défendre » veut une menace d'au moins la moitié de sa défense, « détruire » une flotte d'au plus 80 % de la sienne ; (7) les nouvelles gardent
+    leurs genres et portent un type (`Aim`) plutôt que de nouveaux genres ; (8) l'IA accepte tout objectif légal, sans autre jugement.
+  - Interface (`GalaxyHud.Contacts.cs`, `GalaxyHud.Diplomacy.cs`) : sous « Fixer un objectif », trois boutons de type avec le nombre de cibles (« Prendre une planète (1) », « Défendre une planète (1) », « Détruire une flotte (1) »,
+    grisé à zéro), les cibles du type (six au plus, avec leur indice : à qui, menacée par qui, force demandée), puis la carte de l'objectif (barre, part de chacun, seuil du reproche, termes) ; la proposition d'IA est
+    une carte de message « Accepter / Refuser » ; la planète visée le dit dans son panneau ; l'aide en jeu et le README sont à jour ; 46 textes anglais (`lang.py --check` : 0). Options de vérification
+    `--deals=choose|defend|hunt|proposal`. Captures 1920×1080 sous gamescope headless, données détournées, lues : le choix du type avec le nombre de cibles (prendre, défendre), la carte « défendre » et la carte « détruire »
+    à moitié faites avec le fil, la carte de proposition « détruire la flotte de Nairan ». Non vu à l'écran : la carte de proposition « défendre » (même code que « détruire », testée), la version anglaise des nouvelles cartes.
+  - Mesures : (a) banc `CAMPAIGN=1 NOMADS=2 SEEDS=14`, Release, `taskset -c 0-3`, 84 campagnes IA contre IA : les 84 lignes identiques à celles de 35ba2ed et de l'entrée précédente, 82 finies sur 84, moyenne 19,4 min,
+    médiane 17, de 5 à 46 (aucun objectif n'agit entre IA). (b) joueur passif et allié (galaxies de 30 min, Small à 3 camps) : graine 5, un « défendre » ; graine 8, un « défendre » et un « détruire » ; jamais plus de trois messages
+    en attente, jamais deux propositions à moins de `NoticeGap`. (c) suite complète en Release : 1268 réussies (1239 avant, 29 neuves), construction sans avertissement.
+  - Tests : `GoalsTests` (29 : défendre (règles, menace, atteint, manqué avec et sans reproche, planète perdue, bataille automatique à l'échéance), détruire (règles, progression par de vraies batailles, manqué, sans objet,
+    suivi de la flotte fusionnée, déplacée, détruite, hors de vue), propositions de l'IA (défendre, détruire, refus et oubli, rien sans allié, au didacticiel, avec un objectif en cours, en niveau facile, une aide ouverte),
+    conduite de l'IA (offensive vers la planète de la flotte, flottes de garde, envoi vers une planète alliée), joueur passif, commandes (étiquettes 38 et 40, validation de l'hôte), réplique, sauvegarde et ancienne
+    sauvegarde, objectifs et instantané forgés refusés) ; `AncientsTests`, `BuildManyTests` : versions.
+  - Reste : la Lance et les armes antiques ne comptent pas dans « détruire » ; les alliés ne combattent pas ensemble dans une bataille de galaxie (donc « défendre » se fait avec des vaisseaux sur la planète, d'un camp
+    ou de l'autre) ; une flotte hors de vue ne peut pas être désignée ; l'IA ne juge pas un objectif (elle accepte tout ce qui est légal) ; le didacticiel n'est pas touché (aucun objectif) ; pas mesuré avec un joueur qui joue.
 
 ## Ce qui change de technique
 
