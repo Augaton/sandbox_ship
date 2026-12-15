@@ -215,7 +215,7 @@ public partial class GalaxyHud
         var parts = $"(ta part {N(Math.Floor(x.ShareA))}, la sienne {N(Math.Floor(x.ShareB))})";
         return x.Kind switch
         {
-            AimKind.Defend => $"Force gardée : {N(Math.Floor(total))} sur {N(x.Need)} {parts} ; il reste {Left(x.Remaining)}. Pour la tenir, garde au moins {N(Math.Ceiling(Galaxies.Line(x)))} sur la planète.",
+            AimKind.Defend => $"Force gardée : {N(Math.Floor(total))} sur {N(x.Need)} {parts} ; il reste {Left(x.Remaining)}. Pour ne pas être blâmé, garde au moins {N(Math.Ceiling(Galaxies.Line(x)))} sur la planète.",
             AimKind.Destroy => $"Détruit : {N(Math.Floor(total))} sur {N(x.Need)} {parts} ; il reste {Left(x.Remaining)}. Sa flotte a été vue à {PlanetName(x.Planet)}. "
                 + $"Pour ne pas être blâmé, détruis au moins {N(Math.Ceiling(Galaxies.Line(x)))}.",
             _ => $"Force engagée : {N(Math.Floor(total))} sur {N(x.Need)} {parts} ; il reste {Left(x.Remaining)}. Pour ne pas être blâmé, engage au moins {N(Math.Ceiling(Galaxies.Line(x)))}.",
