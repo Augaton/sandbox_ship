@@ -148,8 +148,11 @@ public abstract record GalaxyCommand
     public sealed record ReturnService(Side To) : GalaxyCommand;
     /// <summary>Keeps a threat an AI defied: war is declared on it (Galaxies.HoldThreat).</summary>
     public sealed record HoldThreat(Side To) : GalaxyCommand;
-    /// <summary>Sets an allied AI the goal of taking an enemy planet together (Galaxies.SetGoal).</summary>
-    public sealed record SetGoal(Side With, int Planet) : GalaxyCommand;
+    /// <summary>
+    /// Sets an allied AI a goal together (Galaxies.SetGoal): take the enemy planet `Planet`, hold the planet `Planet`, or destroy the ships `Foe` has docked at
+    /// `Planet`. The first has the bytes it had (tag 38); the others a tag of their own (40).
+    /// </summary>
+    public sealed record SetGoal(Side With, int Planet, AimKind Kind = AimKind.Take, Side? Foe = null) : GalaxyCommand;
     /// <summary>Answers the ultimatum `From`, an AI, made the issuer with credits in place of what it asks (Galaxies.CounterUltimatum).</summary>
     public sealed record CounterOffer(Side From) : GalaxyCommand;
     /// <summary>Ends a deal with `Other`: breaks a truce or an alliance, gives up trade, stops or lets off a tribute.</summary>
@@ -574,7 +577,7 @@ public static partial class Commands
             case GalaxyCommand.HoldThreat h:
                 return Galaxies.HoldThreat(g, issuer, h.To);
             case GalaxyCommand.SetGoal s:
-                return Planet(g, s.Planet) ? Galaxies.SetGoal(g, issuer, s.With, s.Planet) : Invalid;
+                return Planet(g, s.Planet) && Defined(s.Kind) ? Galaxies.SetGoal(g, issuer, s.With, s.Planet, s.Kind, s.Foe) : Invalid;
             case GalaxyCommand.CounterOffer counter:
                 return Galaxies.CounterUltimatum(g, issuer, counter.From);
             case GalaxyCommand.Hire hire:

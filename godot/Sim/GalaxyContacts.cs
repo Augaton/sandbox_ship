@@ -11,8 +11,12 @@ using static SandboxShip.Sim.Galaxies;
 
 namespace SandboxShip.Sim;
 
-/// <summary>What a notice, an AI's word to a player (DealKind.Notice), is about: a great deed worth its congratulations, or a power that worries it.</summary>
-public enum NoticeKind { Praise, Alarm }
+/// <summary>
+/// What a notice, an AI's word to a player (DealKind.Notice), is about: a great deed worth its congratulations, a power that worries it,
+/// or a goal it proposes (`Defense`: to hold its planet, the offer's `Planet`, against `Target`; `Hunt`: to destroy the fleet `Target`
+/// has at the offer's `Planet`); answered yes, the goal is set (Galaxies.SetGoal). New kinds go last: their numbers travel.
+/// </summary>
+public enum NoticeKind { Praise, Alarm, Defense, Hunt }
 
 /// <summary>What a diplomatic news item (DiploNews) tells; `A` is always the player, `B` the AI, but for a goal or a threat's maker.</summary>
 public enum NewsKind
@@ -23,10 +27,10 @@ public enum NewsKind
 /// <summary>
 /// Something that happened between a player (`A`) and an AI (`B`) that the diplomacy screen words in its thread: a support
 /// given (`Amount` credits), a service returned, a threat opened (its credits, or its `Planet`), kept or lapsed, a goal set,
-/// reached, missed (`Amount` 1: the player is blamed) or void (`Planet`), a counter-offer taken (`Amount`) or turned down,
+/// reached, missed (`Amount` 1: the player is blamed) or void (`Planet`; `Aim` what the goal asked), a counter-offer taken (`Amount`) or turned down,
 /// thanks accepted, an AI reassured (`Amount` credits).
 /// </summary>
-public sealed record DiploNews(NewsKind Kind, Side A, Side B, int Planet = -1, double Amount = 0) : GalaxyEvent;
+public sealed record DiploNews(NewsKind Kind, Side A, Side B, int Planet = -1, double Amount = 0, AimKind Aim = AimKind.Take) : GalaxyEvent;
 
 /// <summary>An ultimatum a player made that an AI defied, still open: kept by war (Galaxies.HoldThreat) or left to lapse.</summary>
 public sealed class Threat
@@ -103,9 +107,15 @@ public static partial class Galaxies
         return Backlog(g, to) >= ContactQueue ? Result.Fail("Trop de messages en attente") : Result.OK;
     }
 
-    /// <summary>The player thanks, or reassures, an AI that wrote (a notice answered yes): a little trust, and a few credits for the worried.</summary>
-    static Result Heed(Galaxy g, Side player, Side ai, NoticeKind about)
+    /// <summary>
+    /// The player answers an AI that wrote (a notice answered yes): thanks, or a few credits to reassure the worried, a little trust either way;
+    /// or the goal the AI proposed, set as the player sets one (the rules of the simulation hold it as much as when it was made).
+    /// </summary>
+    static Result Heed(Galaxy g, Side player, Side ai, DealOffer offer)
     {
+        var about = offer.Note;
+        if (about is NoticeKind.Defense or NoticeKind.Hunt)
+            return SetGoal(g, player, ai, offer.Planet ?? -1, about == NoticeKind.Defense ? AimKind.Defend : AimKind.Destroy, offer.Target);
         if (about == NoticeKind.Alarm)
         {
             if (g.Factions[player].Credits < ReassureCost) return Result.Fail("Crédits insuffisants");
@@ -305,5 +315,51 @@ public static partial class GalaxyAi
         if (ai.NoticeWait > 0 || g.Tutorial || Clumsy(ai) || !g.Factions.Values.Any(f => f.AI is null && !f.Eliminated)) return;
         if (Leader(g) is not Side top || top == side || g.Factions[top].AI is not null || !AtPeace(g, side, top) || Allied(g, side, top)) return;
         if (ProposeDeal(g, side, top, DealKind.Notice, note: NoticeKind.Alarm).Ok) ai.NoticeWait = NoticeGap;
+    }
+
+    /// <summary>
+    /// An AI proposes a goal to a player it is allied with (a notice, shared with the others' wait): to defend its planet that an enemy of both
+    /// threatens, else to destroy the fleet of an enemy of both that it sees and is the stronger of. Nothing without such a player, none
+    /// with a goal already, in the tutorial, nor for the easy AI.
+    /// </summary>
+    static void Rally(Galaxy g, Side side, GalaxyAIState ai)
+    {
+        if (ai.NoticeWait > 0 || g.Tutorial || Clumsy(ai)) return;
+        foreach (var h in g.Factions.Values)
+        {
+            if (h.AI is not null || h.Eliminated || !Allied(g, side, h.Id) || GoalOf(g, h.Id, side) is not null) continue;
+            var (planet, foe, note) = Proposal(g, side, h.Id);
+            if (foe is null) continue;
+            if (ProposeDeal(g, side, h.Id, DealKind.Notice, planet: planet, target: foe, note: note).Ok)
+            {
+                ai.NoticeWait = NoticeGap;
+                return;
+            }
+        }
+    }
+
+    /// <summary>
+    /// What an AI would have its ally do: defend its own planet most threatened by enemies of both (worth FleetFloor at least, and half of what
+    /// holds the planet), unless it has asked for help there already; else destroy the strongest fleet of an enemy of both within its reach that is
+    /// worth no more than HuntEdge of its own fleets. The foe is null when it has nothing to propose.
+    /// </summary>
+    static (int Planet, Side? Foe, NoticeKind Note) Proposal(Galaxy g, Side ai, Side human)
+    {
+        (int, Side?, NoticeKind) best = (-1, null, NoticeKind.Defense);
+        var worst = 0.0;
+        foreach (var p in g.Planets)
+        {
+            if (p.Owner != ai || g.Offers.Exists(o => o.From == ai && o.Kind == DealKind.Help && o.Planet == p.Id)) continue;
+            var threat = CommonThreat(g, human, ai, p.Id, out var foe);
+            if (threat < FleetFloor || threat * 2 < DefenseValue(g, p) || threat <= worst || !CanSetGoal(g, human, ai, p.Id, AimKind.Defend).Ok) continue;
+            (best, worst) = ((p.Id, foe, NoticeKind.Defense), threat);
+        }
+        if (best.Item2 is not null) return best;
+        var mine = Muster(g, ai) * HuntEdge;
+        foreach (var q in Quarries(g, human, ai))
+        {
+            if (q.Value <= mine && CanSetGoal(g, human, ai, q.Planet, AimKind.Destroy, q.Foe).Ok) return (q.Planet, q.Foe, NoticeKind.Hunt);
+        }
+        return best;
     }
 }

@@ -11,9 +11,9 @@ public static partial class Commands
     /// <summary>
     /// Layout of commands below: client and host compare it when they connect. Bumped with any
     /// change. 3: Deploy. 4: ChooseEliteDoctrine. 5: a galaxy fleet sent with its rookies first (galaxy tag 22).
-    /// 6: UpgradeStructures (a selection's levels at once) and ChooseStationDoctrine. 7: Bombard (artillery shelling a spot). 8: Surrender (a side gives up). 9: Hire (a galaxy command, tag 23). 10: EnqueueMany (a build on several planets at once, galaxy tag 24). 11: HireShip (tag 36, galaxy tag 25). 12: Train and StopTraining (a fleet's formation at an academy, galaxy tags 26 and 27). 13: Mission and Sweep (a ghost's mission, a planet's sweep, galaxy tags 28 and 29). 14: ProbeRuins, DigRuins, StopDigging, StudyAncient and FireAncient (the ancient researches, galaxy tags 30 to 34). 15: AskSupport, ReturnService, HoldThreat, SetGoal and CounterOffer (the diplomacy of acts, goals and contacts, galaxy tags 35 to 39).
+    /// 6: UpgradeStructures (a selection's levels at once) and ChooseStationDoctrine. 7: Bombard (artillery shelling a spot). 8: Surrender (a side gives up). 9: Hire (a galaxy command, tag 23). 10: EnqueueMany (a build on several planets at once, galaxy tag 24). 11: HireShip (tag 36, galaxy tag 25). 12: Train and StopTraining (a fleet's formation at an academy, galaxy tags 26 and 27). 13: Mission and Sweep (a ghost's mission, a planet's sweep, galaxy tags 28 and 29). 14: ProbeRuins, DigRuins, StopDigging, StudyAncient and FireAncient (the ancient researches, galaxy tags 30 to 34). 15: AskSupport, ReturnService, HoldThreat, SetGoal and CounterOffer (the diplomacy of acts, goals and contacts, galaxy tags 35 to 39). 16: SetGoal for a planet to defend or a fleet to destroy (galaxy tag 40; the planet to take keeps tag 38).
     /// </summary>
-    public const int WireVersion = 15;
+    public const int WireVersion = 16;
 
     /// <summary>Most ids a list may carry: a whole battle's.</summary>
     const int MaxList = 1 << 16;
@@ -192,7 +192,8 @@ public static partial class Commands
             case GalaxyCommand.AskSupport a: Tag(w, 35); w.Write7BitEncodedInt(a.To.Id); break;
             case GalaxyCommand.ReturnService r: Tag(w, 36); w.Write7BitEncodedInt(r.To.Id); break;
             case GalaxyCommand.HoldThreat h: Tag(w, 37); w.Write7BitEncodedInt(h.To.Id); break;
-            case GalaxyCommand.SetGoal s: Tag(w, 38); w.Write7BitEncodedInt(s.With.Id); w.Write7BitEncodedInt(s.Planet); break;
+            case GalaxyCommand.SetGoal { Kind: AimKind.Take, Foe: null } s: Tag(w, 38); w.Write7BitEncodedInt(s.With.Id); w.Write7BitEncodedInt(s.Planet); break;
+            case GalaxyCommand.SetGoal s: Tag(w, 40); w.Write7BitEncodedInt(s.With.Id); w.Write((byte)s.Kind); w.Write7BitEncodedInt(s.Planet); w.Write7BitEncodedInt(s.Foe is Side foe ? foe.Id + 1 : 0); break;
             case GalaxyCommand.CounterOffer o: Tag(w, 39); w.Write7BitEncodedInt(o.From.Id); break;
             default: throw new ArgumentException($"Commande sans format : {c.GetType().Name}");
         }
@@ -240,10 +241,19 @@ public static partial class Commands
         37 => new GalaxyCommand.HoldThreat(r.ReadSide()),
         38 => new GalaxyCommand.SetGoal(r.ReadSide(), CourtPlanet(r)),
         39 => new GalaxyCommand.CounterOffer(r.ReadSide()),
+        40 => SetGoalOf(r),
         var tag => throw new InvalidDataException($"Commande galactique inconnue : {tag}"),
     };
 
     static void Tag(BinaryWriter w, byte tag) => w.Write(tag);
+
+    /// <summary>A goal with its kind: the side, the kind, the planet, the side whose ships it asks to destroy (none for the others).</summary>
+    static GalaxyCommand SetGoalOf(BinaryReader r)
+    {
+        var with = r.ReadSide();
+        var kind = r.ReadEnum<AimKind>();
+        return new GalaxyCommand.SetGoal(with, CourtPlanet(r), kind, OptionalSide(r));
+    }
 
     /// <summary>A side as n + 1, 0 for none; checked as Wire.ReadSide checks one.</summary>
     static Side? OptionalSide(BinaryReader r) => r.ReadVarint() is var n && n == 0 ? null

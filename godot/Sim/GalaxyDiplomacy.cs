@@ -454,7 +454,7 @@ public static partial class Galaxies
         // What changed since it was made may have undone it: a tribute nobody can pay, a trade without peace.
         var still = CanPropose(g, from, side, kind, offer.Amount, offer.PerMinute, offer.Target, offer.Planet, offer.Terms, offer.Tech);
         if (!still.Ok) return Result.Fail("L'offre n'est plus valable");
-        if (kind == DealKind.Notice) return Heed(g, side, from, offer.Note);
+        if (kind == DealKind.Notice) return Heed(g, side, from, offer);
         if (offer.Counter && kind is not (DealKind.Planet or DealKind.Tech))
         {
             var paid = Conclude(g, side, from, DealKind.Tribute, offer.Amount, false, null, null);

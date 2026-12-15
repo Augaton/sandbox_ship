@@ -496,20 +496,21 @@ public static partial class GalaxyAi
     /// Defensive reactions: a planet an enemy fleet draws near, within two lanes, and that cannot
     /// hold alone, gets help from the fleets docked within two lanes of it, as long as they can
     /// hold it together: half again what it lacks, the rest of a fleet staying. A fleet leaves a
-    /// planet it guards only for a more valuable one. Returns the fleets sent whole.
+    /// planet it guards only for a more valuable one, but for `pinned`, a planet its allies set it to defend, which any fleet may leave its own
+    /// planet for. Returns the fleets sent whole.
     /// </summary>
-    static HashSet<int> Defend(Galaxy g, Side side, List<Planet> own, HashSet<int> seen)
+    static HashSet<int> Defend(Galaxy g, Side side, List<Planet> own, HashSet<int> seen, int? pinned = null)
     {
         var sent = new HashSet<int>();
         var menace = own.ToDictionary(p => p.Id, p => Menace(g, side, p, seen));
-        foreach (var p in own.Where(p => menace[p.Id] > 0).OrderByDescending(Worth))
+        foreach (var p in own.Where(p => menace[p.Id] > 0).OrderByDescending(p => p.Id == pinned).ThenByDescending(Worth))
         {
             var need = menace[p.Id] * 1.1 - DefenseValue(g, p);
             if (need <= 0) continue;
             var around = Around(g, p.Id);
             var helpers = own.Where(q => q.Id != p.Id && around.Contains(q.Id))
                 .SelectMany(q => FleetsAt(g, q.Id, side).Where(f => !sent.Contains(f.Id) && !f.IsGhost
-                    && (Worth(q) < Worth(p) || DefenseValue(g, q) - FleetStrength(f) >= menace[q.Id] * 1.1)))
+                    && (p.Id == pinned || Worth(q) < Worth(p) || DefenseValue(g, q) - FleetStrength(f) >= menace[q.Id] * 1.1)))
                 .Where(f => SafeRoute(g, side, f.At!.Value, p.Id, seen))
                 .OrderByDescending(FleetStrength).ToList();
             if (DefenseValue(g, p) + helpers.Sum(FleetStrength) < menace[p.Id])
@@ -739,7 +740,9 @@ public static partial class GalaxyAi
         {
             if (Menace(g, side, g.Planets[f.At!.Value], seen) > 0) StopDig(g, side, f.Id);
         }
-        var sent = Clumsy(ai) ? new HashSet<int>() : Defend(g, side, own, seen);
+        // A planet its allies set it to defend is defended as its own: and what stands there stays.
+        var guard = Clumsy(ai) ? null : GoalGuard(g, side);
+        var sent = Clumsy(ai) ? new HashSet<int>() : Defend(g, side, guard is int gp && g.Planets[gp].Owner != side ? [.. own, g.Planets[gp]] : own, seen, guard);
         var plan = Offensive(g, side, ai, own);
         var struck = false;
         var rival = false;
@@ -751,6 +754,7 @@ public static partial class GalaxyAi
         {
             // Its ghosts go their own way (Ghosts); a fleet digging stays where it is.
             if (fleet.Side != side || fleet.At is not int at || fleet.BattleId is not null || fleet.Training is not null || fleet.Dig is not null || sent.Contains(fleet.Id) || fleet.IsGhost) continue;
+            if (at == guard) continue;
             // A lane an ion storm closes leads nowhere for now.
             var near = Neighbours(g, at).Where(id => !StormOn(g, at, id)).Select(id => g.Planets[id]).ToList();
             var value = FleetStrength(fleet);
@@ -781,6 +785,12 @@ public static partial class GalaxyAi
                     && !g.Courtships.Exists(c => c.Side == side && c.Planet == p.Id)
                     && value >= Bar(p))
                 .OrderByDescending(p => cunning ? Worth(p) / (Guard(p) + 500) : Worth(p)).ToList();
+            // The fleet its allies set it to destroy comes first, if it is next door and the fleet can clearly beat it.
+            if (GoalHunt(g, side) is int hunted && targets.Find(p => p.Id == hunted) is { } quarry)
+            {
+                targets.Remove(quarry);
+                targets.Insert(0, quarry);
+            }
             if (targets.Count > 0 && !worn)
             {
                 var hit = false;
@@ -938,6 +948,7 @@ public static partial class GalaxyAi
             Reconsider(g, f.Id);
             if (!Clumsy(f.AI)) OfferDeals(g, f.Id);
             Warn(g, f.Id, f.AI);
+            Rally(g, f.Id, f.AI);
             Woo(g, f.Id, f.AI);
             HireCompany(g, f.Id, f.AI);
             Spend(g, f.Id, hops, interval);

@@ -1065,6 +1065,7 @@ public static partial class Galaxies
         }
         else Settle(g, b, result, att, def, attCondition, defCondition, attHeroes, defHeroes);
         g.Events.Add(new BattleEnded(b.PlanetId, b.Attacker, b.Defender, result, b.Lane, toll));
+        if (g.Goals.Count > 0) CreditGoals(g, b, toll);
         if (toll.Salvage > 0)
         {
             g.Factions[b.Defender].Credits += toll.Salvage;

@@ -107,7 +107,11 @@ public static partial class GalaxySnapshot
         }
         replica.Goals = [];
         for (var n = Count(r); n > 0; n--)
-            replica.Goals.Add(new Goal { A = SideOf(r), B = SideOf(r), Planet = PlanetOf(r, replica), Remaining = Amount(r), Need = Amount(r), ShareA = Amount(r), ShareB = Amount(r) });
+            replica.Goals.Add(new Goal
+            {
+                A = SideOf(r), B = SideOf(r), Planet = PlanetOf(r, replica), Remaining = Amount(r), Need = Amount(r), ShareA = Amount(r), ShareB = Amount(r),
+                Kind = Valid<AimKind>(r.ReadByte()), Foe = OptionalSide(r), Done = Amount(r),
+            });
         replica.Ongoing = [];
         for (var n = Count(r); n > 0; n--)
         {
@@ -560,7 +564,7 @@ public static partial class GalaxySnapshot
         Tag.DigBeaten => new DigBeaten(PlanetOf(r, g), SideOf(r), SideOf(r)),
         Tag.StudyDone => new StudyDone(SideOf(r), Valid<AncientTech>(r.ReadByte())),
         Tag.AncientFired => new AncientFired(SideOf(r), Valid<AncientTech>(r.ReadByte()), PlanetOf(r, g), PlanetOf(r, g)),
-        Tag.DiploNews => new DiploNews(Valid<NewsKind>(r.ReadByte()), SideOf(r), SideOf(r), OtherOf(r, g), Amount(r)),
+        Tag.DiploNews => new DiploNews(Valid<NewsKind>(r.ReadByte()), SideOf(r), SideOf(r), OtherOf(r, g), Amount(r), Valid<AimKind>(r.ReadByte())),
         var tag => throw new InvalidDataException($"Événement de galaxie inconnu : {tag}"),
     };
 }

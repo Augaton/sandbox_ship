@@ -61,8 +61,9 @@ public static partial class GalaxySnapshot
     /// state and fleets digging, six new events.
     /// 14: the diplomacy of acts: what an AI keeps of the viewer (acts, a favour owed, a wait for support, what it would answer a request for support), the viewer's
     /// threats and goals, a notice's subject among the offers and in DealOffered, the news event.
+    /// 15: a goal's kind (take, defend, destroy), its enemy and the value destroyed; a news item's kind of goal.
     /// </summary>
-    public const ushort Version = 14;
+    public const ushort Version = 15;
     const uint Magic = 0x504E5347, ChartMagic = 0x54484347;
 
     /// <summary>What never changes in a campaign (see the layout above): sent once to each player, before its first snapshot.</summary>
@@ -240,6 +241,9 @@ public static partial class GalaxySnapshot
             w.Write((float)x.Need);
             w.Write((float)x.ShareA);
             w.Write((float)x.ShareB);
+            w.Write((byte)x.Kind);
+            WriteSide(w, x.Foe);
+            w.Write((float)x.Done);
         }
         w.Write7BitEncodedInt(g.Ongoing.Count);
         foreach (var i in g.Ongoing)
@@ -984,6 +988,7 @@ public static partial class GalaxySnapshot
                 w.Write7BitEncodedInt(n.B.Id);
                 w.Write7BitEncodedInt(n.Planet + 1);
                 w.Write((float)n.Amount);
+                w.Write((byte)n.Aim);
                 break;
         }
     }
