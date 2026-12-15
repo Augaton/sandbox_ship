@@ -106,8 +106,11 @@ public class AccordsTests
         Assert.True(AtPeace(g, Klaed, Nairan));
         Assert.Equal(-5, g.Factions[Klaed].Reputation);
         Assert.Contains(g.Chronicle, e => e.Kind == ChronicleKind.Accepted);
-        // More than it can give: defied, and the truce ends (no betrayal: it was said).
+        // More than it can give: defied. The threat stays open for the maker to keep (HoldThreat): war then, no betrayal (it was said).
         Assert.False(ProposeDeal(g, Klaed, Nairan, DealKind.Ultimatum, 9000).Ok);
+        Assert.True(AtPeace(g, Klaed, Nairan));
+        Assert.NotNull(ThreatOf(g, Klaed, Nairan));
+        Assert.True(HoldThreat(g, Klaed, Nairan).Ok);
         Assert.True(AtWar(g, Klaed, Nairan));
         Assert.Contains(g.Chronicle, e => e.Kind == ChronicleKind.Defied);
         Assert.False(g.Factions[Nairan].AI!.Grudges.ContainsKey(Klaed));
@@ -288,8 +291,10 @@ public class AccordsTests
         Arm(g, Klaed, 30);
         g.Factions[Nairan].Credits = 5000;
         Assert.True(ProposeDeal(g, Klaed, Nairan, DealKind.Ultimatum, 300).Ok);
-        // Asked again at once: drained ultimatum after ultimatum, before. Now it defies, and war follows.
+        // Asked again at once: drained ultimatum after ultimatum, before. Now it defies, and the threat is open for war to follow.
         Assert.Equal(Result.Fail(GalaxyAi.Reason(DealWhy.Yielded)), ProposeDeal(g, Klaed, Nairan, DealKind.Ultimatum, 300));
+        Assert.True(AtPeace(g, Klaed, Nairan));
+        Assert.True(HoldThreat(g, Klaed, Nairan).Ok);
         Assert.True(AtWar(g, Klaed, Nairan));
         Assert.False(GalaxyAi.PreviewFor(g, Nairan, Klaed).Cedes);
     }

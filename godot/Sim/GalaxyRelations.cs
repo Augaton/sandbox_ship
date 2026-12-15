@@ -173,7 +173,7 @@ public static partial class Galaxies
         peace.Renewed = true;
         peace.Paid = false;
         Repute(g, by, -3);
-        Trusts(g, other, by, -10, cause: TrustCause.Betrayal);
+        Trusts(g, other, by, -10, cause: TrustCause.Betrayal, act: ActKind.PeaceDenounced);
         Note(g, new PeaceDenounced(by, other));
         Say(g, other, by, Remark.Defiant);
         return Result.OK;

@@ -14,7 +14,7 @@ namespace SandboxShip.Sim;
 public enum DealTerms : byte { None = 0, Truce = 1, Trade = 2, Vision = 4, Tribute = 8 }
 
 /// <summary>What moved an AI's trust in a faction: shown in the diplomacy screen, what it did and what it is.</summary>
-public enum TrustCause { Peace, Trade, Alliance, JointWar, Gifts, Demands, Attacks, Betrayal, Witness, Help, Ultimatum, Ancient }
+public enum TrustCause { Peace, Trade, Alliance, JointWar, Gifts, Demands, Attacks, Betrayal, Witness, Help, Ultimatum, Ancient, Favor, Goal, Notice }
 
 /// <summary>What an AI says to a player (AiSaid): its words come from its personality, in the view.</summary>
 public enum Remark { Warning, Threat, Thanks, Betrayed, Welcome, Coalition, AskHelp, Grateful, Disappointed, Defiant }
@@ -289,7 +289,7 @@ public static partial class Galaxies
         if (h.Credits < amount) return Result.Fail("Crédits insuffisants");
         h.Credits -= amount;
         g.Factions[asker].Credits += amount;
-        Trusts(g, asker, helper, Math.Min(20, amount / 30), cause: TrustCause.Help);
+        Trusts(g, asker, helper, Math.Min(20, amount / 30), cause: TrustCause.Help, act: ActKind.HelpGiven);
         Repute(g, helper, 3);
         Note(g, new HelpAnswered(asker, helper, -1, true));
         Say(g, asker, helper, Remark.Grateful);
@@ -306,7 +306,7 @@ public static partial class Galaxies
         if (by is Side b)
         {
             var partner = war.A == b ? war.B : war.A;
-            Trusts(g, partner, b, -40, cause: TrustCause.Betrayal);
+            Trusts(g, partner, b, -40, cause: TrustCause.Betrayal, act: ActKind.JointWarBetrayed);
             Repute(g, b, -20);
             Say(g, partner, b, Remark.Betrayed);
         }
@@ -357,18 +357,24 @@ public static partial class Galaxies
             }
             if (!kept && p.Remaining > 0) continue;
             g.Promises.RemoveAt(i);
-            Trusts(g, p.Asker, p.Helper, kept ? 20 : -25, cause: TrustCause.Help);
+            Trusts(g, p.Asker, p.Helper, kept ? 20 : -25, cause: TrustCause.Help, act: kept ? ActKind.HelpKept : ActKind.HelpBroken);
             Repute(g, p.Helper, kept ? 8 : -10);
             Note(g, new HelpAnswered(p.Asker, p.Helper, p.Planet, kept));
             Say(g, p.Asker, p.Helper, kept ? Remark.Grateful : Remark.Disappointed);
         }
+        if (g.Threats.Count > 0) UpdateThreats(g, dt);
+        if (g.Goals.Count > 0) UpdateGoals(g, dt);
         foreach (var f in g.Factions.Values)
         {
             if (f.Reputation != 0) f.Reputation = f.Reputation > 0 ? Math.Max(0, f.Reputation - ReputationFade * dt) : Math.Min(0, f.Reputation + ReputationFade * dt);
             if (f.AI is not { } ai) continue;
             ai.AskWait = Math.Max(0, ai.AskWait - dt);
             ai.ThreatWait = Math.Max(0, ai.ThreatWait - dt);
+            ai.NoticeWait = Math.Max(0, ai.NoticeWait - dt);
             foreach (var causes in ai.Why.Values) Settle(causes, TrustFade * dt);
+            FadeActs(ai, dt);
+            Fade(ai.Owed, dt);
+            Fade(ai.SupportRest, dt);
         }
     }
 

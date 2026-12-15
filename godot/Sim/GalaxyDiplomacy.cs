@@ -15,9 +15,10 @@ namespace SandboxShip.Sim;
 /// it pays for peace, or one it demands for peace; its sight shared, a war on a third faction
 /// waged together, an ultimatum (credits or a planet, or war), an AI's request for help, or
 /// several terms at once (DealTerms); a lasting peace, a planet or a tech level passed from one to
-/// the other for credits (GalaxyRelations.cs). New kinds go last: their numbers travel and are saved.
+/// the other for credits (GalaxyRelations.cs); a notice, an AI's word to a player after a great event, answered by thanks or
+/// by reassurance, or let go (GalaxyContacts.cs). New kinds go last: their numbers travel and are saved.
 /// </summary>
-public enum DealKind { Truce, Alliance, Trade, Tribute, Demand, Vision, JointWar, Ultimatum, Help, Bundle, Peace, Planet, Tech }
+public enum DealKind { Truce, Alliance, Trade, Tribute, Demand, Vision, JointWar, Ultimatum, Help, Bundle, Peace, Planet, Tech, Notice }
 
 /// <summary>A non-aggression pact between two galaxy factions.</summary>
 public sealed class Truce
@@ -91,11 +92,13 @@ public sealed class DealOffer
     /// deal, the player paying `Amount` credits first; a planet or a tech, at that price.
     /// </summary>
     public bool Counter;
+    /// <summary>What a notice is about (Kind Notice).</summary>
+    public NoticeKind Note;
 }
 
-/// <summary>`From` offers `To` a deal; `Counter`, an AI's counter-offer to the one `To` proposed it.</summary>
+/// <summary>`From` offers `To` a deal; `Counter`, an AI's counter-offer to the one `To` proposed it; `Note`, what a notice is about.</summary>
 public sealed record DealOffered(Side From, Side To, DealKind Kind, double Amount, bool PerMinute, Side? Target = null, int? Planet = null, DealTerms Terms = DealTerms.None,
-    TechId? Tech = null, bool Counter = false) : GalaxyEvent;
+    TechId? Tech = null, bool Counter = false, NoticeKind Note = NoticeKind.Praise) : GalaxyEvent;
 /// <summary>`To` turned down what `From` offered: an AI says why, a player does not.</summary>
 public sealed record DealRefused(Side From, Side To, DealKind Kind, string Reason) : GalaxyEvent;
 public sealed record TruceSigned(Side A, Side B) : GalaxyEvent;
@@ -249,8 +252,12 @@ public static partial class Galaxies
         Trusts(g, ai, from, gain, cause: TrustCause.Gifts);
     }
 
-    /// <summary>Moves `ai`'s trust in `other` by `delta`, within ±TrustMax (or no lower than `floor`, if it was above); `cause` keeps what moved it.</summary>
-    static void Trusts(Galaxy g, Side ai, Side other, double delta, double floor = -TrustMax, TrustCause cause = TrustCause.Attacks)
+    /// <summary>
+    /// Moves `ai`'s trust in `other` by `delta`, within ±TrustMax (or no lower than `floor`, if it was above); `cause` keeps what moved it,
+    /// and a player's deeds leave an act (`act`, else the one the cause makes) in the AI's memory (GalaxyActs.cs). The one place every
+    /// move of trust passes through, but the slow gain of peace, trade and alliances (UpdateDiplomacy).
+    /// </summary>
+    static void Trusts(Galaxy g, Side ai, Side other, double delta, double floor = -TrustMax, TrustCause cause = TrustCause.Attacks, ActKind? act = null)
     {
         if (!g.Factions.TryGetValue(ai, out var f) || f.AI is not { } state || ai == other) return;
         var now = state.Trust.GetValueOrDefault(other);
@@ -258,6 +265,11 @@ public static partial class Galaxies
         var next = Math.Clamp(now + delta, Math.Max(-TrustMax, low), TrustMax);
         state.Trust[other] = next;
         Credit(state, other, cause, next - now);
+        // Only what a player did is kept: AIs read each other's trust, not their acts.
+        if (Math.Abs(next - now) >= 0.5 && g.Factions.TryGetValue(other, out var o) && o.AI is null && (act ?? ActOf(cause, next - now)) is { } kind)
+        {
+            Remember(state, other, kind, next - now);
+        }
     }
 
     /// <summary>What `cause` did to an AI's trust in `other`, kept for the diplomacy screen.</summary>
@@ -338,6 +350,7 @@ public static partial class Galaxies
                 if (JointWarOf(g, from, to) is not null) return Result.Fail("Guerre commune déjà en cours");
                 break;
             case DealKind.Ultimatum:
+                if (ThreatOf(g, from, to) is not null) return Result.Fail("Menace déjà en cours");
                 if (Allied(g, from, to)) return Result.Fail("Pas entre alliées");
                 if (AtWar(g, from, to)) return Result.Fail("Déjà en guerre : exige plutôt un tribut");
                 if (TruceOf(g, from, to) is { Opening: true }) return Result.Fail("Pas pendant la paix de départ");
@@ -359,6 +372,9 @@ public static partial class Galaxies
             case DealKind.Peace:
                 if (Allied(g, from, to)) return Result.Fail("Déjà alliées");
                 if (TruceOf(g, from, to) is { Lasting: true }) return Result.Fail("Paix durable déjà en cours");
+                break;
+            case DealKind.Notice:
+                if (a.AI is null || b.AI is not null || g.Tutorial) return Result.Fail("Aucun accord possible");
                 break;
             case DealKind.Planet:
                 return CanTradePlanet(g, from, to, planet, amount);
@@ -383,10 +399,12 @@ public static partial class Galaxies
     /// same offer they made already is accepted.
     /// </summary>
     public static Result ProposeDeal(Galaxy g, Side from, Side to, DealKind kind, double amount = 0, bool perMinute = false,
-        Side? target = null, int? planet = null, DealTerms terms = DealTerms.None, TechId? tech = null)
+        Side? target = null, int? planet = null, DealTerms terms = DealTerms.None, TechId? tech = null, NoticeKind note = NoticeKind.Praise)
     {
         var r = CanPropose(g, from, to, kind, amount, perMinute, target, planet, terms, tech);
         if (!r.Ok) return r;
+        // An AI writes to a player on its own with reason: not in the opening peace, nor to one who has not answered the others yet.
+        if (g.Factions[from].AI is not null && g.Factions[to].AI is null && ContactGate(g, from, to) is { Ok: false } shut) return shut;
         // Proposed again, a deal withdraws the counter-offer the AI made to the last one, which
         // would otherwise be taken as accepted: the AI answers the new one.
         g.Offers.RemoveAll(o => o.Counter && o.From == to && o.To == from && o.Kind == kind);
@@ -407,13 +425,16 @@ public static partial class Galaxies
             if (!answer.Ok)
             {
                 Note(g, new DealRefused(from, to, kind, answer.Reason));
-                if (kind == DealKind.Ultimatum) Defied(g, from, to);
+                // A player's ultimatum an AI defies is a threat the player may keep (HoldThreat) or let lapse, at a cost to its word; between
+                // AIs, nothing here: the war a defiance means is the AI's to declare.
+                if (kind == DealKind.Ultimatum) OpenThreat(g, from, to, amount, planet);
             }
             return answer;
         }
-        var remaining = kind == DealKind.Ultimatum ? UltimatumTime : OfferTime;
-        g.Offers.Add(new DealOffer { From = from, To = to, Kind = kind, Amount = amount, PerMinute = perMinute, Remaining = remaining, Target = target, Planet = planet, Terms = terms, Tech = tech });
-        Note(g, new DealOffered(from, to, kind, amount, perMinute, target, planet, terms, tech));
+        // An AI's word to a player waits longer than a player's offer to another: the player may be reading another's.
+        var remaining = kind == DealKind.Ultimatum ? UltimatumTime : g.Factions[from].AI is not null ? ContactTime : OfferTime;
+        g.Offers.Add(new DealOffer { From = from, To = to, Kind = kind, Amount = amount, PerMinute = perMinute, Remaining = remaining, Target = target, Planet = planet, Terms = terms, Tech = tech, Note = note });
+        Note(g, new DealOffered(from, to, kind, amount, perMinute, target, planet, terms, tech, Note: note));
         return Result.OK;
     }
 
@@ -427,10 +448,13 @@ public static partial class Galaxies
     {
         var offer = g.Offers.Find(o => o.From == from && o.To == side && o.Kind == kind);
         if (offer is null) return Result.Fail("Aucune offre");
+        // A warning answered without the credits to reassure stays open: the player may still find them in time.
+        if (kind == DealKind.Notice && offer.Note == NoticeKind.Alarm && g.Factions[side].Credits < ReassureCost) return Result.Fail("Crédits insuffisants");
         g.Offers.Remove(offer);
         // What changed since it was made may have undone it: a tribute nobody can pay, a trade without peace.
         var still = CanPropose(g, from, side, kind, offer.Amount, offer.PerMinute, offer.Target, offer.Planet, offer.Terms, offer.Tech);
         if (!still.Ok) return Result.Fail("L'offre n'est plus valable");
+        if (kind == DealKind.Notice) return Heed(g, side, from, offer.Note);
         if (offer.Counter && kind is not (DealKind.Planet or DealKind.Tech))
         {
             var paid = Conclude(g, side, from, DealKind.Tribute, offer.Amount, false, null, null);
@@ -459,6 +483,7 @@ public static partial class Galaxies
             Trusts(g, o.From, o.To, -8, cause: TrustCause.Help);
             Say(g, o.From, o.To, Remark.Disappointed);
         }
+        else if (o.Kind == DealKind.Notice && o.Note == NoticeKind.Alarm) Trusts(g, o.From, o.To, -NoticeIgnored, cause: TrustCause.Notice);
     }
 
     public static void RefuseTruce(Galaxy g, Side side, Side from) => RefuseDeal(g, side, from, DealKind.Truce);
@@ -514,6 +539,8 @@ public static partial class Galaxies
                 return Help(g, from, to, amount, planet);
             case DealKind.Bundle:
                 return ConcludeBundle(g, from, to, terms, amount, perMinute);
+            case DealKind.Notice:
+                return Result.Fail("Aucun accord possible");
             default:
             {
                 var (payer, payee) = kind == DealKind.Tribute ? (from, to) : (to, from);
@@ -598,7 +625,7 @@ public static partial class Galaxies
             {
                 if (PactOf(g, DealKind.Vision, by, other) is not { } sight) return Result.Fail("Aucune vision partagée");
                 g.Pacts.Remove(sight);
-                Trusts(g, other, by, -5, cause: TrustCause.Betrayal);
+                Trusts(g, other, by, -5, cause: TrustCause.Betrayal, act: ActKind.VisionDropped);
                 Note(g, new PactEnded(DealKind.Vision, by, other, by));
                 return Result.OK;
             }
@@ -607,7 +634,7 @@ public static partial class Galaxies
                 // Left alone in the war: less than a betrayal, more than nothing.
                 if (JointWarOf(g, by, other) is not { } war) return Result.Fail("Aucune guerre commune");
                 g.Pacts.Remove(war);
-                Trusts(g, other, by, -15, cause: TrustCause.Betrayal);
+                Trusts(g, other, by, -15, cause: TrustCause.Betrayal, act: ActKind.JointWarDropped);
                 Repute(g, by, -5);
                 Note(g, new PactEnded(DealKind.JointWar, by, other, by, war.Target));
                 return Result.OK;
@@ -617,7 +644,7 @@ public static partial class Galaxies
                 if (TributeOf(g, by, other) is not { } t) return Result.Fail("Aucun tribut");
                 g.Tributes.Remove(t);
                 Note(g, new TributeEnded(t.Payer, t.Payee, by));
-                if (by == t.Payee) Trusts(g, t.Payer, by, 10, cause: TrustCause.Gifts);
+                if (by == t.Payee) Trusts(g, t.Payer, by, 10, cause: TrustCause.Gifts, act: ActKind.TributeLifted);
                 else Defaulted(g, t);
                 return Result.OK;
             }
@@ -635,7 +662,7 @@ public static partial class Galaxies
         if (PactOf(g, DealKind.Alliance, by, other) is not { } alliance) return Result.Fail("Aucune alliance");
         g.Pacts.Remove(alliance);
         if (g.Factions.TryGetValue(other, out var o) && o.AI is not null) o.AI.Grudges[by] = 2 * GrudgeTime;
-        Trusts(g, other, by, -TrustBrokenAlliance, cause: TrustCause.Betrayal);
+        Trusts(g, other, by, -TrustBrokenAlliance, cause: TrustCause.Betrayal, act: ActKind.AllianceBroken);
         foreach (var f in g.Factions.Values)
         {
             if (f.Id != by && f.Id != other) Trusts(g, f.Id, by, -TrustWitness, cause: TrustCause.Witness);
@@ -650,7 +677,7 @@ public static partial class Galaxies
     /// <summary>A payer that stopped paying broke the peace it paid for: an AI paid holds it against it.</summary>
     static void Defaulted(Galaxy g, Tribute t)
     {
-        Trusts(g, t.Payee, t.Payer, -TrustDefault, cause: TrustCause.Betrayal);
+        Trusts(g, t.Payee, t.Payer, -TrustDefault, cause: TrustCause.Betrayal, act: ActKind.TributeStopped);
         Repute(g, t.Payer, -10);
         if (TruceOf(g, t.Payer, t.Payee) is not null) BreakTruce(g, t.Payer, t.Payee);
     }

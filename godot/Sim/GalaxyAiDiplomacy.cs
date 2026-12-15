@@ -15,7 +15,7 @@ namespace SandboxShip.Sim;
 
 /// <summary>Why an AI says yes or no: its answer, and its reason in words (Reason).</summary>
 public enum DealWhy { Yes, GrudgeTruce, Grudge, RecentTruce, Stronger, WantsAll, NotTrusted, Distrust, Price, Spent, NoMeans, NotAfraid, Sworn, NoThreat, Treasured, Yielded,
-    Asks, Offers, Arming, Leader, Dreaded }
+    Asks, Offers, Arming, Leader, Dreaded, Owed, Rest }
 
 /// <summary>How an AI leans towards a deal, for the diplomacy screen: open to it, reluctant (it may be won over), or hostile.</summary>
 public enum Leaning { Open, Reluctant, Hostile }
@@ -31,6 +31,8 @@ public enum Mood { Hostile, Distrustful, Reserved, Warm, Friendly }
 public sealed class DealPreview
 {
     public DealWhy Truce, Alliance, Trade, Vision, Peace;
+    /// <summary>Whether it would send the viewer a reinforcement if asked (GalaxyAi.SupportWhy).</summary>
+    public DealWhy Support;
     public Dictionary<Side, DealWhy> JointWar = [];
     /// <summary>The largest tribute a minute it would pay if demanded, and the credits once an ultimatum would get of it.</summary>
     public double DemandLimit, YieldLimit;
@@ -85,6 +87,8 @@ public static partial class GalaxyAi
         DealWhy.Arming => "Nous n'armerons pas plus fort que nous",
         DealWhy.Leader => "Nous ne traitons pas avec le camp qui domine la galaxie",
         DealWhy.Dreaded => "Tes armes antiques nous effraient : aucune trêve",
+        DealWhy.Owed => "Tu me dois déjà un service",
+        DealWhy.Rest => "Je t'ai aidé il y a peu",
         _ => "",
     };
 
@@ -409,7 +413,7 @@ public static partial class GalaxyAi
         var p = new DealPreview
         {
             Truce = TruceWhy(g, side, viewer), Alliance = AnswerAlliance(g, side, viewer),
-            Trade = AnswerTrade(g, side, viewer), Vision = AnswerVision(g, side, viewer), Peace = PeaceWhy(g, side, viewer),
+            Trade = AnswerTrade(g, side, viewer), Vision = AnswerVision(g, side, viewer), Peace = PeaceWhy(g, side, viewer), Support = SupportWhy(g, side, viewer),
         };
         var leader = Leader(g);
         foreach (var t in g.Factions.Values)
@@ -515,6 +519,23 @@ public static partial class GalaxyAi
             }
         }
         return (mood, cause, weight);
+    }
+
+    /// <summary>
+    /// The act that weighs most in the AI `side`'s mood `mood` towards `viewer`: the heaviest, as it weighs now, of those that push the
+    /// way the mood leans (none for a mood in the middle: nothing leans it). Null when it keeps none, as for an AI's trust in another.
+    /// </summary>
+    public static Act? Heaviest(Galaxy g, Side side, Side viewer, Mood mood)
+    {
+        if (mood == Mood.Reserved || g.Factions[side].AI!.Acts.GetValueOrDefault(viewer) is not { } list) return null;
+        var sign = mood.CompareTo(Mood.Reserved);
+        Act? best = null;
+        foreach (var a in list)
+        {
+            if (Math.Abs(a.Now) < 0.5 || sign * a.Now < 0 || best is not null && Math.Abs(a.Now) <= Math.Abs(best.Now)) continue;
+            best = a;
+        }
+        return best;
     }
 
     /// <summary>

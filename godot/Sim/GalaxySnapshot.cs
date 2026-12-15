@@ -59,8 +59,10 @@ public static partial class GalaxySnapshot
     /// planets (sabotages), a found-out ghost's battle flag, five events.
     /// 13: the ancient researches: a ruin's site (what it holds, its guard, who dug it), the Institute (a planet's), each side's mistrust, the viewer's own ancient
     /// state and fleets digging, six new events.
+    /// 14: the diplomacy of acts: what an AI keeps of the viewer (acts, a favour owed, a wait for support, what it would answer a request for support), the viewer's
+    /// threats and goals, a notice's subject among the offers and in DealOffered, the news event.
     /// </summary>
-    public const ushort Version = 13;
+    public const ushort Version = 14;
     const uint Magic = 0x504E5347, ChartMagic = 0x54484347;
 
     /// <summary>What never changes in a campaign (see the layout above): sent once to each player, before its first snapshot.</summary>
@@ -99,7 +101,7 @@ public static partial class GalaxySnapshot
         TruceEnded, IncidentStarted, IncidentEnded, RuinsExplored, LanceFired, DealRefused, PactSigned, PactEnded, TributeSigned, TributeEnded,
         OccupationBegun, RallyCancelled, UltimatumEnded, PlanetCeded, HelpAnswered, AiSaid, PeaceOver, Concluded, PeaceDenounced, CourtshipBegun, Joined,
         GhostSpotted, GhostMissionDone, PlanetSabotaged, GhostRecalled, GhostSwept,
-        RuinsProbed, RuinsDug, DigLost, DigBeaten, StudyDone, AncientFired,
+        RuinsProbed, RuinsDug, DigLost, DigBeaten, StudyDone, AncientFired, DiploNews,
     }
 
     /// <summary>
@@ -181,6 +183,7 @@ public static partial class GalaxySnapshot
             w.Write((byte)o.Terms);
             w.Write((byte)(o.Tech is TechId t ? (int)t + 1 : 0));
             w.Write(o.Counter);
+            w.Write((byte)o.Note);
         }
         // The chronicle the viewer may read: what concerns it, and what all know of the others'
         // truces, alliances and joint wars. The latest ChronicleSent lines, counted from the end.
@@ -215,6 +218,28 @@ public static partial class GalaxySnapshot
             w.Write7BitEncodedInt(p.Helper.Id);
             w.Write7BitEncodedInt(p.Planet);
             w.Write((float)p.Remaining);
+        }
+        var threats = g.Threats.Where(t => t.From == viewer || t.To == viewer).ToList();
+        w.Write7BitEncodedInt(threats.Count);
+        foreach (var t in threats)
+        {
+            w.Write7BitEncodedInt(t.From.Id);
+            w.Write7BitEncodedInt(t.To.Id);
+            w.Write7BitEncodedInt((t.Planet ?? -1) + 1);
+            w.Write((float)t.Amount);
+            w.Write((float)t.Remaining);
+        }
+        var goals = g.Goals.Where(x => x.A == viewer || x.B == viewer).ToList();
+        w.Write7BitEncodedInt(goals.Count);
+        foreach (var x in goals)
+        {
+            w.Write7BitEncodedInt(x.A.Id);
+            w.Write7BitEncodedInt(x.B.Id);
+            w.Write7BitEncodedInt(x.Planet);
+            w.Write((float)x.Remaining);
+            w.Write((float)x.Need);
+            w.Write((float)x.ShareA);
+            w.Write((float)x.ShareB);
         }
         w.Write7BitEncodedInt(g.Ongoing.Count);
         foreach (var i in g.Ongoing)
@@ -620,6 +645,7 @@ public static partial class GalaxySnapshot
         DigBeaten d => d.Side == viewer,
         StudyDone s => Allies(g, s.Side, viewer),
         RuinsDug or AncientFired => true,
+        DiploNews n => n.A == viewer || n.B == viewer,
         DealOffered o => o.From == viewer || o.To == viewer,
         UltimatumEnded u => u.From == viewer || u.To == viewer,
         HelpAnswered h => h.Asker == viewer || h.Helper == viewer,
@@ -645,7 +671,7 @@ public static partial class GalaxySnapshot
     /// <summary>An optional side, as n side + 1 (0: none).</summary>
     static void WriteSide(BinaryWriter w, Side? side) => w.Write7BitEncodedInt(side is Side s ? s.Id + 1 : 0);
 
-    /// <summary>An AI's mind towards the viewer: why it trusts it so much (cause, amount), and what it would answer it (DealPreview).</summary>
+    /// <summary>An AI's mind towards the viewer: why it trusts it so much (cause, amount), the acts it keeps of it and the favour it owes, and what it would answer it (DealPreview).</summary>
     static void WriteMind(BinaryWriter w, GalaxyAIState ai, Side viewer, DealPreview p)
     {
         var why = ai.Why.GetValueOrDefault(viewer);
@@ -655,6 +681,17 @@ public static partial class GalaxySnapshot
             w.Write((byte)cause);
             w.Write((float)amount);
         }
+        var acts = ai.Acts.GetValueOrDefault(viewer);
+        w.Write7BitEncodedInt(acts?.Count ?? 0);
+        foreach (var a in acts ?? [])
+        {
+            w.Write((byte)a.Kind);
+            w.Write((float)a.Weight);
+            w.Write((float)a.Remaining);
+            w.Write((float)a.Span);
+        }
+        w.Write((float)ai.Owed.GetValueOrDefault(viewer));
+        w.Write((byte)p.Support);
         w.Write((byte)p.Truce);
         w.Write((byte)p.Alliance);
         w.Write((byte)p.Trade);
@@ -775,6 +812,7 @@ public static partial class GalaxySnapshot
                 w.Write((byte)o.Terms);
                 w.Write((byte)(o.Tech is TechId tech ? (int)tech + 1 : 0));
                 w.Write(o.Counter);
+                w.Write((byte)o.Note);
                 break;
             case UltimatumEnded u:
                 w.Write((byte)Tag.UltimatumEnded);
@@ -938,6 +976,14 @@ public static partial class GalaxySnapshot
                 w.Write((byte)a.Weapon);
                 w.Write7BitEncodedInt(a.From);
                 w.Write7BitEncodedInt(a.Target);
+                break;
+            case DiploNews n:
+                w.Write((byte)Tag.DiploNews);
+                w.Write((byte)n.Kind);
+                w.Write7BitEncodedInt(n.A.Id);
+                w.Write7BitEncodedInt(n.B.Id);
+                w.Write7BitEncodedInt(n.Planet + 1);
+                w.Write((float)n.Amount);
                 break;
         }
     }

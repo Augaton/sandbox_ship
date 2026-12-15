@@ -214,7 +214,7 @@ public class DiplomacyTests
         g.Events.Clear();
         g.Factions[Faction.Nairan].AI!.OfferWait = 0;
         RunToOffer(g);
-        RunGalaxy(g, OfferTime + 1);
+        RunGalaxy(g, ContactTime + 1);
         Assert.Empty(g.Offers);
         Assert.Empty(g.Truces);
     }

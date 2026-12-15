@@ -142,6 +142,16 @@ public abstract record GalaxyCommand
     public sealed record StudyAncient(AncientTech Tech) : GalaxyCommand;
     /// <summary>Fires an ancient weapon at a planet within reach of the Institute (Galaxies.Fire).</summary>
     public sealed record FireAncient(AncientTech Weapon, int Target) : GalaxyCommand;
+    /// <summary>Asks an AI at peace with the issuer, or allied, for a reinforcement in credits; a favour is then owed (Galaxies.AskSupport).</summary>
+    public sealed record AskSupport(Side To) : GalaxyCommand;
+    /// <summary>Pays an AI that supported the issuer back: the favour owed is returned (Galaxies.ReturnService).</summary>
+    public sealed record ReturnService(Side To) : GalaxyCommand;
+    /// <summary>Keeps a threat an AI defied: war is declared on it (Galaxies.HoldThreat).</summary>
+    public sealed record HoldThreat(Side To) : GalaxyCommand;
+    /// <summary>Sets an allied AI the goal of taking an enemy planet together (Galaxies.SetGoal).</summary>
+    public sealed record SetGoal(Side With, int Planet) : GalaxyCommand;
+    /// <summary>Answers the ultimatum `From`, an AI, made the issuer with credits in place of what it asks (Galaxies.CounterUltimatum).</summary>
+    public sealed record CounterOffer(Side From) : GalaxyCommand;
     /// <summary>Ends a deal with `Other`: breaks a truce or an alliance, gives up trade, stops or lets off a tribute.</summary>
     public sealed record EndDeal(Side Other, DealKind Kind) : GalaxyCommand;
     /// <summary>
@@ -557,6 +567,16 @@ public static partial class Commands
                 return Defined(s.Tech) ? Galaxies.Study(g, issuer, s.Tech) : Invalid;
             case GalaxyCommand.FireAncient f:
                 return Defined(f.Weapon) && Planet(g, f.Target) ? Galaxies.Fire(g, issuer, f.Weapon, f.Target) : Invalid;
+            case GalaxyCommand.AskSupport a:
+                return Galaxies.AskSupport(g, issuer, a.To);
+            case GalaxyCommand.ReturnService r:
+                return Galaxies.ReturnService(g, issuer, r.To);
+            case GalaxyCommand.HoldThreat h:
+                return Galaxies.HoldThreat(g, issuer, h.To);
+            case GalaxyCommand.SetGoal s:
+                return Planet(g, s.Planet) ? Galaxies.SetGoal(g, issuer, s.With, s.Planet) : Invalid;
+            case GalaxyCommand.CounterOffer counter:
+                return Galaxies.CounterUltimatum(g, issuer, counter.From);
             case GalaxyCommand.Hire hire:
                 return Planet(g, hire.Planet) ? Galaxies.Hire(g, issuer, hire.Planet) : Invalid;
             case GalaxyCommand.HireShip hs:

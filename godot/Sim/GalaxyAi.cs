@@ -567,6 +567,18 @@ public static partial class GalaxyAi
         // held for good: in an immense galaxy (seed 10), half an hour on one target, its fleet of 280 000 waiting elsewhere.
         var reach = Clumsy(ai) ? null : Reach(g, side, Base);
         bool Reachable(Planet s) => reach is null || reach.ContainsKey(s.Id);
+        // A goal its ally set it: the planet it was asked to take, if one of its bases touches it, comes before all.
+        if (GoalAim(g, side) is int aim && Rival(g.Planets[aim]) && !Clumsy(ai))
+        {
+            var from = (reach is null ? g.Planets.Where(Base) : g.Planets.Where(p => Base(p) && Reachable(p)))
+                .Where(s => Neighbours(g, s.Id).Contains(aim) && !StormOn(g, s.Id, aim))
+                .OrderByDescending(s => s.Owner == side).ThenByDescending(s => s.Station).FirstOrDefault();
+            if (from is not null)
+            {
+                (ai.Staging, ai.Target) = (from.Id, aim);
+                return (from.Id, aim);
+            }
+        }
         var held = ai.Staging is int s0 && ai.Target is int t0 && Base(g.Planets[s0]) && Reachable(g.Planets[s0]) && Rival(g.Planets[t0]) && !StormOn(g, s0, t0)
             ? (s0, t0) : ((int, int)?)null;
         if (held is not null && !Cunning(ai)) return held;
@@ -925,6 +937,7 @@ public static partial class GalaxyAi
             if (Cunning(f.AI)) BreakTruces(g, f.Id, f.AI);
             Reconsider(g, f.Id);
             if (!Clumsy(f.AI)) OfferDeals(g, f.Id);
+            Warn(g, f.Id, f.AI);
             Woo(g, f.Id, f.AI);
             HireCompany(g, f.Id, f.AI);
             Spend(g, f.Id, hops, interval);

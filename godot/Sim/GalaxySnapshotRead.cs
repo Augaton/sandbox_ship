@@ -81,7 +81,7 @@ public static partial class GalaxySnapshot
             {
                 From = SideOf(r), To = SideOf(r), Kind = Valid<DealKind>(r.ReadByte()), Amount = Price(r.ReadSingle()), PerMinute = r.ReadBoolean(), Remaining = Amount(r),
                 Target = OptionalSide(r), Planet = OptionalPlanet(r, replica), Terms = Terms(r.ReadByte()),
-                Tech = r.ReadByte() is var tech and > 0 ? Valid<TechId>((byte)(tech - 1)) : null, Counter = r.ReadBoolean(),
+                Tech = r.ReadByte() is var tech and > 0 ? Valid<TechId>((byte)(tech - 1)) : null, Counter = r.ReadBoolean(), Note = Valid<NoticeKind>(r.ReadByte()),
             });
         }
         replica.Chronicle = [];
@@ -99,6 +99,15 @@ public static partial class GalaxySnapshot
         replica.Promises = [];
         for (var n = Count(r); n > 0; n--)
             replica.Promises.Add(new HelpPromise { Asker = SideOf(r), Helper = SideOf(r), Planet = PlanetOf(r, replica), Remaining = Amount(r) });
+        replica.Threats = [];
+        for (var n = Count(r); n > 0; n--)
+        {
+            var t = new Threat { From = SideOf(r), To = SideOf(r), Planet = OptionalPlanet(r, replica), Amount = Price(r.ReadSingle()), Remaining = Amount(r) };
+            replica.Threats.Add(t);
+        }
+        replica.Goals = [];
+        for (var n = Count(r); n > 0; n--)
+            replica.Goals.Add(new Goal { A = SideOf(r), B = SideOf(r), Planet = PlanetOf(r, replica), Remaining = Amount(r), Need = Amount(r), ShareA = Amount(r), ShareB = Amount(r) });
         replica.Ongoing = [];
         for (var n = Count(r); n > 0; n--)
         {
@@ -171,8 +180,20 @@ public static partial class GalaxySnapshot
         var why = new Dictionary<TrustCause, double>();
         for (var n = Count(r); n > 0; n--) why[Valid<TrustCause>(r.ReadByte())] = r.ReadSingle() is var v && float.IsFinite(v) && Math.Abs(v) <= 1e6 ? v : throw new InvalidDataException($"Cause {v}");
         ai.Why[viewer] = why;
+        var list = new List<Act>();
+        for (var n = Count(r); n > 0; n--)
+        {
+            var a = new Act { Kind = Valid<ActKind>(r.ReadByte()), Weight = r.ReadSingle(), Remaining = r.ReadSingle(), Span = r.ReadSingle() };
+            if (!double.IsFinite(a.Weight) || Math.Abs(a.Weight) > 100 || !double.IsFinite(a.Remaining) || !double.IsFinite(a.Span) || a.Span <= 0 || a.Remaining < 0 || a.Remaining > a.Span || a.Span > 1e5)
+                throw new InvalidDataException($"Acte {a.Kind}");
+            if (list.Count < Galaxies.MaxActs) list.Add(a);
+        }
+        ai.Acts[viewer] = list;
+        if (Seconds(r) is var owed and > 0) ai.Owed[viewer] = owed;
+        var support = Valid<DealWhy>(r.ReadByte());
         var p = new DealPreview
         {
+            Support = support,
             Truce = Valid<DealWhy>(r.ReadByte()), Alliance = Valid<DealWhy>(r.ReadByte()), Trade = Valid<DealWhy>(r.ReadByte()), Vision = Valid<DealWhy>(r.ReadByte()),
             Peace = Valid<DealWhy>(r.ReadByte()),
         };
@@ -396,6 +417,8 @@ public static partial class GalaxySnapshot
                 bot.Trust.Clear();
                 bot.Trust[viewer] = r.ReadSingle();
                 bot.Why.Clear();
+                bot.Acts.Clear();
+                bot.Owed.Clear();
                 bot.Preview = r.ReadBoolean() ? ReadMind(r, bot, viewer) : null;
             }
             // Only the viewer's own economy is known, and the research of those at peace with it.
@@ -510,7 +533,7 @@ public static partial class GalaxySnapshot
         Tag.BountyPaid => new BountyPaid(PlanetOf(r, g), SideOf(r), r.ReadDouble(), OptionalTech(r), ReadLane(r, g)),
         Tag.GalaxyVictory => new GalaxyVictory(SideOf(r), r.ReadVarint()),
         Tag.DealOffered => new DealOffered(SideOf(r), SideOf(r), Valid<DealKind>(r.ReadByte()), Price(r.ReadDouble()), r.ReadBoolean(), OptionalSide(r), OptionalPlanet(r, g), Terms(r.ReadByte()),
-            r.ReadByte() is var tech and > 0 ? Valid<TechId>((byte)(tech - 1)) : null, r.ReadBoolean()),
+            r.ReadByte() is var tech and > 0 ? Valid<TechId>((byte)(tech - 1)) : null, r.ReadBoolean(), Valid<NoticeKind>(r.ReadByte())),
         Tag.UltimatumEnded => new UltimatumEnded(SideOf(r), SideOf(r), r.ReadBoolean()),
         Tag.PlanetCeded => new PlanetCeded(PlanetOf(r, g), SideOf(r), SideOf(r)),
         Tag.HelpAnswered => new HelpAnswered(SideOf(r), SideOf(r), OtherOf(r, g), r.ReadBoolean()),
@@ -537,6 +560,7 @@ public static partial class GalaxySnapshot
         Tag.DigBeaten => new DigBeaten(PlanetOf(r, g), SideOf(r), SideOf(r)),
         Tag.StudyDone => new StudyDone(SideOf(r), Valid<AncientTech>(r.ReadByte())),
         Tag.AncientFired => new AncientFired(SideOf(r), Valid<AncientTech>(r.ReadByte()), PlanetOf(r, g), PlanetOf(r, g)),
+        Tag.DiploNews => new DiploNews(Valid<NewsKind>(r.ReadByte()), SideOf(r), SideOf(r), OtherOf(r, g), Amount(r)),
         var tag => throw new InvalidDataException($"Événement de galaxie inconnu : {tag}"),
     };
 }

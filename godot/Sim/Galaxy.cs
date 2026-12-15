@@ -843,6 +843,7 @@ public static partial class Galaxies
         planet.Occupation = null;
         planet.Rally = null;
         g.Events.Add(new Captured(planet.Id, side, from));
+        if (from is Side loser) GalaxyAi.Praise(g, side, loser);
     }
 
     static PlanetDefense DefenseOf(Planet p) => new()

@@ -426,6 +426,8 @@ public class CommandsTests
             new GalaxyCommand.EnqueueMany(GalaxyBuild.Ship(ShipClass.Frigate), [5, 1, 8]), new GalaxyCommand.EnqueueMany(GalaxyBuild.HeroOf(Heroes.Of(Faction.Nairan).First().Id), [2]),
             new GalaxyCommand.ProbeRuins(7), new GalaxyCommand.DigRuins(12), new GalaxyCommand.StopDigging(3), new GalaxyCommand.StudyAncient(AncientTech.Alloys),
             new GalaxyCommand.FireAncient(AncientTech.Cataclysm, 21),
+            new GalaxyCommand.AskSupport(new Side(2)), new GalaxyCommand.ReturnService(new Side(3)), new GalaxyCommand.HoldThreat(new Side(1)),
+            new GalaxyCommand.SetGoal(new Side(2), 17), new GalaxyCommand.CounterOffer(new Side(4)),
         ];
         foreach (var c in galaxy)
         {
