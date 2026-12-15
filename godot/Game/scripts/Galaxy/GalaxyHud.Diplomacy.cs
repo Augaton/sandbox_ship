@@ -56,7 +56,13 @@ public partial class GalaxyHud
     string OfferTitle(Side from, DealKind kind, double amount, bool perMinute, Side? target = null, int? planet = null, DealTerms terms = DealTerms.None,
         TechId? tech = null, NoticeKind note = NoticeKind.Praise) => kind switch
     {
-        DealKind.Notice => note == NoticeKind.Alarm ? $"{NameOf(from)} s'inquiète de ta puissance" : $"{NameOf(from)} salue tes victoires",
+        DealKind.Notice => note switch
+        {
+            NoticeKind.Alarm => $"{NameOf(from)} s'inquiète de ta puissance",
+            NoticeKind.Defense => $"{NameOf(from)} propose de défendre {(planet is int d ? PlanetName(d) : "?")} ensemble",
+            NoticeKind.Hunt => $"{NameOf(from)} propose de détruire la flotte de {(target is Side hunted ? NameOf(hunted) : "?")}",
+            _ => $"{NameOf(from)} salue tes victoires",
+        },
         DealKind.Peace => $"{NameOf(from)} propose une paix durable",
         DealKind.Planet when planet is int p => G.Planets[p].Owner == from
             ? $"{NameOf(from)} propose de te céder {PlanetName(p)}{For(amount)}" : $"{NameOf(from)} demande {PlanetName(p)}{For(amount, true)}",
@@ -93,6 +99,10 @@ public partial class GalaxyHud
 
     string OfferText(Side from, DealKind kind, double amount, bool perMinute, Side? target = null, int? planet = null, NoticeKind note = NoticeKind.Praise) => kind switch
     {
+        DealKind.Notice when note == NoticeKind.Defense => $"{(target is Side menace ? NameOf(menace) : "Un ennemi commun")} menace {(planet is int d ? PlanetName(d) : "sa planète")} : tenez-la {Minutes(Galaxies.GoalTime)} avec la force qu'il faut. "
+            + $"Atteint, sa confiance monte de {N(Galaxies.GoalTrust)} et ta parole de {N(Galaxies.GoalWord)} ; manqué sans ta part, elles baissent de {N(-Galaxies.GoalBlameTrust)} et de {N(-Galaxies.GoalBlameWord)}.",
+        DealKind.Notice when note == NoticeKind.Hunt => $"La flotte de {(target is Side hunted ? NameOf(hunted) : "?")} vue à {(planet is int h ? PlanetName(h) : "?")} est à sa portée : détruisez-la ensemble sous {Minutes(Galaxies.GoalTime)}. "
+            + $"Atteint, sa confiance monte de {N(Galaxies.GoalTrust)} et ta parole de {N(Galaxies.GoalWord)} ; manqué sans ta part, elles baissent de {N(-Galaxies.GoalBlameTrust)} et de {N(-Galaxies.GoalBlameWord)}.",
         DealKind.Notice when note == NoticeKind.Alarm => $"Elle te trouve trop puissant et craint la ligue qui pourrait se former contre toi. La rassurer lui coûte {Credits(Galaxies.ReassureCost, false)} : "
             + $"sa confiance monte de {N(Galaxies.ReassureTrust)}.",
         DealKind.Notice => $"Elle est en guerre contre ceux que tu viens de frapper. Un mot aimable fait monter sa confiance de {N(Galaxies.ThanksTrust)} ; l'ignorer ne coûte rien.",
@@ -146,7 +156,8 @@ public partial class GalaxyHud
     internal void Answer(Side rival, DealKind kind, bool yes)
     {
         var note = G.Offers.Find(o => o.From == rival && o.To == Player && o.Kind == kind)?.Note;
-        Talk(rival, new TalkLine(Player, kind == DealKind.Notice ? (!yes ? "Je n'y donne pas suite." : note == NoticeKind.Alarm ? "Rassure-toi : je ne te veux aucun mal." : "Merci de ton message.")
+        Talk(rival, new TalkLine(Player, kind == DealKind.Notice ? (!yes ? "Je n'y donne pas suite." : note == NoticeKind.Alarm ? "Rassure-toi : je ne te veux aucun mal."
+                : note is NoticeKind.Defense or NoticeKind.Hunt ? "D'accord : nous le ferons ensemble." : "Merci de ton message.")
             : !yes ? $"Je refuse {Noun(kind)}." : kind == DealKind.Ultimatum ? "Je cède à l'ultimatum." : $"J'accepte {Noun(kind)}."));
         var r = scene.Sink.Send(new GalaxyCommand.AnswerDeal(rival, kind, yes));
         if (yes && !r.Ok) Notify(r.Reason == "Crédits insuffisants" ? r.Reason : $"L'offre de {NameOf(rival)} n'est plus valable");
@@ -560,7 +571,13 @@ public partial class GalaxyHud
         }
         if (g.Goals.Find(x => x.Planet == p.Id && (x.A == Player || x.B == Player)) is { } goal)
         {
-            notes.Add(("Objectif commun", $"À prendre avec {NameOf(goal.A == Player ? goal.B : goal.A)} : l'écran Diplomatie dit où il en est.", Palette.Accent));
+            var with = NameOf(goal.A == Player ? goal.B : goal.A);
+            notes.Add(("Objectif commun", goal.Kind switch
+            {
+                AimKind.Defend => $"À défendre avec {with} : l'écran Diplomatie dit où il en est.",
+                AimKind.Destroy => $"La flotte de {(goal.Foe is Side f ? NameOf(f) : "?")} à détruire avec {with} y a été vue : l'écran Diplomatie dit où il en est.",
+                _ => $"À prendre avec {with} : l'écran Diplomatie dit où il en est.",
+            }, Palette.Accent));
         }
         if (p.Owner is Side o && o != Player && Galaxies.AtPeace(g, Player, o))
         {

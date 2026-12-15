@@ -156,29 +156,100 @@ public partial class GalaxyHud
 
     // ── A goal between allies ────────────────────────────────────────────────────────
 
-    /// <summary>The planets an ally may be set to take, easiest first: the list open under the button.</summary>
+    /// <summary>The goals an ally may be set, listed under the button, and the kind of the list shown.</summary>
     bool goalOpen;
+    AimKind goalKind;
 
     /// <summary>Opens that list, as a click on the button does (the captures of --deals=goals).</summary>
-    internal void ShowGoals()
+    internal void ShowGoals(AimKind kind = AimKind.Take)
     {
-        goalOpen = true;
+        (goalOpen, goalKind) = (true, kind);
         RefreshDiplomacy();
     }
 
     /// <summary>
-    /// The common goal with an allied AI: while there is none, a button listing the enemy planets that may be taken (and why one
-    /// cannot); once set, the planet, the time left, and each side's share of the force it takes.
+    /// What an ally may be set to, of one kind: the targets (a planet to take, a planet of the two to hold, a fleet's planet to destroy: its
+    /// side, with the fleet's value), easiest first; at most six.
+    /// </summary>
+    List<(int Planet, Side? Foe)> GoalTargets(Side r, AimKind kind)
+    {
+        if (!Galaxies.Allied(G, Player, r) || Galaxies.GoalOf(G, Player, r) is not null) return [];
+        switch (kind)
+        {
+            case AimKind.Defend:
+                return [.. G.Planets.Where(p => p.Owner == Player || p.Owner == r)
+                    .Where(p => Galaxies.CanSetGoal(G, Player, r, p.Id, kind).Ok)
+                    .OrderByDescending(p => Galaxies.CommonThreat(G, Player, r, p.Id, out _)).Take(6).Select(p => (p.Id, (Side?)null))];
+            case AimKind.Destroy:
+                return [.. Galaxies.Quarries(G, Player, r).Where(q => Galaxies.CanSetGoal(G, Player, r, q.Planet, kind, q.Foe).Ok).OrderBy(q => q.Value)
+                    .Take(6).Select(q => (q.Planet, (Side?)q.Foe))];
+            default:
+                return [.. G.Planets.Where(p => p.Owner is not null && Galaxies.CanSetGoal(G, Player, r, p.Id).Ok).OrderBy(p => Galaxies.GoalNeed(G, p.Id))
+                    .Take(6).Select(p => (p.Id, (Side?)null))];
+        }
+    }
+
+    /// <summary>What a goal is, in a few words: "Prendre X", "Défendre X", "Détruire la flotte de Y".</summary>
+    string GoalTitle(Goal x) => x.Kind switch
+    {
+        AimKind.Defend => $"Défendre {PlanetName(x.Planet)}",
+        AimKind.Destroy => $"Détruire la flotte de {(x.Foe is Side f ? NameOf(f) : "?")}",
+        _ => $"Prendre {PlanetName(x.Planet)}",
+    };
+
+    /// <summary>What reaching and missing a goal does, said once for the card.</summary>
+    string GoalTerms(Goal x) => x.Kind switch
+    {
+        AimKind.Defend => $"Atteint : la planète tient jusqu'au bout, la force demandée a été gardée et tu en as mis au moins {N(Math.Ceiling(Galaxies.Line(x)))} : sa confiance monte de "
+            + $"{N(Galaxies.GoalTrust)} et ta parole de {N(Galaxies.GoalWord)}. Manqué (elle tombe, ou la force a manqué) sans que tu aies tenu ta part : {N(-Galaxies.GoalBlameTrust)} de confiance et {N(-Galaxies.GoalBlameWord)} de parole en moins.",
+        AimKind.Destroy => $"Atteint : la valeur demandée de ses vaisseaux est détruite, par toi ou par lui : sa confiance monte de {N(Galaxies.GoalTrust)} et ta parole de {N(Galaxies.GoalWord)}. "
+            + $"Manqué sans que tu aies détruit au moins {N(Math.Ceiling(Galaxies.Line(x)))} : {N(-Galaxies.GoalBlameTrust)} de confiance et {N(-Galaxies.GoalBlameWord)} de parole en moins.",
+        _ => $"Atteint : sa confiance monte de {N(Galaxies.GoalTrust)} et ta parole de {N(Galaxies.GoalWord)}. Manqué sans que tu aies tenu au moins la moitié de ta part : "
+            + $"{N(-Galaxies.GoalBlameTrust)} de confiance et {N(-Galaxies.GoalBlameWord)} de parole en moins.",
+    };
+
+    /// <summary>Where a goal stands: its force or its value, each side's part, the time left, and what keeps the player from the blame.</summary>
+    string GoalProgress(Goal x)
+    {
+        var total = x.Kind == AimKind.Destroy ? x.Done : x.ShareA + x.ShareB;
+        var parts = $"(ta part {N(Math.Floor(x.ShareA))}, la sienne {N(Math.Floor(x.ShareB))})";
+        return x.Kind switch
+        {
+            AimKind.Defend => $"Force gardée : {N(Math.Floor(total))} sur {N(x.Need)} {parts} ; il reste {Left(x.Remaining)}. Pour la tenir, garde au moins {N(Math.Ceiling(Galaxies.Line(x)))} sur la planète.",
+            AimKind.Destroy => $"Détruit : {N(Math.Floor(total))} sur {N(x.Need)} {parts} ; il reste {Left(x.Remaining)}. Sa flotte a été vue à {PlanetName(x.Planet)}. "
+                + $"Pour ne pas être blâmé, détruis au moins {N(Math.Ceiling(Galaxies.Line(x)))}.",
+            _ => $"Force engagée : {N(Math.Floor(total))} sur {N(x.Need)} {parts} ; il reste {Left(x.Remaining)}. Pour ne pas être blâmé, engage au moins {N(Math.Ceiling(Galaxies.Line(x)))}.",
+        };
+    }
+
+    /// <summary>The line that tells what a target is worth, under the button that sets it.</summary>
+    string GoalTip(Side r, AimKind kind, int planet, Side? foe)
+    {
+        switch (kind)
+        {
+            case AimKind.Defend:
+                Galaxies.CommonThreat(G, Player, r, planet, out var main);
+                return $"{(G.Planets[planet].Owner == Player ? "À toi" : $"À {NameOf(r)}")}, menacée par {(main is Side m ? NameOf(m) : "?")} : il faut ensemble une force de {N(Galaxies.GoalNeed(G, Player, r, planet))}";
+            case AimKind.Destroy:
+                var value = Math.Ceiling(Galaxies.Quarries(G, Player, r).FirstOrDefault(q => q.Foe == foe && q.Planet == planet).Value);
+                return $"Sa flotte de {(foe is Side f ? NameOf(f) : "?")} est à {PlanetName(planet)} : il faut en détruire pour {N(value)}";
+            default:
+                return $"Aux mains de {NameOf(G.Planets[planet].Owner ?? Galaxies.Independent)} ; il faut ensemble une force de {N(Galaxies.GoalNeed(G, planet))}";
+        }
+    }
+
+    /// <summary>
+    /// The common goal with an allied AI: while there is none, a button, and under it a choice of what to set (a planet to take, one to
+    /// hold, a fleet to destroy) and the targets of that kind with why none can be; once set, what it is, the time left, and each side's share.
     /// </summary>
     Part GoalPart(Side r)
     {
         var goal = Galaxies.GoalOf(G, Player, r);
         var allied = Galaxies.Allied(G, Player, r);
-        var candidates = goal is null && allied
-            ? G.Planets.Where(p => p.Owner is not null && Galaxies.CanSetGoal(G, Player, r, p.Id).Ok).OrderBy(p => Galaxies.GoalNeed(G, p.Id)).Take(6).Select(p => p.Id).ToList()
-            : [];
+        var counts = new[] { AimKind.Take, AimKind.Defend, AimKind.Destroy }.Select(k => GoalTargets(r, k).Count).ToArray();
         var open = goalOpen && goal is null;
-        var key = goal is null ? $"goal:{r}:{allied}:{open}:{string.Join(",", candidates)}" : $"goal:{r}:{goal.Planet}";
+        var candidates = open ? GoalTargets(r, goalKind) : [];
+        var key = goal is null ? $"goal:{r}:{allied}:{open}:{goalKind}:{string.Join(",", counts)}:{string.Join(",", candidates)}" : $"goal:{r}:{goal.Kind}:{goal.Planet}";
         return new Part(key, () =>
         {
             var col = Column(6);
@@ -188,11 +259,10 @@ public partial class GalaxyHud
                 var box = Column(6);
                 card.AddChild(box);
                 box.AddChild(Text("Objectif commun", Palette.Accent, 13, bold: true));
-                box.AddChild(Text($"Prendre {PlanetName(goal.Planet)}", Palette.Text, 15, bold: true, wrap: true));
+                box.AddChild(Text(GoalTitle(goal), Palette.Text, 15, bold: true, wrap: true));
                 box.AddChild(Bar(Palette.Accent, 10));
                 box.AddChild(Text("", Palette.Muted, 13, wrap: true));
-                box.AddChild(Text($"Atteint : sa confiance monte de {N(Galaxies.GoalTrust)} et ta parole de {N(Galaxies.GoalWord)}. Manqué sans que tu aies tenu au moins la moitié de ta part : "
-                    + $"{N(-Galaxies.GoalBlameTrust)} de confiance et {N(-Galaxies.GoalBlameWord)} de parole en moins.", Palette.Muted, 12, wrap: true));
+                box.AddChild(Text(GoalTerms(goal), Palette.Muted, 12, wrap: true));
                 col.AddChild(card);
                 return col;
             }
@@ -201,7 +271,7 @@ public partial class GalaxyHud
             {
                 goalOpen = !goalOpen;
                 RefreshDiplomacy();
-            }, $"Prendre ensemble une planète de votre ennemi commun, sous {Left(Galaxies.GoalTime)} : elle attaque avec toi");
+            }, $"Prendre une planète de votre ennemi commun, tenir l'une des vôtres contre lui, ou détruire une de ses flottes, sous {Left(Galaxies.GoalTime)} : elle agit avec toi");
             b.CustomMinimumSize = new Vector2(190, 36);
             b.Alignment = HorizontalAlignment.Left;
             Outline(b, open ? Palette.Accent : null);
@@ -211,21 +281,59 @@ public partial class GalaxyHud
             if (!open) return col;
             var indent = Ignore(new MarginContainer());
             indent.AddThemeConstantOverride("margin_left", 20);
-            var list = Column(4);
+            var list = Column(6);
             indent.AddChild(list);
-            foreach (var id in candidates)
+            // What to set: one button for each kind, with how many targets there are.
+            var kinds = Row(8);
+            foreach (var (kind, label, tip) in new[]
             {
-                var planet = id;
-                var line = Row(10);
-                line.AddChild(Small($"Prendre {PlanetName(planet)}", () =>
+                (AimKind.Take, "Prendre une planète", "Une planète de votre ennemi commun, voisine de vos frontières"),
+                (AimKind.Defend, "Défendre une planète", "Une planète de l'un de vous deux que votre ennemi commun menace"),
+                (AimKind.Destroy, "Détruire une flotte", "Une flotte de votre ennemi commun, vue, à portée de vos planètes"),
+            })
+            {
+                var chosen = kind;
+                var pick = Small($"{label} ({counts[(int)kind]})", () =>
                 {
-                    Talk(r, new TalkLine(Player, $"Prenons {PlanetName(planet)} ensemble."));
-                    var result = scene.Sink.Send(new GalaxyCommand.SetGoal(r, planet));
+                    goalKind = chosen;
+                    RefreshDiplomacy();
+                }, tip);
+                pick.Disabled = counts[(int)kind] == 0;
+                Outline(pick, goalKind == kind ? Palette.Accent : null);
+                kinds.AddChild(pick);
+            }
+            list.AddChild(kinds);
+            foreach (var (planet, foe) in candidates)
+            {
+                var (id, enemy, kind) = (planet, foe, goalKind);
+                var line = Row(10);
+                var say = kind switch
+                {
+                    AimKind.Defend => $"Tenons {PlanetName(id)} ensemble.",
+                    AimKind.Destroy => $"Détruisons la flotte de {(enemy is Side f ? NameOf(f) : "?")} à {PlanetName(id)}.",
+                    _ => $"Prenons {PlanetName(id)} ensemble.",
+                };
+                var text = kind switch
+                {
+                    AimKind.Defend => $"Défendre {PlanetName(id)}",
+                    AimKind.Destroy => $"Détruire la flotte de {(enemy is Side f ? NameOf(f) : "?")} à {PlanetName(id)}",
+                    _ => $"Prendre {PlanetName(id)}",
+                };
+                var need = kind switch
+                {
+                    AimKind.Defend => Galaxies.GoalNeed(G, Player, r, id),
+                    AimKind.Destroy => Math.Ceiling(Galaxies.Quarries(G, Player, r).FirstOrDefault(q => q.Foe == enemy && q.Planet == id).Value),
+                    _ => Galaxies.GoalNeed(G, id),
+                };
+                line.AddChild(Small(text, () =>
+                {
+                    Talk(r, new TalkLine(Player, say));
+                    var result = scene.Sink.Send(new GalaxyCommand.SetGoal(r, id, kind, enemy));
                     if (!result.Ok) Notify(result.Reason);
                     goalOpen = false;
                     RefreshSoon();
-                }, $"Aux mains de {NameOf(G.Planets[planet].Owner ?? Galaxies.Independent)} ; il faut ensemble une force de {N(Galaxies.GoalNeed(G, planet))}"));
-                line.AddChild(Text($"force {N(Galaxies.GoalNeed(G, planet))}", Palette.Muted, 13));
+                }, GoalTip(r, kind, id, enemy)));
+                line.AddChild(Text(kind == AimKind.Destroy ? $"valeur {N(need)}" : $"force {N(need)}", Palette.Muted, 13));
                 list.AddChild(line);
             }
             col.AddChild(indent);
@@ -235,17 +343,17 @@ public partial class GalaxyHud
             if (goal is not null)
             {
                 var card = c.GetChild(0).GetChild(0);
-                var total = goal.ShareA + goal.ShareB;
+                var total = goal.Kind == AimKind.Destroy ? goal.Done : goal.ShareA + goal.ShareB;
                 card.GetChild<ProgressBar>(2).Value = goal.Need > 0 ? Math.Clamp(total / goal.Need, 0, 1) : 0;
-                card.GetChild<Label>(3).Text = $"Force engagée : {N(Math.Floor(total))} sur {N(goal.Need)} (ta part {N(Math.Floor(goal.ShareA))}, la sienne {N(Math.Floor(goal.ShareB))}) ;"
-                    + $" il reste {Left(goal.Remaining)}. Pour ne pas être blâmé, engage au moins {N(Math.Ceiling(goal.Need * Galaxies.GoalPart / 2))}.";
+                card.GetChild<Label>(3).Text = GoalProgress(goal);
                 return;
             }
             var hint = c.GetChild(0).GetChild<Label>(1);
+            var any = counts.Any(n => n > 0);
             var (text, color) = !allied ? ("Il faut une alliance", Palette.Muted)
-                : candidates.Count == 0 ? ("Aucune cible à portée", Palette.Muted)
-                : ("prendre une planète ensemble", Palette.Accent);
-            c.GetChild(0).GetChild<Button>(0).Disabled = !allied || candidates.Count == 0;
+                : !any ? ("Aucune cible à portée", Palette.Muted)
+                : ("prendre, tenir ou détruire ensemble", Palette.Accent);
+            c.GetChild(0).GetChild<Button>(0).Disabled = !allied || !any;
             hint.Text = Lower(Lang.T(text));
             Paint(hint, color);
         });
@@ -297,11 +405,33 @@ public partial class GalaxyHud
             NewsKind.ThreatOpened => $"{who} défie ta menace. Elle reste ouverte {Left(Galaxies.ThreatTime)} : tiens-la, ou ta parole en souffrira.",
             NewsKind.ThreatHeld => $"Tu tiens ta menace : la guerre est déclarée à {who}. Ta parole y gagne.",
             NewsKind.ThreatLapsed => $"Ta menace contre {who} reste sans suite : ta parole baisse de {N(-Galaxies.ThreatLapsed)}.",
-            NewsKind.GoalSet => $"Objectif commun avec {who} : prendre {PlanetName(n.Planet)}, sous {Left(Galaxies.GoalTime)}.",
-            NewsKind.GoalReached => $"Objectif commun atteint : {PlanetName(n.Planet)} est prise. {who} te fait davantage confiance et ta parole monte.",
-            NewsKind.GoalMissed when n.Amount > 0 => $"Objectif commun manqué : {PlanetName(n.Planet)} n'est pas prise, et {who} t'en veut : ta part était trop faible.",
-            NewsKind.GoalMissed => $"Objectif commun manqué : {PlanetName(n.Planet)} n'est pas prise, sans reproche : tu avais tenu ta part.",
-            NewsKind.GoalVoid => $"Objectif commun avec {who} annulé : {PlanetName(n.Planet)} n'est plus à votre ennemi commun.",
+            NewsKind.GoalSet => n.Aim switch
+            {
+                AimKind.Defend => $"Objectif commun avec {who} : défendre {PlanetName(n.Planet)}, sous {Left(Galaxies.GoalTime)}.",
+                AimKind.Destroy => $"Objectif commun avec {who} : détruire la flotte vue à {PlanetName(n.Planet)}, sous {Left(Galaxies.GoalTime)}.",
+                _ => $"Objectif commun avec {who} : prendre {PlanetName(n.Planet)}, sous {Left(Galaxies.GoalTime)}.",
+            },
+            NewsKind.GoalReached => n.Aim switch
+            {
+                AimKind.Defend => $"Objectif commun atteint : {PlanetName(n.Planet)} a tenu. {who} te fait davantage confiance et ta parole monte.",
+                AimKind.Destroy => $"Objectif commun atteint : la flotte vue à {PlanetName(n.Planet)} est détruite. {who} te fait davantage confiance et ta parole monte.",
+                _ => $"Objectif commun atteint : {PlanetName(n.Planet)} est prise. {who} te fait davantage confiance et ta parole monte.",
+            },
+            NewsKind.GoalMissed when n.Amount > 0 => n.Aim switch
+            {
+                AimKind.Defend => $"Objectif commun manqué : {PlanetName(n.Planet)} n'a pas été tenue, et {who} t'en veut : ta part était trop faible.",
+                AimKind.Destroy => $"Objectif commun manqué : la flotte vue à {PlanetName(n.Planet)} n'est pas détruite, et {who} t'en veut : ta part était trop faible.",
+                _ => $"Objectif commun manqué : {PlanetName(n.Planet)} n'est pas prise, et {who} t'en veut : ta part était trop faible.",
+            },
+            NewsKind.GoalMissed => n.Aim switch
+            {
+                AimKind.Defend => $"Objectif commun manqué : {PlanetName(n.Planet)} n'a pas été tenue, sans reproche : tu avais tenu ta part.",
+                AimKind.Destroy => $"Objectif commun manqué : la flotte vue à {PlanetName(n.Planet)} n'est pas détruite, sans reproche : tu avais tenu ta part.",
+                _ => $"Objectif commun manqué : {PlanetName(n.Planet)} n'est pas prise, sans reproche : tu avais tenu ta part.",
+            },
+            NewsKind.GoalVoid => n.Aim == AimKind.Destroy
+                ? $"Objectif commun avec {who} annulé : la flotte vue à {PlanetName(n.Planet)} n'est plus l'ennemie de vous deux."
+                : $"Objectif commun avec {who} annulé : {PlanetName(n.Planet)} n'est plus à votre ennemi commun.",
             NewsKind.CounterAccepted => $"{who} prend ta contre-offre de {Credits(n.Amount, false)} : plus d'ultimatum.",
             NewsKind.CounterRefused => $"{who} refuse ta contre-offre : l'ultimatum tient, c'est la guerre.",
             NewsKind.Thanked => $"Tu remercies {who} : sa confiance monte un peu.",
@@ -357,6 +487,7 @@ public partial class GalaxyHud
     {
         DealKind.Ultimatum => ("Céder", "Refuser : la guerre"),
         DealKind.Notice when o.Note == NoticeKind.Alarm => ($"Rassurer ({N(Galaxies.ReassureCost)} cr)", "Ignorer"),
+        DealKind.Notice when o.Note is NoticeKind.Defense or NoticeKind.Hunt => ("Accepter", "Refuser"),
         DealKind.Notice => ("Remercier", "Ignorer"),
         _ => ("Accepter", "Refuser"),
     };

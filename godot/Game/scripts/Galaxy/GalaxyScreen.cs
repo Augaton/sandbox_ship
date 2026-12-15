@@ -113,7 +113,7 @@ public partial class GalaxyScreen : Node
     /// counter-offer; with --deals=open, nothing proposed yet, the peace intention open; with
     /// --deals=accept, the truce's counter-offer accepted; with --deals=relations, the second tab;
     /// with --deals=opening, nothing changed, the opening peace on, the peace intention open.
-    /// --deals=memory, goals, threat, mail and ultimatum show the diplomacy of acts instead (DevContacts).
+    /// --deals=memory, goals, choose, defend, hunt, proposal, threat, mail and ultimatum show the diplomacy of acts instead (DevContacts).
     /// </summary>
     void DevDeals()
     {
@@ -121,7 +121,7 @@ public partial class GalaxyScreen : Node
         var rivals = g.Factions.Values.Where(f => f.Id != Player && f.AI is not null).Select(f => f.Id).ToList();
         if (rivals.Count == 0) return;
         var first = rivals[0];
-        if (Dev.DealsView is "memory" or "goals" or "threat" or "mail" or "ultimatum")
+        if (Dev.DealsView is "memory" or "goals" or "choose" or "defend" or "hunt" or "proposal" or "threat" or "mail" or "ultimatum")
         {
             DevContacts(Dev.DealsView, rivals);
             return;
@@ -173,9 +173,10 @@ public partial class GalaxyScreen : Node
     }
 
     /// <summary>
-    /// Checking the diplomacy of acts (--deals=memory|goals|threat|mail|ultimatum, with --seats=3): the opening peace lifted, the first AI the
+    /// Checking the diplomacy of acts (--deals=memory|goals|choose|defend|hunt|proposal|threat|mail|ultimatum, with --seats=3): the opening peace lifted, the first AI the
     /// common enemy of the player and the second. `memory`: the screen on the second, allied, which supported the player (a favour owed),
-    /// remembers a few acts, and holds a goal half done; `goals`: the same, no goal yet, the planets to take listed. `threat`: the screen on the first, at peace, which defied an ultimatum and
+    /// remembers a few acts, and holds a goal half done; `goals`: the same, no goal yet, the planets to take listed; `choose`: the same, a fleet of the first AI at the capital's gate, the planets to hold listed;
+    /// `defend` and `hunt`: that goal (hold the capital, destroy that fleet) half done; `proposal`: the screen closed, the second AI's proposal of the goal to defend written. `threat`: the screen on the first, at peace, which defied an ultimatum and
     /// left a threat open. `mail`: the screen closed, two messages written by the second (the card, the top bar's count). `ultimatum`:
     /// the first, at peace, demands credits (the dialog with its counter-offer).
     /// </summary>
@@ -201,9 +202,18 @@ public partial class GalaxyScreen : Node
         {
             case "memory":
             case "goals":
-                // A planet next to the player's capital is the foe's: the goal has a target.
+            case "choose":
+            case "defend":
+            case "hunt":
+            case "proposal":
+                // A planet next to the player's capital is the foe's: the goal has a target, and the foe's fleet there threatens the capital.
                 var capital = g.Planets.First(p => p.Owner == Player).Id;
-                if (g.Planets.FirstOrDefault(p => p.Owner != Player && Galaxies.Neighbours(g, capital).Contains(p.Id)) is { } border) border.Owner = foe;
+                if (g.Planets.FirstOrDefault(p => p.Owner != Player && Galaxies.Neighbours(g, capital).Contains(p.Id)) is { } border)
+                {
+                    border.Owner = foe;
+                    if (view is "choose" or "defend" or "hunt" or "proposal")
+                        Galaxies.AddShipsAt(g, foe, border.Id, new ShipCounts { [ShipClass.Battlecruiser] = 3 });
+                }
                 g.Pacts.Add(new Pact { Kind = DealKind.Alliance, A = Player, B = friend });
                 Cap(Player, 6);
                 Cap(friend, 6);
@@ -219,9 +229,23 @@ public partial class GalaxyScreen : Node
                     var goal = Galaxies.GoalOf(g, Player, friend)!;
                     (goal.Remaining, goal.ShareA, goal.ShareB) = (1500, goal.Need * 0.35, goal.Need * 0.25);
                 }
+                else if (view is "defend" or "hunt")
+                {
+                    var kind = view == "defend" ? AimKind.Defend : AimKind.Destroy;
+                    var target = kind == AimKind.Defend ? capital : Galaxies.Quarries(g, Player, friend).First().Planet;
+                    Galaxies.SetGoal(g, Player, friend, target, kind, kind == AimKind.Destroy ? foe : null);
+                    var goal = Galaxies.GoalOf(g, Player, friend)!;
+                    (goal.Remaining, goal.ShareA, goal.ShareB, goal.Done) = (1500, goal.Need * 0.35, goal.Need * 0.25, goal.Need * 0.6);
+                }
+                else if (view == "proposal")
+                {
+                    ai.NoticeWait = 0;
+                    GalaxyAi.Rally(g, friend, ai);
+                }
                 Drain();
-                Hud.OpenDiplomacy(friend);
+                if (view != "proposal") Hud.OpenDiplomacy(friend);
                 if (view == "goals") Hud.ShowGoals();
+                if (view == "choose") Hud.ShowGoals(AimKind.Defend);
                 break;
             case "threat":
                 Cap(Player, 40);

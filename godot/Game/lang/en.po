@@ -11417,3 +11417,187 @@ msgstr "Planet too far from your borders"
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "À prendre avec {0} : l'écran Diplomatie dit où il en est."
 msgstr "To take with {0}: the Diplomacy screen tells how far along it is."
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Défendre {0}"
+msgstr "Defend {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Détruire la flotte de {0}"
+msgstr "Destroy the fleet of {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Atteint : la planète tient jusqu'au bout, la force demandée a été gardée et tu en as mis au moins {0} : sa confiance monte de {1} et ta parole de {2}. Manqué (elle tombe, ou la force a manqué) sans que tu aies tenu ta part : {3} de confiance et {4} de parole en moins."
+msgstr "Reached: the planet holds to the end, the force asked for was kept and you put in at least {0}: its trust rises by {1} and your word by {2}. Missed (it falls, or the force fell short) without you having kept your part: {3} less trust and {4} less word."
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Atteint : la valeur demandée de ses vaisseaux est détruite, par toi ou par lui : sa confiance monte de {0} et ta parole de {1}. Manqué sans que tu aies détruit au moins {2} : {3} de confiance et {4} de parole en moins."
+msgstr "Reached: the value asked of its ships is destroyed, by you or by it: its trust rises by {0} and your word by {1}. Missed without you having destroyed at least {2}: {3} less trust and {4} less word."
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "(ta part {0}, la sienne {1})"
+msgstr "(your part {0}, its part {1})"
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Force gardée : {0} sur {1} {2} ; il reste {3}. Pour la tenir, garde au moins {4} sur la planète."
+msgstr "Force held: {0} of {1} {2}; {3} left. To hold it, keep at least {4} on the planet."
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Détruit : {0} sur {1} {2} ; il reste {3}. Sa flotte a été vue à {4}. Pour ne pas être blâmé, détruis au moins {5}."
+msgstr "Destroyed: {0} of {1} {2}; {3} left. Its fleet was seen at {4}. To avoid blame, destroy at least {5}."
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Force engagée : {0} sur {1} {2} ; il reste {3}. Pour ne pas être blâmé, engage au moins {4}."
+msgstr "Force committed: {0} of {1} {2}; {3} left. To avoid blame, commit at least {4}."
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "{0}, menacée par {1} : il faut ensemble une force de {2}"
+msgstr "{0}, threatened by {1}: together you need a force of {2}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "À toi"
+msgstr "Yours"
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Sa flotte de {0} est à {1} : il faut en détruire pour {2}"
+msgstr "Its fleet of {0} is at {1}: you must destroy {2} worth of it"
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Prendre une planète de votre ennemi commun, tenir l'une des vôtres contre lui, ou détruire une de ses flottes, sous {0} : elle agit avec toi"
+msgstr "Take a planet of your common enemy, hold one of yours against it, or destroy one of its fleets, within {0}: it acts with you"
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Prendre une planète"
+msgstr "Take a planet"
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Une planète de votre ennemi commun, voisine de vos frontières"
+msgstr "A planet of your common enemy, next to your borders"
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Défendre une planète"
+msgstr "Defend a planet"
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Une planète de l'un de vous deux que votre ennemi commun menace"
+msgstr "A planet of one of you that your common enemy threatens"
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Détruire une flotte"
+msgstr "Destroy a fleet"
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Une flotte de votre ennemi commun, vue, à portée de vos planètes"
+msgstr "A fleet of your common enemy, seen, within reach of your planets"
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Tenons {0} ensemble."
+msgstr "Let us hold {0} together."
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Détruisons la flotte de {0} à {1}."
+msgstr "Let us destroy the fleet of {0} at {1}."
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Détruire la flotte de {0} à {1}"
+msgstr "Destroy the fleet of {0} at {1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "valeur {0}"
+msgstr "value {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "prendre, tenir ou détruire ensemble"
+msgstr "take, hold or destroy together"
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Objectif commun avec {0} : défendre {1}, sous {2}."
+msgstr "Common goal with {0}: defend {1}, within {2}."
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Objectif commun avec {0} : détruire la flotte vue à {1}, sous {2}."
+msgstr "Common goal with {0}: destroy the fleet seen at {1}, within {2}."
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Objectif commun atteint : {0} a tenu. {1} te fait davantage confiance et ta parole monte."
+msgstr "Common goal reached: {0} held. {1} trusts you more and your word rises."
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Objectif commun atteint : la flotte vue à {0} est détruite. {1} te fait davantage confiance et ta parole monte."
+msgstr "Common goal reached: the fleet seen at {0} is destroyed. {1} trusts you more and your word rises."
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Objectif commun manqué : {0} n'a pas été tenue, et {1} t'en veut : ta part était trop faible."
+msgstr "Common goal missed: {0} was not held, and {1} blames you: your part was too small."
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Objectif commun manqué : la flotte vue à {0} n'est pas détruite, et {1} t'en veut : ta part était trop faible."
+msgstr "Common goal missed: the fleet seen at {0} is not destroyed, and {1} blames you: your part was too small."
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Objectif commun manqué : {0} n'a pas été tenue, sans reproche : tu avais tenu ta part."
+msgstr "Common goal missed: {0} was not held, but with no blame: you had kept your part."
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Objectif commun manqué : la flotte vue à {0} n'est pas détruite, sans reproche : tu avais tenu ta part."
+msgstr "Common goal missed: the fleet seen at {0} is not destroyed, but with no blame: you had kept your part."
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Objectif commun avec {0} annulé : la flotte vue à {1} n'est plus l'ennemie de vous deux."
+msgstr "Common goal with {0} cancelled: the fleet seen at {1} is no longer the enemy of you both."
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "{0} propose de défendre {1} ensemble"
+msgstr "{0} proposes to defend {1} together"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "{0} propose de détruire la flotte de {1}"
+msgstr "{0} proposes to destroy the fleet of {1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "{0} menace {1} : tenez-la {2} avec la force qu'il faut. Atteint, sa confiance monte de {3} et ta parole de {4} ; manqué sans ta part, elles baissent de {5} et de {6}."
+msgstr "{0} threatens {1}: hold it for {2} with the force needed. Reached, its trust rises by {3} and your word by {4}; missed without your part, they fall by {5} and {6}."
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Un ennemi commun"
+msgstr "A common enemy"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "sa planète"
+msgstr "its planet"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "La flotte de {0} vue à {1} est à sa portée : détruisez-la ensemble sous {2}. Atteint, sa confiance monte de {3} et ta parole de {4} ; manqué sans ta part, elles baissent de {5} et de {6}."
+msgstr "The fleet of {0} seen at {1} is within its reach: destroy it together within {2}. Reached, its trust rises by {3} and your word by {4}; missed without your part, they fall by {5} and {6}."
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "D'accord : nous le ferons ensemble."
+msgstr "Agreed: we will do it together."
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "À défendre avec {0} : l'écran Diplomatie dit où il en est."
+msgstr "To defend with {0}: the Diplomacy screen says how it stands."
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "La flotte de {0} à détruire avec {1} y a été vue : l'écran Diplomatie dit où il en est."
+msgstr "The fleet of {0} to destroy with {1} was seen there: the Diplomacy screen says how it stands."
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Diplomatie, au-delà des offres : chaque IA retient tes actes (« Mémoire des actes » de l'écran Diplomatie) ; ils pèsent sur sa confiance puis s'estompent, les trahisons le plus longtemps, et ta parole compte auprès de tous les camps. Avec un camp en paix ou allié, « Demander un soutien » t'envoie {0} crédits mais te laisse lui devoir un service : sa confiance baisse de {1} jusqu'à ce que tu le rendes ({2} crédits), au plus {3}. Un ultimatum qu'un camp défie reste une menace ouverte {4} : « Tenir ma menace » déclare la guerre et ta parole monte de {5} ; la laisser tomber la fait baisser de {6}. Entre alliés, « Fixer un objectif » désigne, en {7}, une planète ennemie à prendre, une planète des deux à défendre contre un ennemi commun, ou la flotte d'un ennemi commun à détruire : atteint, sa confiance monte de {8} et ta parole de {9} ; manqué sans que tu aies tenu au moins le quart de la force demandée (la moitié de ta part pour une prise), elles baissent de {10} et de {11}. Les IA t'écrivent aussi d'elles-mêmes : proposition, ultimatum, appel à l'aide, félicitations, avertissement. Un message à la fois, avec son délai et ce que vaut le silence ; jamais pendant la paix de départ."
+msgstr "Diplomacy beyond offers: each AI remembers your acts (\"Memory of acts\" on the Diplomacy screen); they weigh on its trust, then fade, betrayals the longest, and your word counts with every side. With a side at peace or allied, \"Ask for support\" sends you {0} credits but leaves you owing a favour: its trust falls by {1} until you return it ({2} credits), for {3} at most. An ultimatum a side defies stays an open threat for {4}: \"Keep my threat\" declares war and your word rises by {5}; letting it drop makes it fall by {6}. Between allies, \"Set a goal\" picks, within {7}, an enemy planet to take, a planet of the two of you to defend against a common enemy, or a common enemy's fleet to destroy: reached, its trust rises by {8} and your word by {9}; missed without you having kept at least a quarter of the force asked (half of your part for a take), they fall by {10} and {11}. The AIs also write to you of their own accord: proposal, ultimatum, call for help, congratulations, warning. One message at a time, with its delay and what silence is worth; never during the opening peace."
+
+#: Sim/GalaxyGoals.cs
+msgid "Ce n'est pas une planète de l'un de vous deux"
+msgstr "This is not a planet of either of you"
+
+#: Sim/GalaxyGoals.cs
+msgid "Aucun ennemi commun ne la menace"
+msgstr "No common enemy threatens it"
+
+#: Sim/GalaxyGoals.cs
+msgid "Cette flotte n'est pas à portée, ou plus vue"
+msgstr "This fleet is out of reach, or no longer seen"
+
+#: Sim/GalaxyGoals.cs
+msgid "Cette flotte est trop forte pour vous deux"
+msgstr "This fleet is too strong for the two of you"

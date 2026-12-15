@@ -322,7 +322,7 @@ public static partial class GalaxyAi
     /// threatens, else to destroy the fleet of an enemy of both that it sees and is the stronger of. Nothing without such a player, none
     /// with a goal already, in the tutorial, nor for the easy AI.
     /// </summary>
-    static void Rally(Galaxy g, Side side, GalaxyAIState ai)
+    public static void Rally(Galaxy g, Side side, GalaxyAIState ai)
     {
         if (ai.NoticeWait > 0 || g.Tutorial || Clumsy(ai)) return;
         foreach (var h in g.Factions.Values)
