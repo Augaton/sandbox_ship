@@ -172,6 +172,7 @@ public partial class GalaxyHud
             heldByDiplomacy = true;
         }
         foreach (var (b, d) in drawerButtons) Outline(b, d == Drawer.Diplomacy ? Palette.Accent : null);
+        diploMarked = true;
         diploSide ??= DiploRivals().FirstOrDefault(s => !G.Factions[s].Eliminated);
         RefreshDiplomacy();
     }
@@ -184,6 +185,7 @@ public partial class GalaxyHud
         diplomacy.QueueFree();
         diplomacy = null;
         foreach (var (b, d) in drawerButtons) Outline(b, d == drawer ? Palette.Accent : null);
+        diploMarked = false;
         if (heldByDiplomacy)
         {
             heldByDiplomacy = false;
@@ -200,6 +202,7 @@ public partial class GalaxyHud
         if (diploSide == rival) return;
         diploSide = rival;
         diploIntent = Intent.None;
+        goalOpen = false;
         (swapOpen, swapPlanet, swapTech) = (false, null, null);
         threadSeen = -1;
         diploScroll?.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, 0);
@@ -216,7 +219,7 @@ public partial class GalaxyHud
     {
         if (diplomacy is null) return;
         var me = G.Factions[Player];
-        diploReputation.Text = $"Ta réputation : {Signed(me.Reputation)} ({Repute(me.Reputation)})";
+        diploReputation.Text = $"Ta parole : {Signed(me.Reputation)} ({Repute(me.Reputation)})";
         Outline(diploTalkTab, diploTab == DiploTab.Talk ? Palette.Accent : null);
         Outline(diploRelationsTab, diploTab == DiploTab.Relations ? Palette.Accent : null);
         Sync(diploList, [.. DiploRivals().Select(RivalPart)]);
@@ -372,7 +375,7 @@ public partial class GalaxyHud
             b.Line(1).Text = f.Eliminated ? "éliminée" : f.AI is not null ? $"{word}, confiance {Signed(Galaxies.TrustOf(G, r, Player))}" : $"{word}, joueur";
             // Its own line: the view translates whole texts, and a longer one would be read as the shorter's.
             var news = b.Line(2);
-            news.Text = ultimatum ? "Ultimatum !" : offers > 1 ? $"{offers} offres en attente" : offers == 1 ? "Une offre en attente" : "";
+            news.Text = ultimatum ? "Ultimatum !" : offers > 1 ? $"{offers} messages en attente" : offers == 1 ? "Un message en attente" : "";
             news.Visible = offers > 0;
         });
     }
@@ -484,6 +487,8 @@ public partial class GalaxyHud
     string Because(Side r, Mood mood, TrustCause? cause, double weight)
     {
         if (mood <= Mood.Reserved && PreviewOf(r)?.Peace == DealWhy.Leader) return "Tu deviens trop puissant.";
+        // What it keeps in mind that weighs most the way it leans, in its words, before what moved its trust as a whole.
+        if (GalaxyAi.Heaviest(G, r, Player, mood) is { } act) return ActText(act.Kind);
         if (cause is TrustCause c) return Said(c, weight > 0);
         var word = G.Factions[Player].Reputation;
         if (word <= -8) return "On dit que ta parole ne vaut rien.";
@@ -534,9 +539,21 @@ public partial class GalaxyHud
             parts.Add(IntentPart(r, i));
             if (i == Intent.Trade && diploIntent == Intent.Trade && swapOpen && !Galaxies.AtWar(G, Player, r)) parts.Add(ExchangePart(r));
         }
+        // The requests and goals are with an AI, and not in the tutorial.
+        var plays = G.Factions[r].AI is not null && !G.Tutorial;
+        if (plays)
+        {
+            parts.Add(SupportPart(r));
+            parts.Add(GoalPart(r));
+        }
         parts.Add(WarPart(r));
         parts.Add(SectionPart("Accords en cours"));
         parts.Add(AccordsPart(r));
+        if (plays)
+        {
+            parts.Add(SectionPart($"Mémoire des actes de {NameOf(r)}"));
+            parts.Add(ActsPart(r));
+        }
         return parts;
     }
 
@@ -578,10 +595,10 @@ public partial class GalaxyHud
                 var threats = new List<Form>
                 {
                     new($"Exiger {Credits(demand, true)}", "Un tribut contre une trêve : elle paie si elle te craint", DealKind.Demand, Amount: demand, PerMinute: true),
-                    new($"Ultimatum : {Credits(ransom, false)}", $"Payer, ou la guerre : elle a {Left(Galaxies.UltimatumTime)} pour répondre. Ta réputation en souffre", DealKind.Ultimatum, Amount: ransom),
+                    new($"Ultimatum : {Credits(ransom, false)}", $"Payer, ou la guerre : elle a {Left(Galaxies.UltimatumTime)} pour répondre. Si elle te défie, tiens ta menace ({Left(Galaxies.ThreatTime)}) ou ta parole baisse", DealKind.Ultimatum, Amount: ransom),
                 };
                 foreach (var p in g.Planets.Where(p => Galaxies.CanDemandPlanet(g, Player, r, p.Id).Ok))
-                    threats.Add(new($"Ultimatum : {p.Name}", $"Céder {p.Name}, ou la guerre ; elle ne cède qu'une planète secondaire pour elle. Ta réputation en souffre", DealKind.Ultimatum, Planet: p.Id));
+                    threats.Add(new($"Ultimatum : {p.Name}", $"Céder {p.Name}, ou la guerre ; elle ne cède qu'une planète secondaire pour elle. Si elle te défie, tiens ta menace ({Left(Galaxies.ThreatTime)}) ou ta parole baisse", DealKind.Ultimatum, Planet: p.Id));
                 return threats;
         }
     }
@@ -926,11 +943,11 @@ public partial class GalaxyHud
         }
         foreach (var o in pending)
         {
-            var offered = new DealOffered(o.From, o.To, o.Kind, o.Amount, o.PerMinute, o.Target, o.Planet, o.Terms, o.Tech, o.Counter);
-            parts.Add(LinePart($"offer:{r}:{o.Kind}", new TalkLine(r, "", offered), o));
+            parts.Add(LinePart($"offer:{r}:{o.Kind}", new TalkLine(r, "", Offered(o)), o));
         }
         foreach (var o in G.Offers.Where(o => o.From == Player && o.To == r))
             parts.Add(TextPart($"Ton offre ({Noun(o.Kind)}) attend sa réponse : encore {Left(o.Remaining)}", Palette.Muted, 13));
+        if (ThreatPart(r) is { } threat) parts.Add(threat);
         if (parts.Count == 0) parts.Add(TextPart("Rien de neuf entre vous. Choisis une intention : sa réponse viendra ici.", Palette.Muted, 14));
         return parts;
     }
@@ -961,10 +978,17 @@ public partial class GalaxyHud
         }
         if (live is null) return row;
         var answers = Row(8);
-        var yes = Small(ultimatum ? "Céder" : "Accepter", () => Answer(o.From, o.Kind, true), "", primary: true);
+        var (yesText, noText) = AnswerWords(live);
+        var yes = Small(yesText, () => Answer(o.From, o.Kind, true), "", primary: true);
         yes.Name = "yes";
         answers.AddChild(yes);
-        answers.AddChild(Small(ultimatum ? "Refuser : la guerre" : "Refuser", () => Answer(o.From, o.Kind, false)));
+        answers.AddChild(Small(noText, () => Answer(o.From, o.Kind, false)));
+        if (ultimatum)
+        {
+            var counter = Small("Contre-offrir", () => CounterOffer(o.From));
+            counter.Name = "counter";
+            answers.AddChild(counter);
+        }
         var left = Text("", Palette.Muted, 13);
         left.Name = "left";
         answers.AddChild(left);
@@ -977,8 +1001,15 @@ public partial class GalaxyHud
         // A counter-offer's price is paid at once.
         var yes = (Button)c.FindChild("yes", true, false);
         var broke = now.Counter && now.Kind is not (DealKind.Planet or DealKind.Tech) && G.Factions[Player].Credits < now.Amount;
-        yes.Disabled = broke;
-        yes.TooltipText = broke ? "Crédits insuffisants" : "";
+        var cannot = now.Kind == DealKind.Notice && now.Note == NoticeKind.Alarm && G.Factions[Player].Credits < Galaxies.ReassureCost;
+        yes.Disabled = broke || cannot;
+        yes.TooltipText = broke || cannot ? "Crédits insuffisants" : "";
+        if (c.FindChild("counter", true, false) is Button counter)
+        {
+            var price = Galaxies.CounterPrice(G, now);
+            counter.Disabled = G.Factions[Player].Credits < price;
+            counter.TooltipText = counter.Disabled ? "Crédits insuffisants" : $"Lui verser {Credits(price, false)} au lieu de céder : elle les prend si elle t'estime, sinon c'est la guerre";
+        }
     });
 
     /// <summary>What the player says, proposing a deal.</summary>
@@ -1042,6 +1073,9 @@ public partial class GalaxyHud
                 return;
             case AiSaid s:
                 if (s.To == me) Talk(s.From, new TalkLine(s.From, RemarkText(s.From, s.What)));
+                return;
+            case DiploNews n:
+                if (n.A == me) Talk(n.B, new TalkLine(null, NewsText(n)));
                 return;
         }
         if (Galaxies.Entry(ev) is not { } e || (e.A != me && e.B != me) || e.Kind is ChronicleKind.Refused or ChronicleKind.Said or ChronicleKind.Issued or ChronicleKind.Asked) return;

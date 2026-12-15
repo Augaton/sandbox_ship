@@ -124,7 +124,9 @@ public static class Dev
     /// --deals: a campaign started with deals proposed, countered and offered, the diplomacy screen
     /// open, for its captures; --deals=open, the screen open before anything is proposed;
     /// --deals=accept, a counter-offer accepted; --deals=relations, on its second tab;
-    /// --deals=opening, during the opening peace, the peace intention open.
+    /// --deals=opening, during the opening peace, the peace intention open; --deals=memory (goals: no goal yet, the planets listed), the screen on an ally that remembers
+    /// acts, holds a favour owed and a goal; --deals=threat, on a camp that defied an ultimatum; --deals=mail, closed, with two
+    /// messages waiting; --deals=ultimatum, an AI's ultimatum and its dialog.
     /// </summary>
     public static bool Deals;
     public static string DealsView = "";

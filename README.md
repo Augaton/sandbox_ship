@@ -24,7 +24,10 @@ seul contre l'IA ou jusqu'à six joueurs en réseau, par équipes.
   commerce, vision partagée, guerres communes, tributs, ultimatums et offres combinées. Avant
   chaque offre, la réponse que donnerait l'IA ; sa confiance expliquée, une réputation que tous
   voient, l'historique de vos accords. Les IA parlent selon leur personnalité, demandent de
-  l'aide et se liguent contre le camp qui domine.
+  l'aide et se liguent contre le camp qui domine. Chaque IA garde la mémoire de tes actes (poids
+  et durée, les trahisons le plus longtemps) ; on peut lui demander un soutien (et lui devoir un
+  service), menacer et tenir sa menace, fixer à un allié un objectif commun, et les IA écrivent
+  d'elles-mêmes, un message à la fois, avec son délai.
 - **Escarmouche**, et ses variantes : Survie (des vagues d'Errants), Contrôle de zone (des
   balises à tenir), Assaut (une forteresse à prendre à temps), Régicide (chacun son vaisseau
   amiral), Chasse au Colosse (le premier à abattre un Colosse neutre gagne), Convoi (escorter

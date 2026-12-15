@@ -46,15 +46,17 @@ public partial class GalaxyHud
         DealKind.Peace => "la paix durable",
         DealKind.Planet => "l'échange de planète",
         DealKind.Tech => "l'échange de technologie",
+        DealKind.Notice => "le message",
         _ => "la demande de tribut",
     };
 
     /// <summary>What an offer is, as a rival makes it: "Bob propose une alliance".</summary>
-    string OfferTitle(DealOffered o) => OfferTitle(o.From, o.Kind, o.Amount, o.PerMinute, o.Target, o.Planet, o.Terms, o.Tech);
+    string OfferTitle(DealOffered o) => OfferTitle(o.From, o.Kind, o.Amount, o.PerMinute, o.Target, o.Planet, o.Terms, o.Tech, o.Note);
 
     string OfferTitle(Side from, DealKind kind, double amount, bool perMinute, Side? target = null, int? planet = null, DealTerms terms = DealTerms.None,
-        TechId? tech = null) => kind switch
+        TechId? tech = null, NoticeKind note = NoticeKind.Praise) => kind switch
     {
+        DealKind.Notice => note == NoticeKind.Alarm ? $"{NameOf(from)} s'inquiète de ta puissance" : $"{NameOf(from)} salue tes victoires",
         DealKind.Peace => $"{NameOf(from)} propose une paix durable",
         DealKind.Planet when planet is int p => G.Planets[p].Owner == from
             ? $"{NameOf(from)} propose de te céder {PlanetName(p)}{For(amount)}" : $"{NameOf(from)} demande {PlanetName(p)}{For(amount, true)}",
@@ -87,10 +89,13 @@ public partial class GalaxyHud
     static string For(double amount, bool theyPay = false) => amount <= 0 ? " en cadeau" : $" {(theyPay ? "contre" : "pour")} {Credits(amount, false)}";
 
     /// <summary>What accepting an offer would mean.</summary>
-    string OfferText(DealOffered o) => OfferText(o.From, o.Kind, o.Amount, o.PerMinute, o.Target, o.Planet);
+    string OfferText(DealOffered o) => OfferText(o.From, o.Kind, o.Amount, o.PerMinute, o.Target, o.Planet, o.Note);
 
-    string OfferText(Side from, DealKind kind, double amount, bool perMinute, Side? target = null, int? planet = null) => kind switch
+    string OfferText(Side from, DealKind kind, double amount, bool perMinute, Side? target = null, int? planet = null, NoticeKind note = NoticeKind.Praise) => kind switch
     {
+        DealKind.Notice when note == NoticeKind.Alarm => $"Elle te trouve trop puissant et craint la ligue qui pourrait se former contre toi. La rassurer lui coûte {Credits(Galaxies.ReassureCost, false)} : "
+            + $"sa confiance monte de {N(Galaxies.ReassureTrust)}.",
+        DealKind.Notice => $"Elle est en guerre contre ceux que tu viens de frapper. Un mot aimable fait monter sa confiance de {N(Galaxies.ThanksTrust)} ; l'ignorer ne coûte rien.",
         DealKind.Peace => $"Une paix sans fin : aucun combat ni flotte envoyée chez l'autre. Elle ne se rompt pas : on la dénonce, et la guerre vient {Minutes(Galaxies.NoticeTime)} après.",
         DealKind.Planet => "La planète change de mains avec ses installations ; les flottes de son ancien propriétaire en repartent.",
         DealKind.Tech => "Celle qui est en retard gagne un niveau de cette technologie.",
@@ -140,9 +145,11 @@ public partial class GalaxyHud
     /// <summary>The player answers an offer `rival` made, said in the thread.</summary>
     internal void Answer(Side rival, DealKind kind, bool yes)
     {
-        Talk(rival, new TalkLine(Player, !yes ? $"Je refuse {Noun(kind)}." : kind == DealKind.Ultimatum ? "Je cède à l'ultimatum." : $"J'accepte {Noun(kind)}."));
+        var note = G.Offers.Find(o => o.From == rival && o.To == Player && o.Kind == kind)?.Note;
+        Talk(rival, new TalkLine(Player, kind == DealKind.Notice ? (!yes ? "Je n'y donne pas suite." : note == NoticeKind.Alarm ? "Rassure-toi : je ne te veux aucun mal." : "Merci de ton message.")
+            : !yes ? $"Je refuse {Noun(kind)}." : kind == DealKind.Ultimatum ? "Je cède à l'ultimatum." : $"J'accepte {Noun(kind)}."));
         var r = scene.Sink.Send(new GalaxyCommand.AnswerDeal(rival, kind, yes));
-        if (yes && !r.Ok) Notify($"L'offre de {NameOf(rival)} n'est plus valable");
+        if (yes && !r.Ok) Notify(r.Reason == "Crédits insuffisants" ? r.Reason : $"L'offre de {NameOf(rival)} n'est plus valable");
         else if (!yes && !Showing(rival)) Notify($"Offre de {NameOf(rival)} refusée");
         RefreshSoon();
     }
@@ -191,7 +198,8 @@ public partial class GalaxyHud
         box.AddChild(HudKit.Para(OfferText(o)));
         box.AddChild(HudKit.Para(ultimatum ? $"Tu as {Left(Galaxies.UltimatumTime)} pour répondre."
             : $"L'offre tient {Left(Galaxies.OfferTime)} ; l'écran Diplomatie (T) la garde jusque-là.", Palette.Muted));
-        box.AddChild(Actions(
+        var buttons = new List<Button>
+        {
             Btn(ultimatum ? "Céder" : "Accepter", () =>
             {
                 CloseModal();
@@ -202,11 +210,14 @@ public partial class GalaxyHud
                 CloseModal();
                 Answer(o.From, o.Kind, false);
             }),
-            Btn("Diplomatie", () =>
-            {
-                CloseModal();
-                OpenDiplomacy(o.From);
-            })));
+        };
+        if (ultimatum) buttons.Add(CounterButton(o));
+        buttons.Add(Btn("Diplomatie", () =>
+        {
+            CloseModal();
+            OpenDiplomacy(o.From);
+        }));
+        box.AddChild(Actions([.. buttons]));
         OpenModal(p, stays: ultimatum);
     }
 
@@ -237,10 +248,19 @@ public partial class GalaxyHud
             case DealOffered { Counter: true } o when o.To == player:
                 Notify($"{NameOf(o.From)} te fait une contre-offre (Diplomatie, {Bindings.Label(Bindings.Diplomacy)})");
                 break;
+            case DealOffered o when o.To == player && o.Kind != DealKind.Ultimatum && G.Factions.TryGetValue(o.From, out var writer) && writer.AI is not null:
+                // An AI's message waits in the card, one at a time, and in the thread; the top bar's button counts it.
+                Sfx.Play(Sound.Alert);
+                Log(OfferTitle(o), [], null);
+                break;
             case DealOffered o when o.To == player:
                 Sfx.Play(Sound.Alert);
-                Notify(OfferTitle(o.From, o.Kind, o.Amount, o.PerMinute));
+                Notify(OfferTitle(o));
                 if (!DialogOpen) ShowOffer(o);
+                else toasts.Add(OfferTitle(o), () => OpenDiplomacy(o.From), Palette.Danger, null, 8000);
+                break;
+            case DiploNews n when n.A == player:
+                OnNews(n);
                 break;
             case DealRefused r when r.From == player && Showing(r.To):
                 break;
@@ -537,6 +557,10 @@ public partial class GalaxyHud
                     notes.Add(("Planète pillée", $"Revenu réduit de moitié encore {Left(i.Remaining)} ; aucun raid ne la vise d'ici là.", Palette.Danger));
                     break;
             }
+        }
+        if (g.Goals.Find(x => x.Planet == p.Id && (x.A == Player || x.B == Player)) is { } goal)
+        {
+            notes.Add(("Objectif commun", $"À prendre avec {NameOf(goal.A == Player ? goal.B : goal.A)} : l'écran Diplomatie dit où il en est.", Palette.Accent));
         }
         if (p.Owner is Side o && o != Player && Galaxies.AtPeace(g, Player, o))
         {

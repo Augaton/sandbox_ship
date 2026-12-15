@@ -375,6 +375,7 @@ public partial class GalaxyHud : CanvasLayer
         scroll.AddChild(body);
         BuildDrawer();
         BuildIdleBar();
+        BuildContactCard();
 
         banner = HudKit.Ignore(HudKit.Panel(12, 6));
         banner.SetAnchorsPreset(Control.LayoutPreset.CenterTop);
@@ -580,6 +581,7 @@ public partial class GalaxyHud : CanvasLayer
         UpdateSite(planet);
         UpdateInstitute();
         UpdateIdle();
+        UpdateContacts();
     }
 
     /// <summary>Changes that need the panel rebuilt; everything else is updated in place.</summary>
@@ -1691,6 +1693,12 @@ public partial class GalaxyHud : CanvasLayer
             + "Les Errants, neutres, gardent la planète la plus isolée avec leur Colosse : ils n'en bougent jamais et ne comptent pas pour la victoire. "
             + $"Chaque vaisseau abattu rapporte {HudKit.Percent(Worlds.KillShare)} de sa valeur ; le Colosse, {N(Raids.Bounty)} crédits et un niveau de recherche. "
             + "La campagne se sauvegarde toute seule ; « Continuer la campagne » la reprend depuis le menu.", Palette.Muted));
+        content.AddChild(HudKit.Para("Diplomatie, au-delà des offres : chaque IA retient tes actes (« Mémoire des actes » de l'écran Diplomatie) ; ils pèsent sur sa confiance puis s'estompent, les trahisons le plus longtemps, et ta parole compte auprès de tous les camps. "
+            + $"Avec un camp en paix ou allié, « Demander un soutien » t'envoie {N(Galaxies.SupportAmount)} crédits mais te laisse lui devoir un service : sa confiance baisse de {N(Galaxies.ServiceTrust)} jusqu'à ce que tu le rendes ({N(Galaxies.ServiceCost)} crédits), au plus {Minutes(Galaxies.ServiceTime)}. "
+            + $"Un ultimatum qu'un camp défie reste une menace ouverte {Left(Galaxies.ThreatTime)} : « Tenir ma menace » déclare la guerre et ta parole monte de {N(Galaxies.ThreatKept)} ; la laisser tomber la fait baisser de {N(-Galaxies.ThreatLapsed)}. "
+            + $"Entre alliés, « Fixer un objectif » désigne une planète ennemie à prendre ensemble en {Minutes(Galaxies.GoalTime)} : prise, sa confiance monte de {N(Galaxies.GoalTrust)} et ta parole de {N(Galaxies.GoalWord)} ; "
+            + $"manquée sans que tu aies engagé au moins la moitié de ta part, elles baissent de {N(-Galaxies.GoalBlameTrust)} et de {N(-Galaxies.GoalBlameWord)}. "
+            + "Les IA t'écrivent aussi d'elles-mêmes : proposition, ultimatum, appel à l'aide, félicitations, avertissement. Un message à la fois, avec son délai et ce que vaut le silence ; jamais pendant la paix de départ.", Palette.Muted));
         content.AddChild(HudKit.Para("Nomades : selon l'option « Nomades » du salon (Absents, Rares, Nombreux), les Errants tiennent des camps, des planètes entre les capitales : une garnison faible qui ne sort jamais, ni station ni construction. "
             + "Les prendre est facultatif ; un camp pris devient une planète ordinaire. Une caravane sans armes traverse parfois la carte : qui la coule touche la valeur de ses vaisseaux. "
             + $"En Nombreux, un camp lance une petite bande contre la planète voisine toutes les {N(Galaxies.RaidGap / 60)} à {N((Galaxies.RaidGap + Galaxies.RaidSpread) / 60)} minutes environ, une à la fois, et des mercenaires campent {Minutes(Galaxies.MercenaryTime)} sur une planète proche d'un camp : si elle est à toi, le bouton « Engager les mercenaires » de la planète les achète contre des crédits. "

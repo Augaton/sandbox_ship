@@ -113,6 +113,7 @@ public partial class GalaxyScreen : Node
     /// counter-offer; with --deals=open, nothing proposed yet, the peace intention open; with
     /// --deals=accept, the truce's counter-offer accepted; with --deals=relations, the second tab;
     /// with --deals=opening, nothing changed, the opening peace on, the peace intention open.
+    /// --deals=memory, goals, threat, mail and ultimatum show the diplomacy of acts instead (DevContacts).
     /// </summary>
     void DevDeals()
     {
@@ -120,6 +121,11 @@ public partial class GalaxyScreen : Node
         var rivals = g.Factions.Values.Where(f => f.Id != Player && f.AI is not null).Select(f => f.Id).ToList();
         if (rivals.Count == 0) return;
         var first = rivals[0];
+        if (Dev.DealsView is "memory" or "goals" or "threat" or "mail" or "ultimatum")
+        {
+            DevContacts(Dev.DealsView, rivals);
+            return;
+        }
         if (Dev.DealsView == "opening")
         {
             Hud.OpenDiplomacy(first);
@@ -164,6 +170,79 @@ public partial class GalaxyScreen : Node
             Drain();
         }
         if (Dev.DealsView == "relations") Hud.ShowRelations();
+    }
+
+    /// <summary>
+    /// Checking the diplomacy of acts (--deals=memory|goals|threat|mail|ultimatum, with --seats=3): the opening peace lifted, the first AI the
+    /// common enemy of the player and the second. `memory`: the screen on the second, allied, which supported the player (a favour owed),
+    /// remembers a few acts, and holds a goal half done; `goals`: the same, no goal yet, the planets to take listed. `threat`: the screen on the first, at peace, which defied an ultimatum and
+    /// left a threat open. `mail`: the screen closed, two messages written by the second (the card, the top bar's count). `ultimatum`:
+    /// the first, at peace, demands credits (the dialog with its counter-offer).
+    /// </summary>
+    void DevContacts(string view, List<Side> rivals)
+    {
+        if (rivals.Count < 2) return;
+        var g = Galaxy;
+        var (foe, friend) = (rivals[0], rivals[1]);
+        g.Truces.RemoveAll(t => t.Opening);
+        g.Factions[Player].Credits = 3000;
+        g.Factions[friend].Credits = 3000;
+        var ai = g.Factions[friend].AI!;
+        ai.Personality = Personality.Balanced;
+        ai.Trust[Player] = 45;
+        void Drain()
+        {
+            foreach (var ev in g.Events) Hud.OnEvent(ev);
+            g.Events.Clear();
+        }
+        void Cap(Side side, int ships) =>
+            Galaxies.AddShipsAt(g, side, g.Planets.First(p => p.Owner == side).Id, new ShipCounts { [ShipClass.Battlecruiser] = ships });
+        switch (view)
+        {
+            case "memory":
+            case "goals":
+                // A planet next to the player's capital is the foe's: the goal has a target.
+                var capital = g.Planets.First(p => p.Owner == Player).Id;
+                if (g.Planets.FirstOrDefault(p => p.Owner != Player && Galaxies.Neighbours(g, capital).Contains(p.Id)) is { } border) border.Owner = foe;
+                g.Pacts.Add(new Pact { Kind = DealKind.Alliance, A = Player, B = friend });
+                Cap(Player, 6);
+                Cap(friend, 6);
+                Galaxies.AskSupport(g, Player, friend);
+                ai.Acts.TryGetValue(Player, out var acts);
+                acts ??= ai.Acts[Player] = [];
+                acts.Add(new Act { Kind = ActKind.Gift, Weight = 12, Span = 600, Remaining = 340 });
+                acts.Add(new Act { Kind = ActKind.JointWarKept, Weight = 8, Span = 600, Remaining = 500 });
+                acts.Add(new Act { Kind = ActKind.Attacked, Weight = -10, Span = 600, Remaining = 120 });
+                if (view == "memory" && g.Planets.FirstOrDefault(p => p.Owner == foe && Galaxies.CanSetGoal(g, Player, friend, p.Id).Ok) is { } aim)
+                {
+                    Galaxies.SetGoal(g, Player, friend, aim.Id);
+                    var goal = Galaxies.GoalOf(g, Player, friend)!;
+                    (goal.Remaining, goal.ShareA, goal.ShareB) = (1500, goal.Need * 0.35, goal.Need * 0.25);
+                }
+                Drain();
+                Hud.OpenDiplomacy(friend);
+                if (view == "goals") Hud.ShowGoals();
+                break;
+            case "threat":
+                Cap(Player, 40);
+                g.Truces.Add(new Truce { A = Player, B = foe, Remaining = Galaxies.TruceTime });
+                Hud.OpenDiplomacy(foe);
+                Hud.Propose(foe, DealKind.Ultimatum, 9000);
+                Drain();
+                break;
+            case "mail":
+                g.Pacts.Add(new Pact { Kind = DealKind.Alliance, A = Player, B = friend });
+                GalaxyAi.Praise(g, Player, foe);
+                Galaxies.ProposeDeal(g, friend, Player, DealKind.Trade);
+                Drain();
+                break;
+            default:
+                g.Truces.Add(new Truce { A = Player, B = foe, Remaining = Galaxies.TruceTime });
+                Cap(foe, 30);
+                Galaxies.ProposeDeal(g, foe, Player, DealKind.Ultimatum, 600);
+                Drain();
+                break;
+        }
     }
 
     /// <summary>The campaign tutorial's card, in its galaxy only.</summary>
