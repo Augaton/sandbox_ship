@@ -1007,6 +1007,66 @@ public static partial class ShipForge
         return c;
     }
 
+    /// <summary>
+    /// The ancient Sentinel: a hull of no race, a monolith. A long lozenge of dark stone, its prow drawn out to a spear, three courses
+    /// of cut slabs laid down it, two outriggers carrying the flank guns, and in the middle a heart sunk in a ring of plate,
+    /// burning, with runes of light cut along the stone. The race only gives it its colors (and its engines and sockets).
+    /// </summary>
+    static Canvas Sentinel(Faction f)
+    {
+        var c = new Canvas(176, 250);
+        var k = KitOf(f, c);
+        // The outriggers first: the hull lies over their roots.
+        var rigs = c.Pair((50, 100), (66, 62), (78, 94), (86, 122), (86, 176), (74, 200), (52, 194));
+        c.Raise(rigs, M.Hull, 5, 3f);
+        c.Inset(rigs, 2.5f, 1f);
+        c.Carve(c.Line(76, 124, 76, 168), 1.1f);
+        // The great hull: a lozenge, broadest abaft the middle, ending in a blunt stern.
+        var hull = c.Body((0.5, 4), (8, 34), (26, 80), (52, 124), (70, 156), (66, 204), (46, 238), (32, 246));
+        c.Raise(hull, M.Hull, 7, 4f);
+        c.Inset(hull, 2.5f, 1.2f);
+        // Three courses of slabs down its length, each narrower and higher: cut stone, laid one on the other.
+        foreach (var (half, top, bottom, height) in new[] { (48.0, 66.0, 232.0, 10f), (32.0, 48.0, 222.0, 13f), (15.0, 30.0, 208.0, 16f) })
+        {
+            var slab = c.Body((half * 0.3, top), (half, top + 24), (half, bottom - 16), (half * 0.7, bottom));
+            c.Raise(slab, M.Plate, height, 2.5f);
+            c.Inset(slab, 2f, 1.2f);
+        }
+        // Joints between the stones, across the slabs.
+        foreach (var y in new[] { 150.0, 168, 186, 204, 222 }) c.Carve(c.Line(4, y, 44 - (y - 150) * 0.25, y), 0.9f);
+        // Two tusks either side of the spear, leaning out.
+        var tusks = c.Pair((9, 78), (13, 44), (24, 70), (26, 96), (12, 96));
+        c.Raise(tusks, M.Plate, 12, 2f);
+        c.Dye(c.Front(tusks, 1), M.Trim);
+        // The spear of the prow, edged in trim.
+        var spear = c.Body((0.5, 2), (3.5, 22), (5, 46), (0.5, 50));
+        c.Raise(spear, M.Plate, 18, 2f);
+        c.Dye(c.Front(spear, 1), M.Trim);
+        // Runes of light cut along the stone: a channel down the prow, branches that leave the heart on the slabs.
+        c.Carve(c.Line(0, 52, 0, 88), 1.3f);
+        c.Glow(c.Line(0, 54, 0, 86), M.Glass, 1);
+        foreach (var (x0, y0, x1, y1) in new[] { (7.0, 112.0, 30.0, 104.0), (8.0, 120.0, 36.0, 124.0), (6.0, 134.0, 26.0, 150.0), (0.0, 138.0, 0.0, 200.0) })
+        {
+            c.Carve(c.Line(x0, y0, x1, y1), 1.1f);
+            c.Glow(c.Line(x0, y0, x1, y1), M.Glass, 1);
+        }
+        c.Glow(c.Line(0, 156, 0, 196), M.Light, 1);
+        // The heart: a red-hot core in a sunken ring of plate, a ring of lit studs around it.
+        c.Raise(c.Oval(0, 114, 22, 24), M.Plate, 9, 3f);
+        c.Carve(c.Oval(0, 114, 17, 19), 2.4f);
+        c.Glow(c.Oval(0, 114, 15, 17), M.Core, 0);
+        c.Glow(c.Oval(0, 113, 10, 12), M.Core, 1);
+        c.Glow(c.Oval(-2, 108, 3.5, 4.5), M.Core, 2);
+        for (var i = 0; i < 8; i++)
+        {
+            var a = i * Math.Tau / 8 + 0.2;
+            c.Glow(c.Oval(Math.Cos(a) * 19.5, 114 + Math.Sin(a) * 21.5, 1.4, 1.4), M.Light, 2);
+        }
+        Stern(c, 246, 33);
+        k.Engines(246, 0, 36);
+        return c;
+    }
+
     /// <summary>An engine block across the stern, `half` wide either side, ending at `y`: the engines sit on it, whatever the hull's taper.</summary>
     static void Stern(Canvas c, double y, double half)
     {
@@ -1403,7 +1463,7 @@ public static partial class ShipForge
     static readonly ShipClass[] Lacking =
     [
         ShipClass.Bulwark, ShipClass.Carrier, ShipClass.Titan, ShipClass.Leviathan, ShipClass.Colossus,
-        ShipClass.Artillery, ShipClass.Corvette, ShipClass.Jammer, ShipClass.Stealth, ShipClass.EscapePod,
+        ShipClass.Artillery, ShipClass.Corvette, ShipClass.Jammer, ShipClass.Stealth, ShipClass.EscapePod, ShipClass.Sentinel,
     ];
 
     /// <summary>The classes drawn here for a faction: those the packs lack, and every one for the Errants, who have no pack.</summary>
@@ -1470,6 +1530,7 @@ public static partial class ShipForge
             ShipClass.Jammer => (Jammer(faction), 0),
             ShipClass.Stealth => (Stealth(faction), 1),
             ShipClass.EscapePod => (Pod(), 0),
+            ShipClass.Sentinel => (Sentinel(faction), 1),
             _ => throw new ArgumentOutOfRangeException(nameof(cls)),
         };
         Bases(canvas, KitOf(faction, canvas), cls);

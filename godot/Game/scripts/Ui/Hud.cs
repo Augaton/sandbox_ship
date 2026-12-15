@@ -29,7 +29,7 @@ public partial class Hud : CanvasLayer
         {
             ShipClass.Scout, ShipClass.Fighter, ShipClass.Bomber, ShipClass.Corvette, ShipClass.Support, ShipClass.Torpedo,
             ShipClass.Frigate, ShipClass.Jammer, ShipClass.Stealth, ShipClass.Artillery,
-        }.Concat(Ships.All).Distinct().Where(c => !Ships.Defs[c].FromHangar),
+        }.Concat(Ships.All).Distinct().Where(c => !Ships.Defs[c].FromHangar && !Ships.Defs[c].Antique),
     ];
     /// <summary>Build buttons are laid out in columns at least this wide (a picture, then room for the name), 6 pixels apart.</summary>
     const int ColumnWidth = 132 + LabelButton.IconRoom, ColumnGap = 6;

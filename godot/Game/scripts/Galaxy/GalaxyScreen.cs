@@ -408,7 +408,7 @@ public partial class GalaxyScreen : Node
                 if (mb.ButtonIndex == MouseButton.Right)
                 {
                     // Picking a rally point or a lance's target: a right click gives up, as in battle.
-                    if (CancelLance()) Hud.Toast("Tir annulé");
+                    if (CancelLance() | CancelAncient()) Hud.Toast("Tir annulé");
                     else if (Rallying) Rallying = false;
                     else if (Pick(mb.Position) is int dest)
                     {
@@ -531,7 +531,7 @@ public partial class GalaxyScreen : Node
         {
             case Key.Escape:
                 // A lance's target or the rally point being picked first, then the diplomacy screen, the drawer, the selection, then the menu.
-                if (CancelLance()) Hud.Toast("Tir annulé");
+                if (CancelLance() | CancelAncient()) Hud.Toast("Tir annulé");
                 else if (Rallying) Rallying = false;
                 else if (!Hud.CloseDiplomacy() && !Hud.CloseDrawer())
                 {
@@ -914,6 +914,7 @@ public partial class GalaxyScreen : Node
             for (var i = 0; i < p.Station; i++) Draw.Rect(o, x - p.Station * 4 + i * 8, y - r - 12, 6, 6, Palette.Text);
         }
         DrawMarksOver(o);
+        DrawAncients(o);
 
         // Fleets that met on a lane fight where they met.
         foreach (var b in g.Battles)

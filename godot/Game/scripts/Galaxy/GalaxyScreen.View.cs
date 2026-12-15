@@ -5,6 +5,7 @@ using Godot;
 using SandboxShip.Core;
 using SandboxShip.Render;
 using SandboxShip.Sim;
+using SandboxShip.Sim.Data;
 
 namespace SandboxShip.Campaign;
 
@@ -285,6 +286,11 @@ public partial class GalaxyScreen
         if (LanceFrom is int from)
         {
             AimLance(from, Pick(at));
+            return true;
+        }
+        if (AncientAim is AncientTech weapon)
+        {
+            AimAncient(weapon, Pick(at));
             return true;
         }
         if (Rallying)

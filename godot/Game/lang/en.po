@@ -10617,3 +10617,395 @@ msgstr "Spotting at the next step: {0} (detection {1}, {2} here)."
 #: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
 msgid "{0} · repérage {1}"
 msgstr "{0} · spotting {1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Fouillées par {0} : le fragment {1} est pris. Plus rien à y trouver."
+msgstr "Dug by {0}: the {1} fragment is gone. Nothing left to find."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid " (Résonance comprise)"
+msgstr " (Resonance included)"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Contient : un fragment {0}. Garde : {1} points{2}. La fouille dure {3} : une flotte qui pèse la garde emporte le fragment, et deux si elle pèse {4} fois la garde."
+msgstr "Holds: a {0} fragment. Guard: {1} points{2}. A dig lasts {3}: a fleet that weighs the guard takes the fragment, and two if it weighs {4} times the guard."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Garde et fragment inconnus. Une sonde les révèle de loin ; sans elle, une flotte trop faible serait anéantie, héros compris."
+msgstr "Guard and fragment unknown. A probe reveals them from afar; without one, a fleet too weak would be wiped out, heroes included."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Sonder ({0} cr)"
+msgstr "Probe ({0} cr)"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Envoie une sonde : {0} plus tard, la garde et le fragment de ces ruines sont connus."
+msgstr "Sends a probe: {0} later, the guard and the fragment of these ruins are known."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Fouille arrêtée"
+msgstr "Dig stopped"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Arrête la fouille : la flotte peut repartir, rien n'est emporté."
+msgstr "Stops the dig: the fleet can leave, nothing is taken."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Fouiller"
+msgstr "Dig"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Sonde en route : {0} s"
+msgstr "Probe on its way: {0} s"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Fouille : {0}, encore {1} s"
+msgstr "Dig: {0}, {1} s left"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Ta flotte pèse {0} points"
+msgstr "Your fleet weighs {0} points"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Ta flotte pèse {0} points, contre une garde inconnue"
+msgstr "Your fleet weighs {0} points, against an unknown guard"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Fouille pendant {0}, la flotte posée sur la planète, sans pouvoir en repartir."
+msgstr "Digs for {0}, the fleet docked on the planet, unable to leave it."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Antiques"
+msgstr "Ancients"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Les recherches antiques : fragments, études, armes et méfiance des autres camps."
+msgstr "The ancient researches: fragments, studies, weapons and the mistrust of the other sides."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Recherches antiques"
+msgstr "Ancient researches"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "{0} : {1}, encore {2}"
+msgstr "{0}: {1}, {2} left"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Les ruines livrent des fragments d'armes, de coques et de noyaux. Un institut, bâtiment du sol, les étudie : une étude à la fois. Les armes antiques frappent loin, mais les autres camps s'en souviennent."
+msgstr "The ruins give fragments of weapons, hulls and cores. An institute, a ground building, studies them: one study at a time. Ancient weapons strike far, but the other sides remember."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Méfiance des autres camps : {0} / {1}"
+msgstr "Mistrust of the other sides: {0} / {1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid " : plus aucune trêve ni paix ne te sera accordée"
+msgstr ": no truce or peace will be granted to you"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid " ; à {0}, plus aucune trêve ni paix"
+msgstr "; at {0}, no more truce or peace"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Institut : {0}. Ses armes portent à {1} voies."
+msgstr "Institute: {0}. Its weapons reach {1} lanes."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Pas d'institut"
+msgstr "No institute"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Bâtis-en un sur une planète à station niveau {0} ({1} cr, {2}), onglet Bâtiments. Un seul par camp ; sans lui, aucune étude n'avance."
+msgstr "Build one on a planet with a level {0} station ({1} cr, {2}), Buildings tab. One per side; without it, no study moves on."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Les ruines connues"
+msgstr "Known ruins"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "fouillées par {0}"
+msgstr "dug by {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "{0}, garde {1}"
+msgstr "{0}, guard {1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "pas sondées"
+msgstr "not probed"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "étudié"
+msgstr "studied"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "en cours"
+msgstr "under way"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Étudier"
+msgstr "Study"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Lance l'étude : fragments et crédits sont payés tout de suite."
+msgstr "Starts the study: fragments and credits are paid at once."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Demande : {0}"
+msgstr "Needs: {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Recharge : {0}, encore {1}"
+msgstr "Recharge: {0}, {1} left"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Prête"
+msgstr "Ready"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Choisis ensuite une planète ennemie à portée de l'institut."
+msgstr "Then pick an enemy planet within reach of the institute."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Il faut un institut."
+msgstr "An institute is needed."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Méfiance des autres camps : de {0} à {1} : plus aucune trêve ni paix ne te serait accordée."
+msgstr "Mistrust of the other sides: from {0} to {1}: no truce or peace would be granted to you."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Méfiance des autres camps : de {0} à {1} (à {2}, plus aucune trêve)."
+msgstr "Mistrust of the other sides: from {0} to {1} (at {2}, no more truce)."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Sonde sur {0} : {1}, garde {2}"
+msgstr "Probe at {0}: {1}, guard {2}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Ruines de {0} fouillées : {1}"
+msgstr "Ruins of {0} dug: {1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "{0} fouille les ruines de {1}"
+msgstr "{0} digs the ruins of {1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Ta flotte a été anéantie dans les ruines de {0} : {1} points contre une garde de {2}"
+msgstr "Your fleet was wiped out in the ruins of {0}: {1} points against a guard of {2}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Fouille de {0} perdue : {1} a emporté les ruines avant toi"
+msgstr "Dig of {0} lost: {1} took the ruins before you"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Étude terminée : {0}"
+msgstr "Study done: {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "{0} termine une étude antique : {1}"
+msgstr "{0} finishes an ancient study: {1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "{0} : {1} frappée"
+msgstr "{0}: {1} struck"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "{0} frappée par {1} des {2}"
+msgstr "{0} struck by the {2}' {1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "{0} tire {1} sur {2}"
+msgstr "{0} fires {1} at {2}"
+
+#: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
+msgid " ; méfiance des armes antiques {0}{1}"
+msgstr "; mistrust for ancient weapons {0}{1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
+msgid ", redoutée de tous"
+msgstr ", feared by all"
+
+#: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
+msgid "Tes armes antiques nous effraient."
+msgstr "Your ancient weapons frighten us."
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "institut des antiques"
+msgstr "ancients' institute"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Recherches antiques : certaines ruines, marquées d'un éclat de pierre, tiennent un fragment d'arme, de coque ou de noyau, gardé par des sentinelles qui valent des points de flotte. Une sonde ({0} cr, {1}) révèle la garde et le fragment ; une flotte posée sur la planète fouille {2} et les emporte si elle pèse la garde, sinon elle est anéantie. Qui finit le premier prend les ruines. L'institut des antiques (station niveau {3}, un par camp) étudie les fragments, une étude à la fois, dans le bouton « Antiques » : armes de destruction, Sentinelle ancienne (un seul vaisseau, très puissant) et technologies. Une arme frappe une planète ennemie jusqu'à {4} voies de l'institut, puis recharge {5}. Chaque tir augmente la méfiance des autres camps, qui baisse peu à peu : à {6}, aucune IA n'accorde plus de trêve ni de paix."
+msgstr "Ancient researches: some ruins, marked by a chip of stone, hold a fragment of a weapon, a hull or a core, guarded by sentinels worth fleet points. A probe ({0} cr, {1}) reveals the guard and the fragment; a fleet docked on the planet digs for {2} and takes it if it weighs the guard, otherwise it is wiped out. Whoever finishes first takes the ruins. The ancients' institute (level {3} station, one per side) studies the fragments, one study at a time, from the \"Ancients\" button: weapons of destruction, the ancient Sentinel (a single, very powerful ship) and technologies. A weapon strikes an enemy planet up to {4} lanes from the institute, then recharges for {5}. Each shot raises the other sides' mistrust, which fades little by little: at {6}, no AI grants a truce or peace any more."
+
+#: Game/scripts/Galaxy/GalaxyScreen.Ancients.cs
+msgid "Clique sur une planète ennemie à portée de l'institut (Échap : annuler)"
+msgstr "Click an enemy planet within reach of the institute (Esc: cancel)"
+
+#: Game/scripts/Ui/Codex.cs
+msgid "Antique, unique : trois rayons anciens et un dôme de bouclier sur la flotte. Se débloque par l'étude des ruines, en campagne seulement."
+msgstr "Ancient and unique: three ancient rays and a shield dome over the fleet. Unlocked by studying the ruins, in the campaign only."
+
+#: Sim/Data/Ancients.cs
+msgid "Armes de destruction"
+msgstr "Weapons of destruction"
+
+#: Sim/Data/Ancients.cs
+msgid "Vaisseau antique"
+msgstr "Ancient ship"
+
+#: Sim/Data/Ancients.cs
+msgid "Technologies"
+msgstr "Technologies"
+
+#: Sim/Data/Ancients.cs
+msgid "Résonance"
+msgstr "Resonance"
+
+#: Sim/Data/Ancients.cs
+msgid "Les sentinelles te laissent approcher : garde des ruines −20 %."
+msgstr "The sentinels let you come close: ruins' guard −20%."
+
+#: Sim/Data/Ancients.cs
+msgid "Lance du Premier Âge"
+msgstr "First Age Lance"
+
+#: Sim/Data/Ancients.cs
+msgid "Frappe orbitale : détruit les défenses d'une planète ennemie et la moitié de sa garnison. Recharge 2 min."
+msgstr "Orbital strike: destroys an enemy planet's defenses and half its garrison. Recharge 2 min."
+
+#: Sim/Data/Ancients.cs
+msgid "Cataclysme"
+msgstr "Cataclysm"
+
+#: Sim/Data/Ancients.cs
+msgid "Détruit toute la flotte d'une planète ennemie et baisse sa station d'un niveau. Les autres camps s'en souviennent."
+msgstr "Destroys an enemy planet's whole fleet and lowers its station by a level. The other sides remember."
+
+#: Sim/Data/Ancients.cs
+msgid "Plans de la Sentinelle"
+msgstr "Sentinel plans"
+
+#: Sim/Data/Ancients.cs
+msgid "Déchiffre les plans de la coque antique."
+msgstr "Deciphers the plans of the ancient hull."
+
+#: Sim/Data/Ancients.cs
+msgid "Sentinelle ancienne"
+msgstr "Ancient Sentinel"
+
+#: Sim/Data/Ancients.cs
+msgid "Débloque un vaisseau unique, très puissant, à construire dans un chantier de niveau 3."
+msgstr "Unlocks a unique, very powerful ship, built in a level 3 yard."
+
+#: Sim/Data/Ancients.cs
+msgid "Alliages anciens"
+msgstr "Ancient alloys"
+
+#: Sim/Data/Ancients.cs
+msgid "Blindage de tous tes vaisseaux +15 %."
+msgstr "Armor of all your ships +15%."
+
+#: Sim/Data/Ancients.cs
+msgid "Noyau stable"
+msgstr "Stable core"
+
+#: Sim/Data/Ancients.cs
+msgid "Un niveau de recherche de boucliers gratuit."
+msgstr "One free shield research level."
+
+#: Sim/Data/Galaxy.cs
+msgid "Des fragments antiques, gardés par des sentinelles : une flotte assez forte qui y reste une minute les rapporte."
+msgstr "Ancient fragments, guarded by sentinels: a fleet strong enough that stays there a minute brings them back."
+
+#: Sim/Data/Units.cs
+msgid "{0} : une seule à la fois"
+msgstr "{0}: only one at a time"
+
+#: Sim/Galaxy.cs
+msgid "Institut des antiques"
+msgstr "Ancients' institute"
+
+#: Sim/Galaxy.cs
+msgid "Aucune ruine dans cette galaxie"
+msgstr "No ruins in this galaxy"
+
+#: Sim/Galaxy.cs
+msgid "Un seul Institut"
+msgstr "Only one institute"
+
+#: Sim/Galaxy.cs
+msgid "Étude requise : {0}"
+msgstr "Study needed: {0}"
+
+#: Sim/GalaxyAiDiplomacy.cs
+msgid "Tes armes antiques nous effraient : aucune trêve"
+msgstr "Your ancient weapons frighten us: no truce"
+
+#: Sim/GalaxyAncients.cs
+msgid "Pas de ruines ici"
+msgstr "No ruins here"
+
+#: Sim/GalaxyAncients.cs
+msgid "Ruines déjà fouillées"
+msgstr "Ruins already dug"
+
+#: Sim/GalaxyAncients.cs
+msgid "Ruines déjà sondées"
+msgstr "Ruins already probed"
+
+#: Sim/GalaxyAncients.cs
+msgid "Sonde en route"
+msgstr "Probe on its way"
+
+#: Sim/GalaxyAncients.cs
+msgid "Flotte en fouille"
+msgstr "Fleet digging"
+
+#: Sim/GalaxyAncients.cs
+msgid "Déjà en fouille"
+msgstr "Already digging"
+
+#: Sim/GalaxyAncients.cs
+msgid "Flotte vide"
+msgstr "Empty fleet"
+
+#: Sim/GalaxyAncients.cs
+msgid "Puissance insuffisante ({0} points contre une garde de {1})"
+msgstr "Not enough power ({0} points against a guard of {1})"
+
+#: Sim/GalaxyAncients.cs
+msgid "Pas en fouille"
+msgstr "Not digging"
+
+#: Sim/GalaxyAncients.cs
+msgid "Déjà étudié"
+msgstr "Already studied"
+
+#: Sim/GalaxyAncients.cs
+msgid "Institut des antiques requis"
+msgstr "Ancients' institute needed"
+
+#: Sim/GalaxyAncients.cs
+msgid "Une étude à la fois"
+msgstr "One study at a time"
+
+#: Sim/GalaxyAncients.cs
+msgid "Fragments insuffisants"
+msgstr "Not enough fragments"
+
+#: Sim/GalaxyAncients.cs
+msgid "Arme non étudiée"
+msgstr "Weapon not studied"
+
+#: Sim/GalaxyAncients.cs
+msgid "Hors de portée ({0} voies de l'Institut au plus)"
+msgstr "Out of reach (at most {0} lanes from the Institute)"
+
+#: Sim/Structures.cs
+msgid "Se construit en campagne, après son étude"
+msgstr "Built in the campaign, after its study"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
+msgid "Chaque tir l'augmente (Lance du Premier Âge +{0}, Cataclysme +{1}) et elle baisse de 1 toutes les {2} s. Elle entame aussi la confiance de chaque camp."
+msgstr "Each shot raises it (First Age Lance +{0}, Cataclysm +{1}) and it falls by 1 every {2} s. It also wears down every side's trust."

@@ -20,6 +20,7 @@ public partial class GalaxyHud : CanvasLayer
     [
         GalaxyBuildKind.Station, GalaxyBuildKind.Mine, GalaxyBuildKind.Platform, GalaxyBuildKind.PlatformTier,
         GalaxyBuildKind.Lab, GalaxyBuildKind.Academy, GalaxyBuildKind.RepairDock, GalaxyBuildKind.IonCannon, GalaxyBuildKind.StarLance,
+        GalaxyBuildKind.Institute,
     ];
 
     enum Tab { Planet, Buildings, Ships, Research }
@@ -250,6 +251,7 @@ public partial class GalaxyHud : CanvasLayer
         GalaxyBuildKind.IonCannon => Assets.BuildingIcon(Race, BuildableType.IonCannon),
         GalaxyBuildKind.StarLance => Assets.BuildingIcon(Race, BuildableType.StarLance),
         GalaxyBuildKind.Academy => AcademyIcon(),
+        GalaxyBuildKind.Institute => InstituteIcon(),
         _ => null,
     };
 
@@ -575,6 +577,8 @@ public partial class GalaxyHud : CanvasLayer
         UpdateExtras(planet);
         UpdateLance(planet);
         UpdateGhosts(planet);
+        UpdateSite(planet);
+        UpdateInstitute();
         UpdateIdle();
     }
 
@@ -585,7 +589,7 @@ public partial class GalaxyHud : CanvasLayer
         var f = g.Factions[Player];
         var research = $"{string.Concat(Techs.All.Select(t => f.Research[t]))}:{string.Join(",", ResearchQueue.Jobs(f).Select(j => j.Tech))}";
         if (p is null) return $"{tab}|none|{research}|{TransitSignature(Transit())}";
-        var fleets = string.Join(";", Galaxies.FleetsAt(g, p.Id).Select(fl => $"{fl.Side}:{DescribeShips(fl.Ships, fl.Heroes)}:{RanksSignature(fl.Ranks)}:{fl.Training is not null}"));
+        var fleets = string.Join(";", Galaxies.FleetsAt(g, p.Id).Select(fl => $"{fl.Side}:{DescribeShips(fl.Ships, fl.Heroes)}:{RanksSignature(fl.Ranks)}:{fl.Training is not null}:{fl.Dig is not null}"));
         var battle = Galaxies.BattleAt(g, p.Id);
         var visible = Galaxies.Known(g, Player, p);
         // Several planets selected: which, how many of them are the player's, and their fleets.
@@ -593,7 +597,7 @@ public partial class GalaxyHud : CanvasLayer
             ? $"{string.Join(",", scene.Selection)}/{OwnTargets().Count}/"
                 + string.Join(";", scene.Selection.SelectMany(id => Galaxies.FleetsAt(g, id, Player)).Select(fl => DescribeShips(fl.Ships, fl.Heroes)))
             : "";
-        return string.Join("|", tab, p.Id, visible, p.Owner, p.Station, p.Mines, p.Platforms, p.PlatformTier, p.Lab, p.Academy, p.RepairDock, p.IonCannon, fleets, Courted(p), GhostSignature(p),
+        return string.Join("|", tab, p.Id, visible, p.Owner, p.Station, p.Mines, p.Platforms, p.PlatformTier, p.Lab, p.Academy, SiteSignature(p), p.RepairDock, p.IonCannon, fleets, Courted(p), GhostSignature(p),
             string.Join(",", p.Units.Select(q => q.Kind)), string.Join(",", p.Buildings.Select(q => q.Kind)), battle, p.Occupation?.Side, research, selection, DepthSignature(p));
     }
 
@@ -617,6 +621,8 @@ public partial class GalaxyHud : CanvasLayer
         courtLabel = trainLabel = null;
         ghostLines.Clear();
         sweepButton = null;
+        probeLabel = digLabel = null;
+        probeButton = digButton = null;
         courtButton = null;
         hireButton = null;
         eta = rallyLabel = null;
@@ -666,13 +672,15 @@ public partial class GalaxyHud : CanvasLayer
             body.AddChild(Text(yards > 1
                 ? $"Clic : un vaisseau sur chacune des {yards} planètes, tant que les crédits et le plafond de flotte le permettent. Clic droit : production en boucle sur toutes. Les héros, sur {p.Name} seulement."
                 : "Clic droit sur un vaisseau : production en boucle, qui attend les crédits.", Palette.Muted, wrap: true));
-            var builds = ShipyardClasses.Select(GalaxyBuild.Ship).Concat(Heroes.Of(Race).Select(h => GalaxyBuild.HeroOf(h.Id)));
+            // An antique hull is offered once its study is done: before, the button would only say no.
+            var builds = ShipyardClasses.Where(c => !Ships.Defs[c].Antique || G.Factions[Player].Ancient.Has(AncientTech.SentinelShip))
+                .Select(GalaxyBuild.Ship).Concat(Heroes.Of(Race).Select(h => GalaxyBuild.HeroOf(h.Id)));
             RenderBuilds(p, [.. builds]);
         }
         else
         {
             if (many > 1) body.AddChild(Text("Clic : sur chaque planète sélectionnée, dans l'ordre de sélection, tant que les crédits suffisent.", Palette.Muted, wrap: true));
-            RenderBuilds(p, [.. Buildings.Select(GalaxyBuild.Of)]);
+            RenderBuilds(p, [.. Buildings.Where(k => k != GalaxyBuildKind.Institute || Galaxies.HasSites(G)).Select(GalaxyBuild.Of)]);
         }
     }
 
@@ -719,6 +727,7 @@ public partial class GalaxyHud : CanvasLayer
             var def = GalaxyMap.Specials[special];
             body.AddChild(Notice(def.Name, def.Description, Palette.Accent));
         }
+        RenderSite(p);
         foreach (var (title, text, color) in DepthNotes(p)) body.AddChild(Notice(title, text, color));
         RenderGhostNotes(p);
         if (p.Owner == player && Galaxies.CompanyAt(g, p.Id) is not null)
@@ -746,6 +755,7 @@ public partial class GalaxyHud : CanvasLayer
         var extra = new List<string>();
         if (p.Lab > 0) extra.Add("laboratoire");
         if (p.Academy > 0) extra.Add($"académie militaire niveau {p.Academy}");
+        if (p.Institute > 0) extra.Add("institut des antiques");
         if (p.RepairDock > 0) extra.Add("dock de réparation");
         if (p.IonCannon > 0) extra.Add("canon ionique");
         if (extra.Count > 0) body.AddChild(Text($"Aussi : {string.Join(", ", extra)}", wrap: true));
@@ -1309,6 +1319,9 @@ public partial class GalaxyHud : CanvasLayer
             case GhostSpotted or GhostMissionDone or PlanetSabotaged or GhostRecalled or GhostSwept:
                 GhostEvent(ev);
                 break;
+            case RuinsProbed or RuinsDug or DigLost or DigBeaten or StudyDone or AncientFired:
+                AncientEventShown(ev);
+                break;
             case LanceFired lf:
                 LanceFiredShown(lf);
                 if (lf.Side == player) PlayerProfile.Moment(Profiles.Moment.Lance);
@@ -1699,6 +1712,14 @@ public partial class GalaxyHud : CanvasLayer
             + "Repéré, un fantôme est une flotte comme une autre : la bataille s'engage, sans retraite possible, et il peut gagner contre une petite garnison. "
             + $"Hors de chez toi, son autonomie est de {Steps(Galaxies.GhostAutonomy)} : ensuite il rentre seul. Contre les fantômes ennemis, « Balayer la planète » ({N(Galaxies.SweepCost)} cr) démasque à coup sûr ceux qui s'y cachent. "
             + "L'IA a aussi des fantômes.", Palette.Muted));
+        if (Galaxies.HasSites(G))
+        {
+            content.AddChild(HudKit.Para($"Recherches antiques : certaines ruines, marquées d'un éclat de pierre, tiennent un fragment d'arme, de coque ou de noyau, gardé par des sentinelles qui valent des points de flotte. "
+                + $"Une sonde ({N(Ancients.ProbeCost)} cr, {Span(Ancients.ProbeTurns * Ancients.Turn)}) révèle la garde et le fragment ; une flotte posée sur la planète fouille {Span(Ancients.DigTurns * Ancients.Turn)} et les emporte si elle pèse la garde, "
+                + "sinon elle est anéantie. Qui finit le premier prend les ruines. "
+                + $"L'institut des antiques (station niveau {Ancients.InstituteStation}, un par camp) étudie les fragments, une étude à la fois, dans le bouton « Antiques » : armes de destruction, Sentinelle ancienne (un seul vaisseau, très puissant) et technologies. "
+                + $"Une arme frappe une planète ennemie jusqu'à {Ancients.Reach} voies de l'institut, puis recharge {Span(Ancients.LanceRecharge)}. Chaque tir augmente la méfiance des autres camps, qui baisse peu à peu : à {N(Ancients.Dreaded)}, aucune IA n'accorde plus de trêve ni de paix.", Palette.Muted));
+        }
         // The codex comes back here when it is closed: time stays still until the help closes too.
         box.AddChild(Actions(Btn("Codex", () => ShowCodex()), Btn("Fermer", CloseModal, primary: true)));
         OpenModal(p);

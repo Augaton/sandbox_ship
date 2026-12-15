@@ -62,6 +62,7 @@ public partial class GalaxyHud
             drawerButtons.Add((b, id));
             row.AddChild(b);
         }
+        row.AddChild(InstituteButton());
         return row;
     }
 
@@ -152,6 +153,7 @@ public partial class GalaxyHud
             }
             case "ships": tab = Tab.Ships; break;
             case "research": tab = Tab.Research; break;
+            case "site" or "probed" or "dig" or "institute" or "aim": DevAncients(what); break;
             case "fleets": ToggleDrawer(Drawer.Fleets); break;
             case "empire": ToggleDrawer(Drawer.Empire); break;
             case "log": ToggleDrawer(Drawer.Log); break;

@@ -399,14 +399,6 @@ public partial class GalaxyHud
             case IncidentEnded i:
                 OnIncidentEnd(i);
                 break;
-            case RuinsExplored r when r.Side == player:
-                var tech = r.Tech is TechId t ? $", {Techs.Defs[t].Name} niveau {G.Factions[player].Research[t]}" : "";
-                Notify($"Ruines de {PlanetName(r.PlanetId)} explorées : +{N(r.Credits)} crédits{tech}", r.PlanetId);
-                Sfx.Play(Sound.Built);
-                break;
-            case RuinsExplored r:
-                Notify($"{NameOf(r.Side)} explore les ruines de {PlanetName(r.PlanetId)}", r.PlanetId);
-                break;
         }
     }
 

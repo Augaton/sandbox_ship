@@ -403,7 +403,8 @@ public partial class GalaxyHud
         var f = G.Factions[r];
         var kind = f.AI is { } ai ? $"IA {Personalities.Defs[ai.Personality].Name.ToLowerInvariant()}, {Worlds.Difficulties[ai.Difficulty].Name.ToLowerInvariant()}" : "Joueur";
         ((Label)c.FindChild("what", true, false)).Text = $"{kind} ; réputation {Signed(f.Reputation)} ({Repute(f.Reputation)})"
-            + (f.Weariness >= 1 ? $" ; lassitude de guerre {N(Math.Round(f.Weariness))}, revenu −{HudKit.Percent(Galaxies.WearyCost * f.Weariness / Galaxies.WearyMax)}" : "");
+            + (f.Weariness >= 1 ? $" ; lassitude de guerre {N(Math.Round(f.Weariness))}, revenu −{HudKit.Percent(Galaxies.WearyCost * f.Weariness / Galaxies.WearyMax)}" : "")
+            + (f.Ancient.Mistrust >= 1 ? $" ; méfiance des armes antiques {N(Math.Round(f.Ancient.Mistrust))}{(f.Ancient.Mistrust >= Ancients.Dreaded ? ", redoutée de tous" : "")}" : "");
     });
 
     /// <summary>An AI's mood towards the player in a word, its reason in its own words, and its trust.</summary>
@@ -514,6 +515,7 @@ public partial class GalaxyHud
         (TrustCause.Witness, _) => "Nous t'avons vu trahir les autres.",
         (TrustCause.Help, true) => "Tu es venu à notre aide.",
         (TrustCause.Help, false) => "Tu nous as laissés seuls.",
+        (TrustCause.Ancient, _) => "Tes armes antiques nous effraient.",
         _ => "Tes menaces ne s'oublient pas.",
     };
 

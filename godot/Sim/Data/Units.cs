@@ -115,7 +115,10 @@ public sealed record ShipDef(
     }
 
     /// <summary>Why one more cannot be ordered, once the limit is reached.</summary>
-    public string LimitReason => Limit == 1 ? $"Un seul {Name} à la fois" : $"{Name} : {Limit} au plus à la fois";
+    public string LimitReason => Limit == 1
+        // The Sentinel's name is feminine: "Un seul Sentinelle" would read wrong.
+        ? Antique ? $"{Name} : une seule à la fois" : $"Un seul {Name} à la fois"
+        : $"{Name} : {Limit} au plus à la fois";
 }
 
 public static class Factions
