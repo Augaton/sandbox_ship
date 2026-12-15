@@ -141,8 +141,10 @@ public static class Protocol
     /// 32: commands 12 (Train, StopTraining), galaxy snapshots 10 (the military academy as a building, fleets in formation).
     /// 33: galaxy snapshots 11 (a raid's credits and its repelled flag in IncidentEnded; the Disturbed incident).
     /// 34: commands 13 (Mission, Sweep), galaxy snapshots 12 (ghosts: what their side knows of them, sabotages, a found-out flag on a battle, five new events).
+    /// 35: commands 14 (ProbeRuins, DigRuins, StopDigging, StudyAncient, FireAncient), galaxy snapshots 13 (ruins and their fragments, the Institute,
+    /// each side's ancient state, a fleet's dig, the new events, Dreaded among the reasons of a refusal).
     /// </summary>
-    public const int Version = 34;
+    public const int Version = 35;
     /// <summary>Where a host listens for players, unless told otherwise.</summary>
     public const int DefaultPort = 24680;
     /// <summary>Where hosts call out to the local network, and the join screen listens.</summary>

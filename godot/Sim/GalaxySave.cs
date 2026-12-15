@@ -269,6 +269,7 @@ public static class GalaxySave
             (p.Lab, p.RepairDock, p.IonCannon, p.StarLance) = (Count(p.Lab), Count(p.RepairDock), Count(p.IonCannon), Count(p.StarLance));
             p.Academy = Math.Clamp(p.Academy, 0, Galaxies.AcademyLevels);
             Galaxies.FromOldSpecial(p);
+            Galaxies.SaneSite(p);
             (p.Income, p.LanceCharge, p.Raising) = (Amount(p.Income), Amount(p.LanceCharge), Amount(p.Raising));
             if (p.Rally is int rally && !Known(rally)) p.Rally = null;
             if (p.Occupation is { } o && !double.IsFinite(o.Remaining)) p.Occupation = null;
@@ -279,6 +280,7 @@ public static class GalaxySave
             }
             p.Repeat = [.. p.Repeat.Distinct()];
         }
+        foreach (var f in s.Factions) Galaxies.SaneAncient(s.Planets, f);
         s.Lanes.RemoveAll(l => !Known(l.A) || !Known(l.B));
         s.Fleets.RemoveAll(f => !Known(f.From) || !Known(f.Came) || f.At is int at && !Known(at) || f.To is int to && !Known(to) || !f.Path.TrueForAll(Known));
         foreach (var f in s.Fleets)
@@ -294,6 +296,7 @@ public static class GalaxySave
             // Battles are not saved (Serialize): their fleets fight again from the map.
             f.BattleId = null;
             Galaxies.SaneTraining(f);
+            Galaxies.SaneDig(s.Planets, f);
         }
         if (!Enum.IsDefined(s.Nomads)) s.Nomads = NomadLevel.Off;
         s.NextRaid = Amount(s.NextRaid);

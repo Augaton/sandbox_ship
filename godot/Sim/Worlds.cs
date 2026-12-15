@@ -90,7 +90,7 @@ public static class Worlds
 
     /// <summary>Hull multiplier of a side: its race's trait and its armor research.</summary>
     public static double HullMult(World world, Side side) =>
-        Factions.Trait(RaceOf(world, side)).Hull * (1 + Techs.ArmorBonus * ResearchLevel(world, side, TechId.Armor));
+        Factions.Trait(RaceOf(world, side)).Hull * (1 + Techs.ArmorBonus * ResearchLevel(world, side, TechId.Armor) + (world.Factions.TryGetValue(side, out var f) ? f.HullBonus : 0));
 
     /// <summary>Shield multiplier of a side: its race's trait and its shield research.</summary>
     public static double ShieldMult(World world, Side side) =>

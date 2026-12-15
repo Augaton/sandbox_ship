@@ -43,6 +43,8 @@ public sealed class BattleSide
     public RankCounts Ranks = [];
     public List<HeroId> Heroes = [];
     public ResearchLevels? Research;
+    /// <summary>The hull the ancient alloys add to every ship of the side, as a share (Galaxies.HullBonusOf); none by default.</summary>
+    public double HullBonus;
     /// <summary>Share of their hull the ships come in with, after earlier battles; heroes come in whole.</summary>
     public double Condition = 1;
     /// <summary>The campaign AI's personality, which its battle AI plays by (Battle.UpdateBattleAI); Balanced for a player.</summary>
@@ -124,6 +126,7 @@ public static class Battle
             f.AutoAbilities = true;
             f.Personality = side.Personality;
             if (side.Research is not null) f.Research = side.Research.Clone();
+            f.HullBonus = side.HullBonus;
         }
         var home = new Point(800, Height / 2);
         Scenario.ScatterFields(w, 5 + (int)Math.Floor(Rand(w) * 4), [home, new Point(Width - 500, home.Y)], 380);
@@ -317,6 +320,7 @@ public static class Battle
             if (!world.Factions.TryGetValue(s, out var f)) continue;
             if (scratch is null) scratch = CreateWorld(world.Width, world.Height);
             if (!scratch.Factions.ContainsKey(s)) AddSide(scratch, s, f.Race, 0, f.Team, f.Color).Research = f.Research.Clone();
+            scratch.Factions[s].HullBonus = f.HullBonus;
             var e = r.Hero is HeroId hero ? SpawnHero(scratch, s, hero, 0, 0) : SpawnShip(scratch, s, r.Cls, 0, 0);
             if (r.Hero is null) Enlist(scratch, e, rank, f.ReserveCondition);
             times[e.Id] = n;

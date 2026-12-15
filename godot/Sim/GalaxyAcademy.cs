@@ -95,6 +95,7 @@ public static partial class Galaxies
         if (planet.Owner != side || !g.Factions.TryGetValue(side, out var f)) return Result.Fail("Planète non contrôlée");
         if (planet.Academy <= 0) return Result.Fail("Pas d'académie");
         if (fleet.Training is not null) return Result.Fail("Déjà en formation");
+        if (fleet.Dig is not null) return Result.Fail(InDig);
         if (BattleAt(g, at)) return Result.Fail("Combat en cours");
         if (PlanTraining(g, fleet, planet) is not { Ships: > 0 } plan)
             return Result.Fail(planet.Academy < TrainMaxRank ? "Rien à former à ce niveau : le niveau 2 mène au rang 2" : "Rien à former : rang 2 déjà atteint");

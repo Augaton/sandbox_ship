@@ -278,6 +278,7 @@ public static class Structures
         var station = StationOf(world, side);
         if (!world.Factions.TryGetValue(side, out var f) || station is null) return Result.Fail("Aucune station");
         if (def.FromHangar) return Result.Fail("Lancé par les hangars");
+        if (def.Antique) return Result.Fail("Se construit en campagne, après son étude");
         if (!HasHardpoint(world, station.Id, HardpointRole.Shipyard)) return Result.Fail("Chantier naval détruit");
         if (station.Level < def.MinStationLevel) return Result.Fail($"Station niveau {def.MinStationLevel} requise");
         if (f.Queue.Count >= Buildables.MaxQueue) return Result.Fail("File d'attente pleine");

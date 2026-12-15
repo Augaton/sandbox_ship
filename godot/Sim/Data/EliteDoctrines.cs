@@ -60,7 +60,7 @@ public static class EliteDoctrines
     /// <summary>The two doctrines a class may take, the offensive one first; none for the colossus.</summary>
     public static (EliteDoctrine Offense, EliteDoctrine Defense)? Of(ShipClass c) => c switch
     {
-        ShipClass.Frigate or ShipClass.Battlecruiser or ShipClass.Dreadnought or ShipClass.Titan or ShipClass.Leviathan => (EliteDoctrine.Gunner, EliteDoctrine.Plating),
+        ShipClass.Frigate or ShipClass.Battlecruiser or ShipClass.Dreadnought or ShipClass.Titan or ShipClass.Leviathan or ShipClass.Sentinel => (EliteDoctrine.Gunner, EliteDoctrine.Plating),
         ShipClass.Scout or ShipClass.Fighter or ShipClass.Bomber or ShipClass.Corvette => (EliteDoctrine.Tracker, EliteDoctrine.Duelist),
         ShipClass.Torpedo or ShipClass.Artillery or ShipClass.Stealth or ShipClass.Jammer => (EliteDoctrine.Volleys, EliteDoctrine.Spyglass),
         ShipClass.Support => (EliteDoctrine.Mechanics, EliteDoctrine.Armored),

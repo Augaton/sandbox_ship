@@ -34,7 +34,7 @@ public static class GalaxyMap
         [PlanetSpecial.Archive] = new("Archives anciennes", "Tant que la planète est à toi, la recherche va 25 % plus vite."),
         [PlanetSpecial.Nebula] = new("Nébuleuse", "Les flottes qui s'y trouvent sont invisibles pour leurs ennemis."),
         [PlanetSpecial.Relay] = new("Relais hyperspatial", "Les flottes de son propriétaire en repartent 50 % plus vite, jusqu'à la planète suivante."),
-        [PlanetSpecial.Ruins] = new("Ruines anciennes", "La première faction à prendre la planète y trouve 1 500 crédits et un niveau de recherche."),
+        [PlanetSpecial.Ruins] = new("Ruines anciennes", "Des fragments antiques, gardés par des sentinelles : une flotte assez forte qui y reste trois tours les rapporte."),
     };
 
     static readonly PlanetDef[] West =

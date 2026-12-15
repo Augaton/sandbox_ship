@@ -11,7 +11,7 @@ public static class Vision
     {
         ["scout"] = 1100, ["fighter"] = 550, ["bomber"] = 550, ["support"] = 700, ["torpedo"] = 700,
         ["frigate"] = 750, ["battlecruiser"] = 850, ["dreadnought"] = 900, ["titan"] = 1000,
-        ["bulwark"] = 750, ["carrier"] = 1000, ["leviathan"] = 1100, ["colossus"] = 1300,
+        ["bulwark"] = 750, ["carrier"] = 1000, ["leviathan"] = 1100, ["colossus"] = 1300, ["sentinel"] = 1000,
         ["artillery"] = 800, ["corvette"] = 650, ["jammer"] = 850, ["stealth"] = 750, ["escapePod"] = 450,
     };
     /// <summary>

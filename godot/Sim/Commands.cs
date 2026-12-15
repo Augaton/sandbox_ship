@@ -132,6 +132,16 @@ public abstract record GalaxyCommand
     public sealed record Hire(int Planet) : GalaxyCommand;
     /// <summary>Hires mercenary ships of a class at one of the issuer's planets: they join its fleet at once (Galaxies.HireShip).</summary>
     public sealed record HireShip(int Planet, ShipClass Cls) : GalaxyCommand;
+    /// <summary>Probes the ruins of a planet from afar: for credits and a turn, their guard and fragment become known (Galaxies.Probe).</summary>
+    public sealed record ProbeRuins(int Planet) : GalaxyCommand;
+    /// <summary>A fleet docked on ancient ruins starts digging them (Galaxies.Dig); it stays there until it is done.</summary>
+    public sealed record DigRuins(int Fleet) : GalaxyCommand;
+    /// <summary>Stops a fleet's dig: nothing is lost (Galaxies.StopDig).</summary>
+    public sealed record StopDigging(int Fleet) : GalaxyCommand;
+    /// <summary>Starts a study at the Institute of the ancients: its fragments and credits are paid now (Galaxies.Study).</summary>
+    public sealed record StudyAncient(AncientTech Tech) : GalaxyCommand;
+    /// <summary>Fires an ancient weapon at a planet within reach of the Institute (Galaxies.Fire).</summary>
+    public sealed record FireAncient(AncientTech Weapon, int Target) : GalaxyCommand;
     /// <summary>Ends a deal with `Other`: breaks a truce or an alliance, gives up trade, stops or lets off a tribute.</summary>
     public sealed record EndDeal(Side Other, DealKind Kind) : GalaxyCommand;
     /// <summary>
@@ -537,6 +547,16 @@ public static partial class Commands
                 return OwnFleet(g, issuer, t.Fleet) ?? Galaxies.Train(g, issuer, t.Fleet);
             case GalaxyCommand.StopTraining t:
                 return OwnFleet(g, issuer, t.Fleet) ?? Galaxies.StopTraining(g, issuer, t.Fleet);
+            case GalaxyCommand.ProbeRuins p:
+                return Planet(g, p.Planet) ? Galaxies.Probe(g, issuer, p.Planet) : Invalid;
+            case GalaxyCommand.DigRuins d:
+                return OwnFleet(g, issuer, d.Fleet) ?? Galaxies.Dig(g, issuer, d.Fleet);
+            case GalaxyCommand.StopDigging d:
+                return OwnFleet(g, issuer, d.Fleet) ?? Galaxies.StopDig(g, issuer, d.Fleet);
+            case GalaxyCommand.StudyAncient s:
+                return Defined(s.Tech) ? Galaxies.Study(g, issuer, s.Tech) : Invalid;
+            case GalaxyCommand.FireAncient f:
+                return Defined(f.Weapon) && Planet(g, f.Target) ? Galaxies.Fire(g, issuer, f.Weapon, f.Target) : Invalid;
             case GalaxyCommand.Hire hire:
                 return Planet(g, hire.Planet) ? Galaxies.Hire(g, issuer, hire.Planet) : Invalid;
             case GalaxyCommand.HireShip hs:

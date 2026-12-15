@@ -57,8 +57,10 @@ public static partial class GalaxySnapshot
     /// 11: a raid's credits and its repelled flag in IncidentEnded; the Disturbed incident.
     /// 12: ghosts (a fleet's found-out flag and, for its owner, its mission, autonomy, presence and the planet's detection), what they left on
     /// planets (sabotages), a found-out ghost's battle flag, five events.
+    /// 13: the ancient researches: a ruin's site (what it holds, its guard, who dug it), the Institute (a planet's), each side's mistrust, the viewer's own ancient
+    /// state and fleets digging, six new events.
     /// </summary>
-    public const ushort Version = 12;
+    public const ushort Version = 13;
     const uint Magic = 0x504E5347, ChartMagic = 0x54484347;
 
     /// <summary>What never changes in a campaign (see the layout above): sent once to each player, before its first snapshot.</summary>
@@ -97,6 +99,7 @@ public static partial class GalaxySnapshot
         TruceEnded, IncidentStarted, IncidentEnded, RuinsExplored, LanceFired, DealRefused, PactSigned, PactEnded, TributeSigned, TributeEnded,
         OccupationBegun, RallyCancelled, UltimatumEnded, PlanetCeded, HelpAnswered, AiSaid, PeaceOver, Concluded, PeaceDenounced, CourtshipBegun, Joined,
         GhostSpotted, GhostMissionDone, PlanetSabotaged, GhostRecalled, GhostSwept,
+        RuinsProbed, RuinsDug, DigLost, DigBeaten, StudyDone, AncientFired,
     }
 
     /// <summary>
@@ -252,10 +255,13 @@ public static partial class GalaxySnapshot
     // Planet flags.
     const int Owned = 1, Seen = 2, Occupied = 4, Own = 8, Rallied = 16, Camped = 32;
 
+    // A ruin's flags: it has a site, someone dug it, the viewer knows what it holds.
+    const int HasSite = 1, Dug = 2, KnownSite = 4;
+
     /// <summary>
     /// u8 special (255: none: ruins explored go), u8 flags, [n owner]; where the team has eyes: n
     /// station, mines, platforms, platform tier, lab, repair dock, ion cannon, star lance, [f32
-    /// lance charge], academy, [n occupier, f32 left]; the viewer's own: its two queues, n loops (each u8
+    /// lance charge], academy, institute, [n occupier, f32 left]; for ruins, u8 flags, [n who dug it], [u8 what it holds, n its guard]; the viewer's own: its two queues, n loops (each u8
     /// class), [n rally point]. The rest is the chart's.
     /// </summary>
     static void WritePlanet(Galaxy g, BinaryWriter w, Planet p, Side viewer, HashSet<int> seen)
@@ -279,10 +285,23 @@ public static partial class GalaxySnapshot
             w.Write7BitEncodedInt(p.StarLance);
             if (p.StarLance > 0) w.Write((float)p.LanceCharge);
             w.Write7BitEncodedInt(p.Academy);
+            w.Write7BitEncodedInt(p.Institute);
             if (occupied)
             {
                 w.Write7BitEncodedInt(p.Occupation!.Side.Id);
                 w.Write((float)p.Occupation.Remaining);
+            }
+        }
+        if (p.Special == PlanetSpecial.Ruins)
+        {
+            var site = p.Site;
+            var told = site is not null && KnowsSite(g, viewer, p);
+            w.Write((byte)((site is not null ? HasSite : 0) | (site?.DugBy is not null ? Dug : 0) | (told ? KnownSite : 0)));
+            if (site?.DugBy is Side dug) w.Write7BitEncodedInt(dug.Id);
+            if (told)
+            {
+                w.Write((byte)site!.Kind);
+                w.Write7BitEncodedInt(site.Guard);
             }
         }
         if (!own) return;
@@ -307,12 +326,13 @@ public static partial class GalaxySnapshot
         }
     }
 
-    // Fleet flags: `Unmasked`, a ghost found out; `Ghostly`, a ghost of the viewer's own, with its state.
-    const int Docked = 1, Moving = 2, Fighting = 4, Routed = 8, Trained = 16, Unmasked = 32, Ghostly = 64;
+    // Fleet flags: `Unmasked`, a ghost found out; `Ghostly`, a ghost of the viewer's own, with its state; `Digs`, a fleet of the viewer's digging a ruin.
+    const int Docked = 1, Moving = 2, Fighting = 4, Routed = 8, Trained = 16, Unmasked = 32, Ghostly = 64, Digs = 128;
 
     /// <summary>
     /// n id, n side, ships, veterans, heroes, u8 flags, [n docked at], n from, [n next, f32 progress],
-    /// [n battle], f32 condition, [f32 left, f32 total, f32 price of the formation under way: the viewer's own only];
+    /// [n battle], f32 condition, [f32 left, f32 total, f32 price of the formation under way: the viewer's own only],
+    /// [f32 left, f32 total of its dig: the same];
     /// [a ghost of the viewer's own: u8 mission, f32 mission left, f32 autonomy left, f32 time spent on its planet, n detection of that planet];
     /// the viewer's own on the move, n planets of its way after the next.
     /// </summary>
@@ -327,8 +347,9 @@ public static partial class GalaxySnapshot
         var routed = f.Side == viewer && f.To is not null;
         var training = f.Side == viewer ? f.Training : null;
         var ghost = f.Side == viewer && f.IsGhost;
+        var digging = f.Side == viewer ? f.Dig : null;
         w.Write((byte)((f.At is not null ? Docked : 0) | (f.To is not null ? Moving : 0) | (f.BattleId is not null ? Fighting : 0) | (routed ? Routed : 0)
-            | (training is not null ? Trained : 0) | (f.Revealed ? Unmasked : 0) | (ghost ? Ghostly : 0)));
+            | (training is not null ? Trained : 0) | (f.Revealed ? Unmasked : 0) | (ghost ? Ghostly : 0) | (digging is not null ? Digs : 0)));
         if (f.At is int at) w.Write7BitEncodedInt(at);
         w.Write7BitEncodedInt(f.From);
         if (f.To is int to)
@@ -351,6 +372,11 @@ public static partial class GalaxySnapshot
             w.Write((float)AutonomyLeft(g, f));
             w.Write((float)Math.Max(0, g.Time - f.ArrivedAt));
             w.Write7BitEncodedInt(f.Detection);
+        }
+        if (digging is not null)
+        {
+            w.Write((float)digging.Remaining);
+            w.Write((float)digging.Total);
         }
         if (!routed) return;
         w.Write7BitEncodedInt(f.Path.Count);
@@ -383,6 +409,7 @@ public static partial class GalaxySnapshot
             if (grudge > 0) w.Write((float)grudge);
             w.Write((float)f.Reputation);
             w.Write((float)f.Weariness);
+            w.Write((float)f.Ancient.Mistrust);
             // What a faction at peace with the viewer knows, ready to trade (a tech deal); its own comes below.
             var open = !own && g.Factions.ContainsKey(viewer) && !AtWar(g, f.Id, viewer);
             w.Write(open);
@@ -415,7 +442,35 @@ public static partial class GalaxySnapshot
                 WriteHero(w, hero);
                 w.Write((float)wait);
             }
+            WriteAncient(w, f.Ancient);
         }
+    }
+
+    /// <summary>The viewer's own ancient state: n fragments of each kind (3), n studies done (each u8), [u8 study, f32 left, f32 total], n ruins known, n probes (each n planet, f32 left), f32 charge of each weapon.</summary>
+    static void WriteAncient(BinaryWriter w, AncientState a)
+    {
+        w.Write7BitEncodedInt(a.Weapon);
+        w.Write7BitEncodedInt(a.Hull);
+        w.Write7BitEncodedInt(a.Core);
+        w.Write7BitEncodedInt(a.Done.Count);
+        foreach (var t in a.Done) w.Write((byte)t);
+        w.Write(a.Study is not null);
+        if (a.Study is { } s)
+        {
+            w.Write((byte)s.Tech);
+            w.Write((float)s.Remaining);
+            w.Write((float)s.Total);
+        }
+        w.Write7BitEncodedInt(a.Known.Count);
+        foreach (var id in a.Known) w.Write7BitEncodedInt(id);
+        w.Write7BitEncodedInt(a.Probes.Count);
+        foreach (var p in a.Probes)
+        {
+            w.Write7BitEncodedInt(p.Planet);
+            w.Write((float)p.Remaining);
+        }
+        w.Write((float)a.LanceCharge);
+        w.Write((float)a.CataclysmCharge);
     }
 
     static void WriteJob(BinaryWriter w, ResearchJob job)
@@ -560,6 +615,11 @@ public static partial class GalaxySnapshot
         PlanetSabotaged s => Allies(g, s.Owner, viewer),
         GhostRecalled c => Allies(g, c.Side, viewer),
         GhostSwept s => Allies(g, s.Side, viewer),
+        RuinsProbed p => p.Side == viewer,
+        DigLost d => d.Side == viewer,
+        DigBeaten d => d.Side == viewer,
+        StudyDone s => Allies(g, s.Side, viewer),
+        RuinsDug or AncientFired => true,
         DealOffered o => o.From == viewer || o.To == viewer,
         UltimatumEnded u => u.From == viewer || u.To == viewer,
         HelpAnswered h => h.Asker == viewer || h.Helper == viewer,
@@ -841,6 +901,43 @@ public static partial class GalaxySnapshot
                 w.Write7BitEncodedInt(l.From);
                 w.Write7BitEncodedInt(l.Target);
                 w.Write7BitEncodedInt(l.Side.Id);
+                break;
+            case RuinsProbed p:
+                w.Write((byte)Tag.RuinsProbed);
+                w.Write7BitEncodedInt(p.PlanetId);
+                w.Write7BitEncodedInt(p.Side.Id);
+                break;
+            case RuinsDug d:
+                w.Write((byte)Tag.RuinsDug);
+                w.Write7BitEncodedInt(d.PlanetId);
+                w.Write7BitEncodedInt(d.Side.Id);
+                w.Write((byte)d.Kind);
+                w.Write7BitEncodedInt(d.Gain);
+                break;
+            case DigLost d:
+                w.Write((byte)Tag.DigLost);
+                w.Write7BitEncodedInt(d.PlanetId);
+                w.Write7BitEncodedInt(d.Side.Id);
+                w.Write((float)d.Power);
+                w.Write((float)d.Guard);
+                break;
+            case DigBeaten d:
+                w.Write((byte)Tag.DigBeaten);
+                w.Write7BitEncodedInt(d.PlanetId);
+                w.Write7BitEncodedInt(d.Side.Id);
+                w.Write7BitEncodedInt(d.By.Id);
+                break;
+            case StudyDone s:
+                w.Write((byte)Tag.StudyDone);
+                w.Write7BitEncodedInt(s.Side.Id);
+                w.Write((byte)s.Tech);
+                break;
+            case AncientFired a:
+                w.Write((byte)Tag.AncientFired);
+                w.Write7BitEncodedInt(a.Side.Id);
+                w.Write((byte)a.Weapon);
+                w.Write7BitEncodedInt(a.From);
+                w.Write7BitEncodedInt(a.Target);
                 break;
         }
     }

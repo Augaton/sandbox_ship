@@ -14,7 +14,7 @@ namespace SandboxShip.Sim;
 public enum DealTerms : byte { None = 0, Truce = 1, Trade = 2, Vision = 4, Tribute = 8 }
 
 /// <summary>What moved an AI's trust in a faction: shown in the diplomacy screen, what it did and what it is.</summary>
-public enum TrustCause { Peace, Trade, Alliance, JointWar, Gifts, Demands, Attacks, Betrayal, Witness, Help, Ultimatum }
+public enum TrustCause { Peace, Trade, Alliance, JointWar, Gifts, Demands, Attacks, Betrayal, Witness, Help, Ultimatum, Ancient }
 
 /// <summary>What an AI says to a player (AiSaid): its words come from its personality, in the view.</summary>
 public enum Remark { Warning, Threat, Thanks, Betrayed, Welcome, Coalition, AskHelp, Grateful, Disappointed, Defiant }

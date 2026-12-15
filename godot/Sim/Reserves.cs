@@ -75,7 +75,7 @@ public static class Reserves
     public static int Points(ShipClass cls) => cls switch
     {
         ShipClass.Titan => 12,
-        ShipClass.Leviathan or ShipClass.Colossus => 20,
+        ShipClass.Leviathan or ShipClass.Colossus or ShipClass.Sentinel => 20,
         ShipClass.Carrier or ShipClass.Dreadnought => 6,
         _ => Ships.Defs[cls].Size switch { SizeClass.Small => 1, SizeClass.Medium => 2, _ => 4 },
     };
@@ -95,7 +95,7 @@ public static class Reserves
         foreach (var j in world.Jumps) if (j.Side == side) yield return new ReserveShip(j.Cls, j.Hero);
     }
 
-    public static bool Capital(ShipClass cls) => cls is ShipClass.Titan or ShipClass.Leviathan or ShipClass.Colossus;
+    public static bool Capital(ShipClass cls) => cls is ShipClass.Titan or ShipClass.Leviathan or ShipClass.Colossus or ShipClass.Sentinel;
 
     public static double JumpTimeOf(ShipClass cls) => Capital(cls) ? CapitalJumpTime : Ships.Defs[cls].Size switch
     {

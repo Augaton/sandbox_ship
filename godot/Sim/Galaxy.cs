@@ -5,7 +5,7 @@ using SandboxShip.Sim.Data;
 
 namespace SandboxShip.Sim;
 
-public enum GalaxyBuildKind { Ship, Hero, Station, Mine, Platform, PlatformTier, Lab, RepairDock, IonCannon, StarLance, Academy }
+public enum GalaxyBuildKind { Ship, Hero, Station, Mine, Platform, PlatformTier, Lab, RepairDock, IonCannon, StarLance, Academy, Institute }
 
 /// <summary>Something a planet can build: a ship class, a hero, or a building.</summary>
 public readonly record struct GalaxyBuild(GalaxyBuildKind Kind, ShipClass Cls = default, HeroId Hero = default)
@@ -94,6 +94,8 @@ public sealed class Fleet
     public int? BattleId;
     /// <summary>The formation under way at its planet's academy, null otherwise (GalaxyAcademy.cs).</summary>
     public Training? Training;
+    /// <summary>The dig under way on its planet's ruins, null otherwise (GalaxyAncients.cs).</summary>
+    public Digging? Dig;
     /// <summary>Share of their hull the ships have left after their battles.</summary>
     public double Condition = 1;
     /// <summary>What a ghost does at the enemy planet it is docked at, and the galaxy time it began (GalaxyGhosts.cs).</summary>
@@ -303,7 +305,11 @@ public static partial class Galaxies
             }).ToList(),
             Lanes = [.. layout.Lanes],
         };
-        if (!ReferenceEquals(layout, GalaxyGen.Classic)) AddNewSpecials(g, layout.Capitals, seed);
+        if (!ReferenceEquals(layout, GalaxyGen.Classic))
+        {
+            AddNewSpecials(g, layout.Capitals, seed);
+            AddSites(g, layout.Capitals, seed);
+        }
         for (var i = 0; i < slots.Count; i++)
         {
             var (side, race, capital) = (slots[i].Side, slots[i].Race, layout.Capitals[i]);
@@ -545,6 +551,7 @@ public static partial class Galaxies
         heroes ??= [];
         if (!g.Fleets.TryGetValue(fleetId, out var fleet) || fleet.At is not int at || fleet.BattleId is not null) return Result.Fail("Flotte indisponible");
         if (fleet.Training is not null) return Result.Fail(InTraining);
+        if (fleet.Dig is not null) return Result.Fail(InDig);
         if (g.Planets[dest].Owner is Side partner && AtPeace(g, fleet.Side, partner)) return Result.Fail("Trêve en cours");
         var path = FindPath(g, at, dest);
         if (path is null) return Result.Fail(FindPath(g, at, dest, true) is null ? "Aucune route" : "Tempête ionique : voie fermée");
@@ -803,7 +810,7 @@ public static partial class Galaxies
     {
         var seen = new Dictionary<(int, Side), Fleet>();
         // A fleet in formation is the one the others join: it keeps its formation.
-        foreach (var f in g.Fleets.Values.OrderBy(f => f.Training is null).ThenBy(f => f.ArrivedAt).ToList())
+        foreach (var f in g.Fleets.Values.OrderBy(f => f.Training is null && f.Dig is null).ThenBy(f => f.ArrivedAt).ToList())
         {
             if (f.At is not int at || f.BattleId is not null || Lurking(g, f)) continue;
             if (!seen.TryGetValue((at, f.Side), out var into))
@@ -887,6 +894,7 @@ public static partial class Galaxies
                 f.BattleId = id;
                 // A battle ends a formation: the fleet fights as it is.
                 CancelTraining(g, f);
+                CancelDig(f);
                 foreach (var c in Data.Ships.All) if (f.Ships.Of(c) > 0) ships.Increase(c, f.Ships.Of(c));
                 f.Ranks.Fit(f.Ships);
                 ranks.AddAll(f.Ranks);
@@ -901,7 +909,7 @@ public static partial class Galaxies
             {
                 Side = side, Race = independent ? IndependentRace(g.Planets[planetId]) : RaceOf(g, side),
                 Color = g.Factions.TryGetValue(side, out var gf) ? gf.Color : independent ? IndependentColor : null,
-                Ships = ships, Ranks = ranks, Heroes = heroes, Research = gf?.Research,
+                Ships = ships, Ranks = ranks, Heroes = heroes, Research = gf?.Research, HullBonus = HullBonusOf(g, side),
                 Condition = value > 0 ? wear / value : 1, Personality = gf?.AI?.Personality ?? Personality.Balanced,
             };
         }
@@ -1293,6 +1301,7 @@ public static partial class Galaxies
         [GalaxyBuildKind.IonCannon] = Buildables.Defs[BuildableType.IonCannon].Name,
         [GalaxyBuildKind.StarLance] = Buildables.Defs[BuildableType.StarLance].Name,
         [GalaxyBuildKind.Academy] = "Académie militaire",
+        [GalaxyBuildKind.Institute] = "Institut des antiques",
     };
 
     static BuildableType BuildableOf(GalaxyBuildKind kind) => kind switch
@@ -1339,6 +1348,8 @@ public static partial class Galaxies
             case GalaxyBuildKind.Academy:
                 // At the top level there is no next one: nothing to pay (CanBuild refuses it anyway).
                 return planet.Academy < AcademyLevels ? (AcademyCosts[planet.Academy], AcademyTimes[planet.Academy]) : (0, 0);
+            case GalaxyBuildKind.Institute:
+                return (Ancients.InstituteCost, Ancients.InstituteTime);
             case GalaxyBuildKind.PlatformTier:
             {
                 var tier = Buildables.Defs[BuildableType.Platform].Tiers![Math.Min(planet.PlatformTier, 2) - 1];
@@ -1404,6 +1415,7 @@ public static partial class Galaxies
             GalaxyBuildKind.RepairDock => planet.RepairDock,
             GalaxyBuildKind.IonCannon => planet.IonCannon,
             GalaxyBuildKind.Academy => planet.Academy,
+            GalaxyBuildKind.Institute => planet.Institute,
             _ => 0,
         };
         switch (build.Kind)
@@ -1441,6 +1453,12 @@ public static partial class Galaxies
                 if (planet.Academy >= AcademyLevels) return Result.Fail("Niveau maximum");
                 if (planet.Station < planet.Academy + 1) return Result.Fail($"Station niveau {planet.Academy + 1} requise");
                 break;
+            case GalaxyBuildKind.Institute:
+                // One for the faction, on a station of level 2, where the galaxy has ruins to study.
+                if (!HasSites(g)) return Result.Fail("Aucune ruine dans cette galaxie");
+                if (planet.Station < Ancients.InstituteStation) return Result.Fail($"Station niveau {Ancients.InstituteStation} requise");
+                if (HasInstituteOrQueued(g, side) || held?.Took > 0) return Result.Fail("Un seul Institut");
+                break;
             case GalaxyBuildKind.StarLance:
                 if (planet.Station < Station.Levels.Count) return Result.Fail($"Station niveau {Station.Levels.Count} requise");
                 if (HasLance(g, side) || held?.Took > 0) return Result.Fail("Une seule Lance stellaire");
@@ -1460,6 +1478,7 @@ public static partial class Galaxies
                 var yard = Shipyard(planet, build.Cls);
                 if (!yard.Ok) return yard;
                 var def = Data.Ships.Defs[build.Cls];
+                if (def.Antique && !f.Ancient.Has(AncientTech.SentinelShip)) return Result.Fail($"Étude requise : {Ancients.Defs[AncientTech.SentinelShip].Name}");
                 if (def.Limit is int limit && ClassCount(g, side, build.Cls) + (held?.Took ?? 0) >= limit) return Result.Fail(def.LimitReason);
                 break;
             }
@@ -1557,6 +1576,10 @@ public static partial class Galaxies
             case GalaxyBuildKind.Station:
                 planet.Station++;
                 what = planet.Station == 1 ? Station.Name : $"{Station.Name} niveau {planet.Station}";
+                break;
+            case GalaxyBuildKind.Institute:
+                planet.Institute = 1;
+                what = BuildingNames[item.Kind];
                 break;
             case GalaxyBuildKind.Academy:
                 planet.Academy++;
@@ -1724,7 +1747,7 @@ public static partial class Galaxies
         UpdateGhosts(g, dt);
         DetectConflicts(g);
         UpdateOccupations(g, dt);
-        ExploreRuins(g);
+        UpdateAncients(g, dt);
         AdvanceAutoBattles(g, dt);
         UpdateIncidents(g, dt);
         CheckElimination(g);

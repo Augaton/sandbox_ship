@@ -432,6 +432,11 @@ public sealed class FactionState : IResearcher
     public ResearchLevels Research { get; set; } = new();
     public ResearchJob? Researching { get; set; }
     public List<ResearchJob> ResearchQueue { get; set; } = [];
+    /// <summary>
+    /// A share of hull on top of its armor research, from the ancient alloys of a campaign (Galaxies.HullBonusOf): they
+    /// come with the galaxy side into its battles. None elsewhere.
+    /// </summary>
+    public double HullBonus;
     /// <summary>The faction uses its ships' abilities by itself.</summary>
     public bool AutoAbilities;
     /// <summary>Classes kept in production: one goes back in the queue as soon as none is in it.</summary>

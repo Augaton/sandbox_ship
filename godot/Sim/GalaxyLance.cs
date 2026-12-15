@@ -68,6 +68,14 @@ public static partial class Galaxies
         t.RepairDock = 0;
         t.Station = Math.Max(0, t.Station - 1);
         t.Mines = Math.Max(0, t.Mines - 1);
+        HalveFleets(g, target, side);
+        g.Events.Add(new LanceFired(from, target, side));
+        return Result.OK;
+    }
+
+    /// <summary>Half the ships of each fleet docked at the planet that is not `side`'s or its allies' (nor a ghost lurking there), and their condition cut by a third; one with nothing left goes.</summary>
+    static void HalveFleets(Galaxy g, int target, Side side)
+    {
         foreach (var f in FleetsAt(g, target).Where(f => !Allies(g, f.Side, side) && !Lurking(g, f)).ToList())
         {
             var left = new ShipCounts();
@@ -77,8 +85,6 @@ public static partial class Galaxies
             f.Condition *= 0.7;
             if (Battle.CountShips(left) == 0 && f.Heroes.Count == 0) g.Fleets.Remove(f.Id);
         }
-        g.Events.Add(new LanceFired(from, target, side));
-        return Result.OK;
     }
 
     /// <summary>

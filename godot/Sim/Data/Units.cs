@@ -32,6 +32,8 @@ public enum ShipClass
     Artillery, Corvette, Jammer, Stealth,
     // Not in the web version: the pod a rescued elite's crew gets out in (Rescues.cs), never built.
     EscapePod,
+    // Not in the web version: the ancients' sentinel, one to a camp, built in a campaign after its study (Ancients.cs).
+    Sentinel,
 }
 
 /// <summary>What sets a faction apart. Multipliers apply to everything it fields.</summary>
@@ -95,7 +97,9 @@ public sealed record ShipDef(
     int? Limit = null,
     // Half the width of a long hull, a capsule along its heading (Radius long either side of its
     // middle); 0 for a round one. Not in the web version.
-    double Beam = 0)
+    double Beam = 0,
+    // Built only in a campaign, once its study is done (GalaxyAncients.cs): never in a battle's yards, never hired.
+    bool Antique = false)
 {
     public bool Unique => Limit is not null;
 
@@ -183,6 +187,7 @@ public static class Ships
     static readonly WeaponDef HeavyBurst = Weapons.Burst with { Range = 450, Damage = 14 };
     static readonly WeaponDef LeviathanRay = new(WeaponKind.Ray, 700, 90, 2.5, 1100, Mult: new SizeMult(Small: 0.2));
     static readonly WeaponDef ColossusRay = new(WeaponKind.Ray, 800, 110, 2.5, 1200, Mult: new SizeMult(Small: 0.25));
+    static readonly WeaponDef AncientRay = new(WeaponKind.Ray, 720, 100, 2.5, 1150, Mult: new SizeMult(Small: 0.2));
     /// <summary>A carrier's hangar: fighters and bombers in turn, many and often.</summary>
     static readonly HangarDef CarrierHangar = new([new(ShipClass.Fighter, 4), new(ShipClass.Bomber, 3)], Cap: 10, Interval: 14);
     /// <summary>
@@ -413,6 +418,30 @@ public static class Ships
             Hull: 60, Shield: 0, ShieldRegen: 0, Speed: 210, Accel: 320, TurnRate: 4.5, Radius: 9,
             FromHangar: true, Cost: 0, BuildTime: 0, MinStationLevel: 1,
             Weapons: []),
+        // The ancients' sentinel, a broad hull of dark stone plates round a glowing core: three ancient rays (one at the
+        // bow, two ahead of the flanks), four lasers on the plates, flak aft, two shield generators, and a dome over
+        // the fleet around it. Between the Titan and the Leviathan, for a price that is a fleet's, one to a camp.
+        [ShipClass.Sentinel] = new(ShipClass.Sentinel, "Sentinelle ancienne", SizeClass.Large,
+            Hull: 9000, Shield: 6000, ShieldRegen: 18, Speed: 28, Accel: 18, TurnRate: 0.28, Radius: 130,
+            FromHangar: false, Cost: 24000, BuildTime: 150, MinStationLevel: Ancients.SentinelStation,
+            Weapons: [Weapons.Flak, Weapons.Flak],
+            Hardpoints: [
+                new(HardpointRole.HeavyTurret, 95, 0, Hull: 600, Radius: 13, Weapons: [AncientRay]),
+                new(HardpointRole.HeavyTurret, 30, -62, Hull: 600, Radius: 13, Weapons: [AncientRay]),
+                new(HardpointRole.HeavyTurret, 30, 62, Hull: 600, Radius: 13, Weapons: [AncientRay]),
+                new(HardpointRole.Turret, -10, -88, Hull: 300, Radius: 9, Weapons: [Weapons.Laser with { Range = 480, Damage = 22 }]),
+                new(HardpointRole.Turret, -10, 88, Hull: 300, Radius: 9, Weapons: [Weapons.Laser with { Range = 480, Damage = 22 }]),
+                new(HardpointRole.Turret, -62, -72, Hull: 300, Radius: 9, Weapons: [Weapons.Laser with { Range = 480, Damage = 22 }]),
+                new(HardpointRole.Turret, -62, 72, Hull: 300, Radius: 9, Weapons: [Weapons.Laser with { Range = 480, Damage = 22 }]),
+                new(HardpointRole.Turret, -92, -30, Hull: 220, Radius: 8, Weapons: [Weapons.Flak]),
+                new(HardpointRole.Turret, -92, 30, Hull: 220, Radius: 8, Weapons: [Weapons.Flak]),
+                new(HardpointRole.Shield, -30, -24, Hull: 450, Radius: 10),
+                new(HardpointRole.Shield, -30, 24, Hull: 450, Radius: 10),
+                new(HardpointRole.Engine, -122, -50),
+                new(HardpointRole.Engine, -128, 0),
+                new(HardpointRole.Engine, -122, 50),
+            ],
+            Ability: AbilityId.ShieldDome, Extra: [AbilityId.Overcharge], Limit: 1, Antique: true),
     };
 
     /// <summary>Every class but the escape pod: what the codex, the gallery and the sandbox list, what fights.</summary>

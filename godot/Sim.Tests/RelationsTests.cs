@@ -320,9 +320,11 @@ public class RelationsTests
         // Seed 4: AIs court there with the fleet formations by role (2026-12-04) as before them. Seed 1,
         // taken when the military academy reshuffled seed 2's specials, no longer courts with them: over
         // seeds 1 to 8, AIs court in three games before (1, 4, 6), in one after (4), once or twice each.
-        var layout = GalaxyGen.GenerateLayout(4, 3, MapSize.Medium);
+        // The ancient ruins (sites drawn on the plain planets, 2026-12-15) reshuffled the specials again: over seeds 1 to 80 AIs court in ten games,
+        // the first at seed 15, which is this one now.
+        var layout = GalaxyGen.GenerateLayout(15, 3, MapSize.Medium);
         var g = CreateGalaxy([new Slot(Klaed, Faction.Klaed, 0, Difficulty.Normal, null, Personality.Economic), new Slot(Nairan, Faction.Nairan, 0, Difficulty.Normal),
-            new Slot(Nautolan, Faction.Nautolan, 0, Difficulty.Normal, null, Personality.Defensive)], 4, layout, setup: CampaignSetup.Of(10));
+            new Slot(Nautolan, Faction.Nautolan, 0, Difficulty.Normal, null, Personality.Defensive)], 15, layout, setup: CampaignSetup.Of(10));
         g.Player = (Faction)99;
         var joined = 0;
         for (var i = 0; i < 100 * 600 && g.Winner is null; i++)

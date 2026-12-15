@@ -497,8 +497,9 @@ public class AccordsTests
         Assert.False(Allied(g, Klaed, Nairan));
         Assert.Equal(100, g.Factions[Klaed].Credits);
         // A planet asked too cheaply: the AI offers it back at its price.
-        var theirs = g.Planets.Where(p => p.Owner is null && p.Special is null).MinBy(p => p.Income)!;
-        theirs.Owner = Nairan;
+        // The cheapest plain planet; ruins are drawn on plain ones, so a ruin counts as one once cleared (a ruin is treasured).
+        var theirs = g.Planets.Where(p => p.Owner is null && (p.Special is null || p.Special == PlanetSpecial.Ruins)).MinBy(p => p.Income)!;
+        (theirs.Owner, theirs.Special, theirs.Site) = (Nairan, null, null);
         Assert.False(ProposeDeal(g, Klaed, Nairan, DealKind.Planet, 50, planet: theirs.Id).Ok);
         var counter = Assert.Single(g.Offers);
         Assert.True(counter is { Counter: true, Kind: DealKind.Planet } && counter.Planet == theirs.Id);

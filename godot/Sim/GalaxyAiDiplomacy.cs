@@ -15,7 +15,7 @@ namespace SandboxShip.Sim;
 
 /// <summary>Why an AI says yes or no: its answer, and its reason in words (Reason).</summary>
 public enum DealWhy { Yes, GrudgeTruce, Grudge, RecentTruce, Stronger, WantsAll, NotTrusted, Distrust, Price, Spent, NoMeans, NotAfraid, Sworn, NoThreat, Treasured, Yielded,
-    Asks, Offers, Arming, Leader }
+    Asks, Offers, Arming, Leader, Dreaded }
 
 /// <summary>How an AI leans towards a deal, for the diplomacy screen: open to it, reluctant (it may be won over), or hostile.</summary>
 public enum Leaning { Open, Reluctant, Hostile }
@@ -59,6 +59,9 @@ public static partial class GalaxyAi
 
     static bool Grudge(Galaxy g, Side side, Side other) => g.Factions[side].AI!.Grudges.GetValueOrDefault(other) > 0;
 
+    /// <summary>Whether the weapons the faction fired made it dreaded: past Ancients.Dreaded of mistrust, no AI signs a truce or a peace with it.</summary>
+    static bool Dread(Galaxy g, Side from) => MistrustOf(g, from) >= Ancients.Dreaded;
+
     /// <summary>A reason in words for an answer: what a refusal says, in the AI's own voice.</summary>
     public static string Reason(DealWhy why, double price = 0) => why switch
     {
@@ -81,6 +84,7 @@ public static partial class GalaxyAi
         DealWhy.Offers => $"Nous n'en donnerions que {(int)price} crédits",
         DealWhy.Arming => "Nous n'armerons pas plus fort que nous",
         DealWhy.Leader => "Nous ne traitons pas avec le camp qui domine la galaxie",
+        DealWhy.Dreaded => "Tes armes antiques nous effraient : aucune trêve",
         _ => "",
     };
 
@@ -131,6 +135,7 @@ public static partial class GalaxyAi
     static DealWhy TruceWhy(Galaxy g, Side side, Side from)
     {
         if (Grudge(g, side, from)) return DealWhy.GrudgeTruce;
+        if (Dread(g, from)) return DealWhy.Dreaded;
         if (g.Factions[side].AI!.TruceRest.ContainsKey(from)) return DealWhy.RecentTruce;
         if (Sworn(g, side, from)) return DealWhy.Sworn;
         if (LastWar(g, side, from)) return DealWhy.WantsAll;
@@ -176,6 +181,7 @@ public static partial class GalaxyAi
     static DealWhy PeaceWhy(Galaxy g, Side side, Side from, double bonus = 0)
     {
         if (Grudge(g, side, from)) return DealWhy.GrudgeTruce;
+        if (Dread(g, from)) return DealWhy.Dreaded;
         if (Sworn(g, side, from)) return DealWhy.Sworn;
         if (Leader(g) == from) return DealWhy.Leader;
         if (!g.Factions.Values.Any(o => !o.Eliminated && o.Id != side && o.Id != from && AtWar(g, side, o.Id))) return DealWhy.WantsAll;

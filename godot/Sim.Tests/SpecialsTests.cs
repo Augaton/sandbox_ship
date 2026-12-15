@@ -1,4 +1,4 @@
-// Planet specials not in the web version: nebulae, relays, ancient ruins and military academies. Generated galaxies
+// Planet specials not in the web version: nebulae, relays and ancient ruins (the dig is in AncientsTests). Generated galaxies
 // get them on top of the web version's layout, which stays as the fixtures expect it.
 using SandboxShip.Sim.Data;
 using Xunit;
@@ -23,7 +23,9 @@ public class SpecialsTests
                 Assert.DoesNotContain(layout.Planets, p => p.Special is PlanetSpecial s && New.Contains(s));
                 var g = CreateGalaxy(Faction.Klaed, [Faction.Nairan], true, seed, layout);
                 var added = g.Planets.Where(p => p.Special is PlanetSpecial s && New.Contains(s)).ToList();
-                Assert.Equal(Math.Max(2, g.Planets.Count / 5), added.Count);
+                // A fifth of the planets drawn among three kinds, and the ruins the galaxy needs on top (Ancients.SiteCount).
+                Expect.GreaterOrEqual(added.Count, Math.Max(2, g.Planets.Count / 5));
+                Expect.GreaterOrEqual(added.Count(p => p.Special == PlanetSpecial.Ruins), Ancients.SiteCount(g.Planets.Count));
                 foreach (var p in added)
                 {
                     Assert.Null(layout.Planets[p.Id].Special);
@@ -41,7 +43,8 @@ public class SpecialsTests
         var drawn = new[] { 1, 2, 21, 42, 99 }.SelectMany(seed => CreateGalaxy(Faction.Klaed, [Faction.Nairan], true, seed, GalaxyGen.GenerateLayout(seed, 2, MapSize.Large)).Planets)
             .Where(p => p.Special is PlanetSpecial s && New.Contains(s)).GroupBy(p => p.Special!.Value).ToDictionary(x => x.Key, x => x.Count());
         Assert.Equal(New.Length, drawn.Count);
-        Assert.True(drawn.Values.Max() - drawn.Values.Min() <= 5, string.Join(", ", drawn));
+        // The ruins come on top of the draw (the sites of the ancients), so the three kinds are not even any more: nebulae and relays are.
+        Assert.True(Math.Abs(drawn[PlanetSpecial.Nebula] - drawn[PlanetSpecial.Relay]) <= 5, string.Join(", ", drawn));
     }
 
     [Fact]
@@ -83,46 +86,5 @@ public class SpecialsTests
         // Someone else's relay does nothing for a fleet.
         orin.Owner = Faction.Nairan;
         Assert.Equal(1, LaneSpeed(g, own));
-    }
-
-    [Fact]
-    public void Ancient_ruins_pay_the_first_faction_to_take_them_and_only_it()
-    {
-        var g = Quiet();
-        var orin = g.Planets[Id("Orin")];
-        orin.Special = PlanetSpecial.Ruins;
-        var f = g.Factions[Faction.Klaed];
-        f.Credits = 0;
-        var levels = Techs.All.Sum(t => f.Research[t]);
-        Assert.True(SendFleet(g, FleetsAt(g, Id("Vesper"), Faction.Klaed)[0].Id, orin.Id).Ok);
-        RunGalaxy(g, 15);
-        Assert.Equal(Faction.Klaed, orin.Owner);
-        var found = Assert.Single(g.Events.OfType<RuinsExplored>());
-        Assert.Equal((orin.Id, Faction.Klaed, RuinsCredits), (found.PlanetId, found.Side, found.Credits));
-        Assert.Equal(levels + 1, Techs.All.Sum(t => f.Research[t]));
-        Assert.Equal(1, f.Research[found.Tech!.Value]);
-        Expect.GreaterOrEqual(f.Credits, RuinsCredits);
-        // Spent: whoever takes the planet next finds nothing.
-        Assert.Null(orin.Special);
-        orin.Owner = Faction.Nairan;
-        RunGalaxy(g, 1);
-        Assert.Single(g.Events.OfType<RuinsExplored>());
-    }
-
-    [Fact]
-    public void Ruins_never_raise_a_tech_past_its_last_level_counting_what_is_queued()
-    {
-        var g = Quiet();
-        var f = g.Factions[Faction.Klaed];
-        // Every tech at the top but one, queued to the top too: nothing left to give.
-        foreach (var t in Techs.All) f.Research[t] = Techs.Defs[t].MaxLevel;
-        f.Research[TechId.Engines] = Techs.Defs[TechId.Engines].MaxLevel - 1;
-        f.Researching = new ResearchJob(TechId.Engines, 10, 0);
-        var orin = g.Planets[Id("Orin")];
-        orin.Special = PlanetSpecial.Ruins;
-        orin.Owner = Faction.Klaed;
-        StepGalaxy(g);
-        Assert.Null(Assert.Single(g.Events.OfType<RuinsExplored>()).Tech);
-        Assert.Equal(Techs.Defs[TechId.Engines].MaxLevel - 1, f.Research[TechId.Engines]);
     }
 }

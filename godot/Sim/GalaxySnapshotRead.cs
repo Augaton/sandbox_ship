@@ -271,6 +271,7 @@ public static partial class GalaxySnapshot
         p.Camp = (flags & Camped) != 0;
         // Out of sight, nothing is known of what guards it.
         (p.Station, p.Mines, p.Platforms, p.PlatformTier, p.Lab, p.RepairDock, p.IonCannon, p.StarLance, p.LanceCharge, p.Academy) = (0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
+        p.Institute = 0;
         p.Occupation = null;
         if ((flags & Seen) != 0)
         {
@@ -284,7 +285,19 @@ public static partial class GalaxySnapshot
             p.StarLance = Level(r);
             if (p.StarLance > 0) p.LanceCharge = r.ReadSingle();
             p.Academy = Math.Min(Level(r), Galaxies.AcademyLevels);
+            p.Institute = Math.Min(Level(r), 1);
             if ((flags & Occupied) != 0) p.Occupation = new Occupation { Side = SideOf(r), Remaining = r.ReadSingle() };
+        }
+        p.Site = null;
+        if (p.Special == PlanetSpecial.Ruins)
+        {
+            var site = r.ReadByte();
+            if ((site & HasSite) != 0)
+            {
+                p.Site = new AncientSite { DugBy = (site & Dug) != 0 ? SideOf(r) : null };
+                // What it holds and its guard are the viewer's to know; a ruin it knows nothing of keeps its guard at nothing.
+                if ((site & KnownSite) != 0) (p.Site.Kind, p.Site.Guard) = (Valid<Fragment>(r.ReadByte()), Math.Clamp(r.ReadVarint(), 1, 999));
+            }
         }
         p.Units = [];
         p.Buildings = [];
@@ -346,6 +359,7 @@ public static partial class GalaxySnapshot
                 f.ArrivedAt = g.Time - Seconds(r);
                 f.Detection = Math.Clamp(r.ReadVarint(), 0, 64);
             }
+            f.Dig = (flags & Digs) != 0 ? new Digging { Remaining = Seconds(r), Total = Seconds(r) } : null;
             f.Path = [];
             if ((flags & Routed) != 0) for (var k = Count(r); k > 0; k--) f.Path.Add(PlanetOf(r, g));
             fleets[id] = f;
@@ -374,6 +388,7 @@ public static partial class GalaxySnapshot
             }
             f.Reputation = r.ReadSingle() is var rep && rep is >= -100 and <= 100 ? rep : throw new InvalidDataException($"Réputation {rep}");
             f.Weariness = r.ReadSingle() is var weary && weary is >= 0 and <= (float)Galaxies.WearyMax ? weary : throw new InvalidDataException($"Lassitude {weary}");
+            f.Ancient = new AncientState { Mistrust = r.ReadSingle() is var mistrust && mistrust is >= 0 and <= (float)Ancients.MistrustMax ? mistrust : throw new InvalidDataException($"Méfiance {mistrust}") };
             var known = r.ReadBoolean() ? ReadLevels(r) : null;
             if (f.AI is { } bot)
             {
@@ -401,11 +416,24 @@ public static partial class GalaxySnapshot
                 if (r.ReadBoolean()) f.Researching = ReadJob(r);
                 for (var k = Count(r); k > 0; k--) f.ResearchQueue.Add(ReadJob(r));
                 for (var k = Count(r); k > 0; k--) f.HeroCooldowns[ReadHero(r)] = r.ReadSingle();
+                ReadAncient(r, g, f.Ancient);
             }
             sides[side] = f;
         }
         if (!sides.ContainsKey(viewer)) throw new InvalidDataException("Le camp du joueur manque à l'instantané");
         g.Factions = sides;
+    }
+
+    /// <summary>The viewer's ancient state as WriteAncient writes it: counts bounded, every study, planet and time checked.</summary>
+    static void ReadAncient(BinaryReader r, Galaxy g, AncientState a)
+    {
+        (a.Weapon, a.Hull, a.Core) = (Math.Clamp(r.ReadVarint(), 0, 99), Math.Clamp(r.ReadVarint(), 0, 99), Math.Clamp(r.ReadVarint(), 0, 99));
+        for (var n = Count(r); n > 0; n--) a.Done.Add(Valid<AncientTech>(r.ReadByte()));
+        a.Study = r.ReadBoolean() ? new AncientStudy { Tech = Valid<AncientTech>(r.ReadByte()), Remaining = Seconds(r), Total = Seconds(r) } : null;
+        for (var n = Count(r); n > 0; n--) a.Known.Add(PlanetOf(r, g));
+        for (var n = Count(r); n > 0; n--) a.Probes.Add(new AncientProbe { Planet = PlanetOf(r, g), Remaining = Seconds(r) });
+        a.LanceCharge = Seconds(r);
+        a.CataclysmCharge = Seconds(r);
     }
 
     static ResearchJob ReadJob(BinaryReader r) => new() { Tech = Valid<TechId>(r.ReadByte()), Remaining = r.ReadSingle(), Total = r.ReadSingle(), Cost = r.ReadSingle() };
@@ -503,6 +531,12 @@ public static partial class GalaxySnapshot
         Tag.IncidentEnded => new IncidentEnded(Valid<IncidentKind>(r.ReadByte()), PlanetOf(r, g), OtherOf(r, g), OptionalSide(r), Amount(r), r.ReadBoolean()),
         Tag.RuinsExplored => new RuinsExplored(PlanetOf(r, g), SideOf(r), r.ReadDouble(), OptionalTech(r)),
         Tag.LanceFired => new LanceFired(PlanetOf(r, g), PlanetOf(r, g), SideOf(r)),
+        Tag.RuinsProbed => new RuinsProbed(PlanetOf(r, g), SideOf(r)),
+        Tag.RuinsDug => new RuinsDug(PlanetOf(r, g), SideOf(r), Valid<Fragment>(r.ReadByte()), Math.Clamp(r.ReadVarint(), 0, 9)),
+        Tag.DigLost => new DigLost(PlanetOf(r, g), SideOf(r), Amount(r), Amount(r)),
+        Tag.DigBeaten => new DigBeaten(PlanetOf(r, g), SideOf(r), SideOf(r)),
+        Tag.StudyDone => new StudyDone(SideOf(r), Valid<AncientTech>(r.ReadByte())),
+        Tag.AncientFired => new AncientFired(SideOf(r), Valid<AncientTech>(r.ReadByte()), PlanetOf(r, g), PlanetOf(r, g)),
         var tag => throw new InvalidDataException($"Événement de galaxie inconnu : {tag}"),
     };
 }
