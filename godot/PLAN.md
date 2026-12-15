@@ -3504,6 +3504,68 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - Reste : le didacticiel et l'aide du salon ne parlent pas des fantômes (seulement l'aide de la galaxie et le codex) ; une alerte quand l'autonomie d'un fantôme à soi passe sous deux pas (la ligne d'autonomie du panneau se lit, mais seulement planète ouverte) ; l'IA lance seulement espionnage et sabotage de
     production (les boucliers avant une attaque, déjà possibles, ne sont jamais demandés) et ne se défend d'un fantôme que par un balayage après un sabotage de production ; la lecture des fantômes sur le fil entre alliés n'est mesurée qu'en test, pas à la table de plusieurs joueurs.
 
+- Recherches antiques (2026-12-15 ; branche `antiques`, chantier 4 de la campagne). Demande validée : des recherches antiques, armes de destruction et vaisseau antique puissant, qui demandent
+  plusieurs choses (sites, fragments, un bâtiment, du temps, des crédits) ; l'IA les poursuit aussi. Maquette jouée par l'utilisateur
+  (https://claude.ai/artifact/GXvryg8kw8dvtD1h3PZ9VJ), valeurs à mesurer. `Protocol.Version` 34 → 35, `GalaxySnapshot.Version` 12 → 13, `Commands.WireVersion` 13 → 14 (étiquettes de galaxie 30 à 34, après celles des fantômes) ; `GalaxySave.Version` (2) inchangé.
+  - Règle retenue (la plus simple qui tienne ; code dans `Sim/Data/Ancients.cs` pour les valeurs, `Sim/GalaxyAncients.cs` pour la règle, `Sim/GalaxyAiAncients.cs` pour l'IA) :
+    1. Sites : une galaxie générée (ni la carte classique ni le didacticiel de campagne, qui n'en ont pas) a au moins 3 ruines, un cinquième de ses planètes sinon (`Ancients.SiteCount`) ; les « Ruines
+       anciennes » existantes en sont, les autres sont tirées sur des planètes sans spécialité ni capitale, d'un flux à part (`Galaxies.AddSites`, graine `seed × 6151 + 50021`) : la carte, les autres spécialités et
+       le flux `GalaxyRand` ne bougent pas. Chaque site porte un fragment (arme, coque, noyau, tour à tour) et une garde en points de flotte (8, 14 ou 20 selon le fragment, plus 0, 4 ou 10).
+    2. Sonde : `Galaxies.Probe`, 150 crédits, 1 tour, de loin ; elle donne la garde et le fragment, à son camp seul. Sans elle, le site est « inconnu ».
+    3. Fouille (« expédition » de la maquette, faite avec une vraie flotte plutôt qu'un tableau S/M/L) : une flotte posée sur la planète fouille 3 tours (`Fleet.Dig`, modèle de `Fleet.Training` : elle ne
+       part pas, n'est plus « inactive », une bataille sur la planète ou un autre camp qui prend le site l'interrompt sans perte). À la fin, si sa puissance (`DigPower` : points de flotte comme le plafond les compte,
+       moins l'usure) atteint la garde (moins 20 % avec la Résonance), elle emporte 1 fragment (2 si elle pèse le double de la garde) et le site est pris (`DugBy`) ; sinon elle est anéantie, héros compris. Une garde
+       connue et trop forte refuse la fouille d'avance : on n'envoie à la mort que dans le noir. Les sentinelles ne se battent pas : la garde se compare aux points, sans combat à part.
+    4. Institut : bâtiment du sol (`GalaxyBuildKind.Institute`, `Planet.Institute`), 5 000 crédits, 90 s, station niveau 2, un par camp, caché sans ruines. Une étude à la fois (`AncientStudy`), qui avance tant que
+       l'institut tient ; fragments et crédits payés au départ. Sept études en trois branches : Résonance (1 arme, 1 000 cr, 3 tours), Lance du Premier Âge (2 armes + 1 noyau, 3 000, 5 ; demande la Résonance),
+       Cataclysme (3 armes + 2 noyaux, 8 000, 7 ; demande la Lance) ; Plans de la Sentinelle (2 coques, 2 000, 4), Sentinelle ancienne (2 coques + 1 noyau, 5 000, 6 ; demande les Plans) ; Alliages anciens (1 coque,
+       1 200, 3 : blindage +15 %, `FactionState.HullBonus`), Noyau stable (1 noyau, 1 800, 4 ; demande les Alliages : un niveau de boucliers gratuit).
+    5. Armes : tirées depuis une planète à institut, sur une planète d'un camp non allié (ou des Errants) à 3 voies au plus, hors trêve, hors bataille ; rechargent 6 tours chacune (`LanceCharge`,
+       `CataclysmCharge`). La Lance : plateformes, canon ionique et dock détruits, moitié des flottes (le même `HalveFleets` que la Lance stellaire, qui est un autre bâtiment). Le Cataclysme : toutes les flottes
+       non alliées de la planète, station −1.
+    6. Prix diplomatique : chaque tir ajoute à la méfiance du tireur (`AncientState.Mistrust`, publique, 15 la Lance, 40 le Cataclysme, borne 100, −1 par tour) et fait baisser de moitié de ce chiffre la confiance
+       de chaque IA non alliée (`TrustCause.Ancient`). À 60, plus aucune IA n'accorde de trêve ni de paix (`DealWhy.Dreaded`, dans `TruceWhy` et `PeaceWhy` ; une alliance reste possible).
+    7. Sentinelle ancienne : `ShipClass.Sentinel` (en fin d'énumération), coque 9 000, bouclier 6 000, trois rayons anciens, quatre lasers, deux flaks, dôme de bouclier, 24 000 cr, 150 s, station 3, unique par camp
+       (`Limit 1`), 20 points de plafond (`Reserves.Points`, comme un Colosse : elle ne contourne pas le plafond), jamais en bataille libre ni engagée (`ShipDef.Antique`), débloquée par l'étude seulement.
+       Sprite à elle dans `ShipForge.Sentinel` : monolithe de dalles de pierre sombre, lame de proue, deux pylônes de flanc qui portent les canons, un cœur rouge dans un anneau de plaques, runes lumineuses ;
+       la race ne lui donne que ses couleurs, ses moteurs et ses sockets (pas un assemblage de coques existantes).
+  - Décisions à valider (les défauts retenus, les questions n'ayant pas eu de réponse) : (1) fouille par flotte réelle (3 tours, gratuite), pas par expédition payée S/M/L ; (2) sonde abstraite à 150 cr, 1 tour ;
+    (3) le tour de la maquette vaut 20 s de temps de galaxie (`Ancients.Turn`) : une fouille dure une minute, une arme recharge deux minutes ; (4) la récompense des anciennes ruines (1 500 crédits et un niveau
+    de recherche, `ExploreRuins`) est remplacée par les fragments : `RuinsExplored` n'est plus levé (l'enregistrement reste, pour le numérotage des événements) ; (5) les ruines s'étendent (un cinquième des planètes) :
+    les tirages des galaxies générées changent (deux tests ont changé de graine, `Relations` et `Accords`) ; (6) les études ne sont pas des `TechId` : état à part sur la faction ; (7) l'institut se bâtit
+    seulement si la galaxie a des ruines ; (8) une étude ne s'annule pas ; (9) les armes ne visent ni les indépendants ni leurs camps neutres (seulement les camps et les Errants) ; (10) l'IA n'étudie jamais
+    le Cataclysme (40 de méfiance par tir fermerait toute trêve en peu de coups) et ne tire pas si sa méfiance a atteint 45 ; (11) les armes n'ont pas de partie de combat : un tir est un effet de campagne.
+  - Réseau et sauvegarde : cinq commandes galactiques (`ProbeRuins` 30, `DigRuins` 31, `StopDigging` 32, `StudyAncient` 33, `FireAncient` 34), validées chez l'hôte (planète, flotte et camp du joueur, `Defined`
+    pour les études) ; instantané 13 : site d'une ruine (ce qu'elle tient et sa garde seulement pour qui l'a sondée, le preneur pour tous), institut d'une planète vue, flotte en fouille (son camp), état antique du
+    joueur, méfiance de chaque camp (publique) ; six événements (`RuinsProbed`, `RuinsDug`, `DigLost`, `DigBeaten`, `StudyDone`, `AncientFired`) dits à qui ils concernent (`Tells`) ; lectures bornées. La sauvegarde de
+    campagne reçoit les champs avec leur valeur par défaut : une ancienne sauvegarde se lit (test), et `GalaxySave.Sane` ramène les valeurs forgées. Les serveurs `--server` sont à réinstaller.
+  - Interface : un éclat de pierre à côté de chaque ruine sur la carte (la couleur du fragment une fois sondée, creux une fois fouillée ; pas d'anneau autour des unités) ; panneau de planète : sonder, fouiller avec
+    la flotte posée (puissance contre garde, avertissement si la garde est inconnue), progression, arrêt ; bouton « Antiques » en haut : fragments, méfiance, institut, les trois branches avec prix (le manque en
+    rouge), armes avec recharge et visée, ruines connues ; un tir se confirme avec la méfiance avant et après ; la diplomatie dit la méfiance de chaque camp. Journal et alertes pour sondes, fouilles, études, tirs ;
+    aide en jeu, codex (la Sentinelle), textes anglais. Options de vérification `--panel=site|probed|dig|institute|aim` (README).
+  - IA (`GalaxyAiAncients.cs`, jamais l'IA facile) : elle sonde la ruine la plus proche de ses planètes (2 voies, une sonde à la fois, trésor d'au moins trois sondes) ; une flotte posée sur une ruine connue de sa planète, qui
+    pèse la garde plus un cinquième et sans menace près, la fouille ; une flotte sans cible va fouiller une ruine connue de ses planètes à 2 voies ; la fouille s'arrête, flotte entière, si l'ennemi s'approche. Elle bâtit
+    l'institut quand elle a pris 2 fragments et que sa caisse vaut une fois et demie le prix plus une réserve de 600 ; elle étudie dans l'ordre de sa personnalité (agressive : Résonance, Lance, Alliages, Sentinelle ; défensive
+    et technologique : Alliages, Noyau, Résonance, Sentinelle ; économe : Résonance, Alliages, Noyau, Sentinelle ; équilibrée : Résonance, Alliages, Sentinelle, Lance), au même surplus ; elle bâtit la Sentinelle quand elle
+    la peut payer ; elle tire la Lance sur un camp qu'elle combat, à portée, quand une de ses flottes est à deux voies pour suivre, une fois par charge, tant que sa méfiance est sous 45.
+  - Mesures (`CAMPAIGN=1 NOMADS=2`, Release, `taskset -c 0-3`, campagnes IA contre IA en Nombreux, Normal ; le banc compte maintenant sondes, fouilles, flottes perdues, études, instituts, tirs, Sentinelles, et si le
+    premier tireur a gagné). Point de comparaison de l'entrée précédente (84 campagnes, avant les antiques) : 80 sur 84 finies, moyenne 18,1 min, médiane 16, de 5 à 50. Le monde neuf, IA sans antiques : 81 sur 84, 18,3 min,
+    médiane 16, de 5 à 58 ; sur 168 campagnes (`SEEDS=28`) : 162 sur 168, 19,0 min, médiane 17. L'IA jouant les antiques : première version (achats au prix plus une réserve, sonde à 3 voies) 81 sur 84, 20,3 min (736 sondes, 166
+    fouilles, 53 études, 26 campagnes avec un institut) : trop ; version retenue (achats à une fois et demie le prix, sonde à 2 voies) 82 sur 84, 19,1 min, médiane 17 ; sur 168 : 164 sur 168, 20,0 min, médiane 17, de 5 à 57
+    (1 351 sondes, 334 fouilles, 74 études, 46 campagnes avec un institut). Pas de nul neuf (quatre non finies, les cartes à impasse déjà connues), un allongement d'environ une minute (5 %) dû à ce que l'IA y dépense, de l'ordre
+    du bruit du banc (±0,7 min sur 168 campagnes). Aucune flotte perdue à la fouille (l'IA ne fouille que ce qu'elle a sondé, avec un cinquième de marge). Les tirs de l'IA sont rares : 5 tirs dans une campagne sur 84 avec la première
+    version, aucun avec la retenue sur 168 ; leur effet sur la fin d'une partie n'est donc pas mesurable (le premier tireur a gagné dans l'unique campagne où l'on tira) et la Lance de l'IA reste à voir au jeu ; aucune
+    Sentinelle construite (24 000 cr : la caisse d'une IA ne les atteint pas). L'IA ne gagne pas d'avance par ses armes. À re-juger au jeu avec un humain (le goût d'un joueur qui tire à chaque charge n'est pas mesuré).
+  - Tests : `AncientsTests` (29 : génération et flux à part, sonde, fouille réussie, double, anéantie, refusée si la garde connue est trop forte, course entre deux camps, bataille, flotte inactive ou fusionnée, institut,
+    études et pause sans institut, alliages et noyau stable, effets de la Lance et du Cataclysme, conditions de tir, méfiance et confiance, refus de trêve et de paix à 60, Sentinelle unique, antique et à 20 points, commandes
+    avec forgeries, câblage, instantané par spectateur, événements, lectures tronquées, sauvegarde, ancienne sauvegarde), `AncientsAiTests` (11 : sonde, institut, études par personnalité et jamais le Cataclysme, réserve,
+    Sentinelle, fouille sur place et en route, ruine inconnue, IA facile, fouille interrompue, Lance : conditions) ; `SpecialsTests`, `AccordsTests`, `RelationsTests`, `BuildManyTests`, `CommandsTests`, `FixtureTests` ajustés.
+    Suite : tous les tests verts en Release, build sans avertissement, `lang.py --check` à 0. Captures 1920×1080 sous gamescope headless, données détournées : panneau d'une ruine avant sonde, sondée, fouille en cours (avec
+    arrêt), écran « Antiques » (fragments, méfiance, institut, étude en cours, armes avec recharge), visée de la Lance (planètes à portée en rouge), codex de la Sentinelle, les quatre sprites de la Sentinelle.
+  - Reste : l'IA ne fouille que les ruines de ses propres planètes (elle ne va pas les prendre exprès, mais la `Worth` d'une ruine vaut déjà 15 dans son choix d'attaque) ; pas de marque sur la carte du rayon d'un institut ni de
+    jauge de méfiance sur la carte (écran « Antiques » et Diplomatie seulement) ; pas de faisceau propre aux armes antiques (le tir réutilise celui de la Lance stellaire) ; le Cataclysme n'est jamais tiré par l'IA ; une étude ne se
+    renonce pas ; ruines inconnues d'un joueur : son brouillard ne les cache pas (le site se voit, seul son contenu se sonde) ; le tutoriel de campagne n'en parle pas (il n'a aucune ruine, comme demandé).
+
 ## Ce qui change de technique
 
 | Web | Godot |

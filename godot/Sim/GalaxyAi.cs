@@ -722,6 +722,11 @@ public static partial class GalaxyAi
         {
             if (Menace(g, side, g.Planets[f.At!.Value], seen) > 0) StopTraining(g, side, f.Id);
         }
+        // The same for a dig: its fleet is wanted, whole.
+        foreach (var f in g.Fleets.Values.Where(f => f.Side == side && f.Dig is not null && f.At is int).ToList())
+        {
+            if (Menace(g, side, g.Planets[f.At!.Value], seen) > 0) StopDig(g, side, f.Id);
+        }
         var sent = Clumsy(ai) ? new HashSet<int>() : Defend(g, side, own, seen);
         var plan = Offensive(g, side, ai, own);
         var struck = false;
@@ -732,8 +737,8 @@ public static partial class GalaxyAi
         var derelicts = g.Ongoing.Where(i => i.Kind == IncidentKind.Derelict).Select(i => i.Planet).ToList();
         foreach (var fleet in g.Fleets.Values.ToList())
         {
-            // Its ghosts go their own way (Ghosts).
-            if (fleet.Side != side || fleet.At is not int at || fleet.BattleId is not null || fleet.Training is not null || sent.Contains(fleet.Id) || fleet.IsGhost) continue;
+            // Its ghosts go their own way (Ghosts); a fleet digging stays where it is.
+            if (fleet.Side != side || fleet.At is not int at || fleet.BattleId is not null || fleet.Training is not null || fleet.Dig is not null || sent.Contains(fleet.Id) || fleet.IsGhost) continue;
             // A lane an ion storm closes leads nowhere for now.
             var near = Neighbours(g, at).Where(id => !StormOn(g, at, id)).Select(id => g.Planets[id]).ToList();
             var value = FleetStrength(fleet);
@@ -783,6 +788,9 @@ public static partial class GalaxyAi
             // Nothing to strike: a fleet at its academy trains while it waits, if the treasury can pay it.
             if (!clumsy && home && !worn && g.Planets[at].Academy > 0 && Menace(g, side, g.Planets[at], seen) == 0 && PlanTraining(g, fleet, g.Planets[at]) is { Ships: > 0 } lesson
                 && g.Factions[side].Credits >= lesson.Cost && Train(g, side, fleet.Id).Ok) continue;
+
+            // Or it digs the ruins it stands on, or goes to dig those of a planet of its own within two lanes (not the easy AI).
+            if (!clumsy && !worn && (DigHere(g, side, fleet, seen) || GoDig(g, side, fleet, seen))) continue;
 
             // A derelict within two lanes, for whoever gets there first: one ship goes to claim it.
             var wreck = derelicts.Where(d => d != at && Around(g, at).Contains(d) && !Heading(g, side, d)
@@ -921,6 +929,7 @@ public static partial class GalaxyAi
             HireCompany(g, f.Id, f.AI);
             Spend(g, f.Id, hops, interval);
             Ghosts(g, f.Id, f.AI, interval);
+            Antiquities(g, f.Id, f.AI);
             Command(g, f.Id, hops);
         }
     }
