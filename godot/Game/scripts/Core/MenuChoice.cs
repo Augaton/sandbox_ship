@@ -67,6 +67,7 @@ public sealed record MenuChoice
 /// battle's once decided; with --raid and --choose=command, a campaign alone reaches one),
 /// --fleet-cap=low|normal|high|none (the fleet cap of --start=campaign's battles; with --start=stress, the scene is instead a
 /// campaign battle of more than a thousand ships over a fortified planet under that cap, both sides on the campaign's battle AI),
+/// --ghosts (a new campaign puts a rival planet beside the player's capital, with a detachment of the player's stealth cruisers on it at a plunder),
 /// --armada (a new campaign gives the player a fleet of the stress scene at its capital: with --raid and --choose=command, a battle
 /// whose reserve waits under the cap), --measure (any battle, a loaded save's or a campaign's too, measured as the stress scene is).
 /// Network (Network.Session): --host (hosts a lobby of --mode, a skirmish by default, with a seat open to a player, and launches
@@ -175,6 +176,8 @@ public static class Dev
     public static string? FleetCap;
     /// <summary>--armada: a new campaign of a dev run gives the player a fleet of the stress scene (192 ships, 376 fleet points) at its capital.</summary>
     public static bool Armada;
+    /// <summary>--ghosts: a new campaign of a dev run puts a rival planet beside the player's capital, a detachment of the player's stealth cruisers docked there at its mission, and a sweep to try.</summary>
+    public static bool Ghosts;
     /// <summary>--measure: any battle of a dev run is measured as the stress scene is (StressProbe): one step a frame, its report printed as the capture quits.</summary>
     public static bool Measure;
     /// <summary>--codex=WHAT: the codex opened on WHAT (Codex.Open: "frigate", "hero-admiral", "race-nairan", "nairan:frigate"), with --menu=codex or over a battle of --start.</summary>
@@ -275,6 +278,7 @@ public static class Dev
                 case "--snap": Snap = value; break;
                 case "--fleet-cap" when value == "none" || Enum.TryParse<Sim.FleetCap>(value, true, out _): FleetCap = value.ToLowerInvariant(); break;
                 case "--armada": Armada = true; break;
+                case "--ghosts": Ghosts = true; break;
                 case "--measure": Measure = true; break;
                 case "--codex": Codex = value; break;
                 case "--panel": Panel = value; break;

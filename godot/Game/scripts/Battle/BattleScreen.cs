@@ -811,7 +811,7 @@ public partial class BattleScreen : Node
     /// <summary>The attacker can fall back: its surviving ships return to the planet they came from.</summary>
     public void Retreat()
     {
-        if (Opts.Campaign is not CampaignBattle c || c.Attacker != Opts.Player || result is not null) return;
+        if (Opts.Campaign is not CampaignBattle { NoRetreat: false } c || c.Attacker != Opts.Player || result is not null) return;
         result = BattleResult.Retreat;
         Main.Instance.RetreatCampaignBattle(c.BattleId);
     }

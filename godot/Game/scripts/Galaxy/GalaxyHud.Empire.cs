@@ -110,6 +110,20 @@ public partial class GalaxyHud
         switch (what)
         {
             case "buildings": tab = Tab.Buildings; break;
+            // With --ghosts: the planet where the player's detachment hides, shown.
+            case "ghost":
+            case "ghostfree":
+                if (G.Fleets.Values.FirstOrDefault(f => f.Side == Player && f.IsGhost && f.At is int at && Galaxies.HostileGround(G, G.Planets[at], Player)) is { At: int hidden })
+                    Callable.From(() => scene.ShowPlanet(hidden)).CallDeferred();
+                break;
+            // A sweep of the capital, where a ghost of the rival hides (--ghosts): found out, its battle waits.
+            case "sweep":
+                G.Factions[Player].Credits = Math.Max(G.Factions[Player].Credits, 1000);
+                Callable.From(() =>
+                {
+                    scene.Sink.Send(new GalaxyCommand.Sweep(G.Planets.First(p => p.Owner == Player).Id));
+                }).CallDeferred();
+                break;
             // Several planets selected, each with a station, a lab ordered on all of them: the toast says how many took it.
             case "group":
             {

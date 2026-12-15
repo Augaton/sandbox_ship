@@ -202,8 +202,37 @@ public partial class GalaxyScreen : Node
             Galaxies.AddShipsAt(Galaxy, Galaxy.Player, capital, Stress.Armada());
         }
         if (Dev.Veterans is not null && saved is null) DevVeterans();
+        if (Dev.Ghosts && saved is null) DevGhosts();
         Sink = new LocalSink<GalaxyCommand>(c => Commands.Apply(Galaxy, Player, c));
         if (Dev.Skip > 0 && saved is null) PlayAhead(Dev.Skip);
+    }
+
+    /// <summary>
+    /// Checking the ghosts (--ghosts): the first planet beside the player's capital goes to a rival, a station of level 2 and platforms on it, with
+    /// a detachment of three of the player's stealth cruisers docked there, ordered to plunder, and another of two at the capital.
+    /// </summary>
+    void DevGhosts()
+    {
+        var g = Galaxy;
+        if (g.Planets.FindIndex(p => p.Owner == g.Player) is not (var capital and >= 0)) return;
+        // The opening peace would forbid every mission: it is over for this check.
+        g.Truces.Clear();
+        var rival = g.Factions.Keys.First(s => s != g.Player && !Galaxies.Allies(g, s, g.Player) && s != Faction.Errant);
+        var front = g.Planets[Galaxies.Neighbours(g, capital).First(id => g.Planets[id].Owner != g.Player)];
+        foreach (var f in Galaxies.FleetsAt(g, front.Id).ToList()) g.Fleets.Remove(f.Id);
+        (front.Owner, front.Station, front.Platforms, front.Lab) = (rival, 2, 1, 1);
+        g.Factions[rival].Credits = Math.Max(g.Factions[rival].Credits, 5000);
+        var ghost = Galaxies.AddShipsAt(g, g.Player, front.Id, new ShipCounts { [ShipClass.Stealth] = 3 })!;
+        // `free`: no mission yet, two steps spent there; else a plunder begun. `sweep`: a ghost of the rival hides at the capital.
+        if (Dev.Panel == "ghostfree") (ghost.ArrivedAt, ghost.AwaySince) = (g.Time - 25, g.Time - 25);
+        else Galaxies.StartMission(g, g.Player, ghost.Id, GhostMission.Plunder);
+        ghost.Detection = Galaxies.Detection(front);
+        if (Dev.Panel == "sweep") Galaxies.AddShipsAt(g, rival, capital, new ShipCounts { [ShipClass.Stealth] = 2 });
+        Selected = front.Id;
+        Selection.Clear();
+        Selection.Add(front.Id);
+        var spare = Galaxies.Neighbours(g, front.Id).Where(id => id != capital && g.Planets[id].Owner is not Side o && !Galaxies.FleetsAt(g, id).Any()).Select(id => (int?)id).FirstOrDefault();
+        if (spare is int other) Galaxies.AddShipsAt(g, g.Player, other, new ShipCounts { [ShipClass.Stealth] = 2 });
     }
 
     /// <summary>
@@ -670,7 +699,7 @@ public partial class GalaxyScreen : Node
         {
             Player = player,
             Mode = GameMode.Campaign,
-            Campaign = new CampaignBattle(b.World, battleId, Galaxies.BattleName(Galaxy, b.PlanetId, b.Lane), b.Attacker, b.Defender),
+            Campaign = new CampaignBattle(b.World, battleId, Galaxies.BattleName(Galaxy, b.PlanetId, b.Lane), b.Attacker, b.Defender, b.NoRetreat),
             Coach = Coach,
         };
         Save();
@@ -905,7 +934,7 @@ public partial class GalaxyScreen : Node
                 // The owner's fleets and its allies' on its left, the others on its right.
                 var p = g.Planets[at];
                 var side = p.Owner is Side owner ? Galaxies.Allies(g, f.Side, owner) : f.Side == player;
-                FleetMarker(o, Sx(p.X) + (side ? -1 : 1) * (Radius(p) + 18), Sy(p.Y), side ? 0 : Math.PI, color, count, elite);
+                FleetMarker(o, Sx(p.X) + (side ? -1 : 1) * (Radius(p) + 18), Sy(p.Y), side ? 0 : Math.PI, color, count, elite, Galaxies.Cloaked(f));
             }
             else if (f.To is int to)
             {
@@ -913,7 +942,7 @@ public partial class GalaxyScreen : Node
                 var b = g.Planets[to];
                 var x = Sx(a.X + (b.X - a.X) * f.Progress);
                 var y = Sy(a.Y + (b.Y - a.Y) * f.Progress);
-                FleetMarker(o, x, y, Math.Atan2(b.Y - a.Y, b.X - a.X), color, count, elite);
+                FleetMarker(o, x, y, Math.Atan2(b.Y - a.Y, b.X - a.X), color, count, elite, Galaxies.Cloaked(f));
             }
         }
         DrawFleetMarks(o);
@@ -930,13 +959,22 @@ public partial class GalaxyScreen : Node
     /// above it; with an `elite` aboard, the elite's insignia (Insignia.Draw) beside the count,
     /// on the side away from where it points: away from the planet a docked fleet stands by.
     /// </summary>
-    static void FleetMarker(DrawCanvas o, double x, double y, double angle, Color c, int count, bool elite)
+    static void FleetMarker(DrawCanvas o, double x, double y, double angle, Color c, int count, bool elite, bool ghost = false)
     {
         const double r = 8;
         Vector2 Pt(double a) => new((float)(x + Math.Cos(angle + a) * r), (float)(y + Math.Sin(angle + a) * r));
         Vector2[] tri = [Pt(0), Pt(2.5), Pt(-2.5)];
-        o.DrawColoredPolygon(tri, c);
-        o.DrawPolyline([.. tri, tri[0]], Palette.Bg, 1);
+        if (ghost)
+        {
+            // A ghost (only its own side sees it): the same triangle, hollow, its edge in the side's color.
+            o.DrawColoredPolygon(tri, c with { A = 0.22f });
+            o.DrawPolyline([.. tri, tri[0]], c, 2);
+        }
+        else
+        {
+            o.DrawColoredPolygon(tri, c);
+            o.DrawPolyline([.. tri, tri[0]], Palette.Bg, 1);
+        }
         var font = HudKit.Bold;
         var text = count.ToString();
         // Centered on y - 16, as the web label's origin.

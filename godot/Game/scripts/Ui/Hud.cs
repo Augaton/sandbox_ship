@@ -181,7 +181,7 @@ public partial class Hud : CanvasLayer
         if (campaign is not null)
         {
             credits.Text = campaign;
-            if (scene.Opts.Campaign?.Attacker == Player && scene.Opts.Net is not { Watching: true })
+            if (scene.Opts.Campaign is { NoRetreat: false } && scene.Opts.Campaign.Attacker == Player && scene.Opts.Net is not { Watching: true })
             {
                 group.AddChild(Button("Retraite", scene.Retreat, "Les survivants regagnent la planète d'où ils venaient"));
             }

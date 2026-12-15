@@ -7,7 +7,8 @@ namespace SandboxShip.Battle;
 public enum GameMode { Campaign, Skirmish, Sandbox }
 
 /// <summary>A battle of the galaxy campaign, fought in the battle view; `Title` names it ("Bataille de Vesper").</summary>
-public sealed record CampaignBattle(World World, int BattleId, string Title, Side Attacker, Side Defender);
+/// <summary>`NoRetreat`: its attacker is a ghost that was found out, which cannot fall back (Galaxies.CanRetreat).</summary>
+public sealed record CampaignBattle(World World, int BattleId, string Title, Side Attacker, Side Defender, bool NoRetreat = false);
 
 public sealed record BattleOptions
 {

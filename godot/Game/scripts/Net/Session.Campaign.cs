@@ -239,7 +239,7 @@ public sealed partial class Session
         frontOpts = new BattleOptions
         {
             Player = side, Mode = GameMode.Campaign, Net = front,
-            Campaign = new CampaignBattle(front.World, b.Id, title, b.Attacker, b.Defender),
+            Campaign = new CampaignBattle(front.World, b.Id, title, b.Attacker, b.Defender, b.NoRetreat),
         };
         // A player's replica is shown once its first snapshot fills it.
         if (Hosting) ShowFront();

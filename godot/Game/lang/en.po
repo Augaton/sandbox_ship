@@ -8164,8 +8164,8 @@ msgid "À peine armé : son brouillage raccourcit la portée ennemie et coupe la
 msgstr "Hardly armed: its jamming cuts the enemy's reach and stops shields recharging."
 
 #: Game/scripts/Ui/Codex.cs
-msgid "Invisible de loin tant qu'il ne tire pas : il chasse les mines et les avant-postes."
-msgstr "Unseen from afar until it fires: it hunts mines and outposts."
+msgid "Invisible de loin tant qu'il ne tire pas : il chasse les mines et les avant-postes. En campagne, un à quatre croiseurs furtifs seuls sont un fantôme : l'ennemi ne les voit pas, ils entrent sans combat chez lui et y mènent des missions."
+msgstr "Unseen from afar until it fires: it hunts mines and outposts. In the campaign, one to four stealth cruisers alone are a ghost: the enemy cannot see them, they enter its planets without a fight and carry out missions there."
 
 #: Game/scripts/Ui/Codex.cs
 msgid "Petit vaisseau"
@@ -10409,3 +10409,211 @@ msgstr "Empty treasury"
 #: Sim/GalaxyGhosts.cs
 msgid "Pas de retraite : le détachement est repéré"
 msgstr "No retreat: the detachment is spotted"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "{0} pas"
+msgstr "{0} steps"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Espionner"
+msgstr "Spy"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Saboter la production"
+msgstr "Sabotage production"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Saboter les boucliers"
+msgstr "Sabotage shields"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Piller le trésor"
+msgstr "Plunder the treasury"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Embuscade"
+msgstr "Ambush"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "La planète, sa garnison et sa station te sont connues pendant {0} après la mission, même une fois le détachement reparti."
+msgstr "The planet, its garrison and its station are known to you for {0} after the mission, even once the detachment has left."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "La planète ne construit plus rien pendant {0} : ni file de vaisseaux ni bâtiments."
+msgstr "The planet builds nothing for {0}: no ship queue, no buildings."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Les boucliers de la station et des plateformes démarrent une bataille à {0} pendant {1} : prépare une attaque."
+msgstr "The shields of the station and the platforms start a battle at {0} for {1}: it prepares an attack."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Une minute du revenu de la planète passe de la caisse de son propriétaire à la tienne, pas plus que ce qu'il a."
+msgstr "A minute of the planet's income moves from its owner's treasury to yours, no more than the owner holds."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Le détachement se montre et tire le premier : les boucliers des défenseurs démarrent à {0}. La bataille est lancée aussitôt, sans retraite."
+msgstr "The detachment shows itself and fires first: the defenders' shields start at {0}. The battle begins at once, with no retreat."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Détachement furtif"
+msgstr "Stealth detachment"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Annuler la mission"
+msgstr "Cancel the mission"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Le détachement reste là sans rien faire, au risque du temps passé."
+msgstr "The detachment stays there doing nothing, at the risk of the time spent."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Embuscade : attaquer aussitôt"
+msgstr "Ambush: attack at once"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Hors du territoire d'un camp en guerre avec toi : aucun risque d'être repéré, aucune mission."
+msgstr "Outside the ground of a side at war with you: no risk of being spotted, no mission."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Autonomie pleine : {0}"
+msgstr "Autonomy full: {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Autonomie : encore {0} sur {1}, puis il rentre seul"
+msgstr "Autonomy: {0} left of {1}, then it comes home on its own"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Premier pas sur la planète : sans risque."
+msgstr "First step on the planet: no risk."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "{0} : encore {1}. {2}"
+msgstr "{0}: {1} left. {2}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Balayer la planète · {0} cr"
+msgstr "Sweep the planet · {0} cr"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Fouille la planète : tout détachement furtif ennemi qui s'y cache est démasqué à coup sûr, et le combat s'engage. Le balayage se paie même s'il ne trouve rien."
+msgstr "Searches the planet: any enemy stealth detachment hiding there is unmasked for sure, and the fight begins. The sweep is paid even if it finds nothing."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Balayer la planète"
+msgstr "Sweep the planet"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Production sabotée"
+msgstr "Production sabotaged"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Rien ne se construit ici pendant {0} encore."
+msgstr "Nothing is built here for {0} more."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Ton détachement a arrêté la production ici pour {0} encore."
+msgstr "Your detachment has stopped production here for {0} more."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Boucliers affaiblis"
+msgstr "Shields weakened"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Une bataille ici commence avec {0} des boucliers de la station et des plateformes, pendant {1} encore."
+msgstr "A battle here starts with {0} of the station's and the platforms' shields, for {1} more."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Renseignement"
+msgstr "Intelligence"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Cette planète te reste connue grâce à ton espion, {0} encore."
+msgstr "This planet stays known to you thanks to your spy, {0} more."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "{0} : ton détachement est repéré{1}, le combat s'engage sans retraite"
+msgstr "{0}: your detachment is spotted{1}, the fight begins with no retreat"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid " par un balayage"
+msgstr " by a sweep"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "{0} : intrus repéré{1}, un détachement furtif de {2}"
+msgstr "{0}: intruder spotted{1}, a stealth detachment of {2}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid " par ton balayage"
+msgstr " by your sweep"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "{0} : espionnage terminé, la planète t'est connue pour {1}"
+msgstr "{0}: spying done, the planet is known to you for {1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "{0} : production sabotée pour {1}"
+msgstr "{0}: production sabotaged for {1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "{0} : boucliers affaiblis pour {1}, l'attaque peut venir"
+msgstr "{0}: shields weakened for {1}, the attack can come"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "{0} : pillage réussi, +{1} cr"
+msgstr "{0}: plunder succeeded, +{1} cr"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "{0} pillée en secret : {1} cr perdus"
+msgstr "{0} plundered in secret: {1} cr lost"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "{0} : production sabotée par un intrus, rien ne se construit pendant {1}"
+msgstr "{0}: production sabotaged by an intruder, nothing is built for {1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Autonomie épuisée : le détachement de {0} rentre"
+msgstr "Autonomy spent: the detachment at {0} is coming home"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Balayage de {0} : rien trouvé"
+msgstr "Sweep of {0}: nothing found"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Balayage de {0} : {1} intrus démasqué{2}"
+msgstr "Sweep of {0}: {1} intruder{2:s} unmasked"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Ton détachement furtif est repéré : il ne peut plus se replier, le combat décide."
+msgstr "Your stealth detachment is spotted: it can no longer fall back, the fight decides."
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Un détachement furtif est repéré : il ne peut plus se replier."
+msgstr "A stealth detachment is spotted: it can no longer fall back."
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Un détachement repéré ne peut pas se replier : le combat décide."
+msgstr "A spotted detachment cannot fall back: the fight decides."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "1 pas"
+msgstr "1 step"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Fantômes : une à {0} croiseurs furtifs, seuls dans une flotte (envoie-les à part), sont invisibles pour l'ennemi, sur la carte comme en route ; ils entrent sur ses planètes sans combat. Hors de chez toi ils ne prennent ni ne défendent rien. Sur une planète d'un camp en guerre avec toi, un fantôme mène une mission à la fois : espionner (la planète t'est connue {1}), saboter la production ({2} d'arrêt), saboter les boucliers (ils démarrent une bataille à {3}), piller (une minute de revenu) ou l'embuscade (il se montre et tire le premier). Un pas dure {4} s de galaxie ; le premier pas sur une planète est sans risque, puis chaque pas peut le faire repérer : {5} par point de détection de la planète (niveau de la station, plus 1 pour des plateformes, un canon ionique et un laboratoire), {6} par pas déjà passé là, plus le risque de la mission, {7} au plus. Repéré, un fantôme est une flotte comme une autre : la bataille s'engage, sans retraite possible, et il peut gagner contre une petite garnison. Hors de chez toi, son autonomie est de {8} : ensuite il rentre seul. Contre les fantômes ennemis, « Balayer la planète » ({9} cr) démasque à coup sûr ceux qui s'y cachent. L'IA a aussi des fantômes."
+msgstr "Ghosts: one to {0} stealth cruisers, alone in a fleet (send them apart), are invisible to the enemy, on the map and on the way; they enter its planets without a fight. Away from home they take nothing and defend nothing. On a planet of a side at war with you, a ghost carries out one mission at a time: spy (the planet is known to you for {1}), sabotage production ({2} at a standstill), sabotage shields (they start a battle at {3}), plunder (a minute of income) or the ambush (it shows itself and fires first). A step lasts {4} galaxy seconds; the first step on a planet is safe, then every step may get it spotted: {5} per point of the planet's detection (its station's level, plus 1 each for platforms, an ion cannon and a lab), {6} for each step already spent there, plus the mission's risk, {7} at most. Spotted, a ghost is a fleet like any other: the battle begins, with no retreat possible, and it can win against a small garrison. Away from home its autonomy is {8}: then it comes home on its own. Against enemy ghosts, "Sweep the planet" ({9} cr) unmasks for sure those hiding there. The AI has ghosts too."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Invisible pour l'ennemi, sur la carte comme en route. Chez toi il se bat comme une flotte ordinaire ; ailleurs il se cache et ne défend rien."
+msgstr "Invisible to the enemy, on the map and on the way. At home it fights like an ordinary fleet; elsewhere it hides and defends nothing."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Missions : durée et risque de repérage à chaque pas"
+msgstr "Missions: duration and risk of being spotted at each step"
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "Repérage au prochain pas : {0} (détection {1}, {2} ici)."
+msgstr "Spotting at the next step: {0} (detection {1}, {2} here)."
+
+#: Game/scripts/Galaxy/GalaxyHud.Ghosts.cs
+msgid "{0} · repérage {1}"
+msgstr "{0} · spotting {1}"

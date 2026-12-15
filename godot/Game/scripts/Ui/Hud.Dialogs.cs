@@ -132,6 +132,7 @@ public partial class Hud
         var inCampaign = campaign is not null;
         var back = PauseMenu;
         var retreat = inCampaign && scene.Opts.Campaign?.Attacker == Player;
+        var hunted = scene.Opts.Campaign?.NoRetreat == true;
         var mode = inCampaign ? "Campagne" : World.Origin is { } o ? ReplayStore.Mode(o, scene.Opts.Mode == Battle.GameMode.Sandbox) : "Bataille";
         List<GameMenu.Entry> game = [], leave = [];
         string? saveOff = null;
@@ -163,7 +164,7 @@ public partial class Hud
         if (inCampaign)
         {
             leave.Add(new("Retraite", "L'attaquant se replie : ses vaisseaux rentrent à leur planète.", scene.Retreat,
-                !retreat ? "Seul l'attaquant peut se replier." : null));
+                !retreat ? "Seul l'attaquant peut se replier." : hunted ? "Un détachement repéré ne peut pas se replier : le combat décide." : null));
             leave.Add(new("Laisser l'IA finir", "La bataille continue seule ; tu retrouves la carte galactique.", scene.Delegate, watching ? "Tu regardes cette bataille." : null));
         }
         // Listed in a campaign battle too, greyed with its reason (SurrenderOff): there, the retreat and the AI are the ways out.

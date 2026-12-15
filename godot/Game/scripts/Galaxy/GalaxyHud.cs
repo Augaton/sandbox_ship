@@ -574,6 +574,7 @@ public partial class GalaxyHud : CanvasLayer
         UpdatePanel(planet);
         UpdateExtras(planet);
         UpdateLance(planet);
+        UpdateGhosts(planet);
         UpdateIdle();
     }
 
@@ -592,7 +593,7 @@ public partial class GalaxyHud : CanvasLayer
             ? $"{string.Join(",", scene.Selection)}/{OwnTargets().Count}/"
                 + string.Join(";", scene.Selection.SelectMany(id => Galaxies.FleetsAt(g, id, Player)).Select(fl => DescribeShips(fl.Ships, fl.Heroes)))
             : "";
-        return string.Join("|", tab, p.Id, visible, p.Owner, p.Station, p.Mines, p.Platforms, p.PlatformTier, p.Lab, p.Academy, p.RepairDock, p.IonCannon, fleets, Courted(p),
+        return string.Join("|", tab, p.Id, visible, p.Owner, p.Station, p.Mines, p.Platforms, p.PlatformTier, p.Lab, p.Academy, p.RepairDock, p.IonCannon, fleets, Courted(p), GhostSignature(p),
             string.Join(",", p.Units.Select(q => q.Kind)), string.Join(",", p.Buildings.Select(q => q.Kind)), battle, p.Occupation?.Side, research, selection, DepthSignature(p));
     }
 
@@ -614,6 +615,8 @@ public partial class GalaxyHud : CanvasLayer
         buildBar = researchBar = null;
         condition = occupation = null;
         courtLabel = trainLabel = null;
+        ghostLines.Clear();
+        sweepButton = null;
         courtButton = null;
         hireButton = null;
         eta = rallyLabel = null;
@@ -717,6 +720,7 @@ public partial class GalaxyHud : CanvasLayer
             body.AddChild(Notice(def.Name, def.Description, Palette.Accent));
         }
         foreach (var (title, text, color) in DepthNotes(p)) body.AddChild(Notice(title, text, color));
+        RenderGhostNotes(p);
         if (p.Owner == player && Galaxies.CompanyAt(g, p.Id) is not null)
         {
             var company = p.Id;
@@ -731,6 +735,7 @@ public partial class GalaxyHud : CanvasLayer
         if (!Galaxies.Known(g, player, p))
         {
             body.AddChild(Text("Hors de portée de tes capteurs : défenses et flottes inconnues. Approche une flotte ou prends une planète voisine pour voir.", Palette.Muted, wrap: true));
+            if (scene.Selection.Count <= 1) RenderGhosts(p);
             return;
         }
         var fromStation = p.Station * GalaxyRules.StationIncome;
@@ -746,6 +751,7 @@ public partial class GalaxyHud : CanvasLayer
         if (extra.Count > 0) body.AddChild(Text($"Aussi : {string.Join(", ", extra)}", wrap: true));
         if (p.Owner == player && p.Station > 0) RenderRally();
         if (p.Owner == player && p.StarLance > 0) RenderLance(p);
+        if (p.Owner == player && scene.Selection.Count <= 1) RenderSweep(p);
         if (p.Occupation is not null)
         {
             occupation = Text("", wrap: true);
@@ -754,7 +760,11 @@ public partial class GalaxyHud : CanvasLayer
         if (Galaxies.BattleAt(g, p.Id)) body.AddChild(Text("Combat en cours", bold: true));
 
         if (scene.Selection.Count > 1) RenderSelectionFleets();
-        else RenderFleet(p, previous, checkedHeroes);
+        else
+        {
+            RenderFleet(p, previous, checkedHeroes);
+            RenderGhosts(p);
+        }
         // Fleets hidden in a nebula do not show.
         foreach (var f in Galaxies.FleetsAt(g, p.Id).Where(x => x.Side != player && Galaxies.FleetVisible(g, player, x)))
         {
@@ -1296,6 +1306,9 @@ public partial class GalaxyHud : CanvasLayer
         OnDepthEvent(ev);
         switch (ev)
         {
+            case GhostSpotted or GhostMissionDone or PlanetSabotaged or GhostRecalled or GhostSwept:
+                GhostEvent(ev);
+                break;
             case LanceFired lf:
                 LanceFiredShown(lf);
                 if (lf.Side == player) PlayerProfile.Moment(Profiles.Moment.Lance);
@@ -1534,6 +1547,7 @@ public partial class GalaxyHud : CanvasLayer
             // Whole sentences, each its own template: put together, "{0} {1}." had none, and the English came out mangled.
             : b.Attacker == player ? $"Tu attaques {them}." : $"Tu es attaqué par {them}."));
         if (enemy == Faction.Errant) box.AddChild(HudKit.Para(RaidBounty(foe.Ships.Of(ShipClass.Colossus) > 0), Palette.Muted));
+        if (b.NoRetreat) box.AddChild(HudKit.Para(b.Attacker == player ? "Ton détachement furtif est repéré : il ne peut plus se replier, le combat décide." : "Un détachement furtif est repéré : il ne peut plus se replier.", Palette.Accent));
         // Over the network, the other side may be a player too: the battle starts once both have chosen.
         if (enemy != player && g.Humans.TryGetValue(enemy, out var rival))
         {
@@ -1676,6 +1690,15 @@ public partial class GalaxyHud : CanvasLayer
             + "Sa planète ouvre aussi le menu « Formation » de la flotte qui y est posée : chaque vaisseau y monte d'un rang, jusqu'au rang 2, contre des crédits et du temps ; "
             + "les niveaux 2 et 3 prennent plus de vaisseaux à la fois, le niveau 2 donne accès au rang 2. Les rangs 3 et élite se gagnent au combat. "
             + "Pendant la formation la flotte reste sur la planète ; une bataille ici l'interrompt, sans rang gagné et sans perte de crédits.", Palette.Muted));
+        content.AddChild(HudKit.Para($"Fantômes : une à {N(Galaxies.GhostMax)} croiseurs furtifs, seuls dans une flotte (envoie-les à part), sont invisibles pour l'ennemi, sur la carte comme en route ; "
+            + "ils entrent sur ses planètes sans combat. Hors de chez toi ils ne prennent ni ne défendent rien. Sur une planète d'un camp en guerre avec toi, un fantôme mène une mission à la fois : "
+            + $"espionner (la planète t'est connue {Steps(Galaxies.IntelTime)}), saboter la production ({Steps(Galaxies.HaltTime)} d'arrêt), saboter les boucliers (ils démarrent une bataille à {HudKit.Percent(1 - Galaxies.WeakenShare)}), piller (une minute de revenu) "
+            + "ou l'embuscade (il se montre et tire le premier). Un pas dure "
+            + $"{N(Galaxies.GhostBeat)} s de galaxie ; le premier pas sur une planète est sans risque, puis chaque pas peut le faire repérer : {HudKit.Percent(Galaxies.DetectionRisk)} par point de détection de la planète "
+            + $"(niveau de la station, plus 1 pour des plateformes, un canon ionique et un laboratoire), {HudKit.Percent(Galaxies.PresenceRisk)} par pas déjà passé là, plus le risque de la mission, {HudKit.Percent(Galaxies.RiskCap)} au plus. "
+            + "Repéré, un fantôme est une flotte comme une autre : la bataille s'engage, sans retraite possible, et il peut gagner contre une petite garnison. "
+            + $"Hors de chez toi, son autonomie est de {Steps(Galaxies.GhostAutonomy)} : ensuite il rentre seul. Contre les fantômes ennemis, « Balayer la planète » ({N(Galaxies.SweepCost)} cr) démasque à coup sûr ceux qui s'y cachent. "
+            + "L'IA a aussi des fantômes.", Palette.Muted));
         // The codex comes back here when it is closed: time stays still until the help closes too.
         box.AddChild(Actions(Btn("Codex", () => ShowCodex()), Btn("Fermer", CloseModal, primary: true)));
         OpenModal(p);
