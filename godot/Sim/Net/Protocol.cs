@@ -139,8 +139,9 @@ public static class Protocol
     /// 30: commands 10 (EnqueueMany), battle snapshots 21 (no fleet cap in a battle); the cap now bounds an empire on the map.
     /// 31: commands 11 (HireShip, mercenary ships).
     /// 32: commands 12 (Train, StopTraining), galaxy snapshots 10 (the military academy as a building, fleets in formation).
+    /// 33: galaxy snapshots 11 (a raid's credits and its repelled flag in IncidentEnded; the Disturbed incident).
     /// </summary>
-    public const int Version = 32;
+    public const int Version = 33;
     /// <summary>Where a host listens for players, unless told otherwise.</summary>
     public const int DefaultPort = 24680;
     /// <summary>Where hosts call out to the local network, and the join screen listens.</summary>

@@ -418,11 +418,9 @@ public partial class GalaxyHud
                 Notify($"Une flotte abandonnée dérive à {PlanetName(i.Planet)} : à la première flotte qui s'y arrête", i.Planet);
                 break;
             case IncidentKind.WarBand when i.Side == Player:
-                Alert(G.Planets[i.Planet].Owner is null
-                    ? $"Une bande errante se rassemble à {PlanetName(i.Planet)} : elle frappera {PlanetName(i.Other)} dans {N(Galaxies.WarBandWarning)} s"
-                    : $"Une bande errante sort de l'ombre près de {PlanetName(i.Planet)} : elle frappera {PlanetName(i.Other)} dans {N(Galaxies.WarBandWarning)} s", i.Other);
+                Alert(RaidAlert(i.Other), i.Other);
                 break;
-            case IncidentKind.WarBand:
+            case IncidentKind.WarBand when Galaxies.Known(G, Player, G.Planets[i.Other]):
                 Notify($"Une bande errante menace {PlanetName(i.Other)} ({Holder(i.Side)})", i.Other);
                 break;
             case IncidentKind.Caravan:
@@ -444,6 +442,25 @@ public partial class GalaxyHud
         }
     }
 
+    /// <summary>
+    /// The alert of a raid aimed at the player's planet: what is at stake, in a line (the credits it may take, its
+    /// production, a fleet of the player's docked there), and when it strikes.
+    /// </summary>
+    string RaidAlert(int target)
+    {
+        var stake = Galaxies.RaidStake(G, G.Planets[target]);
+        var fleet = Galaxies.FleetsAt(G, target, Player).Count > 0;
+        var name = PlanetName(target);
+        var seconds = N(Galaxies.WarBandWarning);
+        return (stake > 0, fleet) switch
+        {
+            (true, true) => $"Raid sur {name} dans {seconds} s : {N(stake)} cr, la production et ta flotte en jeu",
+            (true, false) => $"Raid sur {name} dans {seconds} s : {N(stake)} cr et la production en jeu",
+            (false, true) => $"Raid sur {name} dans {seconds} s : la production et ta flotte en jeu",
+            _ => $"Raid sur {name} dans {seconds} s : la production en jeu",
+        };
+    }
+
     void OnIncidentEnd(IncidentEnded i)
     {
         var mine = i.Side == Player;
@@ -456,10 +473,22 @@ public partial class GalaxyHud
             case IncidentKind.Derelict:
                 Notify($"La flotte abandonnée de {PlanetName(i.Planet)} s'éloigne", i.Planet);
                 break;
-            case IncidentKind.WarBand:
-                Notify(mine ? $"{PlanetName(i.Planet)} pillée par une bande errante : ses mines sont perdues"
-                    : $"Une bande errante pille {PlanetName(i.Planet)} ({Holder(i.Side)})", i.Planet);
-                if (mine) Sfx.Play(Sound.Alert);
+            case IncidentKind.WarBand when i.Repelled:
+                if (!mine) break;
+                Notify($"Raid repoussé à {PlanetName(i.Planet)} : {N(i.Credits)} cr repris sur les raideurs", i.Planet);
+                Sfx.Play(Sound.Built);
+                break;
+            case IncidentKind.WarBand when mine:
+                Notify(i.Credits > 0
+                    ? $"{PlanetName(i.Planet)} pillée : {N(i.Credits)} cr perdus, production réduite de moitié pendant {Minutes(Galaxies.DisturbTime)}"
+                    : $"{PlanetName(i.Planet)} pillée : production réduite de moitié pendant {Minutes(Galaxies.DisturbTime)}", i.Planet);
+                Sfx.Play(Sound.Alert);
+                break;
+            case IncidentKind.WarBand when Galaxies.Known(G, Player, G.Planets[i.Planet]):
+                Notify($"Une bande errante pille {PlanetName(i.Planet)} ({Holder(i.Side)})", i.Planet);
+                break;
+            case IncidentKind.Disturbed when G.Planets[i.Planet].Owner == Player:
+                Notify($"La production de {PlanetName(i.Planet)} reprend", i.Planet);
                 break;
             case IncidentKind.Caravan:
                 Notify($"La caravane nomade de {PlanetName(i.Planet)} vers {PlanetName(i.Other)} n'est plus en route", i.Planet);
@@ -497,8 +526,8 @@ public partial class GalaxyHud
                         : $"Elle se rassemble ici et frappera {PlanetName(i.Other)}. Elle pille, ne prend rien.", Palette.Of(Faction.Errant)));
                     break;
                 case IncidentKind.WarBand when i.Other == p.Id:
-                    notes.Add(("Bande errante en approche", Sim.Battle.CountShips(i.Ships) > 0 ? $"Elle arrive par la voie de {PlanetName(i.Planet)} : sans défense, la planète perdra ses mines."
-                        : $"Elle se rassemble à {PlanetName(i.Planet)} : sans défense, la planète perdra ses mines.", Palette.Danger));
+                    notes.Add(("Bande errante en approche", Sim.Battle.CountShips(i.Ships) > 0 ? $"Elle arrive par la voie de {PlanetName(i.Planet)} : sans défense, la planète sera pillée."
+                        : $"Elle se rassemble à {PlanetName(i.Planet)} : sans défense, la planète sera pillée.", Palette.Danger));
                     break;
                 case IncidentKind.Caravan when i.Planet == p.Id || i.Other == p.Id:
                     notes.Add(("Caravane nomade", $"En route de {PlanetName(i.Planet)} à {PlanetName(i.Other)}, sans armes : qui la coule touche la prime de ses vaisseaux.", Palette.Of(Faction.Errant)));
@@ -511,6 +540,9 @@ public partial class GalaxyHud
                     break;
                 case IncidentKind.TradeBoom when i.Planet == p.Id:
                     notes.Add(("Essor commercial", "Revenu de la planète doublé.", Palette.Accent));
+                    break;
+                case IncidentKind.Disturbed when i.Planet == p.Id:
+                    notes.Add(("Planète pillée", $"Revenu réduit de moitié encore {Left(i.Remaining)} ; aucun raid ne la vise d'ici là.", Palette.Danger));
                     break;
             }
         }

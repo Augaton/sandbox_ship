@@ -99,7 +99,7 @@ public class IncidentsTests
         RunGalaxy(g, WarBandWarning - 1);
         Assert.Single(FleetsAt(g, Id("Kaldra"), Faction.Errant));
         RunGalaxy(g, 20);
-        Assert.Equal((Faction.Klaed, 0), (orin.Owner!.Value, orin.Mines));
+        Assert.Equal((Faction.Klaed, 2), (orin.Owner!.Value, orin.Mines));
         Assert.DoesNotContain(g.Fleets.Values, f => f.Side == Faction.Errant);
         Assert.Contains(g.Events, e => e is IncidentEnded { Kind: IncidentKind.WarBand } ended && ended.Side == Faction.Klaed && ended.Planet == orin.Id);
         Assert.DoesNotContain(g.Events, e => e is Captured);
@@ -127,7 +127,7 @@ public class IncidentsTests
         RunGalaxy(g, WarBandWarning + 20);
         // Without a station, they hold nothing: a battle over at once, over and over, had the band stay for good.
         Assert.DoesNotContain(g.Fleets.Values, f => f.Side == Faction.Errant);
-        Assert.Equal((Faction.Klaed, 0), (orin.Owner!.Value, orin.Mines));
+        Assert.Equal((Faction.Klaed, 2), (orin.Owner!.Value, orin.Mines));
         Expect.Less(g.Events.Count(e => e is BattleStarted), 3);
     }
 
@@ -162,7 +162,7 @@ public class IncidentsTests
         var band = Assert.Single(g.Fleets.Values, f => f.Side == Faction.Errant);
         Assert.Equal((kaldra.Id, orin.Id), (band.From, band.To!.Value));
         RunGalaxy(g, 20);
-        Assert.Equal((Faction.Klaed, 0), (orin.Owner!.Value, orin.Mines));
+        Assert.Equal((Faction.Klaed, 2), (orin.Owner!.Value, orin.Mines));
         Assert.DoesNotContain(g.Fleets.Values, f => f.Side == Faction.Errant);
         Assert.Contains(g.Events, e => e is IncidentEnded { Kind: IncidentKind.WarBand } ended && ended.Side == Faction.Klaed && ended.Planet == orin.Id);
     }
@@ -287,8 +287,8 @@ public class IncidentsTests
                 if (e.Kind == IncidentKind.WarBand) Assert.NotNull(e.Side);
             }
         }
-        // The caravan and the mercenaries need nomad camps: NomadsTests, NomadsManyTests.
-        Assert.Equal(Enum.GetValues<IncidentKind>().Where(k => k is not (IncidentKind.Caravan or IncidentKind.Mercenaries)), kinds.Order());
+        // The caravan and the mercenaries need nomad camps: NomadsTests, NomadsManyTests. A disturbance follows a pillage (RaidsTests).
+        Assert.Equal(Enum.GetValues<IncidentKind>().Where(k => k is not (IncidentKind.Caravan or IncidentKind.Mercenaries or IncidentKind.Disturbed)), kinds.Order());
     }
 
     [Fact]

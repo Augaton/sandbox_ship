@@ -441,7 +441,8 @@ public static partial class GalaxySnapshot
     static BattleToll ReadToll(BinaryReader r)
     {
         var (att, def) = (ReadLosses(r), ReadLosses(r));
-        return r.ReadBoolean() ? new BattleToll(att, def, ReadDefense(r), ReadDefense(r)) : new BattleToll(att, def, null, null);
+        var salvage = Amount(r);
+        return r.ReadBoolean() ? new BattleToll(att, def, ReadDefense(r), ReadDefense(r), salvage) : new BattleToll(att, def, null, null, salvage);
     }
 
     static LaneSpot? ReadLane(BinaryReader r, Galaxy g) => r.ReadBoolean() ? new LaneSpot(PlanetOf(r, g), PlanetOf(r, g), r.ReadSingle()) : null;
@@ -476,7 +477,7 @@ public static partial class GalaxySnapshot
         Tag.TruceSigned => new TruceSigned(SideOf(r), SideOf(r)),
         Tag.TruceEnded => new TruceEnded(SideOf(r), SideOf(r), OptionalSide(r)),
         Tag.IncidentStarted => new IncidentStarted(Valid<IncidentKind>(r.ReadByte()), PlanetOf(r, g), OtherOf(r, g), OptionalSide(r)),
-        Tag.IncidentEnded => new IncidentEnded(Valid<IncidentKind>(r.ReadByte()), PlanetOf(r, g), OtherOf(r, g), OptionalSide(r)),
+        Tag.IncidentEnded => new IncidentEnded(Valid<IncidentKind>(r.ReadByte()), PlanetOf(r, g), OtherOf(r, g), OptionalSide(r), Amount(r), r.ReadBoolean()),
         Tag.RuinsExplored => new RuinsExplored(PlanetOf(r, g), SideOf(r), r.ReadDouble(), OptionalTech(r)),
         Tag.LanceFired => new LanceFired(PlanetOf(r, g), PlanetOf(r, g), SideOf(r)),
         var tag => throw new InvalidDataException($"Événement de galaxie inconnu : {tag}"),

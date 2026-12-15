@@ -95,7 +95,8 @@ public static partial class Galaxies
 
     /// <summary>
     /// The raids a camp may send: from each camp, at the planet next to it of a galaxy faction that lies nearest
-    /// (the player's or an AI's, whatever it holds there: the band aims badly). None while one is on.
+    /// (the player's or an AI's, whatever it holds there: the band aims badly), unless a raid has just pillaged it
+    /// (Disturbed). None while one is on.
     /// </summary>
     static List<(Planet Camp, Planet Target)> CampRaids(Galaxy g)
     {
@@ -103,7 +104,7 @@ public static partial class Galaxies
         var raids = new List<(Planet, Planet)>();
         foreach (var camp in g.Planets.Where(p => p.Camp && p.Owner == Faction.Errant && !BattleAt(g, p.Id)))
         {
-            var target = Neighbours(g, camp.Id).Select(n => g.Planets[n]).Where(n => Held(g, n.Id) && !BattleAt(g, n.Id) && !g.Ongoing.Exists(i => i.Other == n.Id))
+            var target = Neighbours(g, camp.Id).Select(n => g.Planets[n]).Where(n => Held(g, n.Id) && !BattleAt(g, n.Id) && !Disturbed(g, n.Id) && !g.Ongoing.Exists(i => i.Other == n.Id))
                 .OrderBy(n => Math.Abs(n.X - camp.X) + Math.Abs(n.Y - camp.Y)).ThenBy(n => n.Id).FirstOrDefault();
             if (target is not null) raids.Add((camp, target));
         }

@@ -510,10 +510,6 @@ msgid "Une flotte abandonnée dérive à {0} : à la première flotte qui s'y ar
 msgstr "An abandoned fleet drifts at {0}: it goes to the first fleet that stops there"
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Une bande errante se rassemble à {0} : elle frappera {1} dans {2} s"
-msgstr "A roaming band gathers at {0}: it will strike {1} in {2} s"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Une bande errante menace {0} ({1})"
 msgstr "A roaming band threatens {0} ({1})"
 
@@ -533,10 +529,6 @@ msgstr "{0} recovers the abandoned fleet at {1}"
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "La flotte abandonnée de {0} s'éloigne"
 msgstr "The abandoned fleet at {0} drifts away"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "{0} pillée par une bande errante : ses mines sont perdues"
-msgstr "{0} raided by a roaming band: its mines are lost"
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Une bande errante pille {0} ({1})"
@@ -565,10 +557,6 @@ msgstr "It gathers here and will strike {0}. It raids, it takes nothing."
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Bande errante en approche"
 msgstr "Roaming band incoming"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Elle se rassemble à {0} : sans défense, la planète perdra ses mines."
-msgstr "It gathers at {0}: without defenses, the planet will lose its mines."
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Tempête ionique"
@@ -6072,10 +6060,6 @@ msgid "{0} rompt la trêve !"
 msgstr "{0} breaks the truce!"
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Une bande errante sort de l'ombre près de {0} : elle frappera {1} dans {2} s"
-msgstr "A roaming band comes out of the dark near {0}: it will strike {1} in {2} s"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Tempête ionique à {0} : aucune flotte n'y entre ni n'en sort pendant {1}"
 msgstr "Ion storm at {0}: no fleet goes in or out for {1}"
 
@@ -6086,10 +6070,6 @@ msgstr "The ion storm at {0} clears"
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Elle sort de l'ombre sur la voie vers {0}. Elle pille, ne prend rien."
 msgstr "It comes out of the dark on the lane to {0}. It pillages, takes nothing."
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Elle arrive par la voie de {0} : sans défense, la planète perdra ses mines."
-msgstr "It comes by the lane from {0}: undefended, the planet will lose its mines."
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Aucune flotte n'y entre ni n'en sort encore {0} : les routes la contournent."
@@ -10115,8 +10095,8 @@ msgid "Pas de nomades : ni camp ni caravane."
 msgstr "No nomads: no camps, no caravans."
 
 #: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Jusqu'à deux camps nomades entre chaque capitale et son plus proche rival, la caravane, et en plus : un camp lance parfois une petite bande contre la planète voisine (celle du joueur ou d'une IA, la plus proche) ; des mercenaires campent près d'un camp, à engager contre des crédits."
-msgstr "Up to two nomad camps between each capital and its nearest rival, and the caravan, and more: a camp sometimes sends a small band against the planet next to it (a player's or an AI's, the nearest); mercenaries camp near a camp, to be hired for credits."
+msgid "Jusqu'à deux camps nomades entre chaque capitale et son plus proche rival, la caravane, et en plus : un camp lance une petite bande toutes les deux minutes environ contre la planète voisine (celle du joueur ou d'une IA, la plus proche) : crédits et production en jeu, butin à qui la repousse ; des mercenaires campent près d'un camp, à engager contre des crédits."
+msgstr "Up to two nomad camps between each capital and its nearest rival, and the caravan, and more: a camp sends a small band about every two minutes against the planet next to it (a player's or an AI's, the nearest): credits and production at stake, salvage for whoever beats it; mercenaries camp near a camp, to be hired for credits."
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Camps neutres entre les capitales, caravanes, raids et mercenaires."
@@ -10137,10 +10117,6 @@ msgstr "Not your planet"
 #: Game/scripts/Galaxy/GalaxyHud.cs
 msgid "Les planètes libres sont tenues par des indépendants, dont la garnison se défend : plus la planète est riche et loin des capitales, plus elle est forte. On peut aussi les convaincre de te rejoindre sans combat depuis une planète voisine : des crédits et {0} s, garnison comprise, moins cher avec une bonne réputation. La guerre entre grands camps use : pertes, planètes perdues et fronts tenus font monter la lassitude, qui ronge le revenu ; la paix la fait retomber, et une IA lasse cherche la paix. Une paix durable ne finit jamais d'elle-même et ne se rompt pas : on la dénonce, avec un préavis. Le commerce grandit avec la paix, et l'on peut échanger planètes et technologies contre des crédits. Chaque capitale démarre avec une station niveau {1} ; tant que son camp la tient avec sa station, elle relève seule ses plateformes détruites, une toutes les {2} s, jusqu'à {3}. Au début, une paix de départ (réglée au salon) interdit toute attaque entre grands camps ; elle ne se rompt pas. Une flotte seule prend une planète sans défense en {4} s ({5} s si elle est neutre). Quand deux camps se rencontrent, la bataille se commande dans la vue tactique ou se résout seule. Tes vaisseaux gardent leurs rangs de vétéran d'une bataille à l'autre. Les flottes traversent les planètes neutres ou alliées et s'arrêtent aux planètes ennemies. Tu perds quand tu n'as plus de planète. Chaque planète a deux files : bâtiments et vaisseaux. Certaines planètes ont un bonus. À plus de {6} voies de tes stations, une flotte est hors ravitaillement : elle s'use de {7} par minute et ne se répare plus. L'écran Diplomatie (T) montre les relations de tous les camps et, avant chaque offre, la réponse d'une IA : trêves, alliances, commerce, vision partagée, guerres communes, tributs et ultimatums ; trahir abîme ta réputation auprès de tous. Toutes les quelques minutes, un événement survient : épave à récupérer, bande errante, tempête ionique, essor commercial, caravane nomade à couler. Les Errants, neutres, gardent la planète la plus isolée avec leur Colosse : ils n'en bougent jamais et ne comptent pas pour la victoire. Chaque vaisseau abattu rapporte {8} de sa valeur ; le Colosse, {9} crédits et un niveau de recherche. La campagne se sauvegarde toute seule ; « Continuer la campagne » la reprend depuis le menu."
 msgstr "Free planets are held by independents, whose garrison defends itself: the richer the planet and the farther from the capitals, the stronger it is. You can also convince them to join you without a fight from a neighboring planet: credits and {0} s, garrison and all, cheaper with a good reputation. War between great sides wears you down: losses, planets lost and fronts held raise weariness, which eats into income; peace brings it down, and a weary AI seeks peace. A lasting peace never ends by itself and cannot be broken: it is renounced, with notice. Trade grows with peace, and planets and technologies can be exchanged for credits. Each capital starts with a level {1} station; as long as its side holds it with its station, it raises its destroyed platforms again on its own, one every {2} s, up to {3}. At the start, an opening peace (set in the lobby) forbids any attack between great sides; it cannot be broken. A lone fleet takes an undefended planet in {4} s ({5} s if it is neutral). When two sides meet, the battle is commanded in the tactical view or resolves itself. Your ships keep their veteran ranks from one battle to the next. Fleets pass through neutral or allied planets and stop at enemy planets. You lose when you have no planet left. Each planet has two queues: buildings and ships. Some planets have a bonus. More than {6} lanes from your stations, a fleet is out of supply: it wears down by {7} per minute and is no longer repaired. The Diplomacy screen (T) shows the relations of every side and, before each offer, an AI's answer: truces, alliances, trade, shared vision, joint wars, tributes and ultimatums; betrayal damages your reputation with everyone. Every few minutes, an event happens: a wreck to recover, a wandering band, an ion storm, a trade boom, a nomad caravan to sink. The Errants, neutral, guard the most isolated planet with their Colossus: they never leave it and do not count for victory. Each ship shot down earns {8} of its value; the Colossus, {9} credits and a research level. The campaign saves itself; \"Continue the campaign\" resumes it from the menu."
-
-#: Game/scripts/Galaxy/GalaxyHud.cs
-msgid "Nomades : selon l'option « Nomades » du salon (Absents, Rares, Nombreux), les Errants tiennent des camps, des planètes entre les capitales : une garnison faible qui ne sort jamais, ni station ni construction. Les prendre est facultatif ; un camp pris devient une planète ordinaire. Une caravane sans armes traverse parfois la carte : qui la coule touche la valeur de ses vaisseaux. En Nombreux, un camp lance parfois une petite bande contre la planète voisine, et des mercenaires campent {0} sur une planète proche d'un camp : si elle est à toi, le bouton « Engager les mercenaires » de la planète les achète contre des crédits."
-msgstr "Nomads: depending on the lobby's \"Nomads\" option (None, Few, Many), the Errants hold camps, planets between the capitals: a weak garrison that never leaves, no station and no construction. Taking them is optional; a camp that is taken becomes an ordinary planet. An unarmed caravan sometimes crosses the map: whoever sinks it gets the value of its ships. On Many, a camp sometimes sends a small band against the neighbouring planet, and mercenaries camp {0} on a planet near a camp: if it is yours, the planet's \"Hire the mercenaries\" button buys them for credits."
 
 #: Game/scripts/Galaxy/GalaxyHud.cs
 msgid "Flottes : dans l'envoi d'une planète, « 1 », « ½ » et « Tout » règlent d'un coup les quantités. En bas, « Flottes inactives » et « File vide » listent ce qui attend un ordre ; {0} et {1} vont à la suivante, et une alerte prévient quand une file se vide. Zoomée, la carte montre en bas à droite une mini-carte : un clic ou un glisser y déplace la vue (réglage « Mini-carte de la galaxie »)."
@@ -10357,3 +10333,59 @@ msgstr "Not in training"
 #: Sim/GalaxyAcademy.cs
 msgid "Stage de formation"
 msgstr "Training course"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Raid sur {0} dans {1} s : la production et ta flotte en jeu"
+msgstr "Raid on {0} in {1} s: its production and your fleet at stake"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Raid sur {0} dans {1} s : la production en jeu"
+msgstr "Raid on {0} in {1} s: its production at stake"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Raid repoussé à {0} : {1} cr repris sur les raideurs"
+msgstr "Raid beaten at {0}: {1} cr taken back from the raiders"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "{0} pillée : {1} cr perdus, production réduite de moitié pendant {2}"
+msgstr "{0} pillaged: {1} cr lost, production halved for {2}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "{0} pillée : production réduite de moitié pendant {1}"
+msgstr "{0} pillaged: production halved for {1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "La production de {0} reprend"
+msgstr "Production at {0} picks up again"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Elle arrive par la voie de {0} : sans défense, la planète sera pillée."
+msgstr "It comes by the lane from {0}: undefended, the planet will be pillaged."
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Elle se rassemble à {0} : sans défense, la planète sera pillée."
+msgstr "It gathers at {0}: undefended, the planet will be pillaged."
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Planète pillée"
+msgstr "Pillaged planet"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Revenu réduit de moitié encore {0} ; aucun raid ne la vise d'ici là."
+msgstr "Income halved for another {0}; no raid aims at it meanwhile."
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Butin repris sur les raideurs : +{0} cr"
+msgstr "Salvage taken back from the raiders: +{0} cr"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Nomades : selon l'option « Nomades » du salon (Absents, Rares, Nombreux), les Errants tiennent des camps, des planètes entre les capitales : une garnison faible qui ne sort jamais, ni station ni construction. Les prendre est facultatif ; un camp pris devient une planète ordinaire. Une caravane sans armes traverse parfois la carte : qui la coule touche la valeur de ses vaisseaux. En Nombreux, un camp lance une petite bande contre la planète voisine toutes les {0} à {1} minutes environ, une à la fois, et des mercenaires campent {2} sur une planète proche d'un camp : si elle est à toi, le bouton « Engager les mercenaires » de la planète les achète contre des crédits. Un raid est annoncé {3} s à l'avance avec ce qu'il met en jeu : des crédits (une minute du revenu de la planète), sa production et une flotte qui s'y trouve. Une planète pillée perd ces crédits et ne rapporte que la moitié pendant {4} ; aucun raid ne la vise d'ici là. Un raid repoussé rend à son défenseur {5} de sa valeur, en plus des primes."
+msgstr "Nomads: according to the lobby's \"Nomads\" option (None, Few, Many), the Errants hold camps, planets between the capitals: a weak garrison that never leaves, no station, nothing to build. Taking them is optional; a camp that is taken becomes an ordinary planet. An unarmed caravan sometimes crosses the map: whoever sinks it earns the value of its ships. With Many, a camp sends a small band against the planet next to it about every {0} to {1} minutes, one at a time, and mercenaries camp for {2} on a planet near a camp: if it is yours, the planet's \"Hire the mercenaries\" button buys them for credits. A raid is announced {3} s ahead with what it puts at stake: credits (a minute of the planet's income), its production and a fleet docked there. A pillaged planet loses those credits and pays only half for {4}; no raid aims at it meanwhile. A raid that is beaten gives its defender {5} of its worth, on top of the bounties."
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Raid sur {0} dans {1} s : {2} cr, la production et ta flotte en jeu"
+msgstr "Raid on {0} in {1} s: {2} cr, its production and your fleet at stake"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Raid sur {0} dans {1} s : {2} cr et la production en jeu"
+msgstr "Raid on {0} in {1} s: {2} cr and its production at stake"

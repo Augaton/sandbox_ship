@@ -71,6 +71,8 @@ public static class GalaxySave
         public List<HelpPromise> Promises = [];
         public bool Incidents = true;
         public double NextIncident;
+        /// <summary>Galaxy time of the next small raid (none in older saves: it is drawn when they next come due).</summary>
+        public double NextRaid;
         public long IncidentSeed;
         public List<Incident> Ongoing = [];
         /// <summary>A campaign played over the network: the sides people played, by the name of each (none in older saves).</summary>
@@ -109,7 +111,7 @@ public static class GalaxySave
             }).ToList(),
             Factions = [.. g.Factions.Values], NextId = g.NextId, Seed = g.Seed, Winner = g.Winner, Sides = true,
             Truces = g.Truces, Offers = g.Offers, Pacts = g.Pacts, Tributes = g.Tributes, Chronicle = g.Chronicle, Promises = g.Promises,
-            Incidents = g.Incidents, NextIncident = g.NextIncident, IncidentSeed = g.IncidentSeed, Ongoing = g.Ongoing,
+            Incidents = g.Incidents, NextIncident = g.NextIncident, NextRaid = g.NextRaid, IncidentSeed = g.IncidentSeed, Ongoing = g.Ongoing,
             Humans = g.Humans, Name = name, Courtships = g.Courtships, FleetCap = g.FleetCap, Talks = g.Talks, Nomads = g.Nomads,
         };
         return JsonSerializer.Serialize(save, Options);
@@ -192,7 +194,7 @@ public static class GalaxySave
         {
             Time = s.Time, Player = s.Player, W = s.W, H = s.H, Planets = s.Planets, Lanes = s.Lanes, NextId = s.NextId, Seed = s.Seed, Winner = s.Winner,
             Truces = s.Truces, Offers = s.Offers, Pacts = s.Pacts, Tributes = s.Tributes, Chronicle = s.Chronicle, Promises = s.Promises,
-            Incidents = s.Incidents, NextIncident = s.NextIncident, IncidentSeed = s.IncidentSeed, Ongoing = s.Ongoing,
+            Incidents = s.Incidents, NextIncident = s.NextIncident, NextRaid = s.NextRaid, IncidentSeed = s.IncidentSeed, Ongoing = s.Ongoing,
             Humans = s.Humans, Courtships = s.Courtships, FleetCap = s.FleetCap, Talks = s.Talks,
             Nomads = s.Nomads == NomadLevel.Off && s.Planets.Exists(p => p.Camp) ? NomadLevel.Few : s.Nomads,
         };
@@ -285,6 +287,7 @@ public static class GalaxySave
             Galaxies.SaneTraining(f);
         }
         if (!Enum.IsDefined(s.Nomads)) s.Nomads = NomadLevel.Off;
+        s.NextRaid = Amount(s.NextRaid);
         s.Ongoing.RemoveAll(i => !Enum.IsDefined(i.Kind) || !Known(i.Planet) || i.Other != -1 && !Known(i.Other) || !double.IsFinite(i.Remaining));
         foreach (var i in s.Ongoing) Ships(i.Ships);
         return true;

@@ -54,7 +54,7 @@ public static partial class GalaxySnapshot
     /// 9: the nomad camps (a planet's flag) and a caravan's fleet in the random events.
     /// 10: the military academy's level (a planet's), and the viewer's fleets in formation.
     /// </summary>
-    public const ushort Version = 10;
+    public const ushort Version = 11;
     const uint Magic = 0x504E5347, ChartMagic = 0x54484347;
 
     /// <summary>What never changes in a campaign (see the layout above): sent once to each player, before its first snapshot.</summary>
@@ -461,7 +461,7 @@ public static partial class GalaxySnapshot
         foreach (var n in new[] { d.Station, d.Platforms, d.Mines, d.RepairDock, d.IonCannon, d.PlatformTier }) w.Write7BitEncodedInt(n);
     }
 
-    /// <summary>Each side's losses, attacker first: ships, n heroes (each a hero); u8 whether the planet's defenses follow, then those before and after.</summary>
+    /// <summary>Each side's losses, attacker first: ships, n heroes (each a hero); f32 the salvage of a raid beaten; u8 whether the planet's defenses follow, then those before and after.</summary>
     static void WriteToll(BinaryWriter w, BattleToll t)
     {
         foreach (var lost in new[] { t.Attacker, t.Defender })
@@ -470,6 +470,7 @@ public static partial class GalaxySnapshot
             w.Write7BitEncodedInt(lost.Heroes.Count);
             foreach (var h in lost.Heroes) WriteHero(w, h);
         }
+        w.Write((float)t.Salvage);
         w.Write(t.Before is not null && t.After is not null);
         if (t.Before is not { } before || t.After is not { } after) return;
         WriteDefense(w, before);
@@ -763,6 +764,8 @@ public static partial class GalaxySnapshot
                 w.Write7BitEncodedInt(i.Planet);
                 w.Write7BitEncodedInt(i.Other + 1);
                 WriteSide(w, i.Side);
+                w.Write((float)i.Credits);
+                w.Write(i.Repelled);
                 break;
             case RuinsExplored r:
                 w.Write((byte)Tag.RuinsExplored);

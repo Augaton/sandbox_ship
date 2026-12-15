@@ -189,8 +189,9 @@ public sealed record BattleLosses(ShipCounts Ships, IReadOnlyList<HeroId> Heroes
 /// <summary>
 /// What a battle cost: each side's losses and, over a planet its defender held, what guarded the
 /// planet before and what is left after, its capture included. Over a lane or a neutral planet, no defenses.
+/// `Salvage`: the credits a defender takes back from a raid it beats (Galaxies.RaidSalvage), on top of the bounties.
 /// </summary>
-public sealed record BattleToll(BattleLosses Attacker, BattleLosses Defender, PlanetDefense? Before, PlanetDefense? After);
+public sealed record BattleToll(BattleLosses Attacker, BattleLosses Defender, PlanetDefense? Before, PlanetDefense? After, double Salvage = 0);
 
 public sealed partial class Galaxy
 {
@@ -953,12 +954,13 @@ public static partial class Galaxies
         }
         var (att, def) = (Losses(b.Attacker), Losses(b.Defender));
         var planet = g.Planets[b.PlanetId];
-        if (b.Lane is not null || planet.Owner != b.Defender) return new BattleToll(att, def, null, null);
+        var salvage = RaidSalvage(g, b, result);
+        if (b.Lane is not null || planet.Owner != b.Defender) return new BattleToll(att, def, null, null, salvage);
         var after = Battle.DefenseLeft(w, b.Defender);
         // Lost, the planet keeps only what is on the ground: taken (Capture), or what stood in
         // orbit falls with the defender (Settle); an Errant band takes nothing.
         if (result == BattleResult.Attacker) after = new PlanetDefense { Mines = after.Mines };
-        return new BattleToll(att, def, DefenseOf(planet), after);
+        return new BattleToll(att, def, DefenseOf(planet), after, salvage);
     }
 
     /// <summary>
@@ -1009,6 +1011,11 @@ public static partial class Galaxies
         }
         else Settle(g, b, result, att, def, attCondition, defCondition, attHeroes, defHeroes);
         g.Events.Add(new BattleEnded(b.PlanetId, b.Attacker, b.Defender, result, b.Lane, toll));
+        if (toll.Salvage > 0)
+        {
+            g.Factions[b.Defender].Credits += toll.Salvage;
+            g.Events.Add(new IncidentEnded(IncidentKind.WarBand, b.PlanetId, -1, b.Defender, toll.Salvage, true));
+        }
         WearBattle(g, b.Attacker, b.Defender, toll);
         // Each galaxy side brings back what it earned: the bounties of the ships it shot down
         // (a colossus' included), and the free tech level a fallen colossus teaches. The Errants,
@@ -1223,7 +1230,7 @@ public static partial class Galaxies
     /// <summary>What one planet pays its owner per second, mining research included.</summary>
     public static double PlanetIncome(Galaxy g, Planet p)
     {
-        return (p.Income + p.Station * GalaxyRules.StationIncome + p.Mines * MineYield(g, p)) * BoomOf(g, p);
+        return (p.Income + p.Station * GalaxyRules.StationIncome + p.Mines * MineYield(g, p)) * BoomOf(g, p) * DisturbOf(g, p);
     }
 
     /// <summary>What one mine of the planet pays per second: more on a rich deposit, more with its owner's research.</summary>

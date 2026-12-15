@@ -9,7 +9,8 @@ using SandboxShip.Sim.Data;
 
 namespace SandboxShip.Sim;
 
-public enum IncidentKind { Derelict, WarBand, IonStorm, TradeBoom, Caravan, Mercenaries }
+/// <summary>`Disturbed`: a planet a raid has pillaged, its income halved for a while (it is also that planet's rest from raids).</summary>
+public enum IncidentKind { Derelict, WarBand, IonStorm, TradeBoom, Caravan, Mercenaries, Disturbed }
 
 /// <summary>A random event still running.</summary>
 public sealed class Incident
@@ -31,9 +32,10 @@ public sealed class Incident
 public sealed record IncidentStarted(IncidentKind Kind, int Planet, int Other = -1, Side? Side = null) : GalaxyEvent;
 /// <summary>
 /// A random event is over: run out, a derelict claimed by `Side`, or a war band that
-/// pillaged `Planet`, held by `Side`.
+/// pillaged `Planet`, held by `Side`: `Credits` is what the raid took from it, or, with `Repelled`, what
+/// `Side` took back from a raid it beat at `Planet`.
 /// </summary>
-public sealed record IncidentEnded(IncidentKind Kind, int Planet, int Other = -1, Side? Side = null) : GalaxyEvent;
+public sealed record IncidentEnded(IncidentKind Kind, int Planet, int Other = -1, Side? Side = null, double Credits = 0, bool Repelled = false) : GalaxyEvent;
 
 public sealed partial class Galaxy
 {
@@ -44,6 +46,8 @@ public sealed partial class Galaxy
     /// <summary>State of the random events' own Park-Miller generator; 0 until it is seeded from Seed.</summary>
     public long IncidentSeed;
     public List<Incident> Ongoing = [];
+    /// <summary>Galaxy time of the next small raid (Nomads: Many only); 0 until it is drawn.</summary>
+    public double NextRaid;
 }
 
 public static partial class Galaxies
@@ -54,6 +58,15 @@ public static partial class Galaxies
     public const double DerelictTime = 240, WarBandWarning = 30, StormTime = 180, BoomTime = 240;
     /// <summary>Speed factor of a fleet an ion storm catches on its lane, income factor of a booming planet, condition of a derelict's hulls.</summary>
     public const double StormSpeed = 0.5, BoomIncome = 2, DerelictCondition = 0.6;
+
+    /// <summary>
+    /// Small raids (Nomads: Many): the first comes 3 to 4 minutes in, then one every 1.5 to 2.5 minutes, one at a time
+    /// (CampRaidBusy). A pillaged planet is disturbed for `DisturbTime` galaxy seconds, its income at `DisturbIncome`, and
+    /// no raid aims at it meanwhile. A raid is worth `RaidMinutes` of its planet's income, `RaidFloor` at least; the owner
+    /// of a planet that beats one takes back `SalvageShare` of that.
+    /// </summary>
+    public const double FirstRaid = 180, RaidGap = 90, RaidSpread = 60, DisturbTime = 120, DisturbIncome = 0.5;
+    public const double RaidMinutes = 1, RaidFloor = 60, SalvageShare = 0.5;
 
     /// <summary>Deterministic random number in [0, 1) for random events and ruins (Park-Miller, its own stream).</summary>
     public static double IncidentRand(Galaxy g)
@@ -76,6 +89,34 @@ public static partial class Galaxies
 
     /// <summary>Income factor of a planet: doubled during a trade boom.</summary>
     public static double BoomOf(Galaxy g, Planet p) => Booming(g, p.Id) ? BoomIncome : 1;
+
+    public static bool Disturbed(Galaxy g, int planetId) =>
+        g.Ongoing.Count > 0 && g.Ongoing.Exists(i => i.Kind == IncidentKind.Disturbed && i.Planet == planetId);
+
+    /// <summary>Income factor of a planet a raid has pillaged: halved while it recovers.</summary>
+    public static double DisturbOf(Galaxy g, Planet p) => Disturbed(g, p.Id) ? DisturbIncome : 1;
+
+    /// <summary>
+    /// What a raid on this planet is worth: a minute of its income, at least `RaidFloor`. The credits are
+    /// the stake of the planet's owner and the salvage of a raid beaten (a share of it), hence one number
+    /// the alert can announce. Ships are never in it: raiders hold no empire, so the fleet cap (GalaxyFleetCap)
+    /// does not meet them, and what a raid wins or loses is credits only. A technology or an ancient
+    /// fragment would be one more thing taken here (Pillage) and given there (Salvage).
+    /// </summary>
+    public static double RaidWorth(Galaxy g, Planet p) => Math.Floor(Math.Max(RaidFloor, RaidMinutes * 60 * PlanetIncome(g, p)));
+
+    /// <summary>
+    /// What a raid beaten at a planet pays its defender, on top of the bounties of the ships shot down: a share of the raid's worth,
+    /// taken from the raiders. Only a band of the Errants attacking a planet of a galaxy faction counts as a raid: nothing for
+    /// an assault on a camp, nor over a lane.
+    /// </summary>
+    public static double RaidSalvage(Galaxy g, GalaxyBattle b, BattleResult result) =>
+        b.Lane is null && result != BattleResult.Attacker && RaceOf(g, b.Attacker) == Faction.Errant && g.Factions.ContainsKey(b.Defender)
+            && g.Planets[b.PlanetId] is { } planet && planet.Owner == b.Defender ? Math.Floor(RaidWorth(g, planet) * SalvageShare) : 0;
+
+    /// <summary>What the pillage takes from the owner of the planet: the worth of the raid, no more than it has.</summary>
+    public static double RaidStake(Galaxy g, Planet p) =>
+        p.Owner is Side o && g.Factions.TryGetValue(o, out var f) ? Math.Min(RaidWorth(g, p), Math.Max(0, Math.Floor(f.Credits))) : 0;
 
     /// <summary>What a derelict holds, or a war band brings: more as the galaxy grows older.</summary>
     static ShipCounts Spoils(double time, bool band) => (time / 60, band) switch
@@ -115,6 +156,7 @@ public static partial class Galaxies
         }
         Raid(g);
         if (!g.Incidents || g.Winner is not null) return;
+        StartSmallRaid(g);
         if (g.NextIncident <= 0) g.NextIncident = g.Time + FirstIncident + IncidentRand(g) * IncidentSpread;
         if (g.Time < g.NextIncident) return;
         g.NextIncident = g.Time + IncidentGap + IncidentRand(g) * IncidentSpread;
@@ -208,15 +250,6 @@ public static partial class Galaxies
                 SendCaravan(g, from, to);
             });
         }
-        if (CampRaids(g) is { Count: > 0 } campRaids)
-        {
-            options.Add(() =>
-            {
-                var (camp, target) = campRaids[Draw(g, campRaids.Count)];
-                g.Ongoing.Add(new Incident { Kind = IncidentKind.WarBand, Planet = camp.Id, Other = target.Id, Remaining = WarBandWarning, Ships = CampBand(g.Time) });
-                g.Events.Add(new IncidentStarted(IncidentKind.WarBand, camp.Id, target.Id, target.Owner));
-            });
-        }
         if (MercenarySites(g) is { Count: > 0 } sites)
         {
             options.Add(() =>
@@ -227,6 +260,22 @@ public static partial class Galaxies
             });
         }
         if (options.Count > 0) options[Draw(g, options.Count)]();
+    }
+
+    /// <summary>
+    /// With Nomads: Many, a camp sends a small band against the planet next to it every minute or two, on a timer of its own,
+    /// so that raids are frequent without making the rare events rarer. The timer draws from the incident stream only then.
+    /// </summary>
+    static void StartSmallRaid(Galaxy g)
+    {
+        if (g.Nomads != NomadLevel.Many) return;
+        if (g.NextRaid <= 0) g.NextRaid = g.Time + FirstRaid + IncidentRand(g) * RaidSpread;
+        if (g.Time < g.NextRaid) return;
+        if (CampRaids(g) is not { Count: > 0 } raids) return;
+        g.NextRaid = g.Time + RaidGap + IncidentRand(g) * RaidSpread;
+        var (camp, target) = raids[Draw(g, raids.Count)];
+        g.Ongoing.Add(new Incident { Kind = IncidentKind.WarBand, Planet = camp.Id, Other = target.Id, Remaining = WarBandWarning, Ships = CampBand(g.Time) });
+        g.Events.Add(new IncidentStarted(IncidentKind.WarBand, camp.Id, target.Id, target.Owner));
     }
 
     /// <summary>The first galaxy fleet docked at a derelict, out of battle, takes its ships in.</summary>
@@ -242,8 +291,8 @@ public static partial class Galaxies
 
     /// <summary>
     /// War bands never take planets. One at rest at a galaxy faction's planet, with nothing left
-    /// there to fight it, pillages it: its mines are lost. Then, or once back where it gathered,
-    /// it vanishes into the dark. The Errants' guard, on their own planet, stays.
+    /// there to fight it, pillages it: its owner loses the stake (RaidStake) and the planet is disturbed
+    /// for a while (its income halved, no raid on it). Then it vanishes into the dark. The Errants' guard, on their own planet, stays.
     /// </summary>
     static void Raid(Galaxy g)
     {
@@ -257,8 +306,12 @@ public static partial class Galaxies
             if (Held(g, at.Id) && Clash(g, FleetsAt(g, at.Id), at.Station > 0 ? at.Owner : null) is not null) continue;
             g.Fleets.Remove(band.Id);
             if (!Held(g, at.Id)) continue;
-            at.Mines = 0;
-            g.Events.Add(new IncidentEnded(IncidentKind.WarBand, at.Id, -1, at.Owner));
+            var loot = RaidStake(g, at);
+            g.Factions[at.Owner!.Value].Credits -= loot;
+            var rest = g.Ongoing.Find(i => i.Kind == IncidentKind.Disturbed && i.Planet == at.Id);
+            if (rest is null) g.Ongoing.Add(new Incident { Kind = IncidentKind.Disturbed, Planet = at.Id, Remaining = DisturbTime });
+            else rest.Remaining = DisturbTime;
+            g.Events.Add(new IncidentEnded(IncidentKind.WarBand, at.Id, -1, at.Owner, loot));
         }
     }
 }

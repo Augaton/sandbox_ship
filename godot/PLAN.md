@@ -3390,6 +3390,60 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - Tests : `AcademyTests` (niveaux, prix et station requise, groupée sur trois planètes, conserve par capture, montée d'un rang à la fois, plafond du niveau 1, flotte mixte, capacité, refus, bataille, arrêt, ordre de planète perdue, arrivée de vaisseaux pendant la formation, commande et bornes, instantané, sauvegarde, IA qui bâtit et qui forme) ; `CampaignVeteransTests` (conversion d'une sauvegarde de version 1, valeur 7 inchangée) ; `SpecialsTests` (trois sortes) ; `GalaxyAiTests` ; `CommandsTests` et `BuildManyTests` (version 11, protocole 31) ; `EnduranceTests` (la capitale relève ses plateformes sous la paix de départ : le tirage nouveau de la graine 5 la faisait attaquer à 150 s).
   - Reste : la formation ne se fait que sur la flotte entière posée là (pas de choix des classes) ; pas de marque d'académie sur la carte ; l'IA ne sait pas détacher une partie de sa flotte pour la former ; le fil de la rediffusion lit les câblages 1 à 12 (les numéros ont suivi les vaisseaux mercenaires, arrivés avant : 11 et 31, étiquette 25). Le mélange de l'ancienne spécialité reste dans l'énumération tant qu'une sauvegarde peut la porter.
 
+- Raids avec un enjeu (2026-12-15 ; branche `raids`, chantier 7 de la campagne). Demande : des raids plus fréquents et petits, avec quelque chose en jeu à chaque fois,
+  lisible à l'écran. `Protocol.Version` 32 → 33, `GalaxySnapshot.Version` 10 → 11 ; `Commands.WireVersion` (12) et `GalaxySave.Version` (2) inchangés.
+  - Avant : une « bande errante » (`IncidentKind.WarBand`) ne venait que de la loterie des événements (un tirage toutes les 3 à 5 minutes parmi
+    sept possibilités, dont la bande des Errants, grosse, et, en Nombreux, la bande d'un camp, petite) ; elle était annoncée 30 s avant, puis envoyée contre une planète d'une faction.
+    Arrivée, elle se bat contre ce qui est en orbite par la bataille de campagne ordinaire (`Clash`, `Battle`, `Settle` : jouée ou résolue seule) ; si elle gagne ou
+    trouve la planète vide, elle la pille (`Raid`), ses mines tombent à zéro pour de bon, et elle disparaît. Repoussée, elle ne rapportait que les primes (20 % de la
+    valeur des vaisseaux abattus). Le joueur n'était alerté que de la bande annoncée, sans montant ; la perte permanente des mines n'avait aucun cadre. Les nomades
+    « Nombreux » ne donnaient qu'un raid de camp par vingt minutes environ (99 bandes annoncées sur 84 campagnes IA, tous camps confondus).
+  - Règle retenue (la plus simple qui tient) :
+    1. Cadence : en Nombreux seulement, un minuteur à part (`Galaxy.NextRaid`, sauvegardé, tiré dans le flux `IncidentRand`) lance une petite bande de camp (`CampBand` : deux
+       à trois frégates, un croiseur après 25 min) toutes les 90 à 150 s après les trois premières minutes (`FirstRaid`, `RaidGap`, `RaidSpread`), une à la fois (`CampRaidBusy`),
+       sur la planète voisine du camp la plus proche d'une faction (cible inchangée), sauf si elle est « perturbée ». Le raid de camp sort de la loterie. Absents et Rares :
+       le flux des événements et leurs raids sont ceux d'avant (même minuteur absent ; le test de flux inchangé le garde).
+    2. Enjeu : `RaidWorth` = une minute du revenu de la planète (60 cr au moins) ; `RaidStake` = ce que le pillage prend vraiment à son propriétaire (pas plus que sa caisse).
+       Une planète pillée perd ces crédits et devient « perturbée » (`IncidentKind.Disturbed`, 2 min, `DisturbTime`) : son revenu est réduit de moitié (`DisturbOf` dans
+       `PlanetIncome`) et aucun raid ne la vise (c'est aussi la limite par planète). Ses mines ne tombent plus : plus doux, et lisible (une note sur la planète, un
+       événement à la fin, « La production de X reprend »). Un raid repoussé (bande des Errants battue ou repliée sur une planète d'une faction, pas un assaut contre un camp,
+       pas sur une voie) rend au défenseur `SalvageShare` (moitié) de la valeur du raid, en plus des primes : `Galaxies.RaidSalvage`, compté dans `BattleToll.Salvage`
+       (calculé avant la bataille, donc le même chiffre au bilan de fin de bataille, au journal et sur le fil).
+    3. Lisibilité : alerte et journal « Raid sur Nérée dans 30 s : 540 cr et la production en jeu » (quatre variantes selon les crédits et une flotte du joueur à quai :
+       « et ta flotte »), « Nérée pillée : 540 cr perdus, production réduite de moitié pendant 2 min », « Raid repoussé à Nérée : 330 cr repris sur les raideurs » ; le bilan de la
+       bataille ajoute « Butin repris sur les raideurs : +330 cr » ; une note « Planète pillée » sur la planète ; aide en jeu et texte du salon mis à jour. Les camps des IA
+       ne font plus de bruit : seules les planètes vues du joueur donnent une ligne.
+  - Décisions : (1) le pillage ne prend plus les mines, il prend des crédits et ralentit la planète deux minutes : à valider (plus doux, change les raids de tous les niveaux,
+    y compris la bande des Errants de Rares). (2) Pas de capture de flotte : une flotte isolée sur la planète visée se bat (entamée, ou détruite) et la ligne d'alerte la compte
+    en jeu ; rien de plus. (3) Point d'extension pour la technologie ou le fragment antique : la valeur d'un raid et son butin sont une seule fonction de crédits
+    (`RaidWorth`, `RaidSalvage`) ; ajouter un objet pris au pillage et rendu au défenseur se ferait là et dans `IncidentEnded`. Non fait. (4) Le butin repris à un raid battu est
+    donné, non prélevé sur une caisse des Errants (ils n'en ont pas) : de l'argent neuf, la moitié de ce qu'un pillage aurait pris.
+  - Plafond de flotte : inchangé, et hors de portée des raideurs. `FleetWeight`/`OverCap` ne comptent que les factions de la galaxie ; les Errants n'en sont pas, leurs bandes
+    ont une taille fixée par l'âge de la galaxie (`CampBand`, `Spoils`). Un raid ne prend et ne rend que des crédits, jamais des vaisseaux. Un camp qui est le seul à
+    lancer les petites bandes n'enfreint donc rien ; test `Raiders_hold_no_empire_so_the_fleet_cap_neither_binds_them_nor_changes`.
+  - Didacticiel : la galaxie du didacticiel est créée sans événements (`incidents: false`) et sans nomades : ni minuteur ni raid, donc `TutorialGalaxy.Spares` (le rival
+    n'attaque ni Orin ni Maru) reste vrai sans règle neuve ; test `The_tutorial_galaxy_is_never_raided`.
+  - IA : aucune règle neuve. Elle subit les raids comme avant : `Menace` compte déjà les vaisseaux d'une bande annoncée contre une planète (les petites bandes remplissent
+    `Ships`), d'où des renforts, et la planète pillée garde ses mines, donc rien à reprendre. Le banc ne la voit ni s'effondrer ni s'allonger.
+  - Sauvegarde et réseau : `nextRaid` est un champ de sauvegarde à valeur par défaut (une ancienne sauvegarde le lit à 0 et tire au prochain pas ; négatif ou infini ramené à 0) ;
+    `Disturbed` est ajouté en fin de l'énumération des événements, `IncidentEnded` prend `Credits` et `Repelled`, `BattleToll` prend `Salvage` (flottants lus bornés, positifs).
+    Aucune commande neuve : rien à valider côté hôte de plus que ce qui l'était (le pillage et le butin se calculent chez l'hôte, la réplique les reçoit en événements).
+    Les serveurs `--server` sont à réinstaller.
+  - Mesures (`CAMPAIGN=1 NOMADS=2 SEEDS=14`, Release, `taskset -c 0-3`, 84 campagnes IA contre IA en Nombreux, Normal ; le banc compte maintenant les raids) : avant (b3c4fa7),
+    82 sur 84 finies, moyenne 18,5 min, médiane 16, de 5 à 52, 99 bandes annoncées, 60 pillages ; après, 80 sur 84 finies (82 avec un trouble de 150 s : la chaîne est chaotique, les
+    parties qui basculent sont des cartes à impasse, dont Small à 2 graine 43 déjà dans l'ancien PLAN), moyenne 18,1 min, médiane 16, de 5 à 50, 334 bandes annoncées (4 par campagne
+    contre 1,2), 204 pillages (109 630 cr pris, 537 en moyenne), 121 raids repoussés (53 510 cr repris, 442 en moyenne). Pas de nul neuf en série, pas d'allongement. Mesuré seulement
+    avec des IA : le goût d'un humain (4 raids par partie contre 1,2 ; 540 cr sur une capitale à 9 cr/s) est à juger au jeu.
+  - Constat sur « Nombreux » (second camp), rouvert sans le régler : la cadence neuve ne porte que sur les planètes voisines d'un camp, donc en partie à deux, où un camp du milieu de route
+    n'a souvent pas de voisin tenu, une bonne part des raids viennent encore de la loterie des Errants. Je n'ai pas relancé le banc des niveaux ; la différence mesurée plus haut reste à décider.
+  - Tests : `RaidsTests` (valeur et enjeu, pillage en crédits sans perte de mines, perturbation et fin, caisse vide ou négative, butin d'un raid battu, aucun butin contre un camp, plafond,
+    cadence en Nombreux et rien en Absents ni Rares, un raid à la fois, jamais sur une planète perturbée, didacticiel, sauvegarde et ancienne sauvegarde, événement sur le fil) ;
+    `IncidentsTests` et `NomadsManyTests` mis à jour (mines gardées) ; `BuildManyTests` (protocole 33). Suite : 1137 tests verts en Release (`FuzzTests.Battle_saves` compris),
+    build sans avertissement, `lang.py --check` à 0. Captures 1920×1080 sous gamescope headless, données détournées : alerte (540 cr et production), journal et note de planète après
+    pillage, journal et bilan d'un raid repoussé (+330 cr) ; la ligne d'alerte tient sur une ligne à cette largeur.
+  - Reste : fragment antique et technologie en butin ; marque d'un raid sur la carte plus visible que l'anneau existant ; réglage de la cadence (`RaidGap`) et du prix (`RaidMinutes`) à
+    l'usage ; l'IA ne choisit pas de défendre un raid plutôt qu'un autre ; pas d'alerte regroupée si plusieurs planètes du joueur sont visées (un seul raid à la fois, donc rare).
+
 ## Ce qui change de technique
 
 | Web | Godot |

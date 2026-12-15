@@ -1366,6 +1366,7 @@ public partial class GalaxyHud : CanvasLayer
         if (mine.Heroes.Count > 0) lines.Add($"{(mine.Heroes.Count > 1 ? "Héros tombés" : "Héros tombé")} : {DescribeShips(new ShipCounts(), mine.Heroes)}");
         if (!lost && mine.Heroes.Count == 0) lines.Add("Aucune perte");
         if (Sim.Battle.CountShips(theirs.Ships) + theirs.Heroes.Count > 0) lines.Add($"Abattus : {DescribeShips(theirs.Ships, theirs.Heroes)}");
+        if (toll.Salvage > 0 && !attacking) lines.Add($"Butin repris sur les raideurs : +{N(toll.Salvage)} cr");
         if (toll.Before is { } before && toll.After is { } after && DefenseChanges(g, before, after, planetId, kept) is { Length: > 0 } changes) lines.Add(changes);
         return lines;
     }
@@ -1665,7 +1666,9 @@ public partial class GalaxyHud : CanvasLayer
             + "La campagne se sauvegarde toute seule ; « Continuer la campagne » la reprend depuis le menu.", Palette.Muted));
         content.AddChild(HudKit.Para("Nomades : selon l'option « Nomades » du salon (Absents, Rares, Nombreux), les Errants tiennent des camps, des planètes entre les capitales : une garnison faible qui ne sort jamais, ni station ni construction. "
             + "Les prendre est facultatif ; un camp pris devient une planète ordinaire. Une caravane sans armes traverse parfois la carte : qui la coule touche la valeur de ses vaisseaux. "
-            + $"En Nombreux, un camp lance parfois une petite bande contre la planète voisine, et des mercenaires campent {Minutes(Galaxies.MercenaryTime)} sur une planète proche d'un camp : si elle est à toi, le bouton « Engager les mercenaires » de la planète les achète contre des crédits.", Palette.Muted));
+            + $"En Nombreux, un camp lance une petite bande contre la planète voisine toutes les {N(Galaxies.RaidGap / 60)} à {N((Galaxies.RaidGap + Galaxies.RaidSpread) / 60)} minutes environ, une à la fois, et des mercenaires campent {Minutes(Galaxies.MercenaryTime)} sur une planète proche d'un camp : si elle est à toi, le bouton « Engager les mercenaires » de la planète les achète contre des crédits. "
+            + $"Un raid est annoncé {N(Galaxies.WarBandWarning)} s à l'avance avec ce qu'il met en jeu : des crédits (une minute du revenu de la planète), sa production et une flotte qui s'y trouve. "
+            + $"Une planète pillée perd ces crédits et ne rapporte que la moitié pendant {Minutes(Galaxies.DisturbTime)} ; aucun raid ne la vise d'ici là. Un raid repoussé rend à son défenseur {HudKit.Percent(Galaxies.SalvageShare)} de sa valeur, en plus des primes.", Palette.Muted));
         content.AddChild(HudKit.Para("Flottes : dans l'envoi d'une planète, « 1 », « ½ » et « Tout » règlent d'un coup les quantités. En bas, « Flottes inactives » et « File vide » listent ce qui attend un ordre ; "
             + $"{Bindings.Label(Bindings.Idle)} et {Bindings.Label(Bindings.EmptyQueue)} vont à la suivante, et une alerte prévient quand une file se vide. "
             + "Zoomée, la carte montre en bas à droite une mini-carte : un clic ou un glisser y déplace la vue (réglage « Mini-carte de la galaxie »).", Palette.Muted));

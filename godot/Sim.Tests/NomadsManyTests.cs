@@ -99,7 +99,7 @@ public class NomadsManyTests
                     Assert.True(band.Ships.Of(ShipClass.Battlecruiser) <= 1);
                     // The nearest planet next to the camp that a galaxy faction holds.
                     var camp = x.Planets[e.Planet];
-                    var nearest = Neighbours(x, camp.Id).Select(n => x.Planets[n]).Where(n => n.Owner is Side o && x.Factions.ContainsKey(o))
+                    var nearest = Neighbours(x, camp.Id).Select(n => x.Planets[n]).Where(n => n.Owner is Side o && x.Factions.ContainsKey(o) && !Disturbed(x, n.Id))
                         .OrderBy(n => Math.Abs(n.X - camp.X) + Math.Abs(n.Y - camp.Y)).ThenBy(n => n.Id).First();
                     Assert.Equal(nearest.Id, e.Other);
                     // No other camp band on, announced or on its way.
@@ -128,14 +128,18 @@ public class NomadsManyTests
             target.Owner = Faction.Klaed;
         }
         target.Mines = 2;
+        x_credits(g, target);
         target.Station = 0;
         target.Platforms = 0;
         foreach (var f in g.Fleets.Values.Where(f => f.At == target.Id).ToList()) g.Fleets.Remove(f.Id);
         g.Ongoing.Add(new Incident { Kind = IncidentKind.WarBand, Planet = camp.Id, Other = target.Id, Remaining = WarBandWarning, Ships = new ShipCounts { [ShipClass.Frigate] = 2 } });
         RunGalaxy(g, 120);
-        Assert.Equal(0, target.Mines);
+        Assert.Equal(2, target.Mines);
+        Assert.True(Disturbed(g, target.Id));
         Assert.Equal(Faction.Errant, camp.Owner);
     }
+
+    static void x_credits(Galaxy g, Planet target) => g.Factions[target.Owner!.Value].Credits = 1000;
 
     static (Galaxy G, Incident Company, Side Owner) WithCompany(int seed)
     {

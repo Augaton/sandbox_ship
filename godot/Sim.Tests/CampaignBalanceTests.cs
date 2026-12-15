@@ -37,6 +37,8 @@ public class CampaignBalanceTests(ITestOutputHelper output)
                     from seed in Enumerable.Range(1, Seeds)
                     select (Size: size, Players: players, Seed: seed * 7 + 1)).ToList();
         var results = new (Faction? Winner, double Time, int Truces, int Incidents, double Points, int Ships, int Biggest, double Small)[runs.Count];
+        // Raids over all the runs: announced against anyone, pillaged, repelled, credits taken and taken back.
+        long raids = 0, pillaged = 0, repelled = 0, taken = 0, salvaged = 0;
         Parallel.For(0, runs.Count, i =>
         {
             var (size, players, seed) = runs[i];
@@ -53,6 +55,12 @@ public class CampaignBalanceTests(ITestOutputHelper output)
                 RunGalaxy(g, 10);
                 truces += g.Events.Count(e => e is TruceSigned);
                 incidents += g.Events.Count(e => e is IncidentStarted);
+                Interlocked.Add(ref raids, g.Events.Count(e => e is IncidentStarted { Kind: IncidentKind.WarBand }));
+                foreach (var e in g.Events.OfType<IncidentEnded>().Where(e => e.Kind == IncidentKind.WarBand))
+                {
+                    Interlocked.Increment(ref e.Repelled ? ref repelled : ref pillaged);
+                    Interlocked.Add(ref e.Repelled ? ref salvaged : ref taken, (long)e.Credits);
+                }
                 g.Events.Clear();
                 foreach (var side in g.Factions.Keys)
                 {
@@ -81,6 +89,7 @@ public class CampaignBalanceTests(ITestOutputHelper output)
             if (winner is not null) lengths.Add(time);
         }
         lengths.Sort();
+        output.WriteLine($"raids : {raids} annoncés, {pillaged} pillages ({taken} cr pris), {repelled} repoussés ({salvaged} cr repris), sur {runs.Count} campagnes");
         output.WriteLine($"--- terminées : {lengths.Count} / {runs.Count} ---");
         output.WriteLine($"plus grosse flotte : médiane {results.Select(r => r.Biggest).Order().ElementAt(runs.Count / 2)}, au plus {results.Max(r => r.Biggest)} ; "
             + $"vaisseaux d'un empire : médiane {results.Select(r => r.Ships).Order().ElementAt(runs.Count / 2)}, au plus {results.Max(r => r.Ships)} ; "
