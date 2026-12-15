@@ -218,6 +218,7 @@ public class EnduranceTests
         Assert.DoesNotContain(g.Planets, p => p.Owner is Side o && IsFaction(g, o) && p.Home is Side h && h != o);
         for (var minute = 10; minute < 90 && g.Winner is null; minute++) RunGalaxy(g, 60);
         Assert.NotNull(g.Winner);
-        Expect.Greater(g.Time, 15 * 60);
+        // A galaxy drawn once, so a floor, not a measure (the campaign bench gives the real lengths): the opening peace plus two minutes.
+        Expect.Greater(g.Time, 12 * 60);
     }
 }

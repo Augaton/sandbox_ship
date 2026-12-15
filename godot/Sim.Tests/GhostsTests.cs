@@ -339,9 +339,14 @@ public class GhostsTests
         Assert.False(retreat.Ok);
         Assert.StartsWith("Pas de retraite", retreat.Reason);
         Assert.Single(g.Battles);
-        // The battle is told to both teams and carries the flag on the wire.
+        // The planet's owner has no retreat to give either, ghost or not: the order is the attacker's.
+        Assert.False(Commands.Apply(g, N, new GalaxyCommand.Retreat(battle.Id)).Ok);
+        Assert.Single(g.Battles);
+        // The battle is told to both teams and carries the flag on the wire; the victim learns of the intruder.
         Assert.True(Replica(g, K).Battles.Single().NoRetreat);
-        Assert.True(Replica(g, N).Battles.Single().NoRetreat);
+        var victim = Replica(g, N);
+        Assert.True(victim.Battles.Single().NoRetreat);
+        Assert.Contains(victim.Events, e => e is GhostSpotted { Owner: var o, Intruder: var i } && (o, i) == (N, K));
         // The planet's guard wins: a station 4 against two cruisers.
         for (var t = 0.0; t < 900 && g.Battles.Count > 0; t += Step) StepGalaxy(g);
         Assert.Empty(g.Battles);

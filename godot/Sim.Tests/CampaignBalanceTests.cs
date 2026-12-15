@@ -39,6 +39,9 @@ public class CampaignBalanceTests(ITestOutputHelper output)
         var results = new (Faction? Winner, double Time, int Truces, int Incidents, double Points, int Ships, int Biggest, double Small)[runs.Count];
         // Raids over all the runs: announced against anyone, pillaged, repelled, credits taken and taken back.
         long raids = 0, pillaged = 0, repelled = 0, taken = 0, salvaged = 0;
+        // Ghosts over all the runs: stealth cruisers built, missions done by kind, ghosts found out (by a roll or a sweep), sweeps paid and what they found, recalls.
+        long built = 0, spotted = 0, swept = 0, sweeps = 0, found = 0, recalled = 0;
+        var missions = new long[Enum.GetValues<GhostMission>().Length];
         Parallel.For(0, runs.Count, i =>
         {
             var (size, players, seed) = runs[i];
@@ -60,6 +63,17 @@ public class CampaignBalanceTests(ITestOutputHelper output)
                 {
                     Interlocked.Increment(ref e.Repelled ? ref repelled : ref pillaged);
                     Interlocked.Add(ref e.Repelled ? ref salvaged : ref taken, (long)e.Credits);
+                }
+                foreach (var e in g.Events)
+                {
+                    switch (e)
+                    {
+                        case PlanetBuilt b when b.What.Contains("furtif", StringComparison.OrdinalIgnoreCase): Interlocked.Increment(ref built); break;
+                        case GhostMissionDone d: Interlocked.Increment(ref missions[(int)d.Mission]); break;
+                        case GhostSpotted s: Interlocked.Increment(ref s.Swept ? ref swept : ref spotted); break;
+                        case GhostSwept w: Interlocked.Increment(ref sweeps); Interlocked.Add(ref found, w.Found); break;
+                        case GhostRecalled: Interlocked.Increment(ref recalled); break;
+                    }
                 }
                 g.Events.Clear();
                 foreach (var side in g.Factions.Keys)
@@ -90,6 +104,8 @@ public class CampaignBalanceTests(ITestOutputHelper output)
         }
         lengths.Sort();
         output.WriteLine($"raids : {raids} annoncés, {pillaged} pillages ({taken} cr pris), {repelled} repoussés ({salvaged} cr repris), sur {runs.Count} campagnes");
+        output.WriteLine($"fantômes : {built} croiseurs furtifs finis, missions {string.Join(", ", Enum.GetValues<GhostMission>().Skip(1).Select(m => $"{m} {missions[(int)m]}"))}, "
+            + $"{spotted} repérés par un tirage, {swept} par un balayage ({sweeps} balayages, {found} trouvés), {recalled} rappels d'autonomie");
         output.WriteLine($"--- terminées : {lengths.Count} / {runs.Count} ---");
         output.WriteLine($"plus grosse flotte : médiane {results.Select(r => r.Biggest).Order().ElementAt(runs.Count / 2)}, au plus {results.Max(r => r.Biggest)} ; "
             + $"vaisseaux d'un empire : médiane {results.Select(r => r.Ships).Order().ElementAt(runs.Count / 2)}, au plus {results.Max(r => r.Ships)} ; "

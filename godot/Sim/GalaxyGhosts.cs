@@ -274,17 +274,19 @@ public static partial class Galaxies
     static void UpdateGhosts(Galaxy g, double dt)
     {
         if (g.Sabotages.Count > 0) g.Sabotages.RemoveAll(s => s.Until <= g.Time);
-        foreach (var f in g.Fleets.Values.ToList())
+        // Most of the time there is no ghost: nothing is allocated then.
+        List<Fleet>? ghosts = null;
+        foreach (var f in g.Fleets.Values)
         {
             if (!f.IsGhost)
             {
                 // Joined by another ship, or shrunk to nothing special: it is a fleet like the others.
                 if (f.Mission != GhostMission.None || f.Revealed || f.AwaySince is not null) (f.Mission, f.Revealed, f.AwaySince) = (GhostMission.None, false, null);
-                continue;
             }
-            if (f.BattleId is not null) continue;
-            UpdateGhost(g, f, dt);
+            else if (f.BattleId is null) (ghosts ??= []).Add(f);
         }
+        if (ghosts is null) return;
+        foreach (var f in ghosts) UpdateGhost(g, f, dt);
     }
 
     static void UpdateGhost(Galaxy g, Fleet f, double dt)

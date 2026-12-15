@@ -40,7 +40,7 @@ public static partial class GalaxyAi
     {
         [ShipClass.Scout] = 1, [ShipClass.Bomber] = 1, [ShipClass.Support] = 1, [ShipClass.Frigate] = 4, [ShipClass.Torpedo] = 2,
         [ShipClass.Battlecruiser] = 3, [ShipClass.Bulwark] = 1, [ShipClass.Carrier] = 1, [ShipClass.Dreadnought] = 2,
-        [ShipClass.Titan] = 1, [ShipClass.Leviathan] = 1,
+        [ShipClass.Titan] = 1, [ShipClass.Leviathan] = 1, [ShipClass.Stealth] = 4,
     };
 
     /// <summary>
@@ -50,7 +50,7 @@ public static partial class GalaxyAi
     static readonly Dictionary<ShipClass, double> ShrewdWeights = new()
     {
         [ShipClass.Scout] = 3, [ShipClass.Bomber] = 2, [ShipClass.Support] = 3, [ShipClass.Frigate] = 8, [ShipClass.Torpedo] = 1,
-        [ShipClass.Battlecruiser] = 1, [ShipClass.Carrier] = 2, [ShipClass.Dreadnought] = 1,
+        [ShipClass.Battlecruiser] = 1, [ShipClass.Carrier] = 2, [ShipClass.Dreadnought] = 1, [ShipClass.Stealth] = 3,
     };
 
     /// <summary>The easy AI goes for what looks big: heavy hulls that do little for their price.</summary>
@@ -162,6 +162,7 @@ public static partial class GalaxyAi
         var room = FleetRoom(g, side);
         var options = Ships.All.Where(c => weights.ContainsKey(c) && planet.Station >= Ships.Defs[c].MinStationLevel
             && OrderWeight(GalaxyBuild.Ship(c)) <= room
+            && (c != ShipClass.Stealth || ClassCount(g, side, c) < GhostCell)
             && (Ships.Defs[c].Limit is not int limit || ClassCount(g, side, c) < limit)).ToList();
         if (!Clumsy(ai) && Crowded(g, side)) options.RemoveAll(c => Ships.Defs[c].Size != SizeClass.Large);
         if (options.Count == 0) return null;
@@ -507,7 +508,7 @@ public static partial class GalaxyAi
             if (need <= 0) continue;
             var around = Around(g, p.Id);
             var helpers = own.Where(q => q.Id != p.Id && around.Contains(q.Id))
-                .SelectMany(q => FleetsAt(g, q.Id, side).Where(f => !sent.Contains(f.Id)
+                .SelectMany(q => FleetsAt(g, q.Id, side).Where(f => !sent.Contains(f.Id) && !f.IsGhost
                     && (Worth(q) < Worth(p) || DefenseValue(g, q) - FleetStrength(f) >= menace[q.Id] * 1.1)))
                 .Where(f => SafeRoute(g, side, f.At!.Value, p.Id, seen))
                 .OrderByDescending(FleetStrength).ToList();
@@ -731,7 +732,8 @@ public static partial class GalaxyAi
         var derelicts = g.Ongoing.Where(i => i.Kind == IncidentKind.Derelict).Select(i => i.Planet).ToList();
         foreach (var fleet in g.Fleets.Values.ToList())
         {
-            if (fleet.Side != side || fleet.At is not int at || fleet.BattleId is not null || fleet.Training is not null || sent.Contains(fleet.Id)) continue;
+            // Its ghosts go their own way (Ghosts).
+            if (fleet.Side != side || fleet.At is not int at || fleet.BattleId is not null || fleet.Training is not null || sent.Contains(fleet.Id) || fleet.IsGhost) continue;
             // A lane an ion storm closes leads nowhere for now.
             var near = Neighbours(g, at).Where(id => !StormOn(g, at, id)).Select(id => g.Planets[id]).ToList();
             var value = FleetStrength(fleet);
@@ -918,6 +920,7 @@ public static partial class GalaxyAi
             Woo(g, f.Id, f.AI);
             HireCompany(g, f.Id, f.AI);
             Spend(g, f.Id, hops, interval);
+            Ghosts(g, f.Id, f.AI, interval);
             Command(g, f.Id, hops);
         }
     }
