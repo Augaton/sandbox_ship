@@ -11009,3 +11009,7 @@ msgstr "Built in the campaign, after its study"
 #: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
 msgid "Chaque tir l'augmente (Lance du Premier Âge +{0}, Cataclysme +{1}) et elle baisse de 1 toutes les {2} s. Elle entame aussi la confiance de chaque camp."
 msgstr "Each shot raises it (First Age Lance +{0}, Cataclysm +{1}) and it falls by 1 every {2} s. It also wears down every side's trust."
+
+#: Sim/GalaxyAncients.cs
+msgid "Un détachement furtif ne fouille pas"
+msgstr "A stealth detachment does not dig"

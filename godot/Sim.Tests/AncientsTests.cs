@@ -424,6 +424,34 @@ public class AncientsTests
     }
 
     [Fact]
+    public void The_Cataclysm_spares_a_ghost_lurking_on_the_planet_it_strikes()
+    {
+        var g = Armed();
+        var kaldra = g.Planets[Id("Kaldra")];
+        // A planet of the Errants, with a Nairan ghost on it: not its own ground, and not found out, so out of the way of the beam.
+        kaldra.Owner = Faction.Errant;
+        foreach (var f in FleetsAt(g, kaldra.Id).ToList()) g.Fleets.Remove(f.Id);
+        var ghost = AddShipsAt(g, N, kaldra.Id, new ShipCounts { [ShipClass.Stealth] = 2 })!;
+        Assert.True(Lurking(g, ghost));
+        Assert.True(Fire(g, K, AncientTech.Cataclysm, kaldra.Id).Ok);
+        Assert.Contains(ghost, FleetsAt(g, kaldra.Id));
+        // Found out, it is a fleet like another.
+        ghost.Revealed = true;
+        Mine(g).CataclysmCharge = 0;
+        Assert.True(Fire(g, K, AncientTech.Cataclysm, kaldra.Id).Ok);
+        Assert.Empty(FleetsAt(g, kaldra.Id));
+    }
+
+    [Fact]
+    public void A_ghost_does_not_dig()
+    {
+        var g = Ruined();
+        var ghost = AddShipsAt(g, K, Orin(g).Id, new ShipCounts { [ShipClass.Stealth] = 2 })!;
+        Assert.Equal("Un détachement furtif ne fouille pas", CanDig(g, K, ghost.Id).Reason);
+        Assert.Null(ghost.Dig);
+    }
+
+    [Fact]
     public void A_weapon_needs_its_study_an_enemy_planet_in_reach_of_the_Institute_and_no_truce_ally_or_battle()
     {
         var g = Armed();
@@ -594,13 +622,13 @@ public class AncientsTests
             using (var w = new BinaryWriter(ms)) Commands.Write(w, c);
             Assert.Equal(c, Commands.ReadGalaxyCommand(new BinaryReader(new MemoryStream(ms.ToArray()))));
         }
-        Assert.Equal(13, Commands.WireVersion);
-        Assert.Throws<EndOfStreamException>(() => Commands.ReadGalaxyCommand(new BinaryReader(new MemoryStream([28]))));
-        Assert.Throws<InvalidDataException>(() => Commands.ReadGalaxyCommand(new BinaryReader(new MemoryStream([31, 200]))));
-        Assert.Throws<InvalidDataException>(() => Commands.ReadGalaxyCommand(new BinaryReader(new MemoryStream([32, 200, 1]))));
+        Assert.Equal(14, Commands.WireVersion);
+        Assert.Throws<EndOfStreamException>(() => Commands.ReadGalaxyCommand(new BinaryReader(new MemoryStream([30]))));
+        Assert.Throws<InvalidDataException>(() => Commands.ReadGalaxyCommand(new BinaryReader(new MemoryStream([33, 200]))));
+        Assert.Throws<InvalidDataException>(() => Commands.ReadGalaxyCommand(new BinaryReader(new MemoryStream([34, 200, 1]))));
         // A planet number far past any galaxy.
-        Assert.Throws<InvalidDataException>(() => Commands.ReadGalaxyCommand(new BinaryReader(new MemoryStream([28, 0xff, 0xff, 0xff, 0x7f]))));
-        Assert.Equal(34, Net.Protocol.Version);
+        Assert.Throws<InvalidDataException>(() => Commands.ReadGalaxyCommand(new BinaryReader(new MemoryStream([30, 0xff, 0xff, 0xff, 0x7f]))));
+        Assert.Equal(35, Net.Protocol.Version);
     }
 
     // Snapshots and saves.

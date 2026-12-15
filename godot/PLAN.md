@@ -3522,7 +3522,7 @@ tests de `FixtureTests` et `CrossTests` les listent.
        1 200, 3 : blindage +15 %, `FactionState.HullBonus`), Noyau stable (1 noyau, 1 800, 4 ; demande les Alliages : un niveau de boucliers gratuit).
     5. Armes : tirées depuis une planète à institut, sur une planète d'un camp non allié (ou des Errants) à 3 voies au plus, hors trêve, hors bataille ; rechargent 6 tours chacune (`LanceCharge`,
        `CataclysmCharge`). La Lance : plateformes, canon ionique et dock détruits, moitié des flottes (le même `HalveFleets` que la Lance stellaire, qui est un autre bâtiment). Le Cataclysme : toutes les flottes
-       non alliées de la planète, station −1.
+       non alliées de la planète, station −1. L'une et l'autre épargnent un fantôme à l'affût (`Lurking`, chantier des fantômes) : invisible et hors du chemin de tous, il n'est ni touché ni compté.
     6. Prix diplomatique : chaque tir ajoute à la méfiance du tireur (`AncientState.Mistrust`, publique, 15 la Lance, 40 le Cataclysme, borne 100, −1 par tour) et fait baisser de moitié de ce chiffre la confiance
        de chaque IA non alliée (`TrustCause.Ancient`). À 60, plus aucune IA n'accorde de trêve ni de paix (`DealWhy.Dreaded`, dans `TruceWhy` et `PeaceWhy` ; une alliance reste possible).
     7. Sentinelle ancienne : `ShipClass.Sentinel` (en fin d'énumération), coque 9 000, bouclier 6 000, trois rayons anciens, quatre lasers, deux flaks, dôme de bouclier, 24 000 cr, 150 s, station 3, unique par camp
@@ -3532,9 +3532,9 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - Décisions à valider (les défauts retenus, les questions n'ayant pas eu de réponse) : (1) fouille par flotte réelle (3 tours, gratuite), pas par expédition payée S/M/L ; (2) sonde abstraite à 150 cr, 1 tour ;
     (3) le tour de la maquette vaut 20 s de temps de galaxie (`Ancients.Turn`) : une fouille dure une minute, une arme recharge deux minutes ; (4) la récompense des anciennes ruines (1 500 crédits et un niveau
     de recherche, `ExploreRuins`) est remplacée par les fragments : `RuinsExplored` n'est plus levé (l'enregistrement reste, pour le numérotage des événements) ; (5) les ruines s'étendent (un cinquième des planètes) :
-    les tirages des galaxies générées changent (deux tests ont changé de graine, `Relations` et `Accords`) ; (6) les études ne sont pas des `TechId` : état à part sur la faction ; (7) l'institut se bâtit
+    les tirages des galaxies générées changent (deux tests ont changé de graine, `Relations` — de nouveau après la fusion avec les fantômes, graine 1 — et `Accords`) ; (6) les études ne sont pas des `TechId` : état à part sur la faction ; (7) l'institut se bâtit
     seulement si la galaxie a des ruines ; (8) une étude ne s'annule pas ; (9) les armes ne visent ni les indépendants ni leurs camps neutres (seulement les camps et les Errants) ; (10) l'IA n'étudie jamais
-    le Cataclysme (40 de méfiance par tir fermerait toute trêve en peu de coups) et ne tire pas si sa méfiance a atteint 45 ; (11) les armes n'ont pas de partie de combat : un tir est un effet de campagne.
+    le Cataclysme (40 de méfiance par tir fermerait toute trêve en peu de coups) et ne tire pas si sa méfiance a atteint 45 ; (11) les armes n'ont pas de partie de combat : un tir est un effet de campagne ; (12) un détachement furtif (fantôme) ne fouille pas : il fouillerait sans bataille ni arrêt possible sur une planète ennemie.
   - Réseau et sauvegarde : cinq commandes galactiques (`ProbeRuins` 30, `DigRuins` 31, `StopDigging` 32, `StudyAncient` 33, `FireAncient` 34), validées chez l'hôte (planète, flotte et camp du joueur, `Defined`
     pour les études) ; instantané 13 : site d'une ruine (ce qu'elle tient et sa garde seulement pour qui l'a sondée, le preneur pour tous), institut d'une planète vue, flotte en fouille (son camp), état antique du
     joueur, méfiance de chaque camp (publique) ; six événements (`RuinsProbed`, `RuinsDug`, `DigLost`, `DigBeaten`, `StudyDone`, `AncientFired`) dits à qui ils concernent (`Tells`) ; lectures bornées. La sauvegarde de

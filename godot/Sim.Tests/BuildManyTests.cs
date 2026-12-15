@@ -191,8 +191,8 @@ public class BuildManyTests
         });
         Assert.Throws<InvalidDataException>(() => Commands.ReadGalaxyCommand(new BinaryReader(new MemoryStream(far))));
         // The layout and the protocol moved with the command.
-        Assert.Equal(13, Commands.WireVersion);
-        Assert.Equal(34, Net.Protocol.Version);
+        Assert.Equal(14, Commands.WireVersion);
+        Assert.Equal(35, Net.Protocol.Version);
     }
 
     [Fact]

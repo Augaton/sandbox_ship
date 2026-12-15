@@ -243,6 +243,8 @@ public static partial class Galaxies
         if (planet.Site.DugBy is not null) return Result.Fail("Ruines déjà fouillées");
         if (fleet.Dig is not null) return Result.Fail("Déjà en fouille");
         if (fleet.Training is not null) return Result.Fail("Flotte en formation");
+        // A ghost on enemy ground is in no battle: it would dig where none can stop it, and it has its missions.
+        if (fleet.IsGhost) return Result.Fail("Un détachement furtif ne fouille pas");
         if (BattleAt(g, at)) return Result.Fail("Combat en cours");
         if (Battle.CountShips(fleet.Ships) + fleet.Heroes.Count == 0) return Result.Fail("Flotte vide");
         if (KnowsSite(g, side, planet) && DigPower(fleet) < GuardFor(g, side, planet))
@@ -401,7 +403,7 @@ public static partial class Galaxies
         if (weapon == AncientTech.Cataclysm)
         {
             a.CataclysmCharge = Ancients.CataclysmRecharge;
-            foreach (var f in FleetsAt(g, target).Where(f => !Allies(g, f.Side, side)).ToList()) g.Fleets.Remove(f.Id);
+            foreach (var f in FleetsAt(g, target).Where(f => !Allies(g, f.Side, side) && !Lurking(g, f)).ToList()) g.Fleets.Remove(f.Id);
             t.Station = Math.Max(0, t.Station - 1);
         }
         else
