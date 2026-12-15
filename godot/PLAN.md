@@ -3566,6 +3566,59 @@ tests de `FixtureTests` et `CrossTests` les listent.
     jauge de méfiance sur la carte (écran « Antiques » et Diplomatie seulement) ; pas de faisceau propre aux armes antiques (le tir réutilise celui de la Lance stellaire) ; le Cataclysme n'est jamais tiré par l'IA ; une étude ne se
     renonce pas ; ruines inconnues d'un joueur : son brouillard ne les cache pas (le site se voit, seul son contenu se sonde) ; le tutoriel de campagne n'en parle pas (il n'a aucune ruine, comme demandé).
 
+- Diplomatie, un vrai système (2026-12-15 ; branche `diplomatie`, chantier 3 de la campagne). Demande validée : améliorer la diplomatie, quatre pistes (mémoire des actes, demandes et menaces avec
+  conséquences, objectifs communs entre alliés, contacts spontanés des IA) ; le dialogue existant (humeur en mots, cinq intentions, indices, contre-offres, fil sauvegardé) reste, on l'étend. Maquette :
+  https://claude.ai/artifact/G6ipRxzGUoEzRCTbcd4KTS. `Protocol.Version` 35 → 36, `GalaxySnapshot.Version` 13 → 14, `Commands.WireVersion` 14 → 15 (étiquettes de galaxie 35 à 39, après celles des antiques ; les rediffusions
+  de la version 14 se relisent) ; `GalaxySave.Version` (2) inchangé. Rien de ce qui suit n'agit entre deux IA : une campagne sans humain est ce qu'elle était, au chiffre près (mesure plus bas).
+  - Règle retenue (code dans `Sim/GalaxyActs.cs`, `Sim/GalaxyContacts.cs`, `Sim/GalaxyGoals.cs` ; la confiance reste la seule source, les actes l'expliquent) :
+    1. Mémoire des actes : chaque IA garde, de chaque joueur, une liste d'actes (genre, poids, durée) : un acte est écrit au seul point de passage de la confiance (`Galaxies.Trusts`, pas le gain lent de la paix, du
+       commerce ou de l'alliance), avec le poids réellement appliqué ; deux actes du même genre fusionnent (ce qui pèse encore plus le nouveau, gardé à neuf) ; au plus 10 lignes (la plus légère part) ; sous un demi-point, rien.
+       Durée : le temps que la confiance mettrait à revenir à zéro (`TrustFade`), au moins 30 min pour une trahison, un objectif atteint ou manqué (rompre trêve, alliance, vision, guerre commune, dénoncer la paix, cesser le
+       tribut), 10 min pour le reste, 12 tours pour une faveur due. Un acte pèse `poids × reste / durée`. L'humeur cite l'acte le plus lourd du sens de l'humeur (`GalaxyAi.Heaviest`, rien pour une humeur « réservée ») ;
+       la parole de tous, c'est la `Reputation` existante (−100 à 100), affichée « Ta parole ».
+    2. Soutien et service : « Demander un soutien » à un camp de la paix ou allié que la confiance (regard ≥ 25), la caisse (≥ 600), l'absence de rancune, de faveur déjà due et de soutien récent (30 tours) laissent
+       répondre : il verse 300 crédits, sa confiance baisse de 8 (acte « faveur due », 12 tours) tant que le joueur n'a pas « rendu un service » (300 crédits : −8 annulé, +4 de plus, parole +2) ; la faveur oubliée,
+       la dette s'efface et la confiance revient d'elle-même. Menace : un ultimatum du joueur qu'une IA défie reste ouvert 90 s (`Threat`) ; « Tenir ma menace » déclare la guerre (parole +3) ; la laisser tomber coûte 15 de parole,
+       5 de confiance (acte « menace sans suite ») ; si la guerre est venue autrement, elle s'efface sans frais. Un ultimatum d'une IA au joueur : « Contre-offrir » verse la moitié (crédits, ou valeur de la planète),
+       prise si la confiance est ≥ 0, sinon c'est la guerre annoncée (`CounterUltimatum`).
+    3. Objectif commun : entre un joueur et une IA alliés, prendre une planète d'un ennemi commun (en guerre avec les deux) voisine d'une planète de l'un ou de l'autre, en 45 tours (15 min) ; la force qu'elle demande :
+       1,5 fois sa garde, 400 au moins ; la part de chacun, la plus grande force qu'il a eue à elle ou en route (flottes réelles). Prise par l'un des deux (ou leurs alliés) : confiance +15 (acte long), parole +5 ;
+       manquée avec moins du quart de la force chez le joueur (la moitié de sa moitié) : −15 de confiance, −8 de parole ; sans objet si la planète n'est plus à l'ennemi commun. L'IA y vient par ce qu'elle fait déjà :
+       son offensive (`GalaxyAi.Offensive`) prend la planète visée avant son choix quand l'une de ses bases la touche.
+    4. Contacts : une IA écrit seule au joueur (aucune IA entre elles, jamais au didacticiel, jamais pendant la paix de départ, au plus trois messages en attente) : ses offres existantes (proposition, ultimatum, appel à
+       l'aide, tribut), qui durent maintenant 2 min, et deux messages sans contrepartie (`DealKind.Notice`) : des félicitations (une IA tiède en guerre contre le camp dont le joueur vient de prendre une planète ; un mot
+       de remerciement : +3 de confiance) et une alerte (une IA en paix avec le joueur qui domine la galaxie ; la rassurer coûte 200 crédits, +6 ; l'ignorer, −4) ; dix minutes au moins entre deux messages d'un camp.
+       Sans réponse, un message est refusé, avec la suite que dit la carte (ultimatum : la guerre ; aide : −8 ; alerte : −4).
+  - Décisions à valider (les défauts retenus, les questions n'ayant pas eu de réponse ; le plus simple et le plus doux à chaque fois) : (1) le soutien est un renfort de crédits, pas une flotte envoyée : une flotte réelle
+    se heurte à `SendFleet` (qui refuse la planète d'un camp en paix) et déplacerait les ordres de l'IA ; (2) « rendre un service » = payer 300 crédits ; (3) le « tour » du maquettiste = 20 s (`Ancients.Turn`) ;
+    (4) menace de 90 s, perte de 15 de parole quand elle tombe, +3 quand on la tient, un ultimatum du joueur à une IA qui le défie ne déclare plus la guerre sur-le-champ (test changé par conception) ; entre deux IA il
+    la déclare toujours ; (5) objectif = prendre une planète seulement (défendre ou détruire une flotte : non fait) ; (6) contre-offre = la moitié, prise à confiance ≥ 0 ; (7) un message d'IA n'ouvre plus une fenêtre :
+    une carte à côté du panneau de planète, un message à la fois, et « Diplomatie (N) » en accent dans la barre du haut ; seul l'ultimatum garde sa fenêtre (et les offres d'un autre joueur, en réseau) ; (8) « Ta réputation »
+    devient « Ta parole » dans l'en-tête de l'écran ; (9) une alerte à laquelle le joueur répond sans les 200 crédits reste ouverte au lieu d'être perdue.
+  - Réseau et sauvegarde : cinq commandes (`AskSupport` 35, `ReturnService` 36, `HoldThreat` 37, `SetGoal` 38, `CounterOffer` 39), validées par l'hôte (camps connus, joueur et IA, règle de la simulation) ; l'instantané porte les
+    actes, la dette et la raison du soutien (dans l'aperçu `DealPreview`) de l'IA vis-à-vis du spectateur, ses menaces et ses objectifs, la note d'un message, l'événement `DiploNews` (dit à qui il concerne) ; lectures bornées
+    (genre connu, poids, durées, nombres). La sauvegarde reçoit les listes avec leur valeur par défaut : une ancienne sauvegarde se lit (test), et `GalaxySave.Sane` ramène les valeurs forgées (listes bornées, actes sains).
+    Les serveurs `--server` sont à réinstaller.
+  - Interface (`Game/scripts/Galaxy/GalaxyHud.Contacts.cs`, `GalaxyHud.DiplomacyScreen.cs`, `GalaxyHud.Diplomacy.cs`) : l'écran Diplomatie garde sa mise en page ; en plus, « Demander un soutien » (puis « Rendre un service ») et
+    « Fixer un objectif » (planètes à prendre listées, puis une carte avec la barre de force engagée, la part de chacun et le seuil du reproche) avec leur indice, la carte « Ta menace » (délai, « Tenir ma menace ») dans le
+    fil, « Contre-offrir » sur l'ultimatum d'une IA (fil et fenêtre), la section « Mémoire des actes de X » (poids, temps restant, mots de l'IA), la raison de l'humeur citant l'acte le plus lourd. Les nouvelles (`DiploNews`) vont
+    au fil, et au message et au journal quand elles viennent seules (objectif atteint, manqué, annulé, menace tombée). Une planète visée par un objectif le dit dans son panneau. Aide en jeu, README, textes anglais (101), options de vérification `--deals=memory|goals|threat|mail|ultimatum` (README). Captures 1920×1080 sous gamescope headless, données détournées, lues : mémoire et objectif à moitié fait, objectifs à choisir, menace ouverte,
+    deux messages (la carte, « Diplomatie (2) »), ultimatum et sa contre-offre, la mémoire en anglais ; défauts corrigés : bouton trop long et indice sur quatre lignes, carte haute de tout l'écran au premier tracé.
+  - IA : aucune règle changée entre IA. Vers un humain : les félicitations et l'alerte sont à elle (jamais l'IA facile) ; l'offensive tire vers l'objectif. Les propositions, l'appel à l'aide et le tribut sont ceux d'avant,
+    seulement bornés par la file (au plus trois en attente) et la paix de départ.
+  - Mesures : (a) banc `CAMPAIGN=1 NOMADS=2 SEEDS=14`, Release, `taskset -c 0-3`, 84 campagnes IA contre IA : le code de la branche et son point de départ (35ba2ed, fantômes et antiques fusionnés) donnent les 84 lignes
+    identiques (vainqueur, minutes, trêves, événements, points, vaisseaux, plus grosse flotte, petits appareils), 82 finies sur 84, moyenne 19,4 min, médiane 17, de 5 à 46 : aucun nul neuf, aucun allongement (le
+    19,1 de l'entrée des antiques datait d'avant la fusion avec les fantômes). (b) ce que les IA écrivent à un joueur qui ne répond jamais (3 galaxies de 20 min, Small à 3 camps, Normal) : pendant la paix de départ,
+    rien ; en guerre, 4 propositions de trêve et 1 d'alliance ; en paix, 21 de commerce et 3 demandes d'aide (l'ancienne cadence d'une offre toutes les 5 min par IA, qui n'ouvre plus de fenêtre) ; en paix avec un joueur
+    qui domine (80 croiseurs), 18 de commerce, 1 d'aide et 9 alertes (une toutes les 10 min par IA au plus). Jamais plus de trois en attente.
+  - Tests : `ContactsTests` (29 : actes (trahison la plus longue, fusion et borne, rien entre IA, gain lent sans acte, humeur citant l'acte), soutien (accord, refus par cause, faveur oubliée), menace (tenue, tombée,
+    guerre venue autrement, ultimatum d'IA), contre-offre, file et paix de départ, félicitations, alerte, objectifs (conditions, atteint par l'un ou l'autre, manqué au seuil exact, sans objet, parts mesurées, offensive
+    tirée), réplique, sauvegarde et ancienne sauvegarde, sauvegarde et instantané forgés, commandes de l'hôte, cadence des messages) ; `AccordsTests` (deux ultimatums : la menace reste ouverte, puis la guerre),
+    `DiplomacyTests` (offre de 2 min), `BuildManyTests`, `AncientsTests`, `CommandsTests` (versions, commandes) ajustés ; `Replays` relit la version 14. Aucun test de graine changé.
+  - Reste : objectifs « défendre » et « détruire une flotte » ; un soutien en flotte réelle ; une alerte qui espace davantage ses rappels quand le joueur la laisse tomber ; l'écran n'a pas de vue des messages passés
+    (le fil les garde) ; l'IA ne réagit pas encore aux objectifs qu'elle voudrait fixer elle-même ; la diplomatie entre deux joueurs est celle d'avant ; le didacticiel n'est pas touché ; pas d'entrée de codex (il n'en a
+    pas pour la diplomatie) ; contacts et objectifs mesurés avec une IA seule et un joueur passif, pas avec un joueur qui joue (à juger au jeu).
+
 ## Ce qui change de technique
 
 | Web | Godot |

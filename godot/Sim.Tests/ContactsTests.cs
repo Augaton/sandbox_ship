@@ -5,11 +5,12 @@
 using System.Text.Json.Nodes;
 using SandboxShip.Sim.Data;
 using Xunit;
+using Xunit.Abstractions;
 using static SandboxShip.Sim.Galaxies;
 
 namespace SandboxShip.Sim.Tests;
 
-public class ContactsTests
+public class ContactsTests(ITestOutputHelper output)
 {
     static readonly Side Klaed = Faction.Klaed, Nairan = Faction.Nairan, Nautolan = Faction.Nautolan;
 
@@ -585,6 +586,66 @@ public class ContactsTests
         Assert.Equal(other, Ai(g, Nairan).Target);
     }
 
+    // ---- What the AIs write to a player who does nothing.
+
+    /// <summary>
+    /// A player who never answers, in galaxies of three camps, with the opening peace on (as the lobby sets it) or past, at peace with the
+    /// others or not, with a great fleet or not: what the AIs write to it. No more than ContactQueue messages wait at once, no camp writes a notice again before
+    /// NoticeGap, and none writes during the opening peace; the counts per game are the measure of how often the AIs write.
+    /// </summary>
+    [Fact]
+    public void The_AIs_write_a_passive_player_rarely_never_in_the_opening_peace_and_never_more_than_the_queue_holds()
+    {
+        const double Length = 900;
+        var rows = new List<string>();
+        long total = 0;
+        foreach (var (opening, peace, strong) in new[] { (true, false, false), (false, false, false), (false, true, false), (false, true, true) })
+        {
+            var kinds = new Dictionary<DealKind, int>();
+            var games = 0;
+            for (var seed = 1; seed <= 1; seed++)
+            {
+                var slots = new Slot[] { new(Klaed, Faction.Klaed), new(Nairan, Faction.Nairan, 0, Difficulty.Normal), new(Nautolan, Faction.Nautolan, 0, Difficulty.Normal) };
+                var g = CreateGalaxy(slots, seed * 7 + 1, GalaxyGen.GenerateLayout(seed * 7 + 1, 3, MapSize.Small), errants: false, incidents: false,
+                    setup: new CampaignSetup(false, false, opening ? 600 : 0));
+                g.Player = Klaed;
+                if (strong) Arm(g, Klaed, 80);
+                var lastNotice = new Dictionary<Side, double>();
+                var answered = new List<DealOffer>();
+                for (var t = 0.0; t < Length && g.Winner is null; t += Step)
+                {
+                    // Peace kept: a truce with each AI that is renewed as it wears out.
+                    if (peace)
+                    {
+                        foreach (var other in new[] { Nairan, Nautolan })
+                        {
+                            if (TruceOf(g, Klaed, other) is { } held) held.Remaining = TruceTime;
+                            else Truce(g, Klaed, other);
+                        }
+                    }
+                    StepGalaxy(g, Step);
+                    Assert.True(Backlog(g, Klaed) <= ContactQueue, $"{Backlog(g, Klaed)} messages wait at {g.Time}");
+                    foreach (var e in g.Events)
+                    {
+                        if (e is not DealOffered { To: var to } o || to != Klaed || o.Counter) continue;
+                        Assert.False(TruceOf(g, o.From, Klaed) is { Opening: true }, $"{o.Kind} written during the opening peace");
+                        kinds[o.Kind] = kinds.GetValueOrDefault(o.Kind) + 1;
+                        total++;
+                        if (o.Kind != DealKind.Notice) continue;
+                        if (lastNotice.TryGetValue(o.From, out var before)) Expect.GreaterOrEqual(g.Time - before, NoticeGap - 1);
+                        lastNotice[o.From] = g.Time;
+                    }
+                    g.Events.Clear();
+                }
+                games++;
+            }
+            var text = kinds.Count == 0 ? "none" : string.Join(", ", kinds.OrderBy(k => k.Key).Select(k => $"{k.Key} {k.Value}"));
+            rows.Add($"opening peace {opening}, kept at peace {peace}, strong {strong}: {games} games of {Length / 60} min, messages to the player: {text}");
+        }
+        foreach (var row in rows) output.WriteLine(row);
+        Assert.True(total > 0, "the AIs never write to a player who does nothing: the contacts are dead");
+    }
+
     // ---- Replica, save and wire.
 
     [Fact]
@@ -656,6 +717,11 @@ public class ContactsTests
         Assert.Empty(older.Threats);
         Assert.Empty(older.Goals);
         Assert.Empty(Ai(older, Nairan).Acts);
+        Assert.Empty(Ai(older, Nairan).Owed);
+        Assert.Empty(Ai(older, Nairan).SupportRest);
+        // The new fields are empty, not absent: what reads them on an older save neither fails nor finds a favour owed.
+        Assert.Null(ThreatOf(older, Klaed, Nairan));
+        Assert.NotEqual(DealWhy.Owed, GalaxyAi.SupportWhy(older, Nairan, Klaed));
         RunGalaxy(older, 2);
     }
 
