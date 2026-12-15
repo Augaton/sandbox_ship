@@ -91,6 +91,7 @@ public static partial class Galaxies
     public static Result CanTrain(Galaxy g, Side side, int fleetId)
     {
         if (!g.Fleets.TryGetValue(fleetId, out var fleet) || fleet.Side != side || fleet.At is not int at || fleet.BattleId is not null) return Result.Fail("Flotte indisponible");
+        if (Captive(fleet)) return Result.Fail(InCaptivity);
         var planet = g.Planets[at];
         if (planet.Owner != side || !g.Factions.TryGetValue(side, out var f)) return Result.Fail("Planète non contrôlée");
         if (planet.Academy <= 0) return Result.Fail("Pas d'académie");

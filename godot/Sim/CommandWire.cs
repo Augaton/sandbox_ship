@@ -11,9 +11,9 @@ public static partial class Commands
     /// <summary>
     /// Layout of commands below: client and host compare it when they connect. Bumped with any
     /// change. 3: Deploy. 4: ChooseEliteDoctrine. 5: a galaxy fleet sent with its rookies first (galaxy tag 22).
-    /// 6: UpgradeStructures (a selection's levels at once) and ChooseStationDoctrine. 7: Bombard (artillery shelling a spot). 8: Surrender (a side gives up). 9: Hire (a galaxy command, tag 23). 10: EnqueueMany (a build on several planets at once, galaxy tag 24). 11: HireShip (tag 36, galaxy tag 25). 12: Train and StopTraining (a fleet's formation at an academy, galaxy tags 26 and 27). 13: Mission and Sweep (a ghost's mission, a planet's sweep, galaxy tags 28 and 29). 14: ProbeRuins, DigRuins, StopDigging, StudyAncient and FireAncient (the ancient researches, galaxy tags 30 to 34). 15: AskSupport, ReturnService, HoldThreat, SetGoal and CounterOffer (the diplomacy of acts, goals and contacts, galaxy tags 35 to 39). 16: SetGoal for a planet to defend or a fleet to destroy (galaxy tag 40; the planet to take keeps tag 38).
+    /// 6: UpgradeStructures (a selection's levels at once) and ChooseStationDoctrine. 7: Bombard (artillery shelling a spot). 8: Surrender (a side gives up). 9: Hire (a galaxy command, tag 23). 10: EnqueueMany (a build on several planets at once, galaxy tag 24). 11: HireShip (tag 36, galaxy tag 25). 12: Train and StopTraining (a fleet's formation at an academy, galaxy tags 26 and 27). 13: Mission and Sweep (a ghost's mission, a planet's sweep, galaxy tags 28 and 29). 14: ProbeRuins, DigRuins, StopDigging, StudyAncient and FireAncient (the ancient researches, galaxy tags 30 to 34). 15: AskSupport, ReturnService, HoldThreat, SetGoal and CounterOffer (the diplomacy of acts, goals and contacts, galaxy tags 35 to 39). 16: SetGoal for a planet to defend or a fleet to destroy (galaxy tag 40; the planet to take keeps tag 38). 17: no new command; a fleet a raid holds refuses SendFleet, Train and DigRuins (the host answers them, an older one did not).
     /// </summary>
-    public const int WireVersion = 16;
+    public const int WireVersion = 17;
 
     /// <summary>Most ids a list may carry: a whole battle's.</summary>
     const int MaxList = 1 << 16;

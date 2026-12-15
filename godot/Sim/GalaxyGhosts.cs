@@ -101,11 +101,12 @@ public static partial class Galaxies
         planet.Owner is Side o && IsFaction(g, o) && o != side && AtWar(g, o, side);
 
     /// <summary>
-    /// Whether a fleet is a ghost out of anyone's way: unseen, it is in no battle, takes no planet and stops no one, until found out.
-    /// At home (a planet of its side or its allies) it is a fleet like any other, whatever the enemy sees of it.
+    /// Whether a fleet is out of anyone's way: a ghost unseen, which is in no battle, takes no planet and stops no one, until found out
+    /// (at home, a planet of its side or its allies, it is a fleet like any other, whatever the enemy sees of it); or a fleet a raid
+    /// holds (GalaxyCapture.cs), which fights, merges, takes and is taken by nothing until its band is beaten.
     /// </summary>
     public static bool Lurking(Galaxy g, Fleet fleet) =>
-        fleet.IsGhost && !fleet.Revealed && !(fleet.At is int at && FriendlyGround(g, g.Planets[at], fleet.Side));
+        Captive(fleet) || fleet.IsGhost && !fleet.Revealed && !(fleet.At is int at && FriendlyGround(g, g.Planets[at], fleet.Side));
 
     /// <summary>What a planet can detect: its station's level, and one each for platforms, an ion cannon and a lab.</summary>
     public static int Detection(Planet p) => p.Station + (p.Platforms > 0 ? 1 : 0) + (p.IonCannon > 0 ? 1 : 0) + (p.Lab > 0 ? 1 : 0);

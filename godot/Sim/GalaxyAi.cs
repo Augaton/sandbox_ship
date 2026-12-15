@@ -715,6 +715,17 @@ public static partial class GalaxyAi
             if (g.Factions[side].Credits - ai.Fund >= MercenaryPrice(g, side, c.Ships) * 1.2) Galaxies.Hire(g, side, c.Planet);
     }
 
+    /// <summary>
+    /// Where a fleet a raid would capture goes instead: the nearest planet of the faction within two lanes that no raid is aimed at, a
+    /// fortified one first, by a route no enemy holds. Null when there is none: it stays, and fights or is held.
+    /// </summary>
+    static Planet? Refuge(Galaxy g, Side side, int from, HashSet<int> seen)
+    {
+        var hops = Hops(g, [from]);
+        return g.Planets.Where(p => p.Owner == side && p.Id != from && hops.GetValueOrDefault(p.Id, 99) <= 2 && RaidForce(g, p.Id) == 0 && SafeRoute(g, side, from, p.Id, seen))
+            .OrderByDescending(Fortified).ThenBy(p => hops[p.Id]).ThenBy(p => p.Id).FirstOrDefault();
+    }
+
     /// <summary>The nearest planet of the faction with a station, where a worn fleet mends fastest; any of its planets without one.</summary>
     static Planet? Home(Galaxy g, Side side, int from)
     {
@@ -753,8 +764,11 @@ public static partial class GalaxyAi
         foreach (var fleet in g.Fleets.Values.ToList())
         {
             // Its ghosts go their own way (Ghosts); a fleet digging stays where it is.
-            if (fleet.Side != side || fleet.At is not int at || fleet.BattleId is not null || fleet.Training is not null || fleet.Dig is not null || sent.Contains(fleet.Id) || fleet.IsGhost) continue;
+            if (fleet.Side != side || fleet.At is not int at || fleet.BattleId is not null || fleet.Training is not null || fleet.Dig is not null || sent.Contains(fleet.Id) || fleet.IsGhost
+                || Captive(fleet)) continue;
             if (at == guard) continue;
+            // An isolated fleet a raid aimed at its planet would capture falls back to a planet where the band cannot take it, if one is near (not the easy AI).
+            if (!clumsy && g.Planets[at].Owner == side && RaidWouldCapture(g, g.Planets[at]) && Refuge(g, side, at, seen) is { } refuge && SendFleet(g, fleet.Id, refuge.Id).Ok) continue;
             // A lane an ion storm closes leads nowhere for now.
             var near = Neighbours(g, at).Where(id => !StormOn(g, at, id)).Select(id => g.Planets[id]).ToList();
             var value = FleetStrength(fleet);

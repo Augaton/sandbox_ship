@@ -108,6 +108,11 @@ public sealed class Fleet
     /// <summary>What the planet a ghost sits on can detect, kept up to date for the screen and the snapshot; not saved.</summary>
     [JsonIgnore]
     public int Detection;
+    /// <summary>
+    /// Galaxy time the raid band that captured this fleet carries it off, null for a free fleet (GalaxyCapture.cs). A captive is still
+    /// its side's (the fleet cap counts it, its ranks and condition are kept) but takes no part in anything until the band is beaten.
+    /// </summary>
+    public double? HeldUntil;
 
     /// <summary>A ghost: one to Galaxies.GhostMax stealth cruisers alone, no other ship, no hero. The enemy does not see it (GalaxyGhosts.cs).</summary>
     [JsonIgnore]
@@ -491,8 +496,9 @@ public static partial class Galaxies
         return fleet.At is int at ? seen.Contains(at) : seen.Contains(fleet.From) || (fleet.To is int to && seen.Contains(to));
     }
 
+    /// <summary>The fleets docked at a planet and free to act: not in a battle, and not held by a raid (HeldAt tells those).</summary>
     public static List<Fleet> FleetsAt(Galaxy g, int planetId, Side? side = null) =>
-        g.Fleets.Values.Where(f => f.At == planetId && f.BattleId is null && (side is null || f.Side == side)).ToList();
+        g.Fleets.Values.Where(f => f.At == planetId && f.BattleId is null && f.HeldUntil is null && (side is null || f.Side == side)).ToList();
 
     /// <summary>Whether a battle is fought over this planet; fleets fighting on a lane nearby do not count.</summary>
     public static bool BattleAt(Galaxy g, int planetId) => g.Battles.Exists(b => b.PlanetId == planetId && b.Lane is null);
@@ -552,6 +558,7 @@ public static partial class Galaxies
         if (!g.Fleets.TryGetValue(fleetId, out var fleet) || fleet.At is not int at || fleet.BattleId is not null) return Result.Fail("Flotte indisponible");
         if (fleet.Training is not null) return Result.Fail(InTraining);
         if (fleet.Dig is not null) return Result.Fail(InDig);
+        if (Captive(fleet)) return Result.Fail(InCaptivity);
         if (g.Planets[dest].Owner is Side partner && AtPeace(g, fleet.Side, partner)) return Result.Fail("Trêve en cours");
         var path = FindPath(g, at, dest);
         if (path is null) return Result.Fail(FindPath(g, at, dest, true) is null ? "Aucune route" : "Tempête ionique : voie fermée");
@@ -794,7 +801,7 @@ public static partial class Galaxies
     {
         foreach (var f in g.Fleets.Values)
         {
-            if (f.Condition >= 1 || f.BattleId is not null) continue;
+            if (f.Condition >= 1 || f.BattleId is not null || Captive(f)) continue;
             var p = f.At is int at ? g.Planets[at] : null;
             var home = p?.Owner == f.Side ? p : null;
             // Out of supply nothing mends, not even at home.
@@ -852,7 +859,7 @@ public static partial class Galaxies
     };
 
     /// <summary>Whether the planet has anything in orbit that fights back.</summary>
-    static bool Fortified(Planet p) => p.Station > 0 || p.Platforms > 0 || p.IonCannon > 0 || p.RepairDock > 0;
+    public static bool Fortified(Planet p) => p.Station > 0 || p.Platforms > 0 || p.IonCannon > 0 || p.RepairDock > 0;
 
     /// <summary>
     /// What a platform is worth at its level, for estimates: its price, grown as its hull and
@@ -978,7 +985,7 @@ public static partial class Galaxies
                 continue;
             }
             planet.Occupation = null;
-            if (clash is { } c) StartBattle(g, planet, c.Attacker.Side, c.Defender, c.Attacker.Came);
+            if (clash is { } c && !Seize(g, planet, c.Attacker, c.Defender)) StartBattle(g, planet, c.Attacker.Side, c.Defender, c.Attacker.Came);
         }
     }
 

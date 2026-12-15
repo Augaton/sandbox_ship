@@ -147,8 +147,10 @@ public static class Protocol
     /// owed and the wait for support, what an AI would answer a request for support, the viewer's threats and goals, notices among the offers, the news event).
     /// 37: commands 16 (SetGoal for a planet to defend or a fleet to destroy, tag 40), galaxy snapshots 15 (a goal's kind, enemy and destroyed value, a news item's kind of goal,
     /// two more notices: an AI's proposals of goals).
+    /// 38: commands 17 (no new one: a fleet a raid holds refuses SendFleet, Train and Dig, which an older host answers otherwise), galaxy snapshots 16 (a fleet a raid holds,
+    /// and the time before it is carried off; the FleetHeld event; the nomads level in the chart).
     /// </summary>
-    public const int Version = 37;
+    public const int Version = 38;
     /// <summary>Where a host listens for players, unless told otherwise.</summary>
     public const int DefaultPort = 24680;
     /// <summary>Where hosts call out to the local network, and the join screen listens.</summary>

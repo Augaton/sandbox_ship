@@ -238,6 +238,7 @@ public static partial class Galaxies
     {
         if (!g.Fleets.TryGetValue(fleetId, out var fleet) || fleet.Side != side || fleet.At is not int at || fleet.BattleId is not null) return Result.Fail("Flotte indisponible");
         if (!g.Factions.ContainsKey(side)) return Result.Fail("Faction inconnue");
+        if (Captive(fleet)) return Result.Fail(InCaptivity);
         var planet = g.Planets[at];
         if (planet.Site is null) return Result.Fail("Pas de ruines ici");
         if (planet.Site.DugBy is not null) return Result.Fail("Ruines déjà fouillées");

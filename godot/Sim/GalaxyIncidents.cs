@@ -293,9 +293,11 @@ public static partial class Galaxies
     /// War bands never take planets. One at rest at a galaxy faction's planet, with nothing left
     /// there to fight it, pillages it: its owner loses the stake (RaidStake) and the planet is disturbed
     /// for a while (its income halved, no raid on it). Then it vanishes into the dark. The Errants' guard, on their own planet, stays.
+    /// A band that holds fleets (GalaxyCapture.cs) waits for the end of the hold first, and carries them off when it leaves.
     /// </summary>
     static void Raid(Galaxy g)
     {
+        FreeCaptives(g);
         foreach (var band in g.Fleets.Values.Where(f => f.Side == Faction.Errant && f.At is int && f.BattleId is null).ToList())
         {
             var at = g.Planets[band.At!.Value];
@@ -304,7 +306,9 @@ public static partial class Galaxies
             // What stands in orbit without a station holds nothing (Battle.Outcome): a battle there
             // would end at once, again and again, the band never leaving.
             if (Held(g, at.Id) && Clash(g, FleetsAt(g, at.Id), at.Station > 0 ? at.Owner : null) is not null) continue;
+            if (Waiting(g, at.Id)) continue;
             g.Fleets.Remove(band.Id);
+            CarryOff(g, at.Id);
             if (!Held(g, at.Id)) continue;
             var loot = RaidStake(g, at);
             g.Factions[at.Owner!.Value].Credits -= loot;

@@ -62,8 +62,9 @@ public static partial class GalaxySnapshot
     /// 14: the diplomacy of acts: what an AI keeps of the viewer (acts, a favour owed, a wait for support, what it would answer a request for support), the viewer's
     /// threats and goals, a notice's subject among the offers and in DealOffered, the news event.
     /// 15: a goal's kind (take, defend, destroy), its enemy and the value destroyed; a news item's kind of goal.
+    /// 16: a fleet a raid holds (a flag, the time left before it is carried off; the fleet flags become a varint), the FleetHeld event, the nomads level in the chart.
     /// </summary>
-    public const ushort Version = 15;
+    public const ushort Version = 16;
     const uint Magic = 0x504E5347, ChartMagic = 0x54484347;
 
     /// <summary>What never changes in a campaign (see the layout above): sent once to each player, before its first snapshot.</summary>
@@ -76,6 +77,7 @@ public static partial class GalaxySnapshot
             w.Write(Version);
             w.Write((float)g.W);
             w.Write((float)g.H);
+            w.Write((byte)g.Nomads);
             w.Write7BitEncodedInt(g.Lanes.Count);
             foreach (var (a, b) in g.Lanes)
             {
@@ -102,7 +104,7 @@ public static partial class GalaxySnapshot
         TruceEnded, IncidentStarted, IncidentEnded, RuinsExplored, LanceFired, DealRefused, PactSigned, PactEnded, TributeSigned, TributeEnded,
         OccupationBegun, RallyCancelled, UltimatumEnded, PlanetCeded, HelpAnswered, AiSaid, PeaceOver, Concluded, PeaceDenounced, CourtshipBegun, Joined,
         GhostSpotted, GhostMissionDone, PlanetSabotaged, GhostRecalled, GhostSwept,
-        RuinsProbed, RuinsDug, DigLost, DigBeaten, StudyDone, AncientFired, DiploNews,
+        RuinsProbed, RuinsDug, DigLost, DigBeaten, StudyDone, AncientFired, DiploNews, FleetHeld,
     }
 
     /// <summary>
@@ -355,13 +357,14 @@ public static partial class GalaxySnapshot
         }
     }
 
-    // Fleet flags: `Unmasked`, a ghost found out; `Ghostly`, a ghost of the viewer's own, with its state; `Digs`, a fleet of the viewer's digging a ruin.
-    const int Docked = 1, Moving = 2, Fighting = 4, Routed = 8, Trained = 16, Unmasked = 32, Ghostly = 64, Digs = 128;
+    // Fleet flags: `Unmasked`, a ghost found out; `Ghostly`, a ghost of the viewer's own, with its state; `Digs`, a fleet of the viewer's digging a ruin;
+    // `Held`, a fleet a raid holds, with the seconds before it is carried off.
+    const int Docked = 1, Moving = 2, Fighting = 4, Routed = 8, Trained = 16, Unmasked = 32, Ghostly = 64, Digs = 128, Held = 256;
 
     /// <summary>
-    /// n id, n side, ships, veterans, heroes, u8 flags, [n docked at], n from, [n next, f32 progress],
+    /// n id, n side, ships, veterans, heroes, n flags, [n docked at], n from, [n next, f32 progress],
     /// [n battle], f32 condition, [f32 left, f32 total, f32 price of the formation under way: the viewer's own only],
-    /// [f32 left, f32 total of its dig: the same];
+    /// [f32 left, f32 total of its dig: the same]; [f32 seconds left to a fleet a raid holds];
     /// [a ghost of the viewer's own: u8 mission, f32 mission left, f32 autonomy left, f32 time spent on its planet, n detection of that planet];
     /// the viewer's own on the move, n planets of its way after the next.
     /// </summary>
@@ -377,8 +380,8 @@ public static partial class GalaxySnapshot
         var training = f.Side == viewer ? f.Training : null;
         var ghost = f.Side == viewer && f.IsGhost;
         var digging = f.Side == viewer ? f.Dig : null;
-        w.Write((byte)((f.At is not null ? Docked : 0) | (f.To is not null ? Moving : 0) | (f.BattleId is not null ? Fighting : 0) | (routed ? Routed : 0)
-            | (training is not null ? Trained : 0) | (f.Revealed ? Unmasked : 0) | (ghost ? Ghostly : 0) | (digging is not null ? Digs : 0)));
+        w.Write7BitEncodedInt((f.At is not null ? Docked : 0) | (f.To is not null ? Moving : 0) | (f.BattleId is not null ? Fighting : 0) | (routed ? Routed : 0)
+            | (training is not null ? Trained : 0) | (f.Revealed ? Unmasked : 0) | (ghost ? Ghostly : 0) | (digging is not null ? Digs : 0) | (f.HeldUntil is not null ? Held : 0));
         if (f.At is int at) w.Write7BitEncodedInt(at);
         w.Write7BitEncodedInt(f.From);
         if (f.To is int to)
@@ -407,6 +410,7 @@ public static partial class GalaxySnapshot
             w.Write((float)digging.Remaining);
             w.Write((float)digging.Total);
         }
+        if (f.HeldUntil is double until) w.Write((float)Math.Max(0, until - g.Time));
         if (!routed) return;
         w.Write7BitEncodedInt(f.Path.Count);
         foreach (var id in f.Path) w.Write7BitEncodedInt(id);
@@ -650,6 +654,7 @@ public static partial class GalaxySnapshot
         StudyDone s => Allies(g, s.Side, viewer),
         RuinsDug or AncientFired => true,
         DiploNews n => n.A == viewer || n.B == viewer,
+        FleetHeld h => Allies(g, h.Side, viewer) || Known(g, viewer, g.Planets[h.PlanetId], seen),
         DealOffered o => o.From == viewer || o.To == viewer,
         UltimatumEnded u => u.From == viewer || u.To == viewer,
         HelpAnswered h => h.Asker == viewer || h.Helper == viewer,
@@ -989,6 +994,13 @@ public static partial class GalaxySnapshot
                 w.Write7BitEncodedInt(n.Planet + 1);
                 w.Write((float)n.Amount);
                 w.Write((byte)n.Aim);
+                break;
+            case FleetHeld h:
+                w.Write((byte)Tag.FleetHeld);
+                w.Write7BitEncodedInt(h.PlanetId);
+                w.Write7BitEncodedInt(h.Side.Id);
+                w.Write((byte)h.Fate);
+                w.Write7BitEncodedInt(h.Count);
                 break;
         }
     }

@@ -17,6 +17,7 @@ public static partial class GalaxySnapshot
         var version = r.ReadUInt16();
         if (version != Version) throw new InvalidDataException($"Carte de galaxie en version {version}, version {Version} attendue");
         var (w, h) = (r.ReadSingle(), r.ReadSingle());
+        var nomads = Valid<NomadLevel>(r.ReadByte());
         var lanes = new List<Lane>();
         // Lanes come before the planets they join: checked once both are read.
         for (var n = Count(r); n > 0; n--) lanes.Add(new Lane(r.ReadVarint(), r.ReadVarint()));
@@ -30,7 +31,7 @@ public static partial class GalaxySnapshot
             });
         }
         if (lanes.Exists(l => (uint)l.A >= (uint)planets.Count || (uint)l.B >= (uint)planets.Count)) throw new InvalidDataException("Voie vers une planète inconnue");
-        (replica.W, replica.H, replica.Lanes, replica.Planets) = (w, h, lanes, planets);
+        (replica.W, replica.H, replica.Lanes, replica.Planets, replica.Nomads) = (w, h, lanes, planets, nomads);
     }
 
     /// <summary>
@@ -361,7 +362,7 @@ public static partial class GalaxySnapshot
             f.Ships = ReadShips(r);
             f.Ranks = ReadRanks(r, f.Ships);
             f.Heroes = ReadHeroes(r);
-            var flags = r.ReadByte();
+            var flags = r.ReadVarint();
             f.At = (flags & Docked) != 0 ? PlanetOf(r, g) : null;
             f.From = PlanetOf(r, g);
             f.Came = f.From;
@@ -385,6 +386,8 @@ public static partial class GalaxySnapshot
                 f.Detection = Math.Clamp(r.ReadVarint(), 0, 64);
             }
             f.Dig = (flags & Digs) != 0 ? new Digging { Remaining = Seconds(r), Total = Seconds(r) } : null;
+            // A fleet a raid holds: when it is carried off, as the host counts the time (the replica's clock is the host's).
+            f.HeldUntil = (flags & Held) != 0 && f.At is not null ? g.Time + Math.Min(Seconds(r), Galaxies.CaptiveHold) : null;
             f.Path = [];
             if ((flags & Routed) != 0) for (var k = Count(r); k > 0; k--) f.Path.Add(PlanetOf(r, g));
             fleets[id] = f;
@@ -564,6 +567,7 @@ public static partial class GalaxySnapshot
         Tag.DigBeaten => new DigBeaten(PlanetOf(r, g), SideOf(r), SideOf(r)),
         Tag.StudyDone => new StudyDone(SideOf(r), Valid<AncientTech>(r.ReadByte())),
         Tag.AncientFired => new AncientFired(SideOf(r), Valid<AncientTech>(r.ReadByte()), PlanetOf(r, g), PlanetOf(r, g)),
+        Tag.FleetHeld => new FleetHeld(PlanetOf(r, g), SideOf(r), Valid<HeldFate>(r.ReadByte()), Math.Clamp(r.ReadVarint(), 0, 1 << 20)),
         Tag.DiploNews => new DiploNews(Valid<NewsKind>(r.ReadByte()), SideOf(r), SideOf(r), OtherOf(r, g), Amount(r), Valid<AimKind>(r.ReadByte())),
         var tag => throw new InvalidDataException($"Événement de galaxie inconnu : {tag}"),
     };

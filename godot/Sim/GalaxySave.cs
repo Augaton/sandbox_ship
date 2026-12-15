@@ -302,6 +302,8 @@ public static class GalaxySave
             f.MissionAt = Amount(f.MissionAt);
             if (f.AwaySince is double away && !double.IsFinite(away)) f.AwaySince = null;
             if (!f.IsGhost) (f.Mission, f.Revealed, f.AwaySince) = (GhostMission.None, false, null);
+            // A fleet a raid holds is a docked one, its end a time no later than a whole hold from now; a ghost is never held.
+            if (f.HeldUntil is double held) f.HeldUntil = f.At is null || f.IsGhost || !double.IsFinite(held) ? null : Math.Min(held, Amount(s.Time) + Galaxies.CaptiveHold);
             // Battles are not saved (Serialize): their fleets fight again from the map.
             f.BattleId = null;
             Galaxies.SaneTraining(f);
