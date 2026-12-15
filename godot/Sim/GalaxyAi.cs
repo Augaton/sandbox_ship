@@ -86,7 +86,7 @@ public static partial class GalaxyAi
         // The Errants and the independents are no rival: they never leave their planets.
         bool Rival(Side? f) => f is Side other && IsFaction(g, other) && !Allies(g, side, other) && (!peace || !AtPeace(g, side, other));
         var frontier = g.Planets
-            .Where(p => Rival(p.Owner) || (seen.Contains(p.Id) && FleetsAt(g, p.Id).Exists(f => Rival(f.Side))))
+            .Where(p => Rival(p.Owner) || (seen.Contains(p.Id) && FleetsAt(g, p.Id).Exists(f => Rival(f.Side) && !Hidden(g, f))))
             .Select(p => p.Id);
         var hops = Hops(g, frontier, p => p.Owner != Faction.Errant);
         var own = g.Planets.Where(p => p.Owner == side).ToList();
@@ -105,7 +105,7 @@ public static partial class GalaxyAi
         if (!Known(g, side, planet)) return 0;
         var hostile = planet.Owner is Side o && AtWar(g, side, o);
         var owned = hostile ? DefenseValue(g, planet) - FleetsAt(g, planet.Id, planet.Owner).Sum(FleetStrength) : 0;
-        var fleets = FleetsAt(g, planet.Id).Where(f => AtWar(g, side, f.Side) && !InNebula(g, f));
+        var fleets = FleetsAt(g, planet.Id).Where(f => AtWar(g, side, f.Side) && !Hidden(g, f));
         return owned + fleets.Sum(FleetStrength);
     }
 
@@ -117,7 +117,7 @@ public static partial class GalaxyAi
     static double Odds(Galaxy g, Side side, Planet planet, HashSet<int> seen)
     {
         var all = Threat(g, planet, side);
-        var fleets = all == 0 ? 0 : FleetsAt(g, planet.Id).Where(f => AtWar(g, side, f.Side) && !InNebula(g, f)).Sum(FleetStrength);
+        var fleets = all == 0 ? 0 : FleetsAt(g, planet.Id).Where(f => AtWar(g, side, f.Side) && !Hidden(g, f)).Sum(FleetStrength);
         var near = Neighbours(g, planet.Id).SelectMany(n => FleetsAt(g, n)).Where(f => Hostile(g, side, f, seen)).Sum(FleetStrength);
         return (all - fleets) * 0.6 + fleets * 1.3 + near * 0.5;
     }
@@ -437,6 +437,9 @@ public static partial class GalaxyAi
     /// <summary>What a planet brings to its owner: its special included, ruins most of all, for whoever gets there first.</summary>
     /// <summary>What a planet brings, as the AI weighs it: for exchanges (Galaxies.PlanetValue).</summary>
     internal static double WorthOf(Planet p) => Worth(p);
+
+    /// <summary>What the faction thinks it meets at a planet: for the tests of what it can see.</summary>
+    public static double ThreatOf(Galaxy g, Planet planet, Side side) => Threat(g, planet, side);
 
     static double Worth(Planet p) => p.Income + p.Mines * GalaxyRules.MineIncome + p.Station * 5 + p.Academy * 2 + p.Special switch
     {

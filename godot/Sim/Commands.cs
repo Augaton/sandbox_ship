@@ -143,6 +143,10 @@ public abstract record GalaxyCommand
     public sealed record DelegateBattle(int Battle) : GalaxyCommand;
     /// <summary>The attacker falls back: its survivors return where they came from.</summary>
     public sealed record Retreat(int Battle) : GalaxyCommand;
+    /// <summary>A ghost docked at an enemy planet begins a mission there (GhostMission.None cancels the one under way; Galaxies.StartMission).</summary>
+    public sealed record Mission(int Fleet, GhostMission Kind) : GalaxyCommand;
+    /// <summary>Sweeps a planet of the issuer's: the ghosts docked there are found out (Galaxies.Sweep).</summary>
+    public sealed record Sweep(int Planet) : GalaxyCommand;
 }
 
 public static partial class Commands
@@ -555,8 +559,15 @@ public static partial class Commands
                 return Result.OK;
             case GalaxyCommand.Retreat b:
                 if (g.Battles.Find(x => x.Id == b.Battle) is not { } battle || battle.Attacker != issuer) return NotYours;
+                // A ghost found out has nowhere to go: the battle decides (Galaxies.CanRetreat).
+                if (!Galaxies.CanRetreat(battle).Ok) return Galaxies.CanRetreat(battle);
                 Galaxies.ConcludeBattle(g, battle.Id, BattleResult.Retreat);
                 return Result.OK;
+            case GalaxyCommand.Mission m:
+                if (!Defined(m.Kind)) return Invalid;
+                return OwnFleet(g, issuer, m.Fleet) ?? Galaxies.StartMission(g, issuer, m.Fleet, m.Kind);
+            case GalaxyCommand.Sweep s:
+                return Planet(g, s.Planet) ? Galaxies.Sweep(g, issuer, s.Planet) : Invalid;
             default:
                 return Invalid;
         }

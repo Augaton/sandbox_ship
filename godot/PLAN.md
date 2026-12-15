@@ -3444,6 +3444,39 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - Reste : fragment antique et technologie en butin ; marque d'un raid sur la carte plus visible que l'anneau existant ; réglage de la cadence (`RaidGap`) et du prix (`RaidMinutes`) à
     l'usage ; l'IA ne choisit pas de défendre un raid plutôt qu'un autre ; pas d'alerte regroupée si plusieurs planètes du joueur sont visées (un seul raid à la fois, donc rare).
 
+- Fantômes : les croiseurs furtifs sur la carte de la galaxie (2026-12-15 ; branche `fantomes`, chantier 5 de la campagne). Demande validée sur maquette jouable : des unités que l'ennemi ne voit pas, qui entrent sur une
+  planète ennemie sans bataille, y mènent des missions, et que des tirages de repérage peuvent démasquer ; l'IA en a aussi, avec une autonomie limitée loin de chez elle, et un fantôme repéré peut gagner contre une petite garnison.
+  `Protocol.Version` 33 → 34, `Commands.WireVersion` 12 → 13 (`GalaxyCommand.Mission` étiquette 28, `Sweep` 29), `GalaxySnapshot.Version` 11 → 12 ; `GalaxySave.Version` reste 2 (champs à défaut seulement). Fichiers : `Sim/GalaxyGhosts.cs`,
+  `Sim/GalaxyAiGhosts.cs`, `Sim.Tests/GhostsTests.cs`.
+  - Représentation (la plus simple) : un fantôme n'est pas un état mais une composition. Une flotte de 1 à 4 croiseurs furtifs, sans autre vaisseau ni héros, **est** un fantôme (`Fleet.IsGhost`, calculé, jamais sauvegardé) ; au-delà de 4 (`GhostMax`),
+    c'est une armée que l'ennemi voit (sans cette borne, vingt croiseurs invisibles contourneraient les interceptions). On en fait un en envoyant seulement les croiseurs furtifs d'une flotte (l'envoi partiel existait) ; ils se produisent comme avant,
+    aucun bâtiment neuf. Le plafond de flotte de l'empire les compte comme les autres vaisseaux (une flotte comme une autre pour `FleetWeight`). À quai chez soi ou chez un allié, un fantôme se bat et fusionne comme n'importe quelle flotte ; il n'est invisible
+    que pour l'affichage. Sur toute autre planète (ennemie, neutre, des Errants) et sur les voies, il est « tapi » (`Galaxies.Lurking`) : hors des batailles, des interceptions, des prises de planète (il ne prend rien), des arrêts que causent des flottes ennemies,
+    des flottes que `AddShipsAt` rejoint ou que `MergeFleets` fusionne, des cibles de la Lance, et de ce que l'IA estime (`Hidden`, à côté de la nébuleuse).
+  - Visibilité : `FleetVisible` répond non à tout camp qui n'est ni le sien ni un allié, sans regarder où il se trouve, tant que le fantôme n'est pas démasqué (`Fleet.Revealed`) ; l'instantané par camp n'écrit donc jamais un fantôme ennemi (test : la réplique de l'ennemi n'a aucune
+    flotte, aucun marquage, aucun événement de mission ; la réplique du propriétaire écrit les mêmes octets qu'elle a lus). Un fantôme ne donne aucun regard à son camp (`VisiblePlanets`), sinon « espionner » ne servirait à rien et un partenaire de vision verrait
+    la planète où il se cache ; la mission d'espionnage donne la connaissance de la planète pour `IntelTime` (120 s), à son camp et à ceux qui partagent sa vue.
+  - Le temps : la galaxie est en secondes, pas en tours. Un « pas » (`GhostBeat`) dure 10 s ; une voie en prend 1 à 3 : le fantôme traverse le territoire ennemi planète après planète, comme toute flotte (il s'arrête à chaque planète ennemie, rien de neuf). Le premier pas
+    passé sur une planète est sans risque ; chaque fin de pas suivante est un tirage (le temps de présence se déduit de `Fleet.ArrivedAt`, sans compteur).
+  - Risque d'un tirage = détection de la planète × 6 % + pas de présence × 4 % + bonus de la mission, au plus 95 %. Détection (`Detection`) : niveau de la station, plus 1 pour des plateformes, 1 pour un canon ionique, 1 pour un laboratoire. Il n'y a ni avant-poste, ni radar,
+    ni recherche de capteurs dans la galaxie : je n'en ai pas inventé. Hors territoire d'un camp en guerre avec lui (neutre, Errants, indépendants, allié, trêve), aucun tirage, aucune mission. Tirages dans un flux à eux (`Galaxy.GhostSeed`, sauvegardé, tiré seulement quand un fantôme
+    est en jeu : une partie sans fantôme n'est pas changée d'un bit).
+  - Missions (une à la fois, `GalaxyCommand.Mission`, `None` l'annule ; partir la perd) : espionner 1 pas (+2 %), saboter la production 2 pas (+5 %, la planète ne construit plus rien 90 s, `HaltTime`), saboter les boucliers 2 pas (+7 %, les boucliers de ses structures
+    démarrent à 40 % pendant 120 s, `WeakenTime` : il prépare une attaque), piller 3 pas (+10 %, `RaidStake` : une minute du revenu de la planète, au plus ce que son propriétaire a ; jamais de pillage massif), embuscade (aussitôt : le fantôme se montre, la garde le combat,
+    les boucliers des défenseurs, vaisseaux compris, démarrent à moitié). Les effets sont dans `Galaxy.Sabotages` (`Sabotage` : planète, sorte, camp, fin), sauvegardés ; la production sabotée se dit à la victime (événement `PlanetSabotaged`, sans qui ni d'où), le reste seulement au camp du fantôme.
+  - Repéré (par un tirage, par un balayage, ou par sa propre embuscade) : `Fleet.Revealed` (sur la flotte, pas sur la bataille : une sauvegarde puis un chargement ne le libère pas), il redevient une flotte comme les autres, et `DetectConflicts` lance la bataille de campagne ordinaire au
+    pas même (`GhostSpotted`). Sans retraite : la commande `Retreat` est refusée (`GalaxyBattle.NoRetreat`, sur le fil dans l'instantané), le résultat décide. La retraite que la bataille impose elle-même après une impasse (`Outcome`, `AutoTimeout`) reste, la plus douce : ce n'est pas un ordre du joueur.
+    S'il gagne, la planète tombe comme pour toute flotte qui détruit sa garde (`Settle`, inchangé : à valider) ; ses survivants sont alors une flotte neuve, sans cache.
+  - Autonomie : hors des planètes de son camp et de ses alliés (voies entre deux planètes amies comprises), un fantôme use `GhostAutonomy` (60 s, six pas) ; à zéro il rentre seul à la planète amie la plus proche (`GhostRecalled`), mission perdue. Le plus doux et le plus simple : il n'est pas perdu.
+    Il reprend toute son autonomie chez lui. L'usure du ravitaillement (`WearUnsupplied`) reste ce qu'elle était.
+  - Balayage : `GalaxyCommand.Sweep(planète)` sur une planète à soi pour 200 crédits (`SweepCost`) démasque à coup sûr tout fantôme en guerre avec soi posé là (`GhostSwept`, `GhostSpotted`), et la bataille suit. Une planète sans défense démasque un fantôme qui la prend ensuite comme toute flotte seule.
+  - Validation de l'hôte : la flotte est à l'émetteur, un fantôme, posé sur une planète d'un camp en guerre, sans bataille ni démasqué ; l'énumération est connue ; le trésor visé n'est pas vide ; le balayage porte sur une planète à l'émetteur avec les crédits. Lecture : planète bornée à 1 << 16, type de mission connu ; un fichier forgé voit ses
+    temps ramenés à des nombres et sa liste de marquages bornée (4 par planète) et limitée aux planètes et camps qui existent ; un fantôme qui n'en est plus un (flotte de la sauvegarde) perd mission et cache. Les rediffusions de câblage 12 se lisent encore.
+  - Mesures et IA : voir plus bas dans cette entrée (mises à jour à chaque phase).
+  - Tests (phase 1) : `GhostsTests` (définition, invisibilité par camp en quai, en route, chez soi, démasqué, aucun regard d'un fantôme, espionnage, fuite de l'instantané et octets de la réplique, pas de bataille ni d'interception, rien de pris sur terrain neutre, formule du risque et premier pas sûr,
+    repérage et bataille sans retraite, embuscade, boucliers sabotés, production sabotée, pillage, missions et refus, autonomie, planète alliée, balayage, fusion, plafond de flotte, sauvegarde et anciennes sauvegardes, sauvegarde pendant un repérage, sauvegarde forgée, commandes et fil, IA qui ne sent pas un fantôme).
+    Suite : 1165 tests verts en Release, build sans avertissement, `lang.py --check` à 0.
+
 ## Ce qui change de technique
 
 | Web | Godot |

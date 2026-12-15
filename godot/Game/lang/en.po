@@ -10389,3 +10389,23 @@ msgstr "Raid on {0} in {1} s: {2} cr, its production and your fleet at stake"
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Raid sur {0} dans {1} s : {2} cr et la production en jeu"
 msgstr "Raid on {0} in {1} s: {2} cr and its production at stake"
+
+#: Sim/GalaxyGhosts.cs
+msgid "Pas un détachement furtif"
+msgstr "Not a stealth detachment"
+
+#: Sim/GalaxyGhosts.cs
+msgid "Détachement repéré"
+msgstr "Detachment spotted"
+
+#: Sim/GalaxyGhosts.cs
+msgid "Pas en territoire ennemi"
+msgstr "Not on enemy ground"
+
+#: Sim/GalaxyGhosts.cs
+msgid "Trésor vide"
+msgstr "Empty treasury"
+
+#: Sim/GalaxyGhosts.cs
+msgid "Pas de retraite : le détachement est repéré"
+msgstr "No retreat: the detachment is spotted"

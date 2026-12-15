@@ -96,6 +96,34 @@ public sealed class Fleet
     public Training? Training;
     /// <summary>Share of their hull the ships have left after their battles.</summary>
     public double Condition = 1;
+    /// <summary>What a ghost does at the enemy planet it is docked at, and the galaxy time it began (GalaxyGhosts.cs).</summary>
+    public GhostMission Mission;
+    public double MissionAt;
+    /// <summary>A ghost whose cover is blown: seen, and fought like any fleet (kept here, not in its battle, so that a save and a load do not free it).</summary>
+    public bool Revealed;
+    /// <summary>Galaxy time a ghost left its side's ground, null while on it: its autonomy runs from then (GalaxyGhosts.cs).</summary>
+    public double? AwaySince;
+    /// <summary>What the planet a ghost sits on can detect, kept up to date for the screen and the snapshot; not saved.</summary>
+    [JsonIgnore]
+    public int Detection;
+
+    /// <summary>A ghost: one to Galaxies.GhostMax stealth cruisers alone, no other ship, no hero. The enemy does not see it (GalaxyGhosts.cs).</summary>
+    [JsonIgnore]
+    public bool IsGhost
+    {
+        get
+        {
+            if (Heroes.Count > 0) return false;
+            var n = 0;
+            foreach (var (cls, count) in Ships)
+            {
+                if (count <= 0) continue;
+                if (cls != ShipClass.Stealth) return false;
+                n += count;
+            }
+            return n is > 0 and <= Galaxies.GhostMax;
+        }
+    }
 
     public Fleet Copy() => (Fleet)MemberwiseClone();
 }
@@ -129,6 +157,8 @@ public sealed class GalaxyBattle
     public List<Side> Commanders = [];
     /// <summary>On a replica, what each side brings, as the snapshot told: its World stays empty (Galaxies.ForceOf).</summary>
     public Dictionary<Side, BattleForce>? Forces;
+    /// <summary>The attacker is a ghost that was found out: no retreat is ordered (GalaxyGhosts.cs).</summary>
+    public bool NoRetreat;
 }
 
 /// <summary>
@@ -221,6 +251,10 @@ public sealed partial class Galaxy
     public FleetCap FleetCap;
     /// <summary>The campaign tutorial's galaxy (TutorialGalaxy): never saved, never written in place of a save (GalaxySave.Save).</summary>
     public bool Tutorial;
+    /// <summary>What ghosts did to planets that still counts: halted production, weakened shields, intelligence (GalaxyGhosts.cs).</summary>
+    public List<Sabotage> Sabotages = [];
+    /// <summary>State of the ghosts' own Park-Miller generator (their detection rolls); 0 until it is seeded from Seed.</summary>
+    public long GhostSeed;
 }
 
 public static partial class Galaxies
@@ -422,10 +456,15 @@ public static partial class Galaxies
         }
         foreach (var f in g.Fleets.Values)
         {
-            if (!SharesSight(g, f.Side, side)) continue;
+            // A ghost sees nothing of its own: a spy mission lets its side know the planet for a while (Intel).
+            if (!SharesSight(g, f.Side, side) || Cloaked(f)) continue;
             if (f.At is int at) out_.Add(at);
             out_.Add(f.From);
             if (f.To is int to) out_.Add(to);
+        }
+        foreach (var s in g.Sabotages)
+        {
+            if (s.Kind == SabotageKind.Intel && SharesSight(g, s.By, side)) out_.Add(s.Planet);
         }
         return out_;
     }
@@ -437,11 +476,11 @@ public static partial class Galaxies
     public static bool Known(Galaxy g, Side side, Planet planet, HashSet<int>? seen = null) =>
         planet.Owner == Faction.Errant || (seen ?? VisiblePlanets(g, side)).Contains(planet.Id);
 
-    /// <summary>Whether a side sees a fleet: its own or an ally's, or one where it has eyes, out of nebulae.</summary>
+    /// <summary>Whether a side sees a fleet: its own or an ally's, or one where it has eyes, out of nebulae and but for a ghost not found out.</summary>
     public static bool FleetVisible(Galaxy g, Side side, Fleet fleet, HashSet<int>? seen = null)
     {
         if (Allies(g, fleet.Side, side)) return true;
-        if (InNebula(g, fleet)) return false;
+        if (Hidden(g, fleet)) return false;
         seen ??= VisiblePlanets(g, side);
         return fleet.At is int at ? seen.Contains(at) : seen.Contains(fleet.From) || (fleet.To is int to && seen.Contains(to));
     }
@@ -480,7 +519,7 @@ public static partial class Galaxies
     {
         heroes ??= [];
         if (Battle.CountShips(ships) == 0 && heroes.Count == 0) return null;
-        var fleet = FleetsAt(g, planetId, side).FirstOrDefault();
+        var fleet = FleetsAt(g, planetId, side).FirstOrDefault(f => !Lurking(g, f));
         if (fleet is not null)
         {
             MergeInto(fleet, ships, heroes, condition, ranks);
@@ -540,6 +579,8 @@ public static partial class Galaxies
         }
         moving.From = moving.At!.Value;
         moving.At = null;
+        moving.Mission = GhostMission.None;
+        moving.Revealed = false;
         moving.To = path[0];
         moving.Path = path.Skip(1).ToList();
         moving.Progress = 0;
@@ -670,7 +711,7 @@ public static partial class Galaxies
     {
         // Allies and truce partners let the fleet by, their planets and their fleets.
         var owned = planet.Owner is Side o && AtWar(g, o, side);
-        return owned || FleetsAt(g, planet.Id).Exists(f => AtWar(g, f.Side, side));
+        return owned || FleetsAt(g, planet.Id).Exists(f => AtWar(g, f.Side, side) && !Lurking(g, f));
     }
 
     /// <summary>
@@ -728,6 +769,8 @@ public static partial class Galaxies
             {
                 var (b, b0) = moving[j];
                 if (b.BattleId is not null || a.From != b.To || a.To != b.From || !AtWar(g, a.Side, b.Side)) continue;
+                // A ghost goes by unseen: nobody meets it on a lane.
+                if (a.IsGhost || b.IsGhost) continue;
                 // Along the lane, the two progresses add up to 1 where the fleets meet.
                 if (a0 + b0 >= 1 || a.Progress + b.Progress < 1) continue;
                 var share = (1 - a0 - b0) / (a.Progress - a0 + b.Progress - b0);
@@ -762,7 +805,7 @@ public static partial class Galaxies
         // A fleet in formation is the one the others join: it keeps its formation.
         foreach (var f in g.Fleets.Values.OrderBy(f => f.Training is null).ThenBy(f => f.ArrivedAt).ToList())
         {
-            if (f.At is not int at || f.BattleId is not null) continue;
+            if (f.At is not int at || f.BattleId is not null || Lurking(g, f)) continue;
             if (!seen.TryGetValue((at, f.Side), out var into))
             {
                 seen[(at, f.Side)] = f;
@@ -825,8 +868,8 @@ public static partial class Galaxies
     }
 
     static void StartBattle(Galaxy g, Planet planet, Side attacker, Side defender, int from) =>
-        Open(g, planet.Id, null, attacker, FleetsAt(g, planet.Id, attacker), defender, FleetsAt(g, planet.Id, defender),
-            planet.Owner == defender ? DefenseOf(planet) : PlanetDefense.None, from);
+        Open(g, planet.Id, null, attacker, FleetsAt(g, planet.Id, attacker).Where(f => !Lurking(g, f)).ToList(), defender,
+            FleetsAt(g, planet.Id, defender).Where(f => !Lurking(g, f)).ToList(), planet.Owner == defender ? DefenseOf(planet) : PlanetDefense.None, from);
 
     /// <summary>Opens a battle between these fleets, over a planet or on a lane.</summary>
     static void Open(Galaxy g, int planetId, LaneSpot? lane, Side attacker, List<Fleet> attackers, Side defender, List<Fleet> defenders,
@@ -868,9 +911,11 @@ public static partial class Galaxies
             lane is null && g.Planets[planetId].Special == PlanetSpecial.Nebula);
         var status = Human(g, attacker) || Human(g, defender) ? BattleStatus.Pending : BattleStatus.Auto;
         Attacked(g, attacker, defender);
+        var found = lane is null && attackers.Exists(f => f.IsGhost && f.Revealed);
+        if (lane is null) SoftenDefense(g, world, g.Planets[planetId], defender, attackers);
         g.Battles.Add(new GalaxyBattle
         {
-            Id = id, PlanetId = planetId, Lane = lane, Attacker = attacker, Defender = defender, From = from, World = world, Status = status,
+            Id = id, PlanetId = planetId, Lane = lane, Attacker = attacker, Defender = defender, From = from, World = world, Status = status, NoRetreat = found,
             Heroes = new() { [attacker] = att.Heroes, [defender] = def.Heroes },
             Research = new[] { att, def }.Where(x => x.Research is not null).ToDictionary(x => x.Side, x => x.Research!.Clone()),
         });
@@ -891,7 +936,7 @@ public static partial class Galaxies
         Dictionary<int, List<Fleet>>? standing = null;
         foreach (var f in g.Fleets.Values)
         {
-            if (f.At is not int p || f.BattleId is not null) continue;
+            if (f.At is not int p || f.BattleId is not null || Lurking(g, f)) continue;
             standing ??= [];
             if (!standing.TryGetValue(p, out var list)) standing[p] = list = [];
             list.Add(f);
@@ -1566,7 +1611,7 @@ public static partial class Galaxies
     {
         foreach (var planet in g.Planets)
         {
-            if (planet.Owner is not Side owner || BattleAt(g, planet.Id)) continue;
+            if (planet.Owner is not Side owner || BattleAt(g, planet.Id) || Halted(g, planet.Id)) continue;
             foreach (var queue in new[] { planet.Buildings, planet.Units })
             {
                 var item = queue.Count > 0 ? queue[0] : null;
@@ -1676,6 +1721,7 @@ public static partial class Galaxies
         RepairFleets(g, dt);
         WearUnsupplied(g, dt);
         MergeFleets(g);
+        UpdateGhosts(g, dt);
         DetectConflicts(g);
         UpdateOccupations(g, dt);
         ExploreRuins(g);

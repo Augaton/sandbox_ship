@@ -109,6 +109,9 @@ public static partial class GalaxySnapshot
         }
         replica.Courtships = [];
         for (var n = Count(r); n > 0; n--) replica.Courtships.Add(new Courtship { Side = SideOf(r), Planet = PlanetOf(r, replica), Remaining = Amount(r) });
+        replica.Sabotages = [];
+        for (var n = Count(r); n > 0; n--)
+            replica.Sabotages.Add(new Sabotage { Kind = Valid<SabotageKind>(r.ReadByte()), Planet = PlanetOf(r, replica), By = SideOf(r), Until = replica.Time + Seconds(r) });
         ReadEvents(r, replica);
         return clock;
     }
@@ -329,6 +332,20 @@ public static partial class GalaxySnapshot
             f.BattleId = (flags & Fighting) != 0 ? r.ReadVarint() : null;
             f.Condition = r.ReadSingle();
             f.Training = (flags & Trained) != 0 ? new Training { Remaining = Seconds(r), Total = Seconds(r), Cost = Seconds(r) } : null;
+            // A ghost: found out or not, and for its owner what it does and how long it can go on.
+            f.Revealed = (flags & Unmasked) != 0;
+            (f.Mission, f.MissionAt, f.AwaySince, f.Detection) = (GhostMission.None, 0, null, 0);
+            f.ArrivedAt = g.Time;
+            if ((flags & Ghostly) != 0)
+            {
+                f.Mission = Valid<GhostMission>(r.ReadByte());
+                var left = Seconds(r);
+                f.MissionAt = g.Time - (f.Mission is GhostMission.None or GhostMission.Ambush ? 0 : Math.Max(0, Galaxies.MissionTime(f.Mission) - left));
+                var autonomy = Math.Min(Galaxies.GhostAutonomy, Seconds(r));
+                f.AwaySince = autonomy < Galaxies.GhostAutonomy ? g.Time - (Galaxies.GhostAutonomy - autonomy) : null;
+                f.ArrivedAt = g.Time - Seconds(r);
+                f.Detection = Math.Clamp(r.ReadVarint(), 0, 64);
+            }
             f.Path = [];
             if ((flags & Routed) != 0) for (var k = Count(r); k > 0; k--) f.Path.Add(PlanetOf(r, g));
             fleets[id] = f;
@@ -412,6 +429,7 @@ public static partial class GalaxySnapshot
             b.Commanders = [];
             for (var k = Count(r); k > 0; k--) b.Commanders.Add(SideOf(r));
             b.Elapsed = r.ReadSingle();
+            b.NoRetreat = (flags & Hunted) != 0;
             b.Forces = null;
             if ((flags & Forces) != 0)
             {
@@ -453,6 +471,11 @@ public static partial class GalaxySnapshot
         Tag.BattleEnded => new BattleEnded(PlanetOf(r, g), SideOf(r), SideOf(r), Valid<BattleResult>(r.ReadByte()), ReadLane(r, g), ReadToll(r)),
         Tag.OccupationBegun => new OccupationBegun(PlanetOf(r, g), SideOf(r), SideOf(r)),
         Tag.RallyCancelled => new RallyCancelled(PlanetOf(r, g), PlanetOf(r, g), SideOf(r)),
+        Tag.GhostSpotted => new GhostSpotted(PlanetOf(r, g), SideOf(r), SideOf(r), r.ReadBoolean()),
+        Tag.GhostMissionDone => new GhostMissionDone(PlanetOf(r, g), SideOf(r), Valid<GhostMission>(r.ReadByte()), Price(r.ReadDouble())),
+        Tag.PlanetSabotaged => new PlanetSabotaged(PlanetOf(r, g), SideOf(r), Valid<GhostMission>(r.ReadByte()), Price(r.ReadDouble())),
+        Tag.GhostRecalled => new GhostRecalled(PlanetOf(r, g), SideOf(r)),
+        Tag.GhostSwept => new GhostSwept(PlanetOf(r, g), SideOf(r), Level(r)),
         Tag.Captured => new Captured(PlanetOf(r, g), SideOf(r), OptionalSide(r)),
         Tag.PlanetBuilt => new PlanetBuilt(PlanetOf(r, g), SideOf(r), r.ReadText(), r.ReadBoolean()),
         Tag.TechResearched => new TechResearched(SideOf(r), Valid<TechId>(r.ReadByte())),

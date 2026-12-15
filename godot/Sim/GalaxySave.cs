@@ -87,6 +87,9 @@ public static class GalaxySave
         public NomadLevel Nomads;
         /// <summary>The saving player's thread with each faction on the diplomacy screen (none in older saves).</summary>
         public Dictionary<Side, List<TalkLine>> Talks = [];
+        /// <summary>What ghosts did to planets that still counts, and their detection rolls' generator (none in older saves).</summary>
+        public List<Sabotage> Sabotages = [];
+        public long GhostSeed;
     }
 
     static readonly JsonSerializerOptions Options = new()
@@ -113,6 +116,7 @@ public static class GalaxySave
             Truces = g.Truces, Offers = g.Offers, Pacts = g.Pacts, Tributes = g.Tributes, Chronicle = g.Chronicle, Promises = g.Promises,
             Incidents = g.Incidents, NextIncident = g.NextIncident, NextRaid = g.NextRaid, IncidentSeed = g.IncidentSeed, Ongoing = g.Ongoing,
             Humans = g.Humans, Name = name, Courtships = g.Courtships, FleetCap = g.FleetCap, Talks = g.Talks, Nomads = g.Nomads,
+            Sabotages = g.Sabotages, GhostSeed = g.GhostSeed,
         };
         return JsonSerializer.Serialize(save, Options);
     }
@@ -197,6 +201,7 @@ public static class GalaxySave
             Incidents = s.Incidents, NextIncident = s.NextIncident, NextRaid = s.NextRaid, IncidentSeed = s.IncidentSeed, Ongoing = s.Ongoing,
             Humans = s.Humans, Courtships = s.Courtships, FleetCap = s.FleetCap, Talks = s.Talks,
             Nomads = s.Nomads == NomadLevel.Off && s.Planets.Exists(p => p.Camp) ? NomadLevel.Few : s.Nomads,
+            Sabotages = s.Sabotages, GhostSeed = s.GhostSeed,
         };
         foreach (var f in s.Fleets)
         {
@@ -282,6 +287,10 @@ public static class GalaxySave
             f.Heroes = [.. f.Heroes.Distinct()];
             (f.Progress, f.Condition) = (Share(f.Progress, 0), Share(f.Condition, 1));
             f.ArrivedAt = Amount(f.ArrivedAt);
+            // A ghost's mission and autonomy are times of the galaxy: numbers, and only a ghost has any.
+            f.MissionAt = Amount(f.MissionAt);
+            if (f.AwaySince is double away && !double.IsFinite(away)) f.AwaySince = null;
+            if (!f.IsGhost) (f.Mission, f.Revealed, f.AwaySince) = (GhostMission.None, false, null);
             // Battles are not saved (Serialize): their fleets fight again from the map.
             f.BattleId = null;
             Galaxies.SaneTraining(f);
@@ -290,6 +299,9 @@ public static class GalaxySave
         s.NextRaid = Amount(s.NextRaid);
         s.Ongoing.RemoveAll(i => !Enum.IsDefined(i.Kind) || !Known(i.Planet) || i.Other != -1 && !Known(i.Other) || !double.IsFinite(i.Remaining));
         foreach (var i in s.Ongoing) Ships(i.Ships);
+        s.GhostSeed = Math.Clamp(s.GhostSeed, 0, int.MaxValue);
+        s.Sabotages.RemoveAll(b => !Enum.IsDefined(b.Kind) || !Known(b.Planet) || !double.IsFinite(b.Until) || !s.Factions.Exists(f => f.Id == b.By));
+        if (s.Sabotages.Count > 4 * n) s.Sabotages.RemoveRange(4 * n, s.Sabotages.Count - 4 * n);
         return true;
     }
 

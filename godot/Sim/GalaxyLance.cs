@@ -68,7 +68,7 @@ public static partial class Galaxies
         t.RepairDock = 0;
         t.Station = Math.Max(0, t.Station - 1);
         t.Mines = Math.Max(0, t.Mines - 1);
-        foreach (var f in FleetsAt(g, target).Where(f => !Allies(g, f.Side, side)).ToList())
+        foreach (var f in FleetsAt(g, target).Where(f => !Allies(g, f.Side, side) && !Lurking(g, f)).ToList())
         {
             var left = new ShipCounts();
             foreach (var c in Data.Ships.All) if (f.Ships.Of(c) / 2 > 0) left[c] = f.Ships.Of(c) / 2;

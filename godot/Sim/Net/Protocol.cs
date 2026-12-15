@@ -140,8 +140,9 @@ public static class Protocol
     /// 31: commands 11 (HireShip, mercenary ships).
     /// 32: commands 12 (Train, StopTraining), galaxy snapshots 10 (the military academy as a building, fleets in formation).
     /// 33: galaxy snapshots 11 (a raid's credits and its repelled flag in IncidentEnded; the Disturbed incident).
+    /// 34: commands 13 (Mission, Sweep), galaxy snapshots 12 (ghosts: what their side knows of them, sabotages, a found-out flag on a battle, five new events).
     /// </summary>
-    public const int Version = 33;
+    public const int Version = 34;
     /// <summary>Where a host listens for players, unless told otherwise.</summary>
     public const int DefaultPort = 24680;
     /// <summary>Where hosts call out to the local network, and the join screen listens.</summary>

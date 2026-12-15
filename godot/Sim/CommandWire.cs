@@ -11,9 +11,9 @@ public static partial class Commands
     /// <summary>
     /// Layout of commands below: client and host compare it when they connect. Bumped with any
     /// change. 3: Deploy. 4: ChooseEliteDoctrine. 5: a galaxy fleet sent with its rookies first (galaxy tag 22).
-    /// 6: UpgradeStructures (a selection's levels at once) and ChooseStationDoctrine. 7: Bombard (artillery shelling a spot). 8: Surrender (a side gives up). 9: Hire (a galaxy command, tag 23). 10: EnqueueMany (a build on several planets at once, galaxy tag 24). 11: HireShip (tag 36, galaxy tag 25). 12: Train and StopTraining (a fleet's formation at an academy, galaxy tags 26 and 27).
+    /// 6: UpgradeStructures (a selection's levels at once) and ChooseStationDoctrine. 7: Bombard (artillery shelling a spot). 8: Surrender (a side gives up). 9: Hire (a galaxy command, tag 23). 10: EnqueueMany (a build on several planets at once, galaxy tag 24). 11: HireShip (tag 36, galaxy tag 25). 12: Train and StopTraining (a fleet's formation at an academy, galaxy tags 26 and 27). 13: Mission and Sweep (a ghost's mission, a planet's sweep, galaxy tags 28 and 29).
     /// </summary>
-    public const int WireVersion = 12;
+    public const int WireVersion = 13;
 
     /// <summary>Most ids a list may carry: a whole battle's.</summary>
     const int MaxList = 1 << 16;
@@ -182,6 +182,8 @@ public static partial class Commands
             case GalaxyCommand.HireShip hs: Tag(w, 25); w.Write7BitEncodedInt(hs.Planet); w.Write((byte)hs.Cls); break;
             case GalaxyCommand.Train t: Tag(w, 26); w.Write7BitEncodedInt(t.Fleet); break;
             case GalaxyCommand.StopTraining t: Tag(w, 27); w.Write7BitEncodedInt(t.Fleet); break;
+            case GalaxyCommand.Mission m: Tag(w, 28); w.Write7BitEncodedInt(m.Fleet); w.Write((byte)m.Kind); break;
+            case GalaxyCommand.Sweep s: Tag(w, 29); w.Write7BitEncodedInt(s.Planet); break;
             default: throw new ArgumentException($"Commande sans format : {c.GetType().Name}");
         }
     }
@@ -216,6 +218,8 @@ public static partial class Commands
         25 => new GalaxyCommand.HireShip(CourtPlanet(r), r.ReadEnum<ShipClass>()),
         26 => new GalaxyCommand.Train(r.ReadVarint()),
         27 => new GalaxyCommand.StopTraining(r.ReadVarint()),
+        28 => new GalaxyCommand.Mission(r.ReadVarint(), r.ReadEnum<GhostMission>()),
+        29 => new GalaxyCommand.Sweep(CourtPlanet(r)),
         var tag => throw new InvalidDataException($"Commande galactique inconnue : {tag}"),
     };
 

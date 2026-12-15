@@ -15,8 +15,8 @@
 //   humans    n count; each: n side, string name
 //   planets   n count, the chart's; each: see WritePlanet. Ownership is known everywhere, what guards a planet
 //             only where the team has eyes (Galaxies.Known); queues, loops and rally points only the viewer's own
-//   fleets    n count; each: see WriteFleet. Those the team sees (Galaxies.FleetVisible), and the Errants', whose guard all know;
-//             their veterans with their ships
+//   fleets    n count; each: see WriteFleet. Those the team sees (Galaxies.FleetVisible: no enemy ghost, until it is found out), and the
+//             Errants', whose guard all know; their veterans with their ships
 //   sides     n count; each: n side, u8 race, n team, u32 color, u8 flags (eliminated, AI, viewer, grudge), [f32 grudge
 //             of an AI against the viewer], [an AI's u8 personality, f32 trust in the viewer]; the viewer's own also its
 //             economy (credits, research, hero delays)
@@ -26,6 +26,7 @@
 //   tributes  n count; each: n payer, n payee, f32 per minute, f32 left
 //   offers    n count; each: n from, n to, u8 kind, f32 amount, u8 per minute, f32 left. Those to or from the viewer
 //   incidents n count; each: u8 kind, n planet, n other + 1, f32 left, ships
+//   sabotages n count; each: u8 kind, n planet, n by, f32 left. Production halted: to the planet's team and the ghost's; shields and intelligence: the ghost's
 //   courtships n count; each: n side, n planet, f32 left
 //   events    n count; each: u8 tag and its fields (see WriteEvent), those the viewer may know of
 using SandboxShip.Sim.Data;
@@ -53,8 +54,11 @@ public static partial class GalaxySnapshot
     /// 8: the veterans of fleets and of what each side brings to a battle, the military academy.
     /// 9: the nomad camps (a planet's flag) and a caravan's fleet in the random events.
     /// 10: the military academy's level (a planet's), and the viewer's fleets in formation.
+    /// 11: a raid's credits and its repelled flag in IncidentEnded; the Disturbed incident.
+    /// 12: ghosts (a fleet's found-out flag and, for its owner, its mission, autonomy, presence and the planet's detection), what they left on
+    /// planets (sabotages), a found-out ghost's battle flag, five events.
     /// </summary>
-    public const ushort Version = 11;
+    public const ushort Version = 12;
     const uint Magic = 0x504E5347, ChartMagic = 0x54484347;
 
     /// <summary>What never changes in a campaign (see the layout above): sent once to each player, before its first snapshot.</summary>
@@ -92,6 +96,7 @@ public static partial class GalaxySnapshot
         BattleStarted = 1, BattleEnded, Captured, PlanetBuilt, TechResearched, BountyPaid, GalaxyVictory, DealOffered, TruceSigned,
         TruceEnded, IncidentStarted, IncidentEnded, RuinsExplored, LanceFired, DealRefused, PactSigned, PactEnded, TributeSigned, TributeEnded,
         OccupationBegun, RallyCancelled, UltimatumEnded, PlanetCeded, HelpAnswered, AiSaid, PeaceOver, Concluded, PeaceDenounced, CourtshipBegun, Joined,
+        GhostSpotted, GhostMissionDone, PlanetSabotaged, GhostRecalled, GhostSwept,
     }
 
     /// <summary>
@@ -127,7 +132,7 @@ public static partial class GalaxySnapshot
         foreach (var p in g.Planets) WritePlanet(g, w, p, viewer, seen);
         var fleets = g.Fleets.Values.Where(f => FleetVisible(g, viewer, f, seen) || f.Side == Faction.Errant).ToList();
         w.Write7BitEncodedInt(fleets.Count);
-        foreach (var f in fleets) WriteFleet(w, f, viewer);
+        foreach (var f in fleets) WriteFleet(g, w, f, viewer);
         WriteSides(g, w, viewer);
         var battles = g.Battles.Where(b => Told(g, b, viewer, seen)).ToList();
         w.Write7BitEncodedInt(battles.Count);
@@ -225,6 +230,15 @@ public static partial class GalaxySnapshot
             w.Write7BitEncodedInt(c.Planet);
             w.Write((float)c.Remaining);
         }
+        var marks = g.Sabotages.Where(b => Allies(g, b.By, viewer) || b.Kind == SabotageKind.Production && g.Planets[b.Planet].Owner is Side o && Allies(g, o, viewer)).ToList();
+        w.Write7BitEncodedInt(marks.Count);
+        foreach (var b in marks)
+        {
+            w.Write((byte)b.Kind);
+            w.Write7BitEncodedInt(b.Planet);
+            w.Write7BitEncodedInt(b.By.Id);
+            w.Write((float)Math.Max(0, b.Until - g.Time));
+        }
         var told = (events ?? g.Events).Where(ev => Tells(g, viewer, ev, seen)).ToList();
         var kept = vital is null ? told : told.Where(ev => !Vital(ev)).ToList();
         w.Write7BitEncodedInt(kept.Count);
@@ -293,14 +307,16 @@ public static partial class GalaxySnapshot
         }
     }
 
-    // Fleet flags.
-    const int Docked = 1, Moving = 2, Fighting = 4, Routed = 8, Trained = 16;
+    // Fleet flags: `Unmasked`, a ghost found out; `Ghostly`, a ghost of the viewer's own, with its state.
+    const int Docked = 1, Moving = 2, Fighting = 4, Routed = 8, Trained = 16, Unmasked = 32, Ghostly = 64;
 
     /// <summary>
     /// n id, n side, ships, veterans, heroes, u8 flags, [n docked at], n from, [n next, f32 progress],
-    /// [n battle], f32 condition, [f32 left, f32 total, f32 price of the formation under way: the viewer's own only]; the viewer's own on the move, n planets of its way after the next.
+    /// [n battle], f32 condition, [f32 left, f32 total, f32 price of the formation under way: the viewer's own only];
+    /// [a ghost of the viewer's own: u8 mission, f32 mission left, f32 autonomy left, f32 time spent on its planet, n detection of that planet];
+    /// the viewer's own on the move, n planets of its way after the next.
     /// </summary>
-    static void WriteFleet(BinaryWriter w, Fleet f, Side viewer)
+    static void WriteFleet(Galaxy g, BinaryWriter w, Fleet f, Side viewer)
     {
         w.Write7BitEncodedInt(f.Id);
         w.Write7BitEncodedInt(f.Side.Id);
@@ -310,8 +326,9 @@ public static partial class GalaxySnapshot
         foreach (var h in f.Heroes) WriteHero(w, h);
         var routed = f.Side == viewer && f.To is not null;
         var training = f.Side == viewer ? f.Training : null;
+        var ghost = f.Side == viewer && f.IsGhost;
         w.Write((byte)((f.At is not null ? Docked : 0) | (f.To is not null ? Moving : 0) | (f.BattleId is not null ? Fighting : 0) | (routed ? Routed : 0)
-            | (training is not null ? Trained : 0)));
+            | (training is not null ? Trained : 0) | (f.Revealed ? Unmasked : 0) | (ghost ? Ghostly : 0)));
         if (f.At is int at) w.Write7BitEncodedInt(at);
         w.Write7BitEncodedInt(f.From);
         if (f.To is int to)
@@ -326,6 +343,14 @@ public static partial class GalaxySnapshot
             w.Write((float)training.Remaining);
             w.Write((float)training.Total);
             w.Write((float)training.Cost);
+        }
+        if (ghost)
+        {
+            w.Write((byte)f.Mission);
+            w.Write((float)MissionLeft(g, f));
+            w.Write((float)AutonomyLeft(g, f));
+            w.Write((float)Math.Max(0, g.Time - f.ArrivedAt));
+            w.Write7BitEncodedInt(f.Detection);
         }
         if (!routed) return;
         w.Write7BitEncodedInt(f.Path.Count);
@@ -411,7 +436,7 @@ public static partial class GalaxySnapshot
         || g.Fleets.Values.Any(f => f.BattleId == b.Id && FleetVisible(g, viewer, f, seen));
 
     // Battle flags.
-    const int OnLane = 1, Forces = 2;
+    const int OnLane = 1, Forces = 2, Hunted = 4;
 
     /// <summary>
     /// n id, n planet, u8 flags, [n lane a, b, f32 t], n attacker, n defender, u8 status, n choices
@@ -423,7 +448,7 @@ public static partial class GalaxySnapshot
         var own = b.Attacker == viewer || b.Defender == viewer;
         w.Write7BitEncodedInt(b.Id);
         w.Write7BitEncodedInt(b.PlanetId);
-        w.Write((byte)((b.Lane is not null ? OnLane : 0) | (own ? Forces : 0)));
+        w.Write((byte)((b.Lane is not null ? OnLane : 0) | (own ? Forces : 0) | (b.NoRetreat ? Hunted : 0)));
         if (b.Lane is { } l)
         {
             w.Write7BitEncodedInt(l.A);
@@ -530,6 +555,11 @@ public static partial class GalaxySnapshot
         BountyPaid b => Allies(g, b.Side, viewer),
         OccupationBegun o => Allies(g, o.From, viewer),
         RallyCancelled r => r.Side == viewer,
+        GhostSpotted s => Allies(g, s.Intruder, viewer) || Allies(g, s.Owner, viewer),
+        GhostMissionDone d => Allies(g, d.Side, viewer),
+        PlanetSabotaged s => Allies(g, s.Owner, viewer),
+        GhostRecalled c => Allies(g, c.Side, viewer),
+        GhostSwept s => Allies(g, s.Side, viewer),
         DealOffered o => o.From == viewer || o.To == viewer,
         UltimatumEnded u => u.From == viewer || u.To == viewer,
         HelpAnswered h => h.Asker == viewer || h.Helper == viewer,
@@ -603,6 +633,38 @@ public static partial class GalaxySnapshot
                 w.Write7BitEncodedInt(o.PlanetId);
                 w.Write7BitEncodedInt(o.Side.Id);
                 w.Write7BitEncodedInt(o.From.Id);
+                break;
+            case GhostSpotted s:
+                w.Write((byte)Tag.GhostSpotted);
+                w.Write7BitEncodedInt(s.PlanetId);
+                w.Write7BitEncodedInt(s.Intruder.Id);
+                w.Write7BitEncodedInt(s.Owner.Id);
+                w.Write(s.Swept);
+                break;
+            case GhostMissionDone d:
+                w.Write((byte)Tag.GhostMissionDone);
+                w.Write7BitEncodedInt(d.PlanetId);
+                w.Write7BitEncodedInt(d.Side.Id);
+                w.Write((byte)d.Mission);
+                w.Write(d.Credits);
+                break;
+            case PlanetSabotaged s:
+                w.Write((byte)Tag.PlanetSabotaged);
+                w.Write7BitEncodedInt(s.PlanetId);
+                w.Write7BitEncodedInt(s.Owner.Id);
+                w.Write((byte)s.Mission);
+                w.Write(s.Credits);
+                break;
+            case GhostRecalled c:
+                w.Write((byte)Tag.GhostRecalled);
+                w.Write7BitEncodedInt(c.PlanetId);
+                w.Write7BitEncodedInt(c.Side.Id);
+                break;
+            case GhostSwept s:
+                w.Write((byte)Tag.GhostSwept);
+                w.Write7BitEncodedInt(s.PlanetId);
+                w.Write7BitEncodedInt(s.Side.Id);
+                w.Write7BitEncodedInt(s.Found);
                 break;
             case RallyCancelled r:
                 w.Write((byte)Tag.RallyCancelled);
