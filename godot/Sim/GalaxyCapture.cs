@@ -76,7 +76,7 @@ public static partial class Galaxies
     }
 
     /// <summary>The fleets a raid aimed at this planet would capture as things stand: the owner's isolated ones, if the band is strong enough.</summary>
-    public static bool RaidWouldCapture(Galaxy g, Planet planet) => Prey(g, planet, RaidForce(g, planet.Id)) is not null;
+    public static bool RaidWouldCapture(Galaxy g, Planet planet) => g.Nomads == NomadLevel.Many && Prey(g, planet, RaidForce(g, planet.Id)) is not null;
 
     /// <summary>
     /// A band of the Errants has docked where the planet's owner has only a fleet or two: if they are prey (Prey), they are held and no
@@ -114,13 +114,14 @@ public static partial class Galaxies
             if (f.At is int at && g.Fleets.Values.Any(b => b.Side == Faction.Errant && b.At == at)) continue;
             f.HeldUntil = null;
             freed ??= [];
-            freed[(f.At ?? f.From, f.Side)] = freed.GetValueOrDefault((f.At ?? f.From, f.Side)) + Battle.CountShips(f.Ships);
+            var key = (f.At ?? f.From, f.Side);
+            freed[key] = freed.GetValueOrDefault(key) + Battle.CountShips(f.Ships);
         }
         if (freed is null) return;
         foreach (var ((planet, side), count) in freed) g.Events.Add(new FleetHeld(planet, side, HeldFate.Freed, count));
     }
 
-    /// <summary>Whether the band at a planet still has time to wait for its captives to be fetched; false when it holds none.</summary>
+    /// <summary>Whether the band at a planet still waits for the end of its hold: some fleet there is held for longer yet.</summary>
     static bool Waiting(Galaxy g, int planetId) => g.Fleets.Values.Any(f => f.At == planetId && f.HeldUntil > g.Time);
 
     /// <summary>The band leaves: what it held at this planet goes with it, for good.</summary>

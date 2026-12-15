@@ -39,6 +39,8 @@ public class CampaignBalanceTests(ITestOutputHelper output)
         var results = new (Faction? Winner, double Time, int Truces, int Incidents, double Points, int Ships, int Biggest, double Small)[runs.Count];
         // Raids over all the runs: announced against anyone, pillaged, repelled, credits taken and taken back.
         long raids = 0, pillaged = 0, repelled = 0, taken = 0, salvaged = 0;
+        // Fleets raids held over all the runs: captured, freed again, carried off (events, then ships), and the campaigns that saw a capture.
+        long heldBy = 0, freedBy = 0, carriedBy = 0, heldShips = 0, freedShips = 0, carriedShips = 0, heldGames = 0;
         // Ghosts over all the runs: stealth cruisers built, missions done by kind, ghosts found out (by a roll or a sweep), sweeps paid and what they found, recalls.
         long built = 0, spotted = 0, swept = 0, sweeps = 0, found = 0, recalled = 0;
         var missions = new long[Enum.GetValues<GhostMission>().Length];
@@ -58,6 +60,7 @@ public class CampaignBalanceTests(ITestOutputHelper output)
             var sawSentinel = false;
             var institutes = new HashSet<Side>();
             double points = 0, small = 0, crafts = 0;
+            var sawCapture = false;
             int ships = 0, biggest = 0;
             while (g.Winner is null && g.Time < Limit)
             {
@@ -76,6 +79,16 @@ public class CampaignBalanceTests(ITestOutputHelper output)
                 }
                 sawSentinel |= g.Fleets.Values.Any(f => f.Ships.Of(ShipClass.Sentinel) > 0);
                 foreach (var p in g.Planets) if (p.Institute > 0 && p.Owner is Side holder) institutes.Add(holder);
+                foreach (var h in g.Events.OfType<FleetHeld>())
+                {
+                    sawCapture |= h.Fate == HeldFate.Captured;
+                    switch (h.Fate)
+                    {
+                        case HeldFate.Captured: Interlocked.Increment(ref heldBy); Interlocked.Add(ref heldShips, h.Count); break;
+                        case HeldFate.Freed: Interlocked.Increment(ref freedBy); Interlocked.Add(ref freedShips, h.Count); break;
+                        default: Interlocked.Increment(ref carriedBy); Interlocked.Add(ref carriedShips, h.Count); break;
+                    }
+                }
                 foreach (var e in g.Events.OfType<IncidentEnded>().Where(e => e.Kind == IncidentKind.WarBand))
                 {
                     Interlocked.Increment(ref e.Repelled ? ref repelled : ref pillaged);
@@ -115,6 +128,7 @@ public class CampaignBalanceTests(ITestOutputHelper output)
                 if (g.Winner == firstShooter) Interlocked.Increment(ref firstWon);
             }
             if (sawSentinel) Interlocked.Increment(ref sentinelGames);
+            if (sawCapture) Interlocked.Increment(ref heldGames);
             if (institutes.Count > 0) Interlocked.Increment(ref instituteGames);
         });
         var lengths = new List<double>();
@@ -128,6 +142,7 @@ public class CampaignBalanceTests(ITestOutputHelper output)
         }
         lengths.Sort();
         output.WriteLine($"raids : {raids} annoncés, {pillaged} pillages ({taken} cr pris), {repelled} repoussés ({salvaged} cr repris), sur {runs.Count} campagnes");
+        output.WriteLine($"captures : {heldBy} flottes capturées ({heldShips} vaisseaux), {freedBy} reprises ({freedShips}), {carriedBy} emmenées ({carriedShips}), dans {heldGames} campagnes sur {runs.Count}");
         output.WriteLine($"fantômes : {built} croiseurs furtifs finis, missions {string.Join(", ", Enum.GetValues<GhostMission>().Skip(1).Select(m => $"{m} {missions[(int)m]}"))}, "
             + $"{spotted} repérés par un tirage, {swept} par un balayage ({sweeps} balayages, {found} trouvés), {recalled} rappels d'autonomie");
         output.WriteLine($"antiques : {probes} sondes, {digs} fouilles, {lost} flottes perdues, {studies} études, {shots} tirs ; {instituteGames} campagnes avec un institut, "
