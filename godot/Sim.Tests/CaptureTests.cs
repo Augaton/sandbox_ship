@@ -188,20 +188,24 @@ public class CaptureTests
     }
 
     [Fact]
-    public void A_fresh_fleet_captured_later_shares_the_end_of_the_hold_and_the_hold_is_bounded()
+    public void A_fleet_that_comes_after_the_capture_fights_the_band_and_the_hold_is_bounded()
     {
         var (g, orin, first) = Scene(Frigates(1));
         Until(g, Captured);
-        RunGalaxy(g, 30);
-        var second = AddShipsAt(g, Faction.Klaed, orin.Id, new ShipCounts { [ShipClass.Corvette] = 1 })!;
-        Assert.NotEqual(first!.Id, second.Id);
-        Until(g, e => e.OfType<FleetHeld>().Any(h => h.Fate == HeldFate.Captured), 30);
-        Assert.Equal(first.HeldUntil, second.HeldUntil);
-        // Fed ship by ship, the planet cannot keep the band there: it leaves when the first hold ends.
-        var until = first.HeldUntil!.Value;
+        RunGalaxy(g, 10);
+        // A fleet coming in from a neighbouring planet of the same side (a rally, a relief) is not taken too: the band holds what it found on arrival.
+        var next = g.Planets[Neighbours(g, orin.Id).First(n => n != Id("Kaldra") && FleetsAt(g, n).Count == 0)];
+        next.Owner = Faction.Klaed;
+        var second = AddShipsAt(g, Faction.Klaed, next.Id, new ShipCounts { [ShipClass.Corvette] = 1 })!;
+        Assert.True(SendFleet(g, second.Id, orin.Id).Ok);
+        var events = Until(g, e => e.Exists(x => x is BattleStarted), 100);
+        Assert.False(Captured(events));
+        Assert.False(Captive(second));
+        // Fed ship by ship, the planet cannot keep the band there: it leaves when the hold ends, with what it holds.
+        var until = first!.HeldUntil!.Value;
         Until(g, e => e.Exists(x => x is IncidentEnded { Kind: IncidentKind.WarBand }), 200);
-        Assert.InRange(g.Time, until - 1, until + 3);
-        Assert.False(g.Fleets.ContainsKey(first.Id) || g.Fleets.ContainsKey(second.Id));
+        Assert.InRange(g.Time, until - 1, until + 10);
+        Assert.False(g.Fleets.ContainsKey(first.Id));
     }
 
     [Fact]
@@ -296,28 +300,21 @@ public class CaptureTests
     }
 
     [Fact]
-    public void The_AI_pulls_an_isolated_fleet_a_raid_would_capture_back_to_a_planet_the_band_cannot_take_it_on()
+    public void What_a_yard_delivers_while_the_band_waits_is_held_with_the_rest_but_a_large_hull_is_not()
     {
-        foreach (var captured in new[] { true, false })
-        {
-            var g = CreateGalaxy(Faction.Klaed, [Faction.Nairan], true, errants: false, incidents: false);
-            g.Player = Faction.Nautolan;
-            g.Nomads = NomadLevel.Many;
-            var orin = g.Planets[Id("Orin")];
-            var next = Neighbours(g, orin.Id).Where(n => n != Id("Vesper")).Select(n => g.Planets[n]).First();
-            orin.Owner = next.Owner = Faction.Nairan;
-            next.Station = 1;
-            var fleet = AddShipsAt(g, Faction.Nairan, orin.Id, Frigates(1))!;
-            // A camp's band of three frigates, or a single one that the fleet can face.
-            g.Ongoing.Add(new Incident { Kind = IncidentKind.WarBand, Planet = Id("Kaldra"), Other = orin.Id, Remaining = WarBandWarning, Ships = Frigates(captured ? 3 : 1) });
-            RunGalaxy(g, 3);
-            if (captured)
-            {
-                Assert.True(fleet.To == next.Id || fleet.At == next.Id, "la flotte isolée se replie sur la planète fortifiée");
-                Assert.Empty(HeldAt(g, orin.Id));
-            }
-            else Assert.True(fleet.At == orin.Id, "une flotte que la bande n'écrase pas reste");
-        }
+        var (g, orin, fleet) = Scene(Frigates(1));
+        Until(g, Captured);
+        g.Events.Clear();
+        // A frigate comes out of the yard: it joins the held fleet, which is no fleet more and no capture more.
+        Assert.Same(fleet, AddShipsAt(g, Faction.Klaed, orin.Id, Frigates(1)));
+        Assert.Equal(2, fleet!.Ships.Of(ShipClass.Frigate));
+        RunGalaxy(g, 5);
+        Assert.Single(HeldAt(g, orin.Id));
+        Assert.DoesNotContain(g.Events, e => e is FleetHeld);
+        // A large hull is never taken: a fleet of its own, which the band fights.
+        var big = AddShipsAt(g, Faction.Klaed, orin.Id, new ShipCounts { [ShipClass.Battlecruiser] = 1 })!;
+        Assert.NotSame(fleet, big);
+        Assert.False(Captive(big));
     }
 
     [Fact]

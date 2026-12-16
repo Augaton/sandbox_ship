@@ -9,7 +9,8 @@
 //                      nothing else of anyone's but the Errants' stands there, no station, platform, ion cannon or dock guards the
 //                      planet, and the band is `CaptureOdds` times as strong as they are (value times condition: FleetStrength).
 //   who captures       any band of the Errants, with Nomads: Many only. Elsewhere, and in the tutorial's galaxy, a raid fights as before.
-//   who gets them      nobody: they are held where they stand. The Errants hold no empire, so the cap never binds the captor.
+//   who gets them      nobody: they are held where they stand. The Errants hold no empire, so the cap never binds the captor. A band takes only
+//                      what it finds on arrival; a fleet that comes later (a rally, a relief) fights it, and ships a yard makes join the held fleet.
 //   how they come back the band is beaten there (or falls back), the fleets are free that step, as they were, ranks and condition included.
 //   when they are lost the hold runs out with the band still there: the pillage, then the band and its captives are gone.
 using SandboxShip.Sim.Data;
@@ -24,7 +25,7 @@ public sealed record FleetHeld(int PlanetId, Side Side, HeldFate Fate, int Count
 
 public static partial class Galaxies
 {
-    /// <summary>Galaxy seconds a band holds the fleets it captured on a planet, from the first one; one captured later there shares that end.</summary>
+    /// <summary>Galaxy seconds a band holds the fleets it captured on a planet, from its arrival.</summary>
     public const double CaptiveHold = 120;
 
     /// <summary>A band captures only the fleets it is this many times as strong as: a fight that would be lost anyway, to the last ship.</summary>
@@ -81,14 +82,14 @@ public static partial class Galaxies
     /// <summary>
     /// A band of the Errants has docked where the planet's owner has only a fleet or two: if they are prey (Prey), they are held and no
     /// battle is opened. True when it captured. `ArrivedAt` and the like are untouched; their formation or dig ends, as a battle ends it.
+    /// A band takes what it finds on arrival: once it holds fleets there, whatever comes after (a rally, a relief) fights it, and beating it frees them.
     /// </summary>
     static bool Seize(Galaxy g, Planet planet, Fleet attacker, Side defender)
     {
-        if (attacker.Side != Faction.Errant || planet.Owner != defender) return false;
+        if (attacker.Side != Faction.Errant || planet.Owner != defender || HeldAt(g, planet.Id).Count > 0) return false;
         var band = FleetsAt(g, planet.Id, Faction.Errant).Where(f => !Lurking(g, f)).Sum(FleetStrength);
         if (Prey(g, planet, band) is not { } prey) return false;
-        // The first capture on a planet sets the end of the hold; the fleets that come later, a fresh ship from the yard, share it.
-        var until = g.Fleets.Values.Where(f => f.At == planet.Id && f.HeldUntil is not null).Select(f => f.HeldUntil!.Value).DefaultIfEmpty(g.Time + CaptiveHold).Min();
+        var until = g.Time + CaptiveHold;
         foreach (var f in prey)
         {
             CancelTraining(g, f);
@@ -98,6 +99,13 @@ public static partial class Galaxies
         g.Events.Add(new FleetHeld(planet.Id, defender, HeldFate.Captured, prey.Sum(f => Battle.CountShips(f.Ships))));
         return true;
     }
+
+    /// <summary>
+    /// The fleet of `side` held at a planet that new ships join: a yard keeps delivering while the band waits, and what it makes is held with
+    /// the rest, not captured fleet by fleet. Null for a hero or a large hull, which a band never takes: they come as a fleet of their own, and fight.
+    /// </summary>
+    static Fleet? HeldWith(Galaxy g, Side side, int planetId, ShipCounts ships, IReadOnlyList<HeroId> heroes) =>
+        heroes.Count > 0 || ships.Any(s => s.Value > 0 && Large(s.Key)) ? null : HeldAt(g, planetId).FirstOrDefault(f => f.Side == side);
 
     /// <summary>The fleets a raid band holds at a planet.</summary>
     public static List<Fleet> HeldAt(Galaxy g, int planetId) => g.Fleets.Values.Where(f => f.At == planetId && Captive(f)).ToList();

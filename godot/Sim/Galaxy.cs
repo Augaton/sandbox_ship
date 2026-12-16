@@ -531,7 +531,7 @@ public static partial class Galaxies
     {
         heroes ??= [];
         if (Battle.CountShips(ships) == 0 && heroes.Count == 0) return null;
-        var fleet = FleetsAt(g, planetId, side).FirstOrDefault(f => !Lurking(g, f));
+        var fleet = FleetsAt(g, planetId, side).FirstOrDefault(f => !Lurking(g, f)) ?? HeldWith(g, side, planetId, ships, heroes);
         if (fleet is not null)
         {
             MergeInto(fleet, ships, heroes, condition, ranks);
