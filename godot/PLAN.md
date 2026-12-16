@@ -3658,6 +3658,57 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - Reste : la Lance et les armes antiques ne comptent pas dans « détruire » ; les alliés ne combattent pas ensemble dans une bataille de galaxie (donc « défendre » se fait avec des vaisseaux sur la planète, d'un camp
     ou de l'autre) ; une flotte hors de vue ne peut pas être désignée ; l'IA ne juge pas un objectif (elle accepte tout ce qui est légal) ; le didacticiel n'est pas touché (aucun objectif) ; pas mesuré avec un joueur qui joue.
 
+- Capture d'une flotte isolée par un raid (2026-12-15 ; branche `raids-capture`, suite de « Raids avec un enjeu »). Demande : qu'une flotte isolée du défenseur puisse être capturée par un raid en
+  « Nombreux », sans héros ni grande coque, sans fausser le plafond de flotte, que le joueur puisse la reprendre en battant la bande, lisible à l'écran (alerte, marque sur la flotte captive, journal), que l'IA en
+  tienne compte au moins un peu. Revient sur la décision (2) de « Raids avec un enjeu » (« pas de capture de flotte »). `Protocol.Version` 37 → 38, `GalaxySnapshot.Version` 15 → 16, `Commands.WireVersion` 16 → 17
+  (aucune commande neuve ; une flotte captive refuse `SendFleet`, `Train` et `DigRuins`, ce qu'un hôte plus ancien ne ferait pas ; les rediffusions de la version 16 se relisent) ; `GalaxySave.Version` (2) inchangé : le champ
+  `heldUntil` a une valeur par défaut, une ancienne sauvegarde le lit nul. Les serveurs `--server` sont à réinstaller.
+  - Avant : un raid arrivé sur une planète se battait contre ce qui y était par la bataille de campagne ordinaire (`Clash`, `StartBattle`) ; une bataille ne donne la victoire à l'attaquant que s'il ne reste aucun vaisseau
+    au défenseur, donc rien ne pouvait être « pris » après coup : la capture remplace la bataille. Une flotte isolée écrasée par la bande mourait, en lui coûtant quelques vaisseaux (primes comprises).
+  - Règle retenue (la plus simple qui tient ; code dans `Sim/GalaxyCapture.cs`, en tête du fichier) :
+    1. Quand : en Nombreux seulement, une bande des Errants (de camp ou de la loterie) vient d'arriver sur une planète d'une faction que ni station, plateforme, canon ionique ni bassin ne garde, où ne se trouvent
+       que des flottes de son propriétaire (aucune flotte d'un tiers, aucun héros, aucun fantôme, aucune coque de taille « Large » : croiseur de bataille, rempart, porte-vaisseaux, dreadnought, titan, léviathan, colosse), et la bande
+       vaut au moins `CaptureOdds` = 2 fois leur force (valeur × état, `FleetStrength`). Sinon, bataille comme avant. Le didacticiel n'a ni nomades ni événements : il n'est jamais touché.
+    2. Capture : pas de bataille ; chaque flotte devient « retenue » (`Fleet.HeldUntil`, sauvegardé) : elle reste la flotte de son camp (grades, état, plafond de flotte intacts, `FleetWeight` inchangé : ni les Errants ni
+       personne n'y gagnent des vaisseaux, donc aucune boule de neige), mais elle ne se bat pas, ne fusionne pas, n'obéit à aucun ordre (`SendFleet`, `Train`, `DigRuins` refusés), ne se répare pas, ne défend pas, ne compte
+       pas dans la menace ni dans les objectifs communs (`FleetsAt` et `Lurking` l'écartent). Un événement `FleetHeld` (Captured) le dit. La bande reste sur la planète `CaptiveHold` = 120 s (la fin est celle de la première prise ;
+       une flotte arrivée ou construite plus tard partage cette fin) et ne pille pas pendant ce temps.
+    3. Reprise : si la bande est battue sur la planète (ou se replie), les flottes sont libres le pas suivant, telles qu'elles étaient (`FreeCaptives`, événement Freed), le butin de raid repoussé est versé comme d'habitude.
+       Les retenues ne combattent pas : il faut y envoyer une autre flotte. Sinon, le délai écoulé, la bande pille comme avant (crédits, planète « perturbée ») puis part avec elles pour de bon (`CarryOff`, événement CarriedOff) ;
+       leur poids de flotte tombe alors.
+    4. Un raid de camp attend la fin de la rétention avant d'en lancer un autre (`CampRaidBusy` voit la bande) : au plus deux minutes.
+  - Lisibilité : l'alerte annoncée dit « Raid sur Kaldra dans 30 s : 300 cr et la production en jeu, ta flotte isolée sera capturée » (deux variantes neuves, avec ou sans crédits, en plus des trois d'avant) ; la notice de la bande dit « Elle pille et capture les flottes
+    isolées » en Nombreux ; à la prise, alerte « Ta flotte (2 vaisseaux) est capturée à Kaldra : bats les raideurs avant 2 min pour la reprendre » (bouton Voir), au journal aussi ; sur la carte la flotte retenue est un triangle
+    creux au contour rouge, son nombre et un compte à rebours « 1:53 » sous lui, sans anneau ; le panneau de planète a une section « Ta flotte, captive » (vaisseaux, « Emmenée dans 1 min 55 s », la règle en deux lignes) ;
+    reprise : « Flotte reprise à Kaldra : 2 vaisseaux libérés » ; perte : « Ta flotte (2 vaisseaux) a été emmenée de Kaldra par les raideurs ». L'aide en jeu et le texte du salon sont à jour, les textes sont en anglais
+    (`lang.py --check` : 0 sans traduction). Option de vérification `--captive[=rescue]` (README) : la planète voisine de la capitale n'a que deux frégates et une bande de cinq est annoncée (`rescue` : la bande les tient
+    déjà, la flotte de la capitale part les reprendre).
+  - IA : une flotte qu'un raid annoncé capturerait (`RaidWouldCapture`, qui compte la force des bandes annoncées contre sa planète, `RaidForce`) se replie sur une planète de son camp à deux voies au plus qu'aucun raid ne
+    vise, fortifiée de préférence, par un chemin sûr (`Refuge`) ; sauf si elle garde une planète fixée par un objectif commun, et pas l'IA facile. Rien d'autre : la reprise repose sur la défense et le secours
+    d'avant (une flotte qui se bat contre la bande libère les retenues).
+  - Sauvegarde et réseau : `heldUntil` (secondes de galaxie, nul si libre) est lu borné par `GalaxySave.Sane` (un flottant forgé, infini ou posé sur une flotte en route ou fantôme est ramené à nul ou au plus à `Time + CaptiveHold`) ;
+    une bande disparue de la planète libère ses captives au premier pas. L'instantané écrit les drapeaux d'une flotte en entier variable (nouveau drapeau `Held`) et le temps restant, l'événement `FleetHeld`
+    (dit aux alliés du camp touché et à qui voit la planète) et le niveau des nomades dans la carte (la réplique prédit les captures comme l'hôte) ; lectures bornées. Aucune commande neuve : l'hôte valide déjà tout.
+  - Mesures (`CAMPAIGN=1 NOMADS=2 SEEDS=14`, Release, `taskset -c 0-3`, 84 campagnes IA contre IA en Nombreux, Normal ; le banc compte maintenant les captures) : avant (`dev` 7679714), 82 sur 84 finies, moyenne 19,4 min, médiane 17,
+    de 5 à 46, 309 bandes annoncées, 202 pillages (106 542 cr pris), 105 raids repoussés ; après, 82 sur 84 finies (les mêmes deux cartes à impasse, pas de nul neuf), moyenne 20,3 min, médiane 18, de 5 à 46, 327 bandes, 203 pillages,
+    118 repoussés, 27 flottes capturées (123 vaisseaux) dans 3 campagnes, aucune reprise, 3 prises emmenées. La chaîne est chaotique : 26 campagnes sur 82 comparables changent de durée (18 plus longues, 8 plus courtes ; écart
+    moyen +0,9 min, erreur type 0,35). Contrôle : sans la règle de repli de l'IA, 57 flottes capturées (202 vaisseaux) dans 10 campagnes, dont 5 reprises (19 vaisseaux) et 6 prises emmenées (183), 82 sur 84, moyenne 19,6, médiane 17 : l'allongement
+    vient surtout de l'IA qui garde ses flottes au lieu de les jeter une à une contre la bande, pas de la capture elle-même. À juger : c'est un allongement léger (+4 %), pas un nul neuf ; la ligne qui le retire est
+    celle de `Refuge` dans `GalaxyAi.Command` (le reste tient seul). Mesuré seulement avec des IA : le goût d'un humain (une flotte retenue deux minutes, la reprendre) est à juger au jeu.
+  - Constat : en Nombreux, les renforts de l'IA envoyés vers une planète où la bande est déjà arrivée sont capturés l'un après l'autre (jusqu'à neuf flottes, 41 vaisseaux, dans une campagne) ; la bande ne s'use pas
+    contre eux, contrairement à une bataille. Ce défaut de l'IA (`Defend` envoie sans mesurer la bande) existait ; la capture l'a rendu visible. Non réglé.
+  - Décisions à valider (les défauts retenus) : (1) la capture remplace la bataille, avant elle : le joueur n'a pas de fenêtre de bataille à jouer quand la bande vaut au moins deux fois sa flotte isolée ; (2) les
+    retenues restent à leur camp (plafond, grades, état), ne combattent pas pour la bande, aucune flotte ne passe aux Errants ; (3) deux minutes pour les reprendre en battant la bande sur place, sinon pillage puis perte
+    définitive ; le pillage attend la fin de la rétention ; (4) toute coque « Large », tout héros et tout fantôme excluent la capture, et un tiers présent aussi ; (5) en Nombreux seulement, pour toute bande des Errants ;
+    (6) deux constantes à régler : `CaptureOdds` = 2 et `CaptiveHold` = 120 ; (7) l'IA se replie à deux voies au plus, l'IA facile non ; (8) le niveau des nomades entre dans la carte de l'instantané ;
+    (9) `WireVersion` monte sans commande neuve, pour que les hôtes plus anciens (qui laisseraient envoyer une flotte retenue) ne se mêlent pas aux nouveaux.
+  - Tests : `CaptureTests` (12) : capture au lieu de bataille (état et poids de flotte inchangés, aucun ordre, aucune réparation, la bande attend sans piller), emmenée après le délai avec le pillage et le poids tombé, bande battue
+    (libérée telle quelle, butin, plafond), refus de la capture (trop forte, grande coque, héros, station, plateforme, bassin, canon ionique, Absents et Rares, fantôme, tiers, didacticiel), deuxième flotte et date de fin commune,
+    sauvegarde (aller-retour, ancienne sauvegarde, valeurs forgées, bande disparue), réplique (flotte retenue, événements, niveau des nomades), drapeaux en entier variable, `RaidForce` et `RaidWouldCapture`, repli de l'IA
+    (et rien pour une flotte que la bande n'écrase pas), flotte retenue qui ne se forme ni ne fouille ni ne défend ; `AncientsTests` et `BuildManyTests` : versions ; `Replays` relit la version 16. Suite complète en Release : 1280 réussis.
+  - Reste : l'IA ne retient rien de la capture au-delà du repli (pas de sortie pour reprendre une flotte, pas de mesure de la bande avant d'envoyer des renforts) ; les nomades en Rares ne capturent pas (par choix) ;
+    pas de capture des grandes coques ni des héros ; la vue réseau d'un client (la réplique) et le rendu des marques pour les autres races n'ont été vus qu'en test, pas à l'écran ; le texte anglais n'a pas été relu en jeu.
+
 ## Ce qui change de technique
 
 | Web | Godot |

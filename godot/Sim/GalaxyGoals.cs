@@ -108,7 +108,7 @@ public static partial class Galaxies
         var s = 0.0;
         foreach (var f in g.Fleets.Values)
         {
-            if (f.Side == side) s += FleetStrength(f);
+            if (f.Side == side && !Captive(f)) s += FleetStrength(f);
         }
         return s;
     }
@@ -258,7 +258,7 @@ public static partial class Galaxies
         var s = 0.0;
         foreach (var f in g.Fleets.Values)
         {
-            if (f.Side != side) continue;
+            if (f.Side != side || Captive(f)) continue;
             var heading = f.At ?? (f.Path.Count > 0 ? f.Path[^1] : f.To ?? -1);
             if (heading == planet) s += FleetStrength(f);
         }

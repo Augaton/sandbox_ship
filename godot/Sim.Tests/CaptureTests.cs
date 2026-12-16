@@ -63,6 +63,9 @@ public class CaptureTests
         Assert.Equal((Faction.Klaed, 1, 0.7), (fleet.Side, fleet.Ships.Of(ShipClass.Frigate), fleet.Condition));
         Assert.Equal(weight, FleetWeight(g, Faction.Klaed));
         Assert.True(g.Fleets.ContainsKey(fleet.Id));
+        // It adds nothing to what its side can muster for a goal: it cannot fight.
+        Assert.True(FleetStrength(fleet) > 0);
+        Assert.Equal(g.Fleets.Values.Where(f => f.Side == Faction.Klaed && f.Id != fleet.Id).Sum(FleetStrength), Muster(g, Faction.Klaed), 0.001);
         // Held, it is no one's to command, defend or fight with: not in the planet's free fleets, no order, no mending.
         Assert.DoesNotContain(FleetsAt(g, orin.Id), f => f.Id == fleet.Id);
         Assert.Equal([fleet.Id], HeldAt(g, orin.Id).Select(f => f.Id));
