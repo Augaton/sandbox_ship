@@ -991,7 +991,7 @@ public partial class GalaxyScreen : Node
             foreach (var id in Galaxies.FindPath(g, from, to) ?? [])
             {
                 var next = g.Planets[id];
-                Draw.Line(u, Sx(prev.X), Sy(prev.Y), Sx(next.X), Sy(next.Y), Palette.Accent with { A = 0.8f }, 3);
+                u.DrawDashedLine(new Vector2((float)Sx(prev.X), (float)Sy(prev.Y)), new Vector2((float)Sx(next.X), (float)Sy(next.Y)), Palette.Accent with { A = 0.55f }, 2, 7);
                 prev = next;
             }
         }

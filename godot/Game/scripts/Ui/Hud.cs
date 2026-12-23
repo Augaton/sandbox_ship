@@ -244,7 +244,8 @@ public partial class Hud : CanvasLayer
         left.CustomMinimumSize = new Vector2(SideWidth, 0);
         left.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
         bar.AddChild(left);
-        selectionPanel = Panel();
+        // Amber, the color of what is chosen: the panel only shows while something is selected.
+        selectionPanel = Panel(border: Palette.Accent.Lerp(Palette.Line, 0.45f));
         selectionPanel.CustomMinimumSize = new Vector2(0, 120);
         left.AddChild(selectionPanel);
         selection = Column(0);
@@ -937,7 +938,6 @@ public partial class Hud : CanvasLayer
         RefreshReserve(f);
         if (campaign is not null)
         {
-            level.Text = station is not null ? $"Station niveau {station.Level}" : "";
             RefreshSelection();
             minimap.QueueRedraw();
             return;
@@ -945,7 +945,9 @@ public partial class Hud : CanvasLayer
         creditsValue!.Text = N(Math.Floor(f.Credits));
         // The simulation's own rate: the mining research counted, nothing where the mode has no economy (attrition).
         income!.Text = $"+{N(Structures.IncomeRate(World, Player))}/s";
-        level.Text = (station is not null ? $"Station niveau {station.Level}" : "Station détruite") + LanceStatus();
+        // The station's level is on its upgrade button: the bar only tells of a lost station or a Star Lance's charge.
+        var lance = LanceStatus();
+        level.Text = (station is null ? "Station détruite" : lance.Length > 0 ? $"Station niveau {station.Level}" : "") + lance;
 
         RefreshProduction(f, station);
         RefreshSelection();

@@ -645,9 +645,11 @@ public partial class GalaxyHud : CanvasLayer
         }
         else if (Transit() is not null) body.AddChild(Heading("Flotte en route", Player, 20));
         else body.AddChild(Heading("Carte galactique", null, 20));
-        var tabs = HudKit.Ignore(new GridContainer { Columns = 4 });
+        // Building and shipbuilding belong to your own planets: elsewhere their tabs are left out, not grayed.
+        var shown = Tabs.Where(t => own || t.Id is not (Tab.Buildings or Tab.Ships)).ToList();
+        var tabs = HudKit.Ignore(new GridContainer { Columns = shown.Count });
         tabs.AddThemeConstantOverride("h_separation", 4);
-        foreach (var (id, label) in Tabs)
+        foreach (var (id, label) in shown)
         {
             var b = HudKit.Button(label, () =>
             {
@@ -656,7 +658,6 @@ public partial class GalaxyHud : CanvasLayer
             }, height: 36);
             b.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             b.ClipText = true;
-            b.Disabled = id is Tab.Buildings or Tab.Ships && !own;
             TabStyle(b, tab == id);
             tabs.AddChild(b);
         }

@@ -1121,6 +1121,10 @@ public partial class BattleScreen
         if (selectedSince.Count > Selected.Count)
             foreach (var id in selectedSince.Keys.Where(id => !Selected.Contains(id)).ToList()) selectedSince.Remove(id);
         DrawLanceCountdowns(g, z);
+        var ctl = Controls;
+        // What is under the pointer shows its bars in every mode (a target is looked at before it is aimed at), its corners only when selecting.
+        var pointed = ctl.PilotId is null && ctl.Box is null && ctl.PointerOver ? ctl.Hovered() : null;
+        var over = ctl.Mode is SelectMode ? pointed : null;
         foreach (var e in World.Entities)
         {
             // Far enough for its sprite (up to 1.25 radii) and its corners closing in.
@@ -1149,9 +1153,9 @@ public partial class BattleScreen
             if (sel && e.Order is not null) DrawPlan(g, e, z, green, red, amber);
             if ((e.Rank > 0 || e.Pod) && e.Kind == EntityKind.Ship) RankMark(g, e, z);
             if (e.Mending && e.Side == player) MendMark(g, e, z);
-            var damaged = e.Hull < e.MaxHull || e.Shield < e.MaxShield;
+            // Bars for what is selected or under the cursor, less on the screen; the option shows them all.
             // A pod always shows its bars: its few points of hull are all its crew has.
-            if (!sel && !damaged && e.Build >= 1 && !Settings.Current.AlwaysBars && !e.Pod) continue;
+            if (!sel && pointed?.Id != e.Id && e.Build >= 1 && !Settings.Current.AlwaysBars && !e.Pod) continue;
             Bars(g, e, z);
             // With adapted colors, whose it is shows by a shape too, left of the bars; a part shows its ship's.
             if (Palette.Marked && e.Kind != EntityKind.Hardpoint)
@@ -1161,8 +1165,6 @@ public partial class BattleScreen
             }
         }
         // Two corners under the cursor: green for your units, red for a target, grey for an ally's.
-        var ctl = Controls;
-        var over = ctl.Mode is SelectMode && ctl.PilotId is null && ctl.Box is null && ctl.PointerOver ? ctl.Hovered() : null;
         if (over is not null && !Selected.Contains(over.Id) && CanSee(over))
             Brackets(g, over, BracketGap / z, Whose(over) with { A = 0.6f }, BracketStroke * 0.8 / z, HoverCorners, z);
         var piloted = World.Entities.Get(ctl.PilotId);
@@ -1285,6 +1287,7 @@ public partial class BattleScreen
     /// <summary>
     /// Where a selected ship of the player's is going: its order, the rest of its patrol back to
     /// the start, then the orders queued after it, each leg from the end of the one before.
+    /// Faint on purpose: the way is a reminder, not a thing to read.
     /// </summary>
     void DrawPlan(CanvasItem g, Entity e, double z, Color green, Color red, Color amber)
     {
@@ -1305,7 +1308,7 @@ public partial class BattleScreen
             (x, y) = (t.X, t.Y);
         }
         var order = e.Order!;
-        Leg(order, 0.5f);
+        Leg(order, 0.35f);
         // A fleet ordered together shows the rest of its way once, not once a ship.
         if (order.Group is { } group && !planned.Add(group)) return;
         if (order.Route is { Count: > 1 } route)
@@ -1313,11 +1316,11 @@ public partial class BattleScreen
             for (var k = 1; k <= route.Count; k++)
             {
                 var p = route[(order.Leg + k) % route.Count];
-                Draw.Line(g, x, y, p.X, p.Y, amber with { A = 0.25f }, 1 / z);
+                Draw.Line(g, x, y, p.X, p.Y, amber with { A = 0.18f }, 1 / z);
                 (x, y) = (p.X, p.Y);
             }
         }
-        foreach (var q in e.Queue ?? []) Leg(q, 0.3f);
+        foreach (var q in e.Queue ?? []) Leg(q, 0.22f);
     }
 
     /// <summary>A veteran's insignia on the field, in screen pixels: as large at every zoom.</summary>

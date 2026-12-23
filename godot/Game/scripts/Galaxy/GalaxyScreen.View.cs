@@ -429,18 +429,19 @@ public partial class GalaxyScreen
         // Its way ahead, and the way it would take to the planet under the pointer, fainter.
         if (hover is int dest && dest != f.Path.LastOrDefault(next) && Galaxies.PlanRedirect(g, f, dest) is { } plan)
         {
-            FleetRoute(u, f, plan.Path.Prepend(plan.Back ? f.From : next), Palette.Accent with { A = 0.4f });
+            FleetRoute(u, f, plan.Path.Prepend(plan.Back ? f.From : next), Palette.Accent with { A = 0.35f });
         }
-        FleetRoute(u, f, f.Path.Prepend(next), Palette.Accent with { A = 0.8f });
+        FleetRoute(u, f, f.Path.Prepend(next), Palette.Accent with { A = 0.7f });
     }
 
+    /// <summary>A fleet's way, thin and dashed: it shows where the ships go without hiding the lanes and the planets.</summary>
     void FleetRoute(DrawCanvas u, Fleet f, IEnumerable<int> stops, Color c)
     {
         var (x, y) = FleetPoint(f);
         foreach (var id in stops)
         {
             var b = Galaxy.Planets[id];
-            Draw.Line(u, Sx(x), Sy(y), Sx(b.X), Sy(b.Y), c, 3);
+            u.DrawDashedLine(new Vector2((float)Sx(x), (float)Sy(y)), new Vector2((float)Sx(b.X), (float)Sy(b.Y)), c, 2, 7);
             (x, y) = (b.X, b.Y);
         }
     }
