@@ -11689,3 +11689,11 @@ msgstr "With no station or platform, the fleet here would be captured, not fough
 #: Sim/GalaxyCapture.cs
 msgid "Flotte captive"
 msgstr "Fleet is captive"
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Outils du bac à sable"
+msgstr "Sandbox tools"
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Ouvre ou ferme le panneau qui place des vaisseaux et des bâtiments, et donne des crédits."
+msgstr "Opens or closes the panel that places ships and buildings, and gives credits."

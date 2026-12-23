@@ -160,6 +160,12 @@ public partial class Hud
             if (inCampaign)
                 game.Add(new("Retour à la carte", "Quitte la bataille que tu regardes pour la carte galactique.", scene.StopWatching, net.Watching ? null : "Tu commandes cette bataille."));
         }
+        if (SandboxTools)
+            game.Add(new("Outils du bac à sable", "Ouvre ou ferme le panneau qui place des vaisseaux et des bâtiments, et donne des crédits.", () =>
+            {
+                sandboxPanel!.Visible = !sandboxPanel.Visible;
+                CloseModal();
+            }));
         var watching = net?.Watching == true;
         if (inCampaign)
         {

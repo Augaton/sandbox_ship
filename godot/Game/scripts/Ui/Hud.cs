@@ -49,7 +49,6 @@ public partial class Hud : CanvasLayer
     Label? creditsValue, income;
     Button pauseButton = null!;
     readonly Dictionary<double, Button> speedButtons = [];
-    Button? sandboxButton;
     HFlowContainer quickbar = null!;
     /// <summary>The reserve: large hulls built and waiting to be dragged onto the battlefield; hidden while empty.</summary>
     PanelContainer reservePanel = null!;
@@ -164,7 +163,7 @@ public partial class Hud : CanvasLayer
         credits = money.Add(Text(""));
         if (campaign is null)
         {
-            creditsValue = money.Add(Text("", Palette.Accent, bold: true));
+            creditsValue = money.Add(Text("", Colors.White, bold: true));
             income = money.Add(Text("", Palette.Muted));
         }
         row.AddChild(money);
@@ -189,14 +188,6 @@ public partial class Hud : CanvasLayer
         else
         {
             credits.Text = "Crédits";
-            if (SandboxTools)
-            {
-                sandboxButton = group.Add(Button("Bac à sable", () =>
-                {
-                    sandboxPanel!.Visible = !sandboxPanel.Visible;
-                    RefreshModes();
-                }));
-            }
         }
         // The pause menu (Escape) has the rest: options, controls, restart, leave.
         group.AddChild(Button("Menu", PauseMenu, "Menu (Échap) : options, commandes, quitter"));
@@ -623,7 +614,6 @@ public partial class Hud : CanvasLayer
         Outline(pauseButton, scene.Paused ? Palette.Accent : null);
         pauseButton.Text = scene.PausedBy is { } who ? $"Pause · {who}" : "Pause";
         foreach (var (s, b) in speedButtons) Outline(b, !scene.Paused && scene.Speed == s ? Palette.Accent : null);
-        if (sandboxButton is not null) Outline(sandboxButton, sandboxPanel?.Visible == true ? Palette.Accent : null);
         var mode = c?.Mode;
         if (spawnButton is not null) Outline(spawnButton, mode is SpawnMode ? Palette.Accent : null);
         foreach (var (type, b) in structureButtons)
