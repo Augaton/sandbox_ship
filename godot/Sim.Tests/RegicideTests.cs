@@ -134,7 +134,10 @@ public class RegicideTests
             Mode = BattleMode.Regicide, Seed = 101,
             Slots = [new(Faction.Nairan, Faction.Nairan, 0, Difficulty.Normal), new(Faction.Klaed, Faction.Klaed, 0, Difficulty.Normal)],
         });
-        while (w.Winner is null && w.Time < 45 * 60)
+        // An hour, as the balance bench gives a game: sudden death comes at 25 minutes, and two normal AIs fight over a
+        // flagship with few ships. Ten seeds of this game end between 25 and 44 minutes on dev (43.5 at the longest, close
+        // to the 45 this had), between 23 and 52 with the turret pass; the game is slow, not stuck.
+        while (w.Winner is null && w.Time < 60 * 60)
         {
             Steps.StepWorld(w, 1.0 / 30);
             w.Events.Clear();

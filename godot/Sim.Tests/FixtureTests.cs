@@ -33,6 +33,8 @@ public class FixtureTests
     /// their parts' places and sizes differ; their parts' roles, toughness and weapons do not.
     /// </summary>
     static readonly HashSet<ShipClass> Reshaped = [ShipClass.Dreadnought, ShipClass.Titan];
+    /// <summary>Their turrets were replaced by more of them, of every kind (the turret pass): only their other parts are compared.</summary>
+    static readonly HashSet<ShipClass> Reslotted = [ShipClass.Battlecruiser, ShipClass.Dreadnought, ShipClass.Titan];
     /// <summary>
     /// Races whose trait this version balances again, measured in games between AIs: the Kla'ed,
     /// +15 % damage and −10 % shields instead of +10 % and −15 %.
@@ -94,7 +96,7 @@ public class FixtureTests
     }
 
     /// <summary>`rearmed`: only the number of each slot's weapons is compared, not what they are.</summary>
-    static void SameSlots(JsonElement j, IReadOnlyList<HardpointSlot>? slots, bool rearmed = false, bool reshaped = false)
+    static void SameSlots(JsonElement j, IReadOnlyList<HardpointSlot>? slots, bool rearmed = false, bool reshaped = false, bool reslotted = false)
     {
         if (j.ValueKind != JsonValueKind.Array)
         {
@@ -102,11 +104,15 @@ public class FixtureTests
             return;
         }
         Assert.NotNull(slots);
-        Assert.Equal(j.GetArrayLength(), slots.Count);
-        for (var i = 0; i < slots.Count; i++)
+        // Reslotted: the turrets on either side are left out, the parts that are not turrets still compared in order.
+        static bool Armed(string role) => role is "turret" or "heavyTurret";
+        var theirs = j.EnumerateArray().Where(e => !reslotted || !Armed(e.GetProperty("role").GetString()!)).ToList();
+        var ours = slots.Where(s => !reslotted || s.Role is not (HardpointRole.Turret or HardpointRole.HeavyTurret)).ToList();
+        Assert.Equal(theirs.Count, ours.Count);
+        for (var i = 0; i < ours.Count; i++)
         {
-            var e = j[i];
-            var s = slots[i];
+            var e = theirs[i];
+            var s = ours[i];
             SameName(e.GetProperty("role"), s.Role);
             if (!reshaped)
             {
@@ -187,7 +193,7 @@ public class FixtureTests
             Assert.Equal(j.GetProperty("minStationLevel").GetInt32(), d.MinStationLevel);
             Assert.Equal(j.GetProperty("source").GetString() == "hangar", d.FromHangar || built);
             SameWeapons(j.GetProperty("weapons"), d.Weapons);
-            SameSlots(j.TryGetProperty("hardpoints", out var hp) ? hp : default, d.Hardpoints, Rearmed.Contains(cls), Reshaped.Contains(cls));
+            SameSlots(j.TryGetProperty("hardpoints", out var hp) ? hp : default, d.Hardpoints, Rearmed.Contains(cls), Reshaped.Contains(cls), Reslotted.Contains(cls));
             if (j.TryGetProperty("ability", out var a)) SameName(a, d.Ability!.Value);
             else Assert.Null(d.Ability);
             Assert.Equal(j.TryGetProperty("squad", out var sq) ? sq.GetInt32() : (int?)null, built ? null : d.Squad);

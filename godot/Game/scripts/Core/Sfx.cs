@@ -16,6 +16,8 @@ public enum Sound
     // This version's weapons: a burst cannon's round, a swarm missile leaving, an ion bolt, a round
     // of point defense meeting what it shot at.
     Burst, Missile, Ion, Intercept,
+    // A railgun's slug leaving.
+    Rail,
     // The interface: the pointer coming on a button, a main action, a box ticked and unticked, a
     // slider's step, a disabled button pressed, a screen or a dialog opening and closing.
     Hover, Confirm, ToggleOn, ToggleOff, Tick, Denied, Open, Close,
@@ -121,7 +123,7 @@ public static class Sfx
         [Sound.Bullet] = 45, [Sound.Laser] = 60, [Sound.Torpedo] = 120, [Sound.Ray] = 150, [Sound.Hit] = 50, [Sound.Shield] = 70,
         [Sound.Explosion] = 90, [Sound.BigExplosion] = 250, [Sound.Ability] = 120, [Sound.Beam] = 300, [Sound.Alert] = 1500,
         [Sound.Built] = 400, [Sound.Click] = 30, [Sound.Warp] = 400, [Sound.Horn] = 2500,
-        [Sound.Burst] = 40, [Sound.Missile] = 70, [Sound.Ion] = 90, [Sound.Intercept] = 60,
+        [Sound.Burst] = 40, [Sound.Missile] = 70, [Sound.Ion] = 90, [Sound.Intercept] = 60, [Sound.Rail] = 120,
         [Sound.Hover] = 40, [Sound.Confirm] = 120, [Sound.ToggleOn] = 60, [Sound.ToggleOff] = 60, [Sound.Tick] = 45, [Sound.Denied] = 250,
         [Sound.Open] = 150, [Sound.Close] = 150,
     };
@@ -138,7 +140,7 @@ public static class Sfx
         [Sound.Bullet] = -10.0, [Sound.Laser] = -31.1, [Sound.Torpedo] = -19.3, [Sound.Ray] = -19.3, [Sound.Hit] = -26.5, [Sound.Shield] = -37.9,
         [Sound.Explosion] = -12.8, [Sound.BigExplosion] = -6.0, [Sound.Ability] = -7.2, [Sound.Beam] = -5.9, [Sound.Alert] = 4.4,
         [Sound.Built] = -1.0, [Sound.Click] = 7.9, [Sound.Warp] = -13.5, [Sound.Horn] = -4.9,
-        [Sound.Burst] = -4.8, [Sound.Missile] = -16.0, [Sound.Ion] = -19.0, [Sound.Intercept] = -27.7,
+        [Sound.Burst] = -4.8, [Sound.Missile] = -16.0, [Sound.Ion] = -19.0, [Sound.Intercept] = -27.7, [Sound.Rail] = -12.0,
         [Sound.Hover] = -13.1, [Sound.Confirm] = -13.5, [Sound.ToggleOn] = -10.5, [Sound.ToggleOff] = -11.4, [Sound.Tick] = 2.0, [Sound.Denied] = -7.5,
         [Sound.Open] = -12.2, [Sound.Close] = -12.7,
     };
@@ -781,6 +783,8 @@ public static class Sfx
         Sound.Bullet => new([new Burst(0, 0.04, 0.16, Filter.Bandpass, 2200, 1200) { Q = 1.2 }, new Tone(0, Wave.Sine, 220, 70, 0.06, 0.12), new Burst(0, 0.12, 0.03, Filter.Lowpass, 900, 300)], 0.1, 0.35),
         // A dry clap over a thump: six of them in half a second make the burst.
         Sound.Burst => new([new Burst(0, 0.05, 0.2, Filter.Bandpass, 1300, 700) { Q = 1.1 }, new Tone(0, Wave.Square, 140, 60, 0.06, 0.07, 900), new Tone(0, Wave.Sine, 100, 45, 0.08, 0.12)], 0.1, 0.35),
+        // A hard crack over a deep falling thump, a thin saw ringing off: one slug, not a burst.
+        Sound.Rail => new([new Burst(0, 0.03, 0.3, Filter.Bandpass, 3200, 1500) { Q = 1.0 }, new Tone(0, Wave.Sine, 180, 45, 0.18, 0.2), new Tone(0, Wave.Sawtooth, 900, 300, 0.12, 0.05, 2400)], 0.18, 0.45),
         // Two saws a fifth apart falling an octave, a band of noise, a low sine.
         Sound.Beam => new([new Tone(0, Wave.Sawtooth, 110, 55, 0.9, 0.1, 1200), new Tone(0, Wave.Sawtooth, 165, 82, 0.9, 0.06, 1400), new Burst(0, 0.9, 0.1, Filter.Bandpass, 700, 300) { Q = 1.4 }, new Tone(0, Wave.Sine, 55, 40, 0.8, 0.15)], 0.28, 0.55),
         // A rising saw, two struck notes a fifth apart.

@@ -200,7 +200,8 @@ public class EliteDoctrineTests
             var w = NewWorld();
             var torpedo = Elite(w, Klaed, ShipClass.Torpedo);
             Veterans.Doctrine(w, torpedo, d);
-            var target = SpawnShip(w, Nairan, ShipClass.Titan, 800, 500);
+            // A target that launches no craft: a titan's fighters would kill the torpedo ship before the count means anything.
+            var target = SpawnShip(w, Nairan, ShipClass.Bulwark, 800, 500);
             target.Stance = Stance.Passive;
             var shots = new HashSet<int>();
             for (var i = 0; i < 60 * 60; i++)

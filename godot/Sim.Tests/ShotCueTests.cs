@@ -21,7 +21,17 @@ public class ShotCueTests
     {
         var bullets = AllWeapons().Where(w => w.Kind == WeaponKind.Bullet).ToList();
         Assert.Contains(bullets, w => w.Burst > 1);
-        Assert.All(bullets, w => Assert.True(w.Burst > 1 == w.ProjectileSpeed > Weapons.BurstRoundSpeed,
+        // A railgun's slug is faster still: the next test.
+        Assert.All(bullets.Where(w => !w.IsRail), w => Assert.True(w.Burst > 1 == w.ProjectileSpeed > Weapons.BurstRoundSpeed,
             $"balle à {w.ProjectileSpeed} (rafale de {w.Burst}) du mauvais côté de {Weapons.BurstRoundSpeed}"));
+    }
+
+    [Fact]
+    public void Railgun_slugs_fly_faster_than_the_line_and_no_other_bullet_does()
+    {
+        var bullets = AllWeapons().Where(w => w.Kind == WeaponKind.Bullet).ToList();
+        Assert.Contains(bullets, w => w.IsRail);
+        Assert.All(bullets, w => Assert.True(w.IsRail == w.ProjectileSpeed > Weapons.RailRoundSpeed,
+            $"balle à {w.ProjectileSpeed} (rail : {w.IsRail}) du mauvais côté de {Weapons.RailRoundSpeed}"));
     }
 }
