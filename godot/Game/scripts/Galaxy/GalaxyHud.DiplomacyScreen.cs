@@ -957,10 +957,14 @@ public partial class GalaxyHud
     {
         var row = Row(10);
         var mine = line.Speaker == Player;
-        var who = Text(line.Speaker is Side s ? (mine ? "Toi" : NameOf(s)) : "", mine ? Palette.Accent : Palette.Text, 14, bold: true);
-        who.CustomMinimumSize = new Vector2(110, 0);
-        who.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
-        row.AddChild(who);
+        // What happened (no speaker) takes the whole width: an empty name column would push it right.
+        if (line.Speaker is Side s)
+        {
+            var who = Text(mine ? "Toi" : NameOf(s), mine ? Palette.Accent : Palette.Text, 14, bold: true);
+            who.CustomMinimumSize = new Vector2(110, 0);
+            who.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
+            row.AddChild(who);
+        }
         var col = Column(6);
         col.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         row.AddChild(col);

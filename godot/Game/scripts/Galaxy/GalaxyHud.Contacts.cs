@@ -560,8 +560,9 @@ public partial class GalaxyHud
         if (contactLeft is not null) contactLeft.Text = $"encore {Left(o.Remaining)}";
         // The card is as tall as its lines once wrapped at its width: made small again when it was laid out taller (before its labels wrapped).
         if (contactCard.Size.Y > contactCard.GetCombinedMinimumSize().Y + 1) contactCard.ResetSize();
-        // Under the top bar, left of the planet panel, where the eye goes after a message.
-        contactCard.Position = new Vector2(Math.Max(8 + DrawerRight, root.Size.X - GalaxyScreen.PanelW - 16 - contactCard.Size.X), 64);
+        // Under the top bar, left of the planet panel, where the eye goes after a message; under the banner when one shows (it is centred and would hide the card's title).
+        contactCard.Position = new Vector2(Math.Max(8 + DrawerRight, root.Size.X - GalaxyScreen.PanelW - 16 - contactCard.Size.X),
+            banner.Visible ? banner.Position.Y + banner.Size.Y + 8 : 64);
     }
 
     /// <summary>
