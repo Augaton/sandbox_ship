@@ -1073,8 +1073,8 @@ public partial class BattleScreen
             var (ex, ey) = (kx + (from.X - kx) / len * to.Girth * 0.7, ky + (from.Y - ky) / len * to.Girth * 0.7);
             var throb = (float)(0.7 + 0.3 * Math.Sin(now / 40 + b.From));
             var color = Palette.Of(World, b.Side);
-            Draw.Line(g, from.X, from.Y, ex, ey, color with { A = 0.35f * throb }, Math.Max(2 / z, 6 * throb));
-            Draw.Line(g, from.X, from.Y, ex, ey, new Color(1, 1, 1, 0.85f * throb), Math.Max(1 / z, 1.8));
+            Draw.Line(g, from.X, from.Y, ex, ey, color with { A = 0.3f * throb }, Math.Max(2 / z, 4.5 * throb));
+            Draw.Line(g, from.X, from.Y, ex, ey, new Color(1, 1, 1, 0.8f * throb), Math.Max(1 / z, 1.4));
             Draw.Disc(g, ex, ey, 3 + 3 * throb, color with { A = 0.7f }, z);
             Draw.Disc(g, ex, ey, 1.5 + 1.5 * throb, new Color(1, 1, 1, 0.9f), z);
         }
