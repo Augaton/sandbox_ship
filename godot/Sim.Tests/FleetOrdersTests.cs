@@ -166,6 +166,18 @@ public class FleetOrdersTests
     }
 
     [Fact]
+    public void There_is_no_estimate_for_an_order_that_would_be_refused()
+    {
+        var g = Quiet();
+        var f = Home(g);
+        Assert.NotNull(TravelEstimate(g, f, East));
+        // A truce with the owner of the destination: SendFleet refuses, so no arrival is promised.
+        g.Truces.Add(new Truce { A = Faction.Klaed, B = Faction.Nairan, Remaining = 600 });
+        Assert.False(SendFleet(g, f.Id, East).Ok);
+        Assert.Null(TravelEstimate(g, f, East));
+    }
+
+    [Fact]
     public void A_single_ship_sent_takes_the_time_of_the_estimate()
     {
         var g = Quiet();

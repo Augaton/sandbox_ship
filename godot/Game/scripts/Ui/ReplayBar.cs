@@ -31,7 +31,7 @@ public partial class ReplayBar : CanvasLayer
         var root = new Control { Theme = UiTheme.Hud(), MouseFilter = Control.MouseFilterEnum.Ignore };
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(root);
-        var panel = HudKit.Panel(12, 8);
+        var panel = HudKit.Plate(12, 8);
         panel.SetAnchorsPreset(Control.LayoutPreset.TopWide);
         panel.OffsetLeft = 8;
         panel.OffsetRight = -8;

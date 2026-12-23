@@ -547,6 +547,16 @@ public static partial class Galaxies
         return f;
     }
 
+    /// <summary>Why a docked fleet may not leave for `dest` at all (formation, dig, captivity, a truce with the planet's owner); null if it may.</summary>
+    static Result? Refusal(Galaxy g, Fleet fleet, int dest)
+    {
+        if (fleet.Training is not null) return Result.Fail(InTraining);
+        if (fleet.Dig is not null) return Result.Fail(InDig);
+        if (Captive(fleet)) return Result.Fail(InCaptivity);
+        if (g.Planets[dest].Owner is Side partner && AtPeace(g, fleet.Side, partner)) return Result.Fail("Trêve en cours");
+        return null;
+    }
+
     /// <summary>
     /// Sends `ships` and `heroes` (the whole fleet by default) towards `dest`; a partial order
     /// splits the fleet, and heroes left out of it stay behind. The ships that leave take the
@@ -556,10 +566,7 @@ public static partial class Galaxies
     {
         heroes ??= [];
         if (!g.Fleets.TryGetValue(fleetId, out var fleet) || fleet.At is not int at || fleet.BattleId is not null) return Result.Fail("Flotte indisponible");
-        if (fleet.Training is not null) return Result.Fail(InTraining);
-        if (fleet.Dig is not null) return Result.Fail(InDig);
-        if (Captive(fleet)) return Result.Fail(InCaptivity);
-        if (g.Planets[dest].Owner is Side partner && AtPeace(g, fleet.Side, partner)) return Result.Fail("Trêve en cours");
+        if (Refusal(g, fleet, dest) is { } refused) return refused;
         var path = FindPath(g, at, dest);
         if (path is null) return Result.Fail(FindPath(g, at, dest, true) is null ? "Aucune route" : "Tempête ionique : voie fermée");
         var moving = fleet;
@@ -691,11 +698,12 @@ public static partial class Galaxies
 
     /// <summary>
     /// Seconds a docked fleet would need to reach `dest` if it left now with `ships` and `heroes` (all of it by default): the route
-    /// SendFleet would take, lane by lane, at the pace of the slowest ship that leaves. Null when it is not docked or has no route.
+    /// SendFleet would take, lane by lane, at the pace of the slowest ship that leaves. Null when it is not docked, SendFleet would
+    /// refuse it (Refusal), or it has no route.
     /// </summary>
     public static double? TravelEstimate(Galaxy g, Fleet fleet, int dest, ShipCounts? ships = null, IReadOnlyList<HeroId>? heroes = null)
     {
-        if (fleet.At is not int at || FindPath(g, at, dest) is not { } path) return null;
+        if (fleet.At is not int at || fleet.BattleId is not null || Refusal(g, fleet, dest) is not null || FindPath(g, at, dest) is not { } path) return null;
         return TravelTime(g, new Fleet
         {
             Side = fleet.Side, Ships = ships ?? fleet.Ships, Heroes = [.. heroes ?? fleet.Heroes],

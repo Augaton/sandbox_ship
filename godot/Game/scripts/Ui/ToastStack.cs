@@ -36,7 +36,7 @@ public sealed class ToastStack
             Box.MoveChild(same, -1);
             return;
         }
-        var t = HudKit.Panel(12, 6, frame ?? (see is not null ? Palette.Danger : null));
+        var t = HudKit.Plate(12, 6, frame ?? (see is not null ? Palette.Danger : null));
         t.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
         var row = HudKit.Row(12);
         t.AddChild(row);

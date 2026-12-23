@@ -18,7 +18,8 @@ public static class UiTheme
 
     static Font Load(string file, double spacing = 0)
     {
-        var face = GD.Load<FontFile>($"res://assets/fonts/{file}");
+        // A checkout whose fonts were never imported (`godot --headless --path . --import`) keeps the mono font: no crash.
+        if (GD.Load<FontFile>($"res://assets/fonts/{file}") is not { } face) return Mono;
         // The glyphs the face lacks (the one-half sign of the quick send, the superscript two) come from the mono font.
         face.Fallbacks = [Mono];
         face.Antialiasing = TextServer.FontAntialiasing.Gray;

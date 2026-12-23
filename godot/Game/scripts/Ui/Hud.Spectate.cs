@@ -39,7 +39,7 @@ public partial class SpectatorBar(World world) : CanvasLayer
         {
             Choice(bar, f.Id.Id, Factions.Defs[f.Race].Name);
         }
-        var panel = HudKit.Panel(10, 6);
+        var panel = HudKit.Plate(10, 6);
         panel.AddChild(bar);
         root.AddChild(panel);
         void Place() => panel.Position = new Vector2(Mathf.Floor((root.Size.X - panel.Size.X) / 2), 64);
