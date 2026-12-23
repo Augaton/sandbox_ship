@@ -18,10 +18,9 @@ public class VeteransMeasureTests(ITestOutputHelper output)
     const double Limit = 60 * 60;
     const double Dt = 1.0 / 30;
 
-    [Fact]
+    [Measure("VETERANS")]
     public void Measures_what_veterans_change()
     {
-        if (Environment.GetEnvironmentVariable("VETERANS") is null) return;
         Series(true);
         Series(false);
     }

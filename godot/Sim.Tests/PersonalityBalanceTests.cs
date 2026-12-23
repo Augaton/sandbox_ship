@@ -13,7 +13,6 @@ namespace SandboxShip.Sim.Tests;
 
 public class PersonalityBalanceTests(ITestOutputHelper output)
 {
-    static bool Asked => Environment.GetEnvironmentVariable("PERSONALITIES") is not null;
 
     /// <summary>Seeds per pair in battle: SEEDS=N, 2 by default.</summary>
     static readonly int Seeds = int.TryParse(Environment.GetEnvironmentVariable("SEEDS"), out var n) && n > 0 ? n : 2;
@@ -51,10 +50,9 @@ public class PersonalityBalanceTests(ITestOutputHelper output)
         }
     }
 
-    [Fact]
+    [Measure("PERSONALITIES")]
     public void Measures_the_personalities_against_each_other_in_battle()
     {
-        if (!Asked) return;
         const double limit = 60 * 60;
         var tally = new Tally();
         // The games side by side, told in order.
@@ -86,10 +84,9 @@ public class PersonalityBalanceTests(ITestOutputHelper output)
         tally.Print(output, "min");
     }
 
-    [Fact]
+    [Measure("PERSONALITIES")]
     public void Measures_the_personalities_against_each_other_in_the_campaign()
     {
-        if (!Asked) return;
         var tally = new Tally();
         foreach (var (a, b) in Pairs())
         {

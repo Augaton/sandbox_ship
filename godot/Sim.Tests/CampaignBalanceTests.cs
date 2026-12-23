@@ -28,10 +28,9 @@ public class CampaignBalanceTests(ITestOutputHelper output)
         }
     }
 
-    [Fact]
+    [Measure("CAMPAIGN")]
     public void Measures_AI_only_campaigns()
     {
-        if (Environment.GetEnvironmentVariable("CAMPAIGN") is null) return;
         var runs = (from size in new[] { MapSize.Small, MapSize.Medium, MapSize.Large }
                     from players in new[] { 2, 3 }
                     from seed in Enumerable.Range(1, Seeds)

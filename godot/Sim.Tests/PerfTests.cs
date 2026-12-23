@@ -141,10 +141,10 @@ public class PerfTests(ITestOutputHelper output)
         return w;
     }
 
-    [Fact]
+    [Measure("PERF")]
     public void Measures_the_simulation()
     {
-        if (Environment.GetEnvironmentVariable("PERF") is not { } which) return;
+        var which = Environment.GetEnvironmentVariable("PERF")!;
         var seconds = double.Parse(Environment.GetEnvironmentVariable("PERF_SECONDS") ?? "60", System.Globalization.CultureInfo.InvariantCulture);
         var saves = Environment.GetEnvironmentVariable("PERF_SAVES");
         foreach (var c in Cases().Where(c => which == "1" || which.Split(',').Contains(c.Key)))
@@ -196,10 +196,10 @@ public class PerfTests(ITestOutputHelper output)
     /// Combat.UpdateTargeting timed, `rounds` times (PERF_TARGETING=rounds). The machine's noise is
     /// mostly additive: compare the minimum and the median of two builds, not one run.
     /// </summary>
-    [Fact]
+    [Measure("PERF_TARGETING")]
     public void Measures_targeting()
     {
-        if (Environment.GetEnvironmentVariable("PERF_TARGETING") is not { } r) return;
+        var r = Environment.GetEnvironmentVariable("PERF_TARGETING")!;
         foreach (var c in Cases().Where(c => c.Key is "stress" or "none" or "sandbox"))
         {
             var w = c.Make();

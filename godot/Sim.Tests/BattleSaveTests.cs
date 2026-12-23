@@ -825,10 +825,9 @@ public class BattleSaveTests(ITestOutputHelper output)
     /// not a check, run when asked): BATTLESAVE=1 dotnet test Sim.Tests -c Release --filter Measures_a_long_battle_s_save
     /// --logger "console;verbosity=detailed". MINUTES=60 by default.
     /// </summary>
-    [Fact]
+    [Measure("BATTLESAVE")]
     public void Measures_a_long_battle_s_save()
     {
-        if (Environment.GetEnvironmentVariable("BATTLESAVE") is null) return;
         var minutes = double.Parse(Environment.GetEnvironmentVariable("MINUTES") ?? "60", System.Globalization.CultureInfo.InvariantCulture);
         Slot Seat(int side, Faction race, Difficulty d) => new(new Side(side), race, 0, d);
         var w = Scenario.CreateSkirmish(new SkirmishOptions

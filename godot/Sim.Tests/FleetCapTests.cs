@@ -291,10 +291,9 @@ public class FleetCapTests(ITestOutputHelper output)
     /// every ship on the field at once, as in the campaign, then three times the Normal fleet, past any cap
     /// since the rule; entities on the field and milliseconds a step.
     /// </summary>
-    [Fact]
+    [Measure("FLEETCAP")]
     public void Measures_the_fleet_cap()
     {
-        if (Environment.GetEnvironmentVariable("FLEETCAP") is null) return;
         var seconds = double.Parse(Environment.GetEnvironmentVariable("FLEETCAP_SECONDS") ?? "90", System.Globalization.CultureInfo.InvariantCulture);
         foreach (var cap in new[] { FleetCap.Low, FleetCap.Normal, FleetCap.High }.Select(Reserves.CapPoints).Append(0))
         {

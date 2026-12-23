@@ -39,10 +39,9 @@ public class AiLevelsBalanceTests(ITestOutputHelper output)
         return w;
     }
 
-    [Fact]
+    [Measure("BALANCE")]
     public void Measures_the_levels_against_each_other()
     {
-        if (Environment.GetEnvironmentVariable("BALANCE") is null) return;
         var pairings = new[] { (Difficulty.Hard, Difficulty.Normal), (Difficulty.Normal, Difficulty.Easy), (Difficulty.Hard, Difficulty.Easy) }
             .Where(p => Environment.GetEnvironmentVariable("PAIRING") is not { } only || only == $"{p.Item1}-{p.Item2}").ToArray();
         var (one, two) = (Lobby.SideOf(0), Lobby.SideOf(1));

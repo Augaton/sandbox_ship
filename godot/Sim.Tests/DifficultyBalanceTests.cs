@@ -43,10 +43,9 @@ public class DifficultyBalanceTests(ITestOutputHelper output)
         return g.Winner == one ? first : g.Winner == two ? second : null;
     }
 
-    [Fact]
+    [Measure("DIFFICULTY")]
     public void Measures_the_levels_against_each_other_at_the_same_income()
     {
-        if (Environment.GetEnvironmentVariable("DIFFICULTY") is null) return;
         (Difficulty Strong, Difficulty Weak)[] pairs = [(Difficulty.Hard, Difficulty.Normal), (Difficulty.Normal, Difficulty.Easy), (Difficulty.Hard, Difficulty.Easy)];
         // DIFFICULTY=NormalEasy: that pair alone.
         pairs = [.. pairs.Where(p => Environment.GetEnvironmentVariable("DIFFICULTY") is not { } only || only == "1" || only == $"{p.Strong}{p.Weak}")];

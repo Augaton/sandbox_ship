@@ -23,10 +23,9 @@ public class BalanceTests(ITestOutputHelper output)
     /// <summary>Whether every measured game has the raid's colossus, where its mode allows one: RAID=1.</summary>
     internal static readonly bool Raid = Environment.GetEnvironmentVariable("RAID") == "1";
 
-    [Fact]
+    [Measure("BALANCE")]
     public void Measures_the_factions_against_each_other()
     {
-        if (Environment.GetEnvironmentVariable("BALANCE") is null) return;
         var wins = Factions.All.ToDictionary(f => f, _ => 0);
         var games = Factions.All.ToDictionary(f => f, _ => 0);
         var lengths = new List<double>();

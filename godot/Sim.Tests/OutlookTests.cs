@@ -203,10 +203,9 @@ public class OutlookTests(ITestOutputHelper output)
         Expect.Less(t[BattleOutlook.CertainDefeat].Won, 2);
     }
 
-    [Fact]
+    [Measure("OUTLOOK")]
     public void Measures_the_outlook_against_the_automatic_resolution()
     {
-        if (Environment.GetEnvironmentVariable("OUTLOOK") is null) return;
         var drawn = new (BattleOutlook, BattleResult)[1200];
         Parallel.For(0, drawn.Length, new ParallelOptions { MaxDegreeOfParallelism = 3 }, i =>
         {

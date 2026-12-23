@@ -227,10 +227,9 @@ public class NomadsTests(Xunit.Abstractions.ITestOutputHelper output)
     }
 
     /// <summary>NOMADS_PERF=1: the cost of a galaxy step with no nomads, few and many, AI galaxies of three players, 20 minutes each.</summary>
-    [Fact]
+    [Measure("NOMADS_PERF")]
     public void Measures_the_cost_of_a_galaxy_step()
     {
-        if (Environment.GetEnvironmentVariable("NOMADS_PERF") is null) return;
         foreach (var nomads in new[] { NomadLevel.Off, NomadLevel.Few, NomadLevel.Many, NomadLevel.Off, NomadLevel.Few, NomadLevel.Many })
         {
             var steps = new List<double>();

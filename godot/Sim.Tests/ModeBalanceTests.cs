@@ -44,10 +44,9 @@ public class ModeBalanceTests(ITestOutputHelper output)
     static List<(Faction A, Faction B, int Seed)> Pairs() =>
         [.. from a in Factions.All from b in Factions.All where a != b from s in Enumerable.Range(1, Seeds) select (a, b, s)];
 
-    [Fact]
+    [Measure("BALANCE")]
     public void Measures_survival()
     {
-        if (Environment.GetEnvironmentVariable("BALANCE") is null) return;
         var games = Factions.All.SelectMany(a => Enumerable.Range(1, Seeds).SelectMany(s => new[]
         {
             ($"{a} seul, graine {s}", new SkirmishOptions { Mode = BattleMode.Survival, Slots = [Seat(a, a)], Seed = s * 101 }),
@@ -65,10 +64,9 @@ public class ModeBalanceTests(ITestOutputHelper output)
         Report("survie", games);
     }
 
-    [Fact]
+    [Measure("BALANCE")]
     public void Measures_zones()
     {
-        if (Environment.GetEnvironmentVariable("BALANCE") is null) return;
         var games = Pairs().AsParallel().AsOrdered().Select(p =>
         {
             var w = Play(new SkirmishOptions { Mode = BattleMode.Zones, Slots = [Seat(p.A, p.A), Seat(p.B, p.B)], Seed = p.Seed * 101 });
@@ -79,10 +77,9 @@ public class ModeBalanceTests(ITestOutputHelper output)
         Report("zones", games);
     }
 
-    [Fact]
+    [Measure("BALANCE")]
     public void Measures_assault()
     {
-        if (Environment.GetEnvironmentVariable("BALANCE") is null) return;
         var games = Pairs().AsParallel().AsOrdered().Select(p =>
         {
             var w = Play(new SkirmishOptions { Mode = BattleMode.Assault, Slots = [Seat(p.A, p.A, 1), Seat(p.B, p.B, 2)], Seed = p.Seed * 101 });
@@ -102,10 +99,9 @@ public class ModeBalanceTests(ITestOutputHelper output)
         }
     }
 
-    [Fact]
+    [Measure("BALANCE")]
     public void Measures_colossus_hunt()
     {
-        if (Environment.GetEnvironmentVariable("BALANCE") is null) return;
         var games = Pairs().AsParallel().AsOrdered().Select(p =>
         {
             var w = Play(new SkirmishOptions { Mode = BattleMode.ColossusHunt, Slots = [Seat(p.A, p.A), Seat(p.B, p.B)], Seed = p.Seed * 101 });
@@ -117,10 +113,9 @@ public class ModeBalanceTests(ITestOutputHelper output)
         output.WriteLine($"Colosse abattu {games.Count(g => g.Slain)}, par destruction {games.Count(g => g.World.Winner is not null && !g.Slain)}, nuls {games.Count(g => g.World.Winner is null)} sur {games.Count}");
     }
 
-    [Fact]
+    [Measure("BALANCE")]
     public void Measures_convoy()
     {
-        if (Environment.GetEnvironmentVariable("BALANCE") is null) return;
         var games = Pairs().AsParallel().AsOrdered().Select(p =>
         {
             var w = Play(new SkirmishOptions { Mode = BattleMode.Convoy, Slots = [Seat(p.A, p.A, Convoys.Defenders), Seat(p.B, p.B, Convoys.Escorts)], Seed = p.Seed * 101 });
@@ -134,10 +129,9 @@ public class ModeBalanceTests(ITestOutputHelper output)
         output.WriteLine($"escorte {games.Count(g => g.Escorted)}, défense {games.Count(g => g.World.Winner is not null && !g.Escorted)}, nuls {games.Count(g => g.World.Winner is null)} sur {games.Count}");
     }
 
-    [Fact]
+    [Measure("BALANCE")]
     public void Measures_attrition()
     {
-        if (Environment.GetEnvironmentVariable("BALANCE") is null) return;
         var games = Pairs().AsParallel().AsOrdered().Select(p =>
         {
             var w = Play(new SkirmishOptions { Mode = BattleMode.Attrition, Slots = [Seat(p.A, p.A), Seat(p.B, p.B)], Seed = p.Seed * 101 });
@@ -147,10 +141,9 @@ public class ModeBalanceTests(ITestOutputHelper output)
         output.WriteLine($"nuls {games.Count(g => g.w.Winner is null)} sur {games.Count}");
     }
 
-    [Fact]
+    [Measure("BALANCE")]
     public void Measures_regicide()
     {
-        if (Environment.GetEnvironmentVariable("BALANCE") is null) return;
         var duels = Environment.GetEnvironmentVariable("SEEDS") is null ? 2 : Seeds;
         var games = Pairs().Where(p => p.Seed <= duels).Select(p => (Game: $"{p.A} contre {p.B}, graine {p.Seed}", Slots: new List<Slot> { Seat(p.A, p.A), Seat(p.B, p.B) }, p.Seed))
             .Concat(Enumerable.Range(1, 3).Select(s => (Game: $"trois, graine {s}", Slots: Factions.All.Select(f => Seat(f, f)).ToList(), Seed: s)))
