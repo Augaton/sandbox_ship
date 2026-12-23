@@ -14,6 +14,26 @@ Les noms de faction Kla'ed, Nairan et Nautolan viennent des packs de Foozle. L'o
 version native montre aussi sa bannière (CC0, recadrée et ramenée à un pixel par pixel de
 dessin ; voir `godot/Game/assets/credits/LICENSE-foozle.txt`).
 
+## Sons
+
+| Œuvre | Auteur | Licence | Lien |
+|---|---|---|---|
+| Interface Sounds et Sci-Fi Sounds (1.0) | Kenney | CC0 | <https://www.kenney.nl> |
+
+Les fichiers de `godot/Game/assets/sounds` sont convertis en WAV mono ; le détail est dans
+`godot/Game/assets/credits/LICENSE-kenney.txt`. Le reste des bruitages et la musique sont
+synthétisés par le jeu.
+
+## Polices
+
+L'interface en jeu emploie deux polices, chacune avec son texte de licence (copié dans
+`godot/Game/assets/credits/` et dans chaque exécutable exporté) :
+
+| Police | Auteur | Licence | Lien |
+|---|---|---|---|
+| Rajdhani | Indian Type Foundry | SIL OFL 1.1 | <https://fonts.google.com/specimen/Rajdhani> |
+| Share Tech Mono | Carrois Type Design | SIL OFL 1.1 | <https://fonts.google.com/specimen/Share+Tech+Mono> |
+
 ## Moteur
 
 L'ouverture de la version native montre le logo de Godot Engine. Sa licence demande
