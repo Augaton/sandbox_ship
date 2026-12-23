@@ -166,8 +166,8 @@ public partial class Hud : CanvasLayer
         credits = money.Add(Text(""));
         if (campaign is null)
         {
-            creditsValue = money.Add(Text("", Colors.White, bold: true));
-            income = money.Add(Text("", Palette.Muted));
+            creditsValue = money.Add(Readout("", Colors.White, 18));
+            income = money.Add(Readout("", Palette.Muted));
         }
         row.AddChild(money);
         level = row.Add(Text("", Palette.Muted));
@@ -236,7 +236,7 @@ public partial class Hud : CanvasLayer
         radar = Plate(10, 8);
         radar.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
         var radarBox = Column(6);
-        radarBox.AddChild(Text("Radar", UiTheme.Header, 13, bold: true));
+        radarBox.AddChild(Header("Radar"));
         minimap = new Minimap(scene);
         radarBox.AddChild(minimap);
         quickbar = Flow(4);

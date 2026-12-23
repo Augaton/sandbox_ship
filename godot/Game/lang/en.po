@@ -11725,3 +11725,7 @@ msgstr "Radar"
 #: Game/scripts/Ui/Hud.Selection.cs
 msgid "Clique un vaisseau, ou une touche de 1 à 5."
 msgstr "Click a ship, or press a key from 1 to 5."
+
+#: Game/scripts/Ui/Menu.cs
+msgid "Polices de l'interface en jeu : Rajdhani (Indian Type Foundry) et Share Tech Mono (Carrois Type Design), sous licence SIL OFL 1.1."
+msgstr "In-game interface fonts: Rajdhani (Indian Type Foundry) and Share Tech Mono (Carrois Type Design), under the SIL OFL 1.1."

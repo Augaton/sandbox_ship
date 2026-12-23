@@ -16,6 +16,21 @@ public static class UiTheme
         Antialiasing = TextServer.FontAntialiasing.Gray,
     };
 
+    static Font Load(string file, double spacing = 0)
+    {
+        var face = GD.Load<FontFile>($"res://assets/fonts/{file}");
+        // The glyphs the face lacks (the one-half sign of the quick send, the superscript two) come from the mono font.
+        face.Fallbacks = [Mono];
+        face.Antialiasing = TextServer.FontAntialiasing.Gray;
+        return new FontVariation { BaseFont = face, SpacingGlyph = (int)spacing };
+    }
+
+    /// <summary>
+    /// The HUD's own faces (OFL, assets/credits): Rajdhani for what is pressed and what heads a block, Share Tech Mono for
+    /// readouts. The menus and their dialogs keep Mono: only the HUD's theme (Hud) and its headers take these.
+    /// </summary>
+    public static readonly Font ButtonFont = Load("Rajdhani-SemiBold.ttf", 1), HeaderFace = Load("Rajdhani-Bold.ttf", 2), Readout = Load("ShareTechMono-Regular.ttf");
+
     static Theme? theme;
 
     public static StyleBoxFlat Box(Color bg, Color? border = null, int pad = 8)
@@ -61,7 +76,7 @@ public static class UiTheme
     }
 
     /// <summary>The corners the HUD's plates and buttons cut: 14 pixels on a plate, 7 on a button (the in-game mockup).</summary>
-    public const int PlateCut = 14, ButtonCut = 7;
+    public const int PlateCut = 14, ButtonCut = 7, ButtonFontSize = 17;
 
     /// <summary>The HUD's own colors, from the mockup: a steel frame around a dark ink, buttons a little lighter, amber for what is chosen.</summary>
     public static readonly Color Steel = Palette.Hex(0x34465e), Ink = Palette.Hex(0x131922, 0.94f), Face = Palette.Hex(0x1d2733),
@@ -95,14 +110,16 @@ public static class UiTheme
         if (hud is not null) return hud;
         var t = new Theme();
         t.MergeWith(Get());
-        t.SetStylebox("normal", "Button", Cut(Face, FaceEdge, ButtonCut, 12, 6));
-        t.SetStylebox("hover", "Button", Cut(FaceHover, FaceEdge, ButtonCut, 12, 6));
-        t.SetStylebox("pressed", "Button", Cut(Face.Darkened(0.25f), FaceEdge, ButtonCut, 12, 6));
-        t.SetStylebox("hover_pressed", "Button", Cut(Face.Darkened(0.25f), FaceEdge, ButtonCut, 12, 6));
-        t.SetStylebox("disabled", "Button", Cut(FaceOff, FaceOffEdge, ButtonCut, 12, 6));
+        t.SetStylebox("normal", "Button", Cut(Face, FaceEdge, ButtonCut, 8, 6));
+        t.SetStylebox("hover", "Button", Cut(FaceHover, FaceEdge, ButtonCut, 8, 6));
+        t.SetStylebox("pressed", "Button", Cut(Face.Darkened(0.25f), FaceEdge, ButtonCut, 8, 6));
+        t.SetStylebox("hover_pressed", "Button", Cut(Face.Darkened(0.25f), FaceEdge, ButtonCut, 8, 6));
+        t.SetStylebox("disabled", "Button", Cut(FaceOff, FaceOffEdge, ButtonCut, 8, 6));
         t.SetStylebox("focus", "Button", new StyleBoxEmpty());
         t.SetColor("font_disabled_color", "Button", TextOff);
         t.SetColor("font_pressed_color", "Button", Palette.Text);
+        t.SetFont("font", "Button", ButtonFont);
+        t.SetFontSize("font_size", "Button", ButtonFontSize);
         return hud = t;
     }
 

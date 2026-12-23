@@ -61,6 +61,22 @@ public static class HudKit
         return l;
     }
 
+    /// <summary>The title of a block of the HUD (« Radar », « Objectif »): the mockup's header, in steel blue.</summary>
+    public static Label Header(string text, int size = 15)
+    {
+        var l = UiTheme.Text(text, UiTheme.Header, size);
+        l.AddThemeFontOverride("font", UiTheme.HeaderFace);
+        return l;
+    }
+
+    /// <summary>A number the HUD reads out (credits, income): Share Tech Mono.</summary>
+    public static Label Readout(string text, Color? color = null, int size = UiTheme.FontSize)
+    {
+        var l = UiTheme.Text(text, color, size);
+        l.AddThemeFontOverride("font", UiTheme.Readout);
+        return l;
+    }
+
     /// <summary>A paragraph as wide as its text, up to `max` pixels, wrapped past that.</summary>
     public static Label Para(string text, Color? color = null, int size = UiTheme.FontSize, int max = 512)
     {
@@ -190,8 +206,8 @@ public static class HudKit
         if (!outlines.TryGetValue((c, square, fill), out var boxes))
         {
             boxes = square ? (UiTheme.Box(Palette.Raised, c), UiTheme.Box(Palette.Raised.Lightened(0.08f), c))
-                : fill ? (UiTheme.Cut(c, c, UiTheme.ButtonCut, 12, 6), UiTheme.Cut(c.Lightened(0.15f), c, UiTheme.ButtonCut, 12, 6))
-                : (UiTheme.Cut(UiTheme.Face, c, UiTheme.ButtonCut, 12, 6), UiTheme.Cut(UiTheme.FaceHover, c, UiTheme.ButtonCut, 12, 6));
+                : fill ? (UiTheme.Cut(c, c, UiTheme.ButtonCut, 8, 6), UiTheme.Cut(c.Lightened(0.15f), c, UiTheme.ButtonCut, 8, 6))
+                : (UiTheme.Cut(UiTheme.Face, c, UiTheme.ButtonCut, 8, 6), UiTheme.Cut(UiTheme.FaceHover, c, UiTheme.ButtonCut, 8, 6));
             outlines[(c, square, fill)] = boxes;
         }
         b.AddThemeStyleboxOverride("normal", boxes.Normal);

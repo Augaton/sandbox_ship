@@ -16,7 +16,7 @@ public partial class Hud
     sealed record AbilityGroup(AbilityId Id, int Ready, double Active, double Wait);
 
     /// <summary>The panel's command buttons (classes of a mixed selection, stances, orders): a line of four fits its width.</summary>
-    const int CommandFont = 13, CommandHeight = 30;
+    const int CommandFont = 15, CommandHeight = 30;
 
     /// <summary>
     /// What is selected, from the top: what it is, its hull and shields, its ability (what it does and

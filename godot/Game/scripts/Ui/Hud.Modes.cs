@@ -92,7 +92,7 @@ public partial class Hud
         objective.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         var lines = Column(4);
         var head = lines.Add(Row(12));
-        head.AddChild(Text("Objectif", Palette.Muted, 13, bold: true));
+        head.AddChild(Header("Objectif"));
         objectiveTitle = head.Add(Text("", Palette.Accent, 16, bold: true));
         head.AddChild(Ignore(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill }));
         objectiveToggle = head.Add(Button("Réduire", () =>

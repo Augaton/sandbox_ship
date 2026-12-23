@@ -332,9 +332,9 @@ public partial class GalaxyHud : CanvasLayer
         row.AddChild(faction);
         var money = HudKit.Row(8);
         money.AddChild(Text("Crédits"));
-        credits = Text("", Palette.Accent, bold: true);
+        credits = HudKit.Readout("", Colors.White, 18);
         money.AddChild(credits);
-        income = Text("", Palette.Muted);
+        income = HudKit.Readout("", Palette.Muted);
         money.AddChild(income);
         owned = Text("", Palette.Muted);
         money.AddChild(owned);
