@@ -19,7 +19,7 @@ public partial class GalaxyScreen : Node
     /// <summary>Wide enough for two columns of production buttons, each a picture and a name beside it.</summary>
     public const float PanelW = 380;
     static readonly Color Neutral = Palette.Hex(0x6b7588);
-    static readonly Color LaneColor = Palette.Hex(0x2a3446);
+    static readonly Color LaneColor = Palette.Hex(0x3b4c66);
     static readonly Color BattleColor = Palette.Hex(0xe8705f);
     const double AutosaveMs = 20000;
     /// <summary>Time the galaxy may take per frame, in milliseconds.</summary>
@@ -977,7 +977,7 @@ public partial class GalaxyScreen : Node
         {
             var pa = g.Planets[a];
             var pb = g.Planets[b];
-            Draw.Line(u, Sx(pa.X), Sy(pa.Y), Sx(pb.X), Sy(pb.Y), LaneColor, 2);
+            Draw.Line(u, Sx(pa.X), Sy(pa.Y), Sx(pb.X), Sy(pb.Y), LaneColor, 1.5);
         }
         DrawMarksUnder(u);
         DrawRoutes(u);

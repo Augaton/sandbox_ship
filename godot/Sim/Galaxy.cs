@@ -690,6 +690,20 @@ public static partial class Galaxies
     }
 
     /// <summary>
+    /// Seconds a docked fleet would need to reach `dest` if it left now with `ships` and `heroes` (all of it by default): the route
+    /// SendFleet would take, lane by lane, at the pace of the slowest ship that leaves. Null when it is not docked or has no route.
+    /// </summary>
+    public static double? TravelEstimate(Galaxy g, Fleet fleet, int dest, ShipCounts? ships = null, IReadOnlyList<HeroId>? heroes = null)
+    {
+        if (fleet.At is not int at || FindPath(g, at, dest) is not { } path) return null;
+        return TravelTime(g, new Fleet
+        {
+            Side = fleet.Side, Ships = ships ?? fleet.Ships, Heroes = [.. heroes ?? fleet.Heroes],
+            From = at, To = path[0], Path = path.Skip(1).ToList(),
+        });
+    }
+
+    /// <summary>
     /// Where the ships built at a planet leave for once done (not in the web version); null, or
     /// the planet itself, clears it. Never a planet held by anyone but the side or its allies:
     /// each new ship would fly there alone and start a battle (CancelLostRallies).

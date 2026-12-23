@@ -148,6 +148,37 @@ public class FleetOrdersTests
     }
 
     [Fact]
+    public void The_estimate_before_sending_is_the_travel_time_after_sending()
+    {
+        var g = Quiet();
+        var route = FindPath(g, West, East)!;
+        var f = Home(g);
+        // The whole fleet, and a single ship: the slowest ship that leaves sets the pace, so a partial order may differ.
+        var one = OneShip(f);
+        var whole = TravelEstimate(g, f, route[2]);
+        var part = TravelEstimate(g, f, route[2], one.Ships, one.Heroes);
+        Assert.NotNull(whole);
+        Assert.NotNull(part);
+        Assert.True(part <= whole);
+        Assert.Null(TravelEstimate(g, f, West));
+        Assert.True(SendFleet(g, f.Id, route[2]).Ok);
+        Assert.Equal(whole!.Value, TravelTime(g, f), 6);
+    }
+
+    [Fact]
+    public void A_single_ship_sent_takes_the_time_of_the_estimate()
+    {
+        var g = Quiet();
+        var route = FindPath(g, West, East)!;
+        var f = Home(g);
+        var (ships, heroes) = OneShip(f);
+        var estimate = TravelEstimate(g, f, route[1], ships, heroes)!.Value;
+        Assert.True(SendFleet(g, f.Id, route[1], ships, heroes).Ok);
+        var moving = g.Fleets.Values.Single(x => x.At is null);
+        Assert.Equal(estimate, TravelTime(g, moving), 6);
+    }
+
+    [Fact]
     public void New_ships_leave_for_the_rally_point_and_the_fleet_at_home_stays()
     {
         var g = Quiet();

@@ -11697,3 +11697,11 @@ msgstr "Sandbox tools"
 #: Game/scripts/Ui/Hud.Dialogs.cs
 msgid "Ouvre ou ferme le panneau qui place des vaisseaux et des bâtiments, et donne des crédits."
 msgstr "Opens or closes the panel that places ships and buildings, and gives credits."
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Tes flottes y arrivent en {0} s"
+msgstr "Your fleets arrive there in {0} s"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Ta flotte y arrive en {0} s"
+msgstr "Your fleet arrives there in {0} s"

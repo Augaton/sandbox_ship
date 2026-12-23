@@ -855,6 +855,7 @@ public partial class GalaxyHud : CanvasLayer
         lastFleet = fleetSig;
         if (own is not null)
         {
+            var first = body.GetChildCount();
             condition = Text("", Palette.Muted, 12);
             body.AddChild(H3("Ta flotte", condition));
             var veterans = DescribeVeterans(own.Ranks);
@@ -899,6 +900,16 @@ public partial class GalaxyHud : CanvasLayer
             if (own.Ranks.Total() > 0) body.AddChild(Detachment());
             body.AddChild(Text("Clic droit sur une planète : envoyer ces vaisseaux.", Palette.Muted, wrap: true));
             body.AddChild(Text($"{Bindings.Label(Bindings.SendOne)} + clic droit : un seul vaisseau.", Palette.Muted, wrap: true));
+            // The section goes in a plate framed in amber: the fleet is the one picked, as the mockup frames it.
+            var frame = HudKit.Plate(10, 8, Palette.Accent.Lerp(UiTheme.Ink, 0.45f) with { A = 1 });
+            var inside = frame.Add(HudKit.Column(8));
+            var section = Enumerable.Range(first, body.GetChildCount() - first).Select(i => body.GetChild(i)).ToList();
+            foreach (var part in section)
+            {
+                body.RemoveChild(part);
+                inside.AddChild(part);
+            }
+            body.AddChild(frame);
         }
     }
 
@@ -1227,6 +1238,28 @@ public partial class GalaxyHud : CanvasLayer
         b.Paint();
     }
 
+    /// <summary>
+    /// When the fleet picked would arrive at `to` if a right click sent it now, by the route and at the pace the order would have
+    /// (Galaxies.TravelEstimate); with several planets selected, every fleet there whole, the last to arrive. Null when no fleet
+    /// is picked, or none could go.
+    /// </summary>
+    string? Arrival(Planet to)
+    {
+        if (scene.SelectedFleet is not null) return null;
+        var g = G;
+        var several = scene.Selection.Count > 1;
+        var (ships, heroes) = SendCounts();
+        double? last = null;
+        foreach (var from in scene.Targets.Where(id => id != to.Id))
+        {
+            if (Galaxies.FleetsAt(g, from, Player).FirstOrDefault() is not { } fleet) continue;
+            var eta = several ? Galaxies.TravelEstimate(g, fleet, to.Id) : Galaxies.TravelEstimate(g, fleet, to.Id, ships, heroes);
+            if (eta is { } t && t > (last ?? 0)) last = t;
+        }
+        if (last is not { } seconds) return null;
+        return several ? $"Tes flottes y arrivent en {N(Math.Ceiling(seconds))} s" : $"Ta flotte y arrive en {N(Math.Ceiling(seconds))} s";
+    }
+
     /// <summary>Summary of the planet under the pointer, so that it can be read without selecting it.</summary>
     public void Tooltip(int? planetId, Vector2 at)
     {
@@ -1253,6 +1286,7 @@ public partial class GalaxyHud : CanvasLayer
             lines.Add($"Revenu +{N(Math.Round(Galaxies.PlanetIncome(g, p), 1))}/s");
             foreach (var f in Galaxies.FleetsAt(g, p.Id).Where(f => Galaxies.FleetVisible(g, Player, f)))
                 lines.Add($"{NameOf(f.Side)} : {DescribeShips(f.Ships, f.Heroes)}{Condition(f)}");
+            if (Arrival(p) is { } arrival) lines.Add(arrival);
             if (Galaxies.BattleAt(g, p.Id)) lines.Add("Combat en cours");
             else if (p.Occupation is { } occ) lines.Add($"Prise par {NameOf(occ.Side)} dans {N(Math.Ceiling(occ.Remaining))} s");
         }

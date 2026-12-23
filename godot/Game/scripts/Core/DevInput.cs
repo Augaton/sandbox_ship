@@ -1,7 +1,8 @@
 // --input="FRAME:ACTION;...": a run that plays what a player would do, through the same input as a player's (the pointer moves
 // onto a button, then presses and releases it), to check a screen by using it. A click takes a frame after the pointer moved.
 // FRAME counts from the first screen shown (Main.Started), like --frames, so a slow load shifts nothing. Actions: key:NAME,
-// click:TEXT or X,Y, rclick:TEXT or X,Y (right button), drag:X1,Y1>X2,Y2 (press, move over a few frames, release), snap:NAME.
+// click:TEXT or X,Y, rclick:TEXT or X,Y (right button), drag:X1,Y1>X2,Y2 (press, move over a few frames, release), move:X,Y (the pointer only,
+// to show what hovering shows), snap:NAME.
 using Godot;
 
 namespace SandboxShip.Core;
@@ -47,6 +48,9 @@ public static class DevInput
                         queued.Enqueue(new InputEventMouseMotion { Position = step, GlobalPosition = step, ButtonMask = MouseButtonMask.Left });
                     }
                     queued.Enqueue(Press(MouseButton.Left, end, false));
+                    break;
+                case "move" when Point(arg) is Vector2 hover:
+                    Input.ParseInputEvent(new InputEventMouseMotion { Position = hover, GlobalPosition = hover });
                     break;
                 case "rclick" when Point(arg) is Vector2 target:
                     Input.ParseInputEvent(new InputEventMouseMotion { Position = target, GlobalPosition = target });
