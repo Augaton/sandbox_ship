@@ -208,7 +208,7 @@ public partial class GalaxyHud
         box.AddChild(Heading(OfferTitle(o), o.From, 22));
         box.AddChild(HudKit.Para(OfferText(o)));
         box.AddChild(HudKit.Para(ultimatum ? $"Tu as {Left(Galaxies.UltimatumTime)} pour répondre."
-            : $"L'offre tient {Left(Galaxies.OfferTime)} ; l'écran Diplomatie (T) la garde jusque-là.", Palette.Muted));
+            : $"L'offre tient {Left(Galaxies.OfferTime)} ; l'écran Diplomatie ({Bindings.Label(Bindings.Diplomacy)}) la garde jusque-là.", Palette.Muted));
         var buttons = new List<Button>
         {
             Btn(ultimatum ? "Céder" : "Accepter", () =>

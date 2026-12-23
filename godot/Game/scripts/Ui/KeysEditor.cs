@@ -116,6 +116,7 @@ public partial class KeysEditor : VBoxContainer
         capturing = null;
         if (k.Keycode == Key.Escape) notice.Text = "";
         else if (k.PhysicalKeycode is >= Key.Key1 and <= Key.Key9) notice.Text = "1 à 9 servent aux groupes : choisis une autre touche.";
+        else if (k.Keycode is >= Key.F1 and <= Key.F4) notice.Text = "F1 à F4 servent aux signets de la vue : choisis une autre touche.";
         else
         {
             // The view's keys go by their place on the keyboard, as their defaults do; the others by what is printed on them.

@@ -58,7 +58,7 @@ public partial class ReplayBar : CanvasLayer
         about.AddChild(clock);
         row.AddChild(about);
 
-        pause = HudKit.Button("Pause", scene.TogglePause, "Espace");
+        pause = HudKit.Button("Pause", scene.TogglePause, Bindings.Label(Bindings.Pause));
         pause.CustomMinimumSize = new Vector2(96, 40);
         row.AddChild(pause);
         foreach (var s in Speeds)

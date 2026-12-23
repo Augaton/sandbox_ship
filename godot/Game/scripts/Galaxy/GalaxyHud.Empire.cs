@@ -17,10 +17,10 @@ public partial class GalaxyHud
     /// <summary>Entries the log keeps.</summary>
     const int LogSize = 30;
 
-    static readonly (Drawer Id, string Label, string Title, string Key)[] Drawers =
+    static readonly (Drawer Id, string Label, string Title, string Binding)[] Drawers =
     [
-        (Drawer.Fleets, "Flottes", "Tes flottes", "F"), (Drawer.Empire, "Empire", "Empire", "E"), (Drawer.Log, "Journal", "Journal", "J"),
-        (Drawer.Diplomacy, "Diplomatie", "Diplomatie", "T"),
+        (Drawer.Fleets, "Flottes", "Tes flottes", Bindings.Fleets), (Drawer.Empire, "Empire", "Empire", Bindings.Empire), (Drawer.Log, "Journal", "Journal", Bindings.Log),
+        (Drawer.Diplomacy, "Diplomatie", "Diplomatie", Bindings.Diplomacy),
     ];
 
     Drawer drawer;
@@ -50,7 +50,7 @@ public partial class GalaxyHud
     HBoxContainer DrawerButtons()
     {
         var row = HudKit.Row(4);
-        foreach (var (id, label, title, key) in Drawers)
+        foreach (var (id, label, title, binding) in Drawers)
         {
             // Diplomacy has a screen of its own.
             var b = Btn(label, () =>
@@ -58,7 +58,7 @@ public partial class GalaxyHud
                 if (id == Drawer.Diplomacy) ToggleDiplomacy();
                 else ToggleDrawer(id);
             });
-            b.TooltipText = $"{title} ({key})";
+            b.TooltipText = $"{title} ({Bindings.Label(binding)})";
             drawerButtons.Add((b, id));
             row.AddChild(b);
         }
