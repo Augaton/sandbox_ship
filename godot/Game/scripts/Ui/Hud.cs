@@ -100,7 +100,8 @@ public partial class Hud : CanvasLayer
     PanelContainer? sandboxPanel;
     OptionButton? spawnFaction, spawnWhat;
     Button? spawnButton;
-    PanelContainer pilotBanner = null!;
+    PanelContainer pilotBanner = null!, pauseBanner = null!;
+    Label pauseText = null!;
     RichTextLabel pilotText = null!;
     PanelContainer tip = null!;
     VBoxContainer tipLines = null!;
@@ -567,6 +568,12 @@ public partial class Hud : CanvasLayer
         bannerArea.SetAnchorsPreset(Control.LayoutPreset.TopWide);
         bannerArea.OffsetTop = 64;
         root.AddChild(bannerArea);
+        pauseBanner = Ignore(Plate(16, 6));
+        pauseBanner.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+        pauseBanner.Visible = false;
+        pauseText = Text(PauseLine(), Palette.Accent, bold: true);
+        pauseBanner.AddChild(pauseText);
+        bannerArea.AddChild(pauseBanner);
         pilotBanner = Plate(12, 8, Palette.Accent);
         pilotBanner.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         pilotBanner.Visible = false;
@@ -581,6 +588,9 @@ public partial class Hud : CanvasLayer
         tip.AddChild(tipLines);
         root.AddChild(tip);
     }
+
+    /// <summary>The line of the banner under the top bar while the battle stands still, as the galaxy's.</summary>
+    static string PauseLine() => $"En pause : {Bindings.Label(Bindings.Pause)} lance le temps";
 
     /// <summary>Shows the outcome of a command when it was refused.</summary>
     void Report(Result r)
@@ -629,7 +639,10 @@ public partial class Hud : CanvasLayer
         if (root is null) return;
         PlaceTip();
         toasts.Tick();
-        FadeObjective();
+        FoldObjective();
+        var paused = scene.Paused && !menuPaused && modal is null;
+        pauseBanner.Visible = paused;
+        if (paused && pauseText.Text != PauseLine()) pauseText.Text = PauseLine();
         Layout();
         TickModes(delta);
         timer -= delta;

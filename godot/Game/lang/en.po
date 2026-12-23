@@ -11705,3 +11705,15 @@ msgstr "Your fleets arrive there in {0} s"
 #: Game/scripts/Galaxy/GalaxyHud.cs
 msgid "Ta flotte y arrive en {0} s"
 msgstr "Your fleet arrives there in {0} s"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "Réduire"
+msgstr "Fold"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "Afficher"
+msgstr "Show"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "Objectif : le lire ou le replier"
+msgstr "Goal: read it or fold it"

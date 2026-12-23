@@ -70,47 +70,59 @@ public partial class Hud
         return camps;
     }
 
-    /// <summary>How long the objective shows at the start of a battle, then how long it fades, in milliseconds.</summary>
-    const double ObjectiveLife = 9000, ObjectiveFade = 600;
+    /// <summary>How long the objective shows open at the start of a battle, in milliseconds: then it folds to its title.</summary>
+    const double ObjectiveLife = 9000;
 
     PanelContainer? objective;
+    Label objectiveTitle = null!, objectiveText = null!;
+    Button objectiveToggle = null!;
+    /// <summary>When the objective folds by itself; 0 once it has, or once the player has used its button.</summary>
     double objectiveEnd;
 
     /// <summary>
-    /// At the start of a battle set up in a lobby: how to win it, under the mode panel, for a few
-    /// seconds; the panel keeps the score after. None in the campaign, the tutorial, the sandbox, a
-    /// replay or for a spectator, nor in a battle joined late.
+    /// At the start of a battle set up in a lobby: how to win it, under the mode panel, open for a few seconds, then folded to
+    /// its title with a button to read it again (the text is made anew when it opens: a deadline counts down). None in the
+    /// campaign, the tutorial, the sandbox, a replay or for a spectator, nor in a battle joined late.
     /// </summary>
     void BuildObjective()
     {
         var o = scene.Opts;
         if (campaign is not null || sandbox || o.Tutorial || o.Replay is not null || o.Net is { Watching: true } || World.Time > 5) return;
-        var (title, text) = Objective();
-        objective = Ignore(Plate(14, 10, Palette.Accent));
+        objective = Ignore(Plate(14, 8));
         objective.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         var lines = Column(4);
-        lines.AddChild(Text(title, Palette.Accent, 16, bold: true));
-        var line = Text(text, wrap: true);
-        line.CustomMinimumSize = new Vector2(Math.Min(560, Screen.X - 64), 0);
-        lines.AddChild(line);
+        var head = lines.Add(Row(12));
+        head.AddChild(Text("Objectif", Palette.Muted, 13, bold: true));
+        objectiveTitle = head.Add(Text("", Palette.Accent, 16, bold: true));
+        head.AddChild(Ignore(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill }));
+        objectiveToggle = head.Add(Button("Réduire", () =>
+        {
+            objectiveEnd = 0;
+            ShowObjective(!objectiveText.Visible);
+        }, "Objectif : le lire ou le replier", 32));
+        objectiveText = lines.Add(Text("", wrap: true));
+        objectiveText.CustomMinimumSize = new Vector2(Math.Min(560, Screen.X - 64), 0);
         objective.AddChild(lines);
         pilotBanner.GetParent().AddChild(objective);
+        ShowObjective(true);
         objectiveEnd = BattleScreen.Now + ObjectiveLife;
     }
 
-    /// <summary>The objective fades out once read; it goes at once when a dialog opens over it.</summary>
-    void FadeObjective()
+    void ShowObjective(bool open)
     {
-        if (objective is null) return;
-        var left = objectiveEnd - BattleScreen.Now;
-        if (modal is null && left > 0) return;
-        if (modal is null && left > -ObjectiveFade)
-        {
-            objective.Modulate = new Color(1, 1, 1, (float)(1 + left / ObjectiveFade));
-            return;
-        }
-        objective.QueueFree();
-        objective = null;
+        var (title, text) = Objective();
+        objectiveTitle.Text = title;
+        if (open) objectiveText.Text = text;
+        objectiveText.Visible = open;
+        objectiveToggle.Text = open ? "Réduire" : "Afficher";
+    }
+
+    /// <summary>The objective folds once read; it folds at once when a dialog opens over it.</summary>
+    void FoldObjective()
+    {
+        if (objective is null || objectiveEnd == 0 || (modal is null && BattleScreen.Now < objectiveEnd)) return;
+        objectiveEnd = 0;
+        ShowObjective(false);
     }
 
     /// <summary>The mode's way to win, as the player plays it: in an assault, its role.</summary>

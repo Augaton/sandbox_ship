@@ -90,7 +90,7 @@ public partial class GalaxyHud
         margin.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         foreach (var (side, px) in new[] { ("left", 16), ("right", 16), ("top", 64), ("bottom", 16) }) margin.AddThemeConstantOverride($"margin_{side}", px);
         layer.AddChild(margin);
-        var panel = Panel(16, 14);
+        var panel = Plate(16, 14);
         margin.AddChild(panel);
         var col = Column(12);
         panel.AddChild(col);
