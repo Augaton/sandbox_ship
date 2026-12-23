@@ -41,6 +41,9 @@ public static class GalaxySave
     /// </summary>
     public const int MaxOfAClass = 2000;
 
+    /// <summary>Most planets, lanes, fleets and events under way a save may hold: a few times what the largest galaxy and its longest campaign make.</summary>
+    public const int MaxPlanets = 256, MaxLanes = 1024, MaxFleets = 4096, MaxEvents = 1024;
+
     sealed class SavedGalaxy
     {
         public int Version;
@@ -254,6 +257,9 @@ public static class GalaxySave
         // file with thousands of them froze the game for minutes as it read (the load screen reads
         // the latest save as it opens).
         if (s.Factions.Count > Lobby.MaxSeats) return false;
+        // The map's own parts, a few times the largest galaxy made (GalaxyGen.Sizes): a 4 MiB file of them takes the paths, the
+        // interceptions and the AI minutes each time they are asked for.
+        if (s.Planets.Count > MaxPlanets || s.Lanes.Count > MaxLanes || s.Fleets.Count > MaxFleets || s.Ongoing.Count > MaxEvents) return false;
         var n = s.Planets.Count;
         bool Known(int planet) => (uint)planet < (uint)n;
         static int Count(int v) => Math.Clamp(v, 0, GalaxySnapshot.MaxLevel);
@@ -289,9 +295,19 @@ public static class GalaxySave
             }
             p.Repeat = [.. p.Repeat.Distinct()];
         }
-        foreach (var f in s.Factions) Galaxies.SaneAncient(s.Planets, f);
+        foreach (var f in s.Factions)
+        {
+            Galaxies.SaneAncient(s.Planets, f);
+            // The AI indexes the planets by these two as it plans: one off the map fails at its first turn.
+            if (f.AI is { } ai)
+            {
+                if (ai.Staging is int staging && !Known(staging)) ai.Staging = null;
+                if (ai.Target is int target && !Known(target)) ai.Target = null;
+            }
+        }
         s.Lanes.RemoveAll(l => !Known(l.A) || !Known(l.B));
-        s.Fleets.RemoveAll(f => !Known(f.From) || !Known(f.Came) || f.At is int at && !Known(at) || f.To is int to && !Known(to) || !f.Path.TrueForAll(Known));
+        // A fleet is somewhere (At) or on its way (To): one that is neither is nowhere the AI could take it from.
+        s.Fleets.RemoveAll(f => !Known(f.From) || !Known(f.Came) || f.At is null && f.To is null || f.At is int at && !Known(at) || f.To is int to && !Known(to) || !f.Path.TrueForAll(Known));
         foreach (var f in s.Fleets)
         {
             Ships(f.Ships);
@@ -302,8 +318,8 @@ public static class GalaxySave
             f.MissionAt = Amount(f.MissionAt);
             if (f.AwaySince is double away && !double.IsFinite(away)) f.AwaySince = null;
             if (!f.IsGhost) (f.Mission, f.Revealed, f.AwaySince) = (GhostMission.None, false, null);
-            // A fleet a raid holds is a docked one, its end a time no later than a whole hold from now; a ghost is never held.
-            if (f.HeldUntil is double held) f.HeldUntil = f.At is null || f.IsGhost || !double.IsFinite(held) ? null : Math.Min(held, Amount(s.Time) + Galaxies.CaptiveHold);
+            // A fleet a raid holds is a docked one, its end a time no later than a whole hold from now; a ghost is never held, nor a band of the Errants (nothing frees a band that is its own hold).
+            if (f.HeldUntil is double held) f.HeldUntil = f.At is null || f.IsGhost || f.Side == Faction.Errant || !double.IsFinite(held) ? null : Math.Min(held, Amount(s.Time) + Galaxies.CaptiveHold);
             // Battles are not saved (Serialize): their fleets fight again from the map.
             f.BattleId = null;
             Galaxies.SaneTraining(f);
@@ -420,8 +436,11 @@ public static class GalaxySave
         static HeroId Parse(string? s)
         {
             var parts = (s ?? "").Split('-');
-            if (parts.Length != 2) throw new JsonException($"Héros inconnu : {s}");
-            return new HeroId(Enum.Parse<Faction>(parts[0], true), Enum.Parse<HeroRole>(parts[1], true));
+            if (parts.Length != 2 || !Enum.TryParse<Faction>(parts[0], true, out var faction) || !Enum.TryParse<HeroRole>(parts[1], true, out var role))
+                throw new JsonException($"Héros inconnu : {s}");
+            // A pair of defined enums is not a hero: the Errants have none, and every table of heroes is indexed by the pair.
+            var id = new HeroId(faction, role);
+            return Data.Heroes.Defs.ContainsKey(id) ? id : throw new JsonException($"Héros inconnu : {s}");
         }
 
         public override HeroId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => Parse(reader.GetString());

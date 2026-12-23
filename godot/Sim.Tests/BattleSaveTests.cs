@@ -251,6 +251,22 @@ public class BattleSaveTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void A_save_with_a_hull_bonus_that_is_no_share_is_refused()
+    {
+        var w = Battle(BattleMode.Standard, 9);
+        BattleSaves.Read(new MemoryStream(File(w)));
+        // Every ship built after the load is born with it: not a number, or under nothing, or past a whole hull more.
+        foreach (var bad in new[] { double.NaN, double.PositiveInfinity, -2, 1e300 })
+        {
+            w.Factions[Player].HullBonus = bad;
+            var e = Record.Exception(() => BattleSaves.Read(new MemoryStream(File(w))));
+            Assert.Equal(BattleSaves.Damaged, Assert.IsType<InvalidDataException>(e).Message);
+        }
+        w.Factions[Player].HullBonus = Galaxies.AlloysHull;
+        BattleSaves.Read(new MemoryStream(File(w)));
+    }
+
+    [Fact]
     public void A_save_with_an_order_off_the_map_or_a_queue_of_no_number_is_refused()
     {
         void Refused(World w)

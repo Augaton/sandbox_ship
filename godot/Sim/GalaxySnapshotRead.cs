@@ -533,7 +533,8 @@ public static partial class GalaxySnapshot
         Tag.GhostMissionDone => new GhostMissionDone(PlanetOf(r, g), SideOf(r), Valid<GhostMission>(r.ReadByte()), Price(r.ReadDouble())),
         Tag.PlanetSabotaged => new PlanetSabotaged(PlanetOf(r, g), SideOf(r), Valid<GhostMission>(r.ReadByte()), Price(r.ReadDouble())),
         Tag.GhostRecalled => new GhostRecalled(PlanetOf(r, g), SideOf(r)),
-        Tag.GhostSwept => new GhostSwept(PlanetOf(r, g), SideOf(r), Level(r)),
+        // The fleets a sweep found: ghosts that lurk do not merge, a planet may hold more than a level's worth.
+        Tag.GhostSwept => new GhostSwept(PlanetOf(r, g), SideOf(r), Count(r)),
         Tag.Captured => new Captured(PlanetOf(r, g), SideOf(r), OptionalSide(r)),
         Tag.PlanetBuilt => new PlanetBuilt(PlanetOf(r, g), SideOf(r), r.ReadText(), r.ReadBoolean()),
         Tag.TechResearched => new TechResearched(SideOf(r), Valid<TechId>(r.ReadByte())),

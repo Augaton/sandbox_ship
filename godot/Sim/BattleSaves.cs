@@ -223,7 +223,7 @@ public static class BattleSaves
             && OnMap(f.RallyX, f.RallyY);
         var sane = GalaxySave.Complete(w) && w.Origin is not null
             && w.Width is >= World.MinSide and <= World.MaxSide && w.Height is >= World.MinSide and <= World.MaxSide && Finite(w.Time) && w.Time >= 0 && w.StepCount >= 0
-            && w.Factions.ContainsKey(info.Player) && w.Factions.All(f => f.Key == f.Value.Id && Finite(f.Value.Credits) && Queues(f.Value))
+            && w.Factions.ContainsKey(info.Player) && w.Factions.All(f => f.Key == f.Value.Id && Finite(f.Value.Credits) && Finite(f.Value.HullBonus) && f.Value.HullBonus is >= 0 and <= 1 && Queues(f.Value))
             && w.Entities.Consistent() && w.Entities.All(e => e.Id > 0 && e.Id < w.NextId && Known(e) && w.Factions.ContainsKey(e.Side) && Structures.LevelFits(e)
                 && OnMap(e.X, e.Y) && e.Radius is > 0 and <= 2000 && Finite(e.Angle) && Finite(e.Speed) && Finite(e.Hull) && Finite(e.MaxHull) && Finite(e.Shield) && Timers(e)
                 && (e.Order is null || Spot(e.Order)) && (e.Queue is null || e.Queue.TrueForAll(Spot)))

@@ -325,6 +325,9 @@ public static partial class Galaxies
         if (!Enum.IsDefined(kind) || Teammates(g, from, to) || !g.Factions.TryGetValue(from, out var a) || !g.Factions.TryGetValue(to, out var b))
             return Result.Fail("Aucun accord possible");
         if (a.Eliminated || b.Eliminated) return Result.Fail("Faction éliminée");
+        // Whatever its kind, an offer's sum is sent to its target as a price (GalaxySnapshotRead.Price), and a sum outside this makes the
+        // target's replica unreadable: the player is dropped from the game until the offer lapses. A deal with no sum (a truce) carries 0.
+        if (!double.IsFinite(amount) || amount < 0 || amount > MaxTribute) return Result.Fail("Montant invalide");
         if (g.Offers.Exists(o => o.From == from && o.To == to && o.Kind == kind)) return Result.Fail("Offre déjà faite");
         switch (kind)
         {

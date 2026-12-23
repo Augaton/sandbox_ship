@@ -327,7 +327,8 @@ public static partial class Galaxies
                 continue;
             }
             var before = x.Remaining;
-            x.Remaining -= dt;
+            // Not below nothing: a defence over a planet still fought for outlives its time, and the replica refuses a negative time.
+            x.Remaining = Math.Max(0, x.Remaining - dt);
             if (x.Kind == AimKind.Destroy)
             {
                 if ((int)before != (int)x.Remaining) Follow(g, x);

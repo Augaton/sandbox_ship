@@ -239,7 +239,8 @@ public static partial class GalaxySnapshot
             w.Write7BitEncodedInt(x.A.Id);
             w.Write7BitEncodedInt(x.B.Id);
             w.Write7BitEncodedInt(x.Planet);
-            w.Write((float)x.Remaining);
+            // A goal saved before its time stopped at nothing may hold less (UpdateGoals): the replica takes no negative time.
+            w.Write((float)Math.Max(0, x.Remaining));
             w.Write((float)x.Need);
             w.Write((float)x.ShareA);
             w.Write((float)x.ShareB);
@@ -270,7 +271,8 @@ public static partial class GalaxySnapshot
         {
             w.Write((byte)b.Kind);
             w.Write7BitEncodedInt(b.Planet);
-            w.Write7BitEncodedInt(b.By.Id);
+            // The victim learns that its production is halted, not by whom (PlanetSabotaged): a viewer who is not the saboteur's ally gets its own side.
+            w.Write7BitEncodedInt(Allies(g, b.By, viewer) ? b.By.Id : viewer.Id);
             w.Write((float)Math.Max(0, b.Until - g.Time));
         }
         var told = (events ?? g.Events).Where(ev => Tells(g, viewer, ev, seen)).ToList();

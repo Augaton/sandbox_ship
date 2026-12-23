@@ -37,7 +37,11 @@ while [ $# -gt 0 ]; do
 done
 
 if [ "$uninstall" = 1 ]; then
-  rm -rf "$dir" "$apps/sandbox-ship.desktop"
+  # Only what the install put there: a folder given with --dir may hold other things (the install copies straight into it).
+  [ -x "$dir/SandboxShip.x86_64" ] || { echo "No Sandbox Ship in $dir." >&2; exit 1; }
+  rm -rf "$dir"/data_Game_*
+  rm -f "$dir/SandboxShip.x86_64" "$dir/sandbox-ship.png" "$apps/sandbox-ship.desktop"
+  rmdir "$dir" 2>/dev/null || true
   rm -f "$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")/sandbox-ship.desktop"
   echo "Sandbox Ship removed. Saves and settings kept in: $user"
   exit 0

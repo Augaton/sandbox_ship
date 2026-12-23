@@ -190,6 +190,30 @@ public class GoalsTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void A_defence_over_a_fight_that_outlives_its_time_stays_at_no_time_and_its_snapshot_is_readable()
+    {
+        var (g, front) = Front();
+        var capital = Capital(g, Klaed);
+        Ships(g, Nautolan, front, 3);
+        Assert.True(SetGoal(g, Klaed, Nairan, capital, AimKind.Defend).Ok);
+        var goal = g.Goals[0];
+        (goal.ShareA, goal.ShareB) = (goal.Need, goal.Need);
+        Ships(g, Nautolan, capital, 5).ArrivedAt = g.Time + 1;
+        StepGalaxy(g);
+        Assert.Single(g.Battles).Status = BattleStatus.Auto;
+        goal.Remaining = 0.05;
+        for (var i = 0; i < 5; i++) StepGalaxy(g);
+        // The fight goes on past the time: the goal is still pending, with nothing left, not less than nothing (the replica refuses a negative time).
+        Assert.Single(g.Battles);
+        Assert.Single(g.Goals);
+        Assert.Equal(0, goal.Remaining);
+        Assert.Equal(0, Assert.Single(Replica(g, Klaed).Goals).Remaining);
+        // A goal saved by an older build with less than nothing left is sent as nothing.
+        goal.Remaining = -3;
+        Assert.Equal(0, Assert.Single(Replica(g, Klaed).Goals).Remaining);
+    }
+
+    [Fact]
     public void A_fight_over_the_planet_at_the_last_moment_is_let_to_end_before_the_goal_is_judged()
     {
         var (g, front) = Front();

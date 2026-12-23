@@ -945,6 +945,17 @@ public static partial class Galaxies
     /// each other's planets: on a neutral one, the first to come takes it while the other waits
     /// by. Errant war bands never take a planet.
     /// </summary>
+    /// <summary>Whether the fleets standing at a planet are all of one side, which owns it, or which is no faction's where no faction owns it: DetectConflicts has nothing to do there.</summary>
+    static bool Alone(Galaxy g, Planet planet, List<Fleet> fleets)
+    {
+        var side = fleets[0].Side;
+        foreach (var f in fleets)
+        {
+            if (f.Side != side) return false;
+        }
+        return (planet.Owner is Side owner ? owner == side : !IsFaction(g, side)) && !AtWar(g, side, side);
+    }
+
     static void DetectConflicts(Galaxy g)
     {
         // The fleets standing at each planet, in one walk over the fleets and in their order, as
@@ -962,6 +973,13 @@ public static partial class Galaxies
             if (BattleAt(g, planet.Id)) continue;
             // No fleet there: no one takes it, no one fights over it.
             if (standing is null || !standing.TryGetValue(planet.Id, out var fleets))
+            {
+                planet.Occupation = null;
+                continue;
+            }
+            // One side alone, on its own planet, or on one no faction holds with a band that is no faction's (the Errants): nobody to fight
+            // nor to take it from, the same as the general case below finds (most planets with a fleet are in this case: no lists to make).
+            if (Alone(g, planet, fleets))
             {
                 planet.Occupation = null;
                 continue;
@@ -1583,7 +1601,8 @@ public static partial class Galaxies
                 what = Data.Heroes.Defs[item.Hero].Name;
                 break;
             case GalaxyBuildKind.Station:
-                planet.Station++;
+                // CanBuild keeps a queue within the last level; a save's queue is not CanBuild's (a level past the last has no station to fight in).
+                planet.Station = Math.Min(planet.Station + 1, Station.Levels.Count);
                 what = planet.Station == 1 ? Station.Name : $"{Station.Name} niveau {planet.Station}";
                 break;
             case GalaxyBuildKind.Institute:
@@ -1591,7 +1610,7 @@ public static partial class Galaxies
                 what = BuildingNames[item.Kind];
                 break;
             case GalaxyBuildKind.Academy:
-                planet.Academy++;
+                planet.Academy = Math.Min(planet.Academy + 1, AcademyLevels);
                 what = planet.Academy == 1 ? BuildingNames[item.Kind] : $"{BuildingNames[item.Kind]} niveau {planet.Academy}";
                 break;
             default:
@@ -1639,18 +1658,22 @@ public static partial class Galaxies
     /// The front of each queue progresses; nothing is built on a planet under attack. Classes in
     /// a loop go back in the queue once none of them waits there; short of credits, they wait.
     /// </summary>
+    /// <summary>The first of a planet's queue gets `dt` nearer to done, and is built when it is.</summary>
+    static void Advance(Galaxy g, Planet planet, List<GalaxyQueueItem> queue, double dt)
+    {
+        var item = queue.Count > 0 ? queue[0] : null;
+        if (item is null || (item.Remaining -= dt) > 0) return;
+        queue.RemoveAt(0);
+        Finish(g, planet, item);
+    }
+
     static void UpdateProduction(Galaxy g, double dt)
     {
         foreach (var planet in g.Planets)
         {
             if (planet.Owner is not Side owner || BattleAt(g, planet.Id) || Halted(g, planet.Id)) continue;
-            foreach (var queue in new[] { planet.Buildings, planet.Units })
-            {
-                var item = queue.Count > 0 ? queue[0] : null;
-                if (item is null || (item.Remaining -= dt) > 0) continue;
-                queue.RemoveAt(0);
-                Finish(g, planet, item);
-            }
+            Advance(g, planet, planet.Buildings, dt);
+            Advance(g, planet, planet.Units, dt);
             foreach (var cls in planet.Repeat)
             {
                 if (!planet.Units.Exists(q => q.Kind == GalaxyBuildKind.Ship && q.Cls == cls)) EnqueueBuild(g, owner, planet.Id, GalaxyBuild.Ship(cls));

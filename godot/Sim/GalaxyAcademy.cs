@@ -152,7 +152,14 @@ public static partial class Galaxies
     /// <summary>The formations advance; one ends when it cannot go on, or when it is done and its ships climb.</summary>
     static void UpdateTraining(Galaxy g, double dt)
     {
-        foreach (var fleet in g.Fleets.Values.ToList())
+        // Copied to be changed while walked, only when there is something to walk.
+        List<Fleet>? training = null;
+        foreach (var f in g.Fleets.Values)
+        {
+            if (f.Training is not null) (training ??= []).Add(f);
+        }
+        if (training is null) return;
+        foreach (var fleet in training)
         {
             if (fleet.Training is not { } t) continue;
             if (fleet.At is not int at || fleet.BattleId is not null || g.Planets[at].Owner != fleet.Side || g.Planets[at].Academy <= 0 || BattleAt(g, at))

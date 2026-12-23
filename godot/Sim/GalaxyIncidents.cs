@@ -81,17 +81,31 @@ public static partial class Galaxies
     /// Whether an ion storm closes the lane between two planets: it closes all those of its
     /// planet. Lanes are short and many: closing one alone costs a fleet a second of detour.
     /// </summary>
-    public static bool StormOn(Galaxy g, int a, int b) =>
-        g.Ongoing.Count > 0 && g.Ongoing.Exists(i => i.Kind == IncidentKind.IonStorm && (i.Planet == a || i.Planet == b));
+    public static bool StormOn(Galaxy g, int a, int b)
+    {
+        // A walk, not Exists with a closure: asked for every lane and planet, at every step.
+        foreach (var i in g.Ongoing)
+        {
+            if (i.Kind == IncidentKind.IonStorm && (i.Planet == a || i.Planet == b)) return true;
+        }
+        return false;
+    }
 
-    public static bool Booming(Galaxy g, int planetId) =>
-        g.Ongoing.Count > 0 && g.Ongoing.Exists(i => i.Kind == IncidentKind.TradeBoom && i.Planet == planetId);
+    public static bool Booming(Galaxy g, int planetId) => Running(g, IncidentKind.TradeBoom, planetId);
+
+    static bool Running(Galaxy g, IncidentKind kind, int planetId)
+    {
+        foreach (var i in g.Ongoing)
+        {
+            if (i.Kind == kind && i.Planet == planetId) return true;
+        }
+        return false;
+    }
 
     /// <summary>Income factor of a planet: doubled during a trade boom.</summary>
     public static double BoomOf(Galaxy g, Planet p) => Booming(g, p.Id) ? BoomIncome : 1;
 
-    public static bool Disturbed(Galaxy g, int planetId) =>
-        g.Ongoing.Count > 0 && g.Ongoing.Exists(i => i.Kind == IncidentKind.Disturbed && i.Planet == planetId);
+    public static bool Disturbed(Galaxy g, int planetId) => Running(g, IncidentKind.Disturbed, planetId);
 
     /// <summary>Income factor of a planet a raid has pillaged: halved while it recovers.</summary>
     public static double DisturbOf(Galaxy g, Planet p) => Disturbed(g, p.Id) ? DisturbIncome : 1;
