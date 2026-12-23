@@ -39,6 +39,34 @@ public class TurretsTests
         Expect.Less(now, before * 1.1);
     }
 
+    /// <summary>Damage a second the ship's turrets (flak left out) do to a target of each size, before the pass, then how far it may drift.</summary>
+    public static IEnumerable<object[]> Sizes() =>
+    [
+        [ShipClass.Battlecruiser, new[] { 15.0, 36.8, 33.7, 33.7 }, 0.12],
+        [ShipClass.Dreadnought, new[] { 24.6, 54.8, 54.8, 54.8 }, 0.12],
+        [ShipClass.Titan, new[] { 76.3, 115.6, 105.8, 103.4 }, 0.12],
+        [ShipClass.Leviathan, new[] { 101.2, 320.7, 303.5, 303.5 }, 0.12],
+        [ShipClass.Colossus, new[] { 95.0, 320.0, 320.0, 320.0 }, 0.12],
+        // The sentinel's ancient weapons do not suffer the small ones' penalties: it hits small ships harder than it did.
+        [ShipClass.Sentinel, new[] { 53.3, 193.3, 193.3, 193.3 }, 0.25],
+    ];
+
+    // The nominal total is not enough: the rail (x0.15 on small ships) and the rockets took firepower away from the
+    // Battlecruiser and the Dreadnought against the small ships that are most of what the AIs build (-15 % and -20 %),
+    // and the Nairan went to 69 % of the bench's games. Held to about a tenth, size by size (small, medium, large, structure).
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public void The_turrets_keep_their_damage_against_each_size(ShipClass cls, double[] before, double drift)
+    {
+        var sizes = new[] { SizeClass.Small, SizeClass.Medium, SizeClass.Large, SizeClass.Structure };
+        var guns = Guns(cls).SelectMany(WeaponsOf).Where(w => !w.PointDefense).ToList();
+        for (var i = 0; i < sizes.Length; i++)
+        {
+            var now = guns.Sum(w => Rate(w) * w.Multipliers.Of(sizes[i]));
+            Assert.InRange(now / before[i], 1 - drift, 1 + drift);
+        }
+    }
+
     /// <summary>The hull the ship's light turrets had in all before the pass (the heavy ones are the ones they were).</summary>
     public static IEnumerable<object[]> TurretHulls() =>
     [
@@ -52,7 +80,7 @@ public class TurretsTests
 
     // Splitting the guns splits what holds them too: twice the turrets are not twice the hull to shoot through.
     // With the turrets at 220 to 400 hull each (up to twice their old total), the bench (BALANCE=1 SEEDS=24) gave
-    // the Kla'ed 36 % of the games and the Nairan 69 %, against 47 and 56 % before the pass; at this total, 50 and 61 %.
+    // the Kla'ed 36 % of the games and the Nairan 69 %, against 47 and 56 % before the pass; at this total, 50 and 61 %, then 50 and 57 % once the damage by size was set (below).
     [Theory]
     [MemberData(nameof(TurretHulls))]
     public void The_turrets_share_the_hull_they_had(ShipClass cls, double before)

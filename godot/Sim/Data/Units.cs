@@ -191,7 +191,7 @@ public static class Weapons
     public static readonly WeaponDef TorpedoTube = Torpedo with { Range = 480, Damage = 15, Cooldown = 5 };
     /// <summary>Rockets: four to a salvo, unguided and quick, for medium and large ships; point defense can shoot them down. The swarm's missiles, small and homing, are for craft.</summary>
     public static readonly WeaponDef Rockets = new(WeaponKind.Missile, 440, 6, 4.5, 520, Burst: 4, BurstGap: 0.12,
-        Mult: new SizeMult(Small: 0.4, Structure: 0.7));
+        Mult: new SizeMult(Small: 0.55, Structure: 0.7));
 
     public static double MaxRange(IEnumerable<WeaponDef> weapons) => weapons.Aggregate(0.0, (m, w) => Math.Max(m, w.Range));
 
@@ -316,8 +316,8 @@ public static class Ships
                 new(HardpointRole.Turret, 19, 0, Hull: 115, Radius: 7, Weapons: [Tune(Weapons.Rail, 500, 17)]),
                 new(HardpointRole.Turret, 12, -20, Hull: 115, Radius: 7, Weapons: [Tune(Weapons.TorpedoTube, 480, 13)]),
                 new(HardpointRole.Turret, 12, 20, Hull: 115, Radius: 7, Weapons: [Tune(Weapons.TorpedoTube, 480, 13)]),
-                new(HardpointRole.Turret, -6, -20, Hull: 115, Radius: 7, Weapons: [Tune(Weapons.Ion, 440, 8)]),
-                new(HardpointRole.Turret, -6, 20, Hull: 115, Radius: 7, Weapons: [Tune(Weapons.Ion, 440, 8)]),
+                new(HardpointRole.Turret, -6, -20, Hull: 115, Radius: 7, Weapons: [Tune(Weapons.Ion, 440, 10)]),
+                new(HardpointRole.Turret, -6, 20, Hull: 115, Radius: 7, Weapons: [Tune(Weapons.Ion, 440, 10)]),
                 new(HardpointRole.Turret, -22, -22, Hull: 115, Radius: 7, Weapons: [Weapons.Flak]),
                 new(HardpointRole.Turret, -22, 22, Hull: 115, Radius: 7, Weapons: [Weapons.Flak]),
                 new(HardpointRole.Hangar, -10, 0, Hull: 400, Radius: 12, Hangar: new([new(ShipClass.Fighter, 3)], Cap: 6, Interval: 25)),
