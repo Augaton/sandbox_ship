@@ -138,18 +138,18 @@ public static class Survival
         var cap = theme == WaveTheme.Swarm ? MaxSwarm : MaxShips;
         var roster = Roster(wave, theme);
         // A theme with nothing it can afford yet falls back on the wave's roster.
-        if (!roster.Any(c => Ships.Defs[c].Cost <= budget)) roster = Roster(wave);
+        if (!roster.Any(c => Ships.UnitValue(c) <= budget)) roster = Roster(wave);
         var floor = budget / (2.0 * cap);
-        var pool = roster.Where(c => Ships.Defs[c].Cost >= floor).ToArray();
+        var pool = roster.Where(c => Ships.UnitValue(c) >= floor).ToArray();
         if (pool.Length == 0) pool = roster;
         var ships = new ShipCounts();
         for (var n = 0; n < cap; n++)
         {
-            var fits = pool.Where(c => Ships.Defs[c].Cost <= budget).ToArray();
+            var fits = pool.Where(c => Ships.UnitValue(c) <= budget).ToArray();
             if (fits.Length == 0) break;
             var c = fits[(int)Math.Floor(Rand(world) * fits.Length)];
             ships.Increase(c);
-            budget -= Ships.Defs[c].Cost;
+            budget -= Ships.UnitValue(c);
         }
         foreach (var boss in Bosses(wave)) ships.Increase(boss);
         return ships;

@@ -42,13 +42,33 @@ public class SurvivalTests
             new[] { 5, 10, 15, 20 }.Select(n => Sim.Survival.Boss(n)!.Value));
         Assert.Null(Sim.Survival.Boss(4));
         var w = Survival();
-        double Value(ShipCounts s) => Ships.All.Sum(c => s.Of(c) * Ships.Defs[c].Cost);
+        double Value(ShipCounts s) => Ships.All.Sum(c => s.Of(c) * Ships.UnitValue(c));
         var first = Sim.Survival.Compose(w, 1);
         var later = Sim.Survival.Compose(w, 12);
         Expect.Greater(Value(later), 4 * Value(first));
         Assert.All(Ships.All.Where(c => first.Of(c) > 0), c => Assert.Equal(SizeClass.Small, Ships.Defs[c].Size));
         Assert.Contains(Ships.All, c => later.Of(c) > 0 && Ships.Defs[c].Size == SizeClass.Large);
         Assert.Equal(1, Sim.Survival.Compose(w, 10).Of(ShipClass.Titan));
+    }
+
+    [Fact]
+    public void A_wave_spends_its_budget_by_the_value_of_each_ship_not_of_its_squad()
+    {
+        // A scout costs 400 for three, a fighter 300 for four; a wave puts one ship per draw, so
+        // it must be charged for that one ship. Charged a squad's price, wave 1 was a lone scout.
+        var w = Survival();
+        var seats = w.Factions.Values.Count(f => f.Race != Faction.Errant);
+        double Value(ShipCounts s) => Ships.All.Sum(c => s.Of(c) * Ships.UnitValue(c));
+        for (var wave = 1; wave <= 40; wave++)
+        {
+            if (Sim.Survival.Bosses(wave).Count > 0) continue;
+            var budget = Sim.Survival.Budget(wave, seats) * (Sim.Survival.Theme(wave) == WaveTheme.Swarm ? 1.25 : 1);
+            var value = Value(Sim.Survival.Compose(w, wave));
+            Expect.Less(value, budget + 1);
+            // Before the themes, the cheapest ship leaves under its own value unspent: half the budget at least is.
+            if (wave < 7) Expect.Greater(value, budget / 2);
+        }
+        Expect.Greater(Sim.Survival.Compose(w, 1).Values.Sum(), 2);
     }
 
     [Fact]
@@ -59,7 +79,7 @@ public class SurvivalTests
             Mode = BattleMode.Survival, Seed = 3, WaveStrength = strength,
             Slots = [new(Faction.Klaed, Faction.Klaed), new(Faction.Nairan, Faction.Nairan)],
         });
-        double Value(ShipCounts s) => Ships.All.Sum(c => s.Of(c) * Ships.Defs[c].Cost);
+        double Value(ShipCounts s) => Ships.All.Sum(c => s.Of(c) * Ships.UnitValue(c));
         var (soft, usual, fierce) = (At(70), At(100), At(140));
         Assert.Equal(0.7, Sim.Survival.Strength(soft), 6);
         foreach (var wave in new[] { 3, 8 })

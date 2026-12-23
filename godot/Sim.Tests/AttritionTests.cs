@@ -22,7 +22,7 @@ public class AttritionTests
 
     static int[] Classes(World w, Side side) => [.. Ships.All.Select(c => Warships(w, side).Count(e => e.Cls == c))];
 
-    static double Value(World w, Side side) => Warships(w, side).Sum(e => Ships.Defs[e.Cls].Cost);
+    static double Value(World w, Side side) => Warships(w, side).Sum(e => Ships.UnitValue(e.Cls));
 
     [Fact]
     public void Nothing_is_earned_and_no_kill_pays()
