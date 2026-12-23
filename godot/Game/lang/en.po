@@ -2461,6 +2461,14 @@ msgid "essaim de missiles"
 msgstr "missile swarm"
 
 #: Game/scripts/Ui/Names.cs
+msgid "canon à rail"
+msgstr "railgun"
+
+#: Game/scripts/Ui/Names.cs
+msgid "lance-roquettes"
+msgstr "rocket launcher"
+
+#: Game/scripts/Ui/Names.cs
 msgid "canon à ions"
 msgstr "ion cannon"
 
@@ -8124,8 +8132,8 @@ msgid "Le vaisseau de ligne de base : rayon continu, flak et générateur de bou
 msgstr "The basic ship of the line: a beam, flak and a shield generator."
 
 #: Game/scripts/Ui/Codex.cs
-msgid "Vaisseau de ligne lourd : laser, canon à rafales et flak."
-msgstr "A heavy ship of the line: laser, burst cannon and flak."
+msgid "Vaisseau de ligne lourd : canon à rail, lasers, lance-roquettes et flak."
+msgstr "A heavy ship of the line: railgun, lasers, rocket launchers and flak."
 
 #: Game/scripts/Ui/Codex.cs
 msgid "Un mur : solide comme un cuirassé pour moins cher, il attire le feu ennemi."
@@ -8136,16 +8144,16 @@ msgid "Presque sans canons, mais deux grands hangars qui lancent sans cesse."
 msgstr "Next to no guns, but two big hangars that keep launching."
 
 #: Game/scripts/Ui/Codex.cs
-msgid "Le poids lourd de la ligne : rayon lourd, lasers, ions, flak et hangar."
-msgstr "The heavyweight of the line: heavy ray, lasers, ions, flak and a hangar."
+msgid "Le poids lourd de la ligne : rayon lourd, canon à rail, torpilles, roquettes, ions, flak et hangar."
+msgstr "The heavyweight of the line: heavy ray, railgun, torpedoes, rockets, ions, flak and a hangar."
 
 #: Game/scripts/Ui/Codex.cs
-msgid "Vaisseau capital : deux rayons lourds sur la quille, missiles et hangar."
-msgstr "A capital ship: two heavy rays down the keel, missiles and a hangar."
+msgid "Vaisseau capital : deux rayons lourds sur la quille, une batterie de tourelles de tous types et un hangar."
+msgstr "A capital ship: two heavy rays down the keel, a battery of turrets of every kind and a hangar."
 
 #: Game/scripts/Ui/Codex.cs
-msgid "Au-dessus du Titan : batterie spinale, bordées sur les deux flancs, deux hangars."
-msgstr "Above the titan: a spinal battery, broadsides down both flanks, two hangars."
+msgid "Au-dessus du Titan : batterie spinale, bordées de tourelles de tous types sur les deux flancs, deux hangars."
+msgstr "Above the titan: a spinal battery, broadsides of turrets of every kind down both flanks, two hangars."
 
 #: Game/scripts/Ui/Codex.cs
 msgid "Le vaisseau ultime, au prix d'une flotte entière : ses quatre générateurs de bouclier sont la clé."

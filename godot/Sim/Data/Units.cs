@@ -74,6 +74,12 @@ public sealed record WeaponDef(
     int Burst = 1, double BurstGap = 0, bool PointDefense = false, double ShieldMult = 1, double HullMult = 1, double AreaRange = 0)
 {
     public SizeMult Multipliers => Mult ?? SizeMult.None;
+
+    /// <summary>A single heavy round that hits hulls harder than shields: the railgun's (Weapons.Rail), told from flak and the burst cannon by it.</summary>
+    public bool IsRail => Kind == WeaponKind.Bullet && Burst == 1 && !PointDefense && HullMult > ShieldMult;
+
+    /// <summary>A salvo of rockets that fly straight, unlike the swarm's homing missiles: the rocket launcher's (Weapons.Rockets).</summary>
+    public bool IsRocket => Kind == WeaponKind.Missile && !Homing;
 }
 
 public sealed record RepairDef(double Range, double Rate);
@@ -174,6 +180,19 @@ public static class Weapons
     /// <summary>Ion bolts: twice their damage to shields, a scratch on the hull; they open the way for the rest.</summary>
     public static readonly WeaponDef Ion = new(WeaponKind.Ion, 440, 20, 1.6, 800, ShieldMult: 2, HullMult: 0.2);
 
+    /// <summary>
+    /// A railgun: one heavy slug, very fast and far-reaching, that breaks hulls and does little to
+    /// shields, the ion cannon's opposite. Not in the web version; the capital ships carry it
+    /// (Ships.Defs), in the damage and reach of their tier.
+    /// </summary>
+    public static readonly WeaponDef Rail = new(WeaponKind.Bullet, 560, 20, 3, 1500,
+        Mult: new SizeMult(Small: 0.15, Medium: 0.9, Large: 1.2), ShieldMult: 0.6, HullMult: 1.4);
+    /// <summary>A torpedo tube for a capital ship's turret: the torpedo, heavier and slower to reload. Point defense can still bring its torpedoes down.</summary>
+    public static readonly WeaponDef TorpedoTube = Torpedo with { Range = 480, Damage = 15, Cooldown = 5 };
+    /// <summary>Rockets: four to a salvo, unguided and quick, for medium and large ships; point defense can shoot them down. The swarm's missiles, small and homing, are for craft.</summary>
+    public static readonly WeaponDef Rockets = new(WeaponKind.Missile, 440, 6, 4.5, 520, Burst: 4, BurstGap: 0.12,
+        Mult: new SizeMult(Small: 0.4, Structure: 0.7));
+
     public static double MaxRange(IEnumerable<WeaponDef> weapons) => weapons.Aggregate(0.0, (m, w) => Math.Max(m, w.Range));
 
     /// <summary>
@@ -182,12 +201,18 @@ public static class Weapons
     /// a shot. A test keeps the weapons on either side of it.
     /// </summary>
     public const double BurstRoundSpeed = 800;
+
+    /// <summary>The same for a railgun's slug (1500): faster than this, a bullet is a rail's.</summary>
+    public const double RailRoundSpeed = 1200;
 }
 
 public static class Ships
 {
-    static readonly WeaponDef HeavyLaser = Weapons.Laser with { Range = 450, Damage = 22 };
-    static readonly WeaponDef HeavyBurst = Weapons.Burst with { Range = 450, Damage = 14 };
+    /// <summary>A weapon of the base kinds, in the reach and damage of the ship that carries it.</summary>
+    static WeaponDef Tune(WeaponDef w, double range, double damage) => w with { Range = range, Damage = damage };
+
+    static readonly WeaponDef DreadnoughtRay = new(WeaponKind.Ray, 560, 60, 2.5, 1100, Mult: new SizeMult(Small: 0.2));
+    static readonly WeaponDef TitanRay = new(WeaponKind.Ray, 600, 70, 2.5, 1100, Mult: new SizeMult(Small: 0.2));
     static readonly WeaponDef LeviathanRay = new(WeaponKind.Ray, 700, 90, 2.5, 1100, Mult: new SizeMult(Small: 0.2));
     static readonly WeaponDef ColossusRay = new(WeaponKind.Ray, 800, 110, 2.5, 1200, Mult: new SizeMult(Small: 0.25));
     static readonly WeaponDef AncientRay = new(WeaponKind.Ray, 720, 100, 2.5, 1150, Mult: new SizeMult(Small: 0.2));
@@ -244,10 +269,13 @@ public static class Ships
             FromHangar: false, Cost: 2000, BuildTime: 34, MinStationLevel: 2,
             Weapons: [],
             Hardpoints: [
-                new(HardpointRole.Turret, 14, -18, Hull: 250, Radius: 8, Weapons: [HeavyLaser]),
-                // A burst cannon in this version, a second heavy laser in the web one.
-                new(HardpointRole.Turret, 14, 18, Hull: 250, Radius: 8, Weapons: [Weapons.Burst]),
-                new(HardpointRole.Turret, -8, 0, Hull: 200, Radius: 7, Weapons: [Weapons.Flak]),
+                // A railgun on the bow, lasers and rocket launchers down the hull, flak aft: more, smaller turrets than the web version's three.
+                new(HardpointRole.Turret, 30, 0, Hull: 135, Radius: 5.5, Weapons: [Tune(Weapons.Rail, 450, 16)]),
+                new(HardpointRole.Turret, 17, -7, Hull: 135, Radius: 5.5, Weapons: [Tune(Weapons.Laser, 420, 10)]),
+                new(HardpointRole.Turret, 17, 7, Hull: 135, Radius: 5.5, Weapons: [Tune(Weapons.Laser, 420, 10)]),
+                new(HardpointRole.Turret, 4, -10.5, Hull: 135, Radius: 5.5, Weapons: [Tune(Weapons.Rockets, 400, 8)]),
+                new(HardpointRole.Turret, 4, 10.5, Hull: 135, Radius: 5.5, Weapons: [Tune(Weapons.Rockets, 400, 8)]),
+                new(HardpointRole.Turret, -8, 0, Hull: 135, Radius: 5.5, Weapons: [Weapons.Flak]),
                 new(HardpointRole.Shield, -24, 0, Hull: 350, Radius: 8),
                 new(HardpointRole.Engine, -42, -12),
                 new(HardpointRole.Engine, -42, 12),
@@ -281,15 +309,18 @@ public static class Ships
             FromHangar: false, Cost: 4800, BuildTime: 60, MinStationLevel: 3,
             Weapons: [],
             Hardpoints: [
-                new(HardpointRole.HeavyTurret, 41, 0, Hull: 400, Radius: 13,
-                    Weapons: [new(WeaponKind.Ray, 560, 60, 2.5, 1100, Mult: new SizeMult(Small: 0.2))]),
-                new(HardpointRole.Turret, 12, -29, Hull: 250, Radius: 10, Weapons: [HeavyLaser]),
-                // An ion cannon in this version, a second heavy laser in the web one.
-                new(HardpointRole.Turret, 12, 29, Hull: 250, Radius: 10, Weapons: [Weapons.Ion]),
-                new(HardpointRole.Turret, -19, -27, Hull: 200, Radius: 8.5, Weapons: [Weapons.Flak]),
-                new(HardpointRole.Turret, -19, 27, Hull: 200, Radius: 8.5, Weapons: [Weapons.Flak]),
-                new(HardpointRole.Hangar, -10, 0, Hull: 400, Radius: 12,
-                    Hangar: new([new(ShipClass.Fighter, 3)], Cap: 6, Interval: 25)),
+                // The heavy ray on the bow; a railgun, rockets, torpedo tubes and ion cannons down the flanks, flak aft.
+                new(HardpointRole.HeavyTurret, 41, 0, Hull: 400, Radius: 13, Weapons: [DreadnoughtRay]),
+                new(HardpointRole.Turret, 30, -19, Hull: 115, Radius: 7, Weapons: [Tune(Weapons.Rockets, 440, 5)]),
+                new(HardpointRole.Turret, 30, 19, Hull: 115, Radius: 7, Weapons: [Tune(Weapons.Rockets, 440, 5)]),
+                new(HardpointRole.Turret, 19, 0, Hull: 115, Radius: 7, Weapons: [Tune(Weapons.Rail, 500, 17)]),
+                new(HardpointRole.Turret, 12, -20, Hull: 115, Radius: 7, Weapons: [Tune(Weapons.TorpedoTube, 480, 13)]),
+                new(HardpointRole.Turret, 12, 20, Hull: 115, Radius: 7, Weapons: [Tune(Weapons.TorpedoTube, 480, 13)]),
+                new(HardpointRole.Turret, -6, -20, Hull: 115, Radius: 7, Weapons: [Tune(Weapons.Ion, 440, 8)]),
+                new(HardpointRole.Turret, -6, 20, Hull: 115, Radius: 7, Weapons: [Tune(Weapons.Ion, 440, 8)]),
+                new(HardpointRole.Turret, -22, -22, Hull: 115, Radius: 7, Weapons: [Weapons.Flak]),
+                new(HardpointRole.Turret, -22, 22, Hull: 115, Radius: 7, Weapons: [Weapons.Flak]),
+                new(HardpointRole.Hangar, -10, 0, Hull: 400, Radius: 12, Hangar: new([new(ShipClass.Fighter, 3)], Cap: 6, Interval: 25)),
                 new(HardpointRole.Shield, -39, 0, Hull: 350, Radius: 11),
                 new(HardpointRole.Engine, -70, -19),
                 new(HardpointRole.Engine, -70, 19),
@@ -300,19 +331,26 @@ public static class Ships
             FromHangar: false, Cost: 14000, BuildTime: 120, MinStationLevel: 3,
             // Flak in the hull: fewer parts on screen, the hull's drawing shows through.
             Weapons: [Weapons.Flak, Weapons.Flak],
-            // Long and narrow in this version (a capsule, radius 84 and round in the web one): the
-            // two rays down the keel forward, lasers and swarm missiles on the side hulls aft.
+            // Long and narrow in this version (a capsule, radius 84 and round in the web one).
             Hardpoints: [
-                new(HardpointRole.HeavyTurret, 134, 0, Hull: 500, Radius: 12,
-                    Weapons: [new(WeaponKind.Ray, 600, 70, 2.5, 1100, Mult: new SizeMult(Small: 0.2))]),
-                new(HardpointRole.HeavyTurret, 83, 0, Hull: 500, Radius: 12,
-                    Weapons: [new(WeaponKind.Ray, 600, 70, 2.5, 1100, Mult: new SizeMult(Small: 0.2))]),
-                new(HardpointRole.Turret, -15, -33, Hull: 300, Radius: 9, Weapons: [Weapons.Laser with { Range = 470, Damage = 24 }]),
-                new(HardpointRole.Turret, -15, 33, Hull: 300, Radius: 9, Weapons: [Weapons.Laser with { Range = 470, Damage = 24 }]),
-                new(HardpointRole.Turret, -119, -33, Hull: 300, Radius: 9, Weapons: [Weapons.Swarm]),
-                new(HardpointRole.Turret, -119, 33, Hull: 300, Radius: 9, Weapons: [Weapons.Swarm]),
-                new(HardpointRole.Hangar, -100, 0, Hull: 500, Radius: 11,
-                    Hangar: new([new(ShipClass.Fighter, 3), new(ShipClass.Bomber, 2)], Cap: 8, Interval: 20)),
+                // The two rays down the keel with a railgun between them; torpedo tubes ahead of the middle; on the side hulls aft, lasers, rockets, burst cannons, ion cannons and swarm missiles.
+                new(HardpointRole.HeavyTurret, 134, 0, Hull: 500, Radius: 12, Weapons: [TitanRay]),
+                new(HardpointRole.Turret, 108, 0, Hull: 100, Radius: 8, Weapons: [Tune(Weapons.Rail, 540, 13)]),
+                new(HardpointRole.HeavyTurret, 83, 0, Hull: 500, Radius: 12, Weapons: [TitanRay]),
+                new(HardpointRole.Turret, 58, 0, Hull: 100, Radius: 8, Weapons: [Tune(Weapons.Rail, 540, 13)]),
+                new(HardpointRole.Turret, 30, -13, Hull: 100, Radius: 8, Weapons: [Tune(Weapons.TorpedoTube, 480, 10)]),
+                new(HardpointRole.Turret, 30, 13, Hull: 100, Radius: 8, Weapons: [Tune(Weapons.TorpedoTube, 480, 10)]),
+                new(HardpointRole.Turret, -15, -33, Hull: 100, Radius: 8, Weapons: [Tune(Weapons.Laser, 470, 5)]),
+                new(HardpointRole.Turret, -15, 33, Hull: 100, Radius: 8, Weapons: [Tune(Weapons.Laser, 470, 5)]),
+                new(HardpointRole.Turret, -42, -33, Hull: 100, Radius: 8, Weapons: [Tune(Weapons.Rockets, 460, 4)]),
+                new(HardpointRole.Turret, -42, 33, Hull: 100, Radius: 8, Weapons: [Tune(Weapons.Rockets, 460, 4)]),
+                new(HardpointRole.Turret, -69, -33, Hull: 100, Radius: 8, Weapons: [Tune(Weapons.Burst, 450, 3)]),
+                new(HardpointRole.Turret, -69, 33, Hull: 100, Radius: 8, Weapons: [Tune(Weapons.Burst, 450, 3)]),
+                new(HardpointRole.Turret, -96, -33, Hull: 100, Radius: 8, Weapons: [Tune(Weapons.Ion, 440, 6)]),
+                new(HardpointRole.Turret, -96, 33, Hull: 100, Radius: 8, Weapons: [Tune(Weapons.Ion, 440, 6)]),
+                new(HardpointRole.Turret, -122, -33, Hull: 100, Radius: 8, Weapons: [Tune(Weapons.Swarm, 420, 8)]),
+                new(HardpointRole.Turret, -122, 33, Hull: 100, Radius: 8, Weapons: [Tune(Weapons.Swarm, 420, 8)]),
+                new(HardpointRole.Hangar, -100, 0, Hull: 500, Radius: 11, Hangar: new([new(ShipClass.Fighter, 3), new(ShipClass.Bomber, 2)], Cap: 8, Interval: 20)),
                 new(HardpointRole.Shield, -140, -12, Hull: 400, Radius: 9),
                 new(HardpointRole.Shield, -140, 12, Hull: 400, Radius: 9),
                 new(HardpointRole.Engine, -169, -33),
@@ -329,25 +367,37 @@ public static class Ships
             FromHangar: false, Cost: 32000, BuildTime: 200, MinStationLevel: 4,
             Weapons: [Weapons.Flak, Weapons.Flak, Weapons.Flak],
             Hardpoints: [
-                // The spinal battery, down the keel; one more astern of the bridge.
+                // The spinal battery down the keel with railguns between its rays; torpedo tubes, rocket launchers, lasers, burst cannons and swarm missiles along both flank hulls; flak at both ends, against craft.
+                new(HardpointRole.Turret, 221, -22, Hull: 110, Radius: 8, Weapons: [Weapons.Flak]),
+                new(HardpointRole.Turret, 221, 22, Hull: 110, Radius: 8, Weapons: [Weapons.Flak]),
                 new(HardpointRole.HeavyTurret, 179, 0, Hull: 700, Radius: 13, Weapons: [LeviathanRay]),
+                new(HardpointRole.Turret, 151, 0, Hull: 150, Radius: 8, Weapons: [Tune(Weapons.Rail, 630, 24)]),
                 new(HardpointRole.HeavyTurret, 124, 0, Hull: 700, Radius: 13, Weapons: [LeviathanRay]),
+                new(HardpointRole.Turret, 96, 0, Hull: 150, Radius: 8, Weapons: [Tune(Weapons.Rail, 630, 24)]),
                 new(HardpointRole.HeavyTurret, 68, 0, Hull: 700, Radius: 13, Weapons: [LeviathanRay]),
+                new(HardpointRole.Turret, 45, 0, Hull: 150, Radius: 8, Weapons: [Tune(Weapons.Rail, 630, 24)]),
+                new(HardpointRole.Turret, 36, -62, Hull: 150, Radius: 8, Weapons: [Tune(Weapons.TorpedoTube, 520, 28)]),
+                new(HardpointRole.Turret, 36, 62, Hull: 150, Radius: 8, Weapons: [Tune(Weapons.TorpedoTube, 520, 28)]),
+                new(HardpointRole.Turret, 10, -62, Hull: 150, Radius: 8, Weapons: [Tune(Weapons.TorpedoTube, 520, 28)]),
+                new(HardpointRole.Turret, 10, 62, Hull: 150, Radius: 8, Weapons: [Tune(Weapons.TorpedoTube, 520, 28)]),
+                new(HardpointRole.Turret, -5, -22, Hull: 150, Radius: 8, Weapons: [Tune(Weapons.Laser, 480, 8)]),
+                new(HardpointRole.Turret, -5, 22, Hull: 150, Radius: 8, Weapons: [Tune(Weapons.Laser, 480, 8)]),
+                new(HardpointRole.Turret, -16, -62, Hull: 150, Radius: 8, Weapons: [Tune(Weapons.Rockets, 480, 8)]),
+                new(HardpointRole.Turret, -16, 62, Hull: 150, Radius: 8, Weapons: [Tune(Weapons.Rockets, 480, 8)]),
+                new(HardpointRole.Turret, -42, -62, Hull: 150, Radius: 8, Weapons: [Tune(Weapons.Rockets, 480, 8)]),
+                new(HardpointRole.Turret, -42, 62, Hull: 150, Radius: 8, Weapons: [Tune(Weapons.Rockets, 480, 8)]),
+                new(HardpointRole.Turret, -68, -62, Hull: 150, Radius: 8, Weapons: [Tune(Weapons.Laser, 480, 8)]),
+                new(HardpointRole.Turret, -68, 62, Hull: 150, Radius: 8, Weapons: [Tune(Weapons.Laser, 480, 8)]),
+                new(HardpointRole.Turret, -85, 0, Hull: 150, Radius: 8, Weapons: [Tune(Weapons.Rail, 630, 24)]),
+                new(HardpointRole.Turret, -94, -62, Hull: 150, Radius: 8, Weapons: [Tune(Weapons.Laser, 480, 8)]),
+                new(HardpointRole.Turret, -94, 62, Hull: 150, Radius: 8, Weapons: [Tune(Weapons.Laser, 480, 8)]),
+                new(HardpointRole.Turret, -120, -62, Hull: 150, Radius: 8, Weapons: [Tune(Weapons.Swarm, 420, 6)]),
+                new(HardpointRole.Turret, -120, 62, Hull: 150, Radius: 8, Weapons: [Tune(Weapons.Swarm, 420, 6)]),
                 new(HardpointRole.HeavyTurret, -134, 0, Hull: 700, Radius: 13, Weapons: [LeviathanRay]),
-                // The broadsides, on the flank hulls aft of the bow: lasers forward, burst cannons aft.
-                new(HardpointRole.Turret, 41, -62, Hull: 300, Radius: 9, Weapons: [Weapons.Laser with { Range = 480, Damage = 22 }]),
-                new(HardpointRole.Turret, 41, 62, Hull: 300, Radius: 9, Weapons: [Weapons.Laser with { Range = 480, Damage = 22 }]),
-                new(HardpointRole.Turret, -5, -62, Hull: 300, Radius: 9, Weapons: [Weapons.Laser with { Range = 480, Damage = 22 }]),
-                new(HardpointRole.Turret, -5, 62, Hull: 300, Radius: 9, Weapons: [Weapons.Laser with { Range = 480, Damage = 22 }]),
-                new(HardpointRole.Turret, -74, -62, Hull: 300, Radius: 9, Weapons: [HeavyBurst]),
-                new(HardpointRole.Turret, -74, 62, Hull: 300, Radius: 9, Weapons: [HeavyBurst]),
-                new(HardpointRole.Turret, -124, -62, Hull: 300, Radius: 9, Weapons: [HeavyBurst]),
-                new(HardpointRole.Turret, -124, 62, Hull: 300, Radius: 9, Weapons: [HeavyBurst]),
-                // Flak at both ends, against craft.
-                new(HardpointRole.Turret, 221, -22, Hull: 220, Radius: 8, Weapons: [Weapons.Flak]),
-                new(HardpointRole.Turret, 221, 22, Hull: 220, Radius: 8, Weapons: [Weapons.Flak]),
-                new(HardpointRole.Turret, -177, -62, Hull: 220, Radius: 8, Weapons: [Weapons.Flak]),
-                new(HardpointRole.Turret, -177, 62, Hull: 220, Radius: 8, Weapons: [Weapons.Flak]),
+                new(HardpointRole.Turret, -146, -62, Hull: 150, Radius: 8, Weapons: [Tune(Weapons.Burst, 450, 6)]),
+                new(HardpointRole.Turret, -146, 62, Hull: 150, Radius: 8, Weapons: [Tune(Weapons.Burst, 450, 6)]),
+                new(HardpointRole.Turret, -175, -62, Hull: 110, Radius: 8, Weapons: [Weapons.Flak]),
+                new(HardpointRole.Turret, -175, 62, Hull: 110, Radius: 8, Weapons: [Weapons.Flak]),
                 new(HardpointRole.Hangar, -40, -35, Hull: 600, Radius: 11, Hangar: CarrierHangar with { Interval = 16 }),
                 new(HardpointRole.Hangar, -40, 35, Hull: 600, Radius: 11, Hangar: CarrierHangar with { Interval = 16 }),
                 new(HardpointRole.Shield, 22, 0, Hull: 500, Radius: 10),
@@ -365,21 +415,36 @@ public static class Ships
             Hull: 30000, Shield: 16000, ShieldRegen: 25, Speed: 16, Accel: 12, TurnRate: 0.15, Radius: 248,
             FromHangar: false, Cost: 60000, BuildTime: 300, MinStationLevel: 4,
             Weapons: [Weapons.Flak, Weapons.Flak, Weapons.Flak, Weapons.Flak],
-            // A trimaran: a keel between two outer hulls. Rays on the fork of its bow, on its keel and
-            // on the outer hulls, lasers and flak down them, hangars by the keel, its four shield
+            // A trimaran: a keel between two outer hulls, hangars by the keel, its four shield
             // generators fore and aft (the raid boss's way in).
             Hardpoints: [
+                // Rays on the fork, the keel and the outer hulls; railguns on the keel and the fork's prongs; torpedo tubes, rockets, lasers and burst cannons down the outer hulls; flak astern.
                 new(HardpointRole.HeavyTurret, 232, -45, Hull: 900, Radius: 14, Weapons: [ColossusRay]),
                 new(HardpointRole.HeavyTurret, 232, 45, Hull: 900, Radius: 14, Weapons: [ColossusRay]),
+                new(HardpointRole.Turret, 185, -48, Hull: 140, Radius: 9, Weapons: [Tune(Weapons.Rail, 720, 17)]),
+                new(HardpointRole.Turret, 185, 48, Hull: 140, Radius: 9, Weapons: [Tune(Weapons.Rail, 720, 17)]),
                 new(HardpointRole.HeavyTurret, 154, 0, Hull: 900, Radius: 14, Weapons: [ColossusRay]),
+                new(HardpointRole.Turret, 110, 0, Hull: 140, Radius: 9, Weapons: [Tune(Weapons.Rail, 720, 17)]),
+                new(HardpointRole.Turret, 96, -80, Hull: 140, Radius: 9, Weapons: [Tune(Weapons.TorpedoTube, 560, 24)]),
+                new(HardpointRole.Turret, 96, 80, Hull: 140, Radius: 9, Weapons: [Tune(Weapons.TorpedoTube, 560, 24)]),
+                new(HardpointRole.Turret, 68, -80, Hull: 140, Radius: 9, Weapons: [Tune(Weapons.TorpedoTube, 560, 24)]),
+                new(HardpointRole.Turret, 68, 80, Hull: 140, Radius: 9, Weapons: [Tune(Weapons.TorpedoTube, 560, 24)]),
+                new(HardpointRole.Turret, 42, -80, Hull: 140, Radius: 9, Weapons: [Tune(Weapons.Rockets, 520, 6)]),
+                new(HardpointRole.Turret, 42, 80, Hull: 140, Radius: 9, Weapons: [Tune(Weapons.Rockets, 520, 6)]),
+                new(HardpointRole.Turret, 40, 0, Hull: 140, Radius: 9, Weapons: [Tune(Weapons.Rail, 720, 17)]),
                 new(HardpointRole.HeavyTurret, 14, -80, Hull: 900, Radius: 14, Weapons: [ColossusRay]),
                 new(HardpointRole.HeavyTurret, 14, 80, Hull: 900, Radius: 14, Weapons: [ColossusRay]),
-                new(HardpointRole.Turret, 87, -80, Hull: 450, Radius: 10, Weapons: [Weapons.Laser with { Range = 520, Damage = 30 }]),
-                new(HardpointRole.Turret, 87, 80, Hull: 450, Radius: 10, Weapons: [Weapons.Laser with { Range = 520, Damage = 30 }]),
-                new(HardpointRole.Turret, -79, -80, Hull: 450, Radius: 10, Weapons: [Weapons.Laser with { Range = 520, Damage = 30 }]),
-                new(HardpointRole.Turret, -79, 80, Hull: 450, Radius: 10, Weapons: [Weapons.Laser with { Range = 520, Damage = 30 }]),
-                new(HardpointRole.Turret, -212, -80, Hull: 350, Radius: 9, Weapons: [Weapons.Flak]),
-                new(HardpointRole.Turret, -212, 80, Hull: 350, Radius: 9, Weapons: [Weapons.Flak]),
+                new(HardpointRole.Turret, -14, -80, Hull: 140, Radius: 9, Weapons: [Tune(Weapons.Rockets, 520, 6)]),
+                new(HardpointRole.Turret, -14, 80, Hull: 140, Radius: 9, Weapons: [Tune(Weapons.Rockets, 520, 6)]),
+                new(HardpointRole.Turret, -42, -80, Hull: 140, Radius: 9, Weapons: [Tune(Weapons.Laser, 520, 7)]),
+                new(HardpointRole.Turret, -42, 80, Hull: 140, Radius: 9, Weapons: [Tune(Weapons.Laser, 520, 7)]),
+                new(HardpointRole.Turret, -70, 0, Hull: 140, Radius: 9, Weapons: [Tune(Weapons.Burst, 450, 5)]),
+                new(HardpointRole.Turret, -79, -80, Hull: 140, Radius: 9, Weapons: [Tune(Weapons.Laser, 520, 7)]),
+                new(HardpointRole.Turret, -79, 80, Hull: 140, Radius: 9, Weapons: [Tune(Weapons.Laser, 520, 7)]),
+                new(HardpointRole.Turret, -139, 0, Hull: 140, Radius: 9, Weapons: [Tune(Weapons.Laser, 520, 7)]),
+                new(HardpointRole.Turret, -195, 0, Hull: 120, Radius: 9, Weapons: [Weapons.Flak]),
+                new(HardpointRole.Turret, -212, -80, Hull: 120, Radius: 9, Weapons: [Weapons.Flak]),
+                new(HardpointRole.Turret, -212, 80, Hull: 120, Radius: 9, Weapons: [Weapons.Flak]),
                 new(HardpointRole.Hangar, -139, -27, Hull: 800, Radius: 12, Hangar: CarrierHangar with { Cap = 12, Interval = 18 }),
                 new(HardpointRole.Hangar, -139, 27, Hull: 800, Radius: 12, Hangar: CarrierHangar with { Cap = 12, Interval = 18 }),
                 new(HardpointRole.Shield, -252, -24, Hull: 1200, Radius: 12),
@@ -422,22 +487,30 @@ public static class Ships
             FromHangar: true, Cost: 0, BuildTime: 0, MinStationLevel: 1,
             Weapons: []),
         // The ancients' sentinel, a broad hull of dark stone plates round a glowing core: three ancient rays (one at the
-        // bow, two ahead of the flanks), four lasers on the plates, flak aft, two shield generators, and a dome over
-        // the fleet around it. Between the Titan and the Leviathan, for a price that is a fleet's, one to a camp.
+        // bow, two ahead of the flanks), four beams, four lasers and two ion cannons on the plates, flak aft, two shield
+        // generators, and a dome over the fleet around it. Between the Titan and the Leviathan, for a price that is a
+        // fleet's, one to a camp.
         [ShipClass.Sentinel] = new(ShipClass.Sentinel, "Sentinelle ancienne", SizeClass.Large,
             Hull: 9000, Shield: 6000, ShieldRegen: 18, Speed: 28, Accel: 18, TurnRate: 0.28, Radius: 130,
             FromHangar: false, Cost: 24000, BuildTime: 150, MinStationLevel: Ancients.SentinelStation,
             Weapons: [Weapons.Flak, Weapons.Flak],
             Hardpoints: [
+                // Three ancient rays, beams and lasers on the plates, ion cannons and flak: the ancients' own, no rails, rockets or torpedoes.
                 new(HardpointRole.HeavyTurret, 95, 0, Hull: 600, Radius: 13, Weapons: [AncientRay]),
+                new(HardpointRole.Turret, 62, -32, Hull: 165, Radius: 8, Weapons: [Tune(Weapons.Beam, 380, 7)]),
+                new(HardpointRole.Turret, 62, 32, Hull: 165, Radius: 8, Weapons: [Tune(Weapons.Beam, 380, 7)]),
+                new(HardpointRole.Turret, 50, -46, Hull: 165, Radius: 8, Weapons: [Tune(Weapons.Laser, 480, 8)]),
+                new(HardpointRole.Turret, 50, 46, Hull: 165, Radius: 8, Weapons: [Tune(Weapons.Laser, 480, 8)]),
                 new(HardpointRole.HeavyTurret, 30, -62, Hull: 600, Radius: 13, Weapons: [AncientRay]),
                 new(HardpointRole.HeavyTurret, 30, 62, Hull: 600, Radius: 13, Weapons: [AncientRay]),
-                new(HardpointRole.Turret, -10, -88, Hull: 300, Radius: 9, Weapons: [Weapons.Laser with { Range = 480, Damage = 22 }]),
-                new(HardpointRole.Turret, -10, 88, Hull: 300, Radius: 9, Weapons: [Weapons.Laser with { Range = 480, Damage = 22 }]),
-                new(HardpointRole.Turret, -62, -72, Hull: 300, Radius: 9, Weapons: [Weapons.Laser with { Range = 480, Damage = 22 }]),
-                new(HardpointRole.Turret, -62, 72, Hull: 300, Radius: 9, Weapons: [Weapons.Laser with { Range = 480, Damage = 22 }]),
-                new(HardpointRole.Turret, -92, -30, Hull: 220, Radius: 8, Weapons: [Weapons.Flak]),
-                new(HardpointRole.Turret, -92, 30, Hull: 220, Radius: 8, Weapons: [Weapons.Flak]),
+                new(HardpointRole.Turret, -10, -88, Hull: 165, Radius: 8, Weapons: [Tune(Weapons.Beam, 380, 7)]),
+                new(HardpointRole.Turret, -10, 88, Hull: 165, Radius: 8, Weapons: [Tune(Weapons.Beam, 380, 7)]),
+                new(HardpointRole.Turret, -36, -44, Hull: 165, Radius: 8, Weapons: [Tune(Weapons.Ion, 440, 11)]),
+                new(HardpointRole.Turret, -36, 44, Hull: 165, Radius: 8, Weapons: [Tune(Weapons.Ion, 440, 11)]),
+                new(HardpointRole.Turret, -62, -72, Hull: 165, Radius: 8, Weapons: [Tune(Weapons.Laser, 480, 8)]),
+                new(HardpointRole.Turret, -62, 72, Hull: 165, Radius: 8, Weapons: [Tune(Weapons.Laser, 480, 8)]),
+                new(HardpointRole.Turret, -92, -30, Hull: 120, Radius: 8, Weapons: [Weapons.Flak]),
+                new(HardpointRole.Turret, -92, 30, Hull: 120, Radius: 8, Weapons: [Weapons.Flak]),
                 new(HardpointRole.Shield, -30, -24, Hull: 450, Radius: 10),
                 new(HardpointRole.Shield, -30, 24, Hull: 450, Radius: 10),
                 new(HardpointRole.Engine, -122, -50),

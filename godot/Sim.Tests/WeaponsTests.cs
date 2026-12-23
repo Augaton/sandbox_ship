@@ -58,8 +58,11 @@ public class WeaponsTests
     public void A_burst_fires_its_rounds_close_together_then_reloads()
     {
         var w = NewWorld();
-        var cruiser = SpawnShip(w, Faction.Klaed, ShipClass.Battlecruiser, 1000, 1000);
-        Only(w, cruiser, d => d.Burst > 1);
+        var titan = SpawnShip(w, Faction.Klaed, ShipClass.Titan, 1000, 1000);
+        // The burst cannon, not the rocket launcher (a burst too).
+        Only(w, titan, d => d.Kind == WeaponKind.Bullet && d.Burst > 1);
+        // The titan's hangars would launch craft whose rounds the count below would take for the burst's.
+        foreach (var part in ChildrenOf(w, titan.Id)) part.Hangar = null;
         SpawnStructure(w, Faction.Nairan, BuildableType.Mine, 1300, 1000);
         var times = new List<double>();
         var seen = new HashSet<int>();
@@ -83,10 +86,11 @@ public class WeaponsTests
     {
         var w = NewWorld();
         var titan = SpawnShip(w, Faction.Klaed, ShipClass.Titan, 1000, 1000);
-        var launcher = Only(w, titan, d => d.Kind == WeaponKind.Missile);
+        var launcher = Only(w, titan, d => d.Kind == WeaponKind.Missile && d.Homing);
         // Loaded: a weapon's first shot waits for a reload, five seconds for this one.
         launcher.Weapons[0].Cooldown = 0;
-        SpawnShip(w, Faction.Nairan, ShipClass.Fighter, launcher.X + 300, launcher.Y);
+        // Holding its place: a fighter closing in would draw the missiles together before they are all out.
+        SpawnShip(w, Faction.Nairan, ShipClass.Fighter, launcher.X + 400, launcher.Y).Stance = Stance.Hold;
         List<Projectile> salvo = [];
         for (var i = 0; i < 60 * 3 && salvo.Count < 6; i++)
         {

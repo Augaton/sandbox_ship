@@ -25,11 +25,13 @@ public static class Names
     {
         WeaponKind.Bullet when w.PointDefense => "flak antimissile",
         WeaponKind.Bullet when w.Burst > 1 => "canon à rafales",
+        WeaponKind.Bullet when w.IsRail => "canon à rail",
         WeaponKind.Bullet => "canons",
         WeaponKind.Laser => "laser",
         WeaponKind.Torpedo => "torpilles",
         WeaponKind.Ray => "rayon lourd",
         WeaponKind.Beam => "rayon continu",
+        WeaponKind.Missile when w.IsRocket => "lance-roquettes",
         WeaponKind.Missile => "essaim de missiles",
         WeaponKind.Ion => "canon à ions",
         _ => "arme",

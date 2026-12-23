@@ -27,7 +27,7 @@ public class HardpointsTests
         var w = NewWorld();
         var bc = SpawnShip(w, Faction.Klaed, ShipClass.Battlecruiser, 1000, 1000);
         var parts = ChildrenOf(w, bc.Id);
-        Assert.Equal(new[] { "engine", "engine", "shield", "turret", "turret", "turret" }, parts.Select(p => p.Type).Order(StringComparer.Ordinal));
+        Assert.Equal(new[] { "engine", "engine", "shield", "turret", "turret", "turret", "turret", "turret", "turret" }, parts.Select(p => p.Type).Order(StringComparer.Ordinal));
         Assert.Empty(bc.Weapons);
         Assert.Equal(450, bc.Range);
         Assert.Equal(2, bc.Engines);

@@ -17,16 +17,18 @@ public static partial class ShipForge
     static double P(double world) => world / StructurePixel;
 
     /// <summary>What a turret carries, as drawn: one silhouette per kind of weapon.</summary>
-    public enum Gun { Laser, HeavyLaser, Ray, Flak, Beam, Burst, Swarm, Ion, Torpedo }
+    public enum Gun { Laser, HeavyLaser, Ray, Flak, Beam, Burst, Swarm, Ion, Torpedo, Rail, Rocket }
 
     /// <summary>The silhouette of a weapon, on a part of `role`.</summary>
     public static Gun GunOf(WeaponDef? w, HardpointRole role) => w?.Kind switch
     {
         WeaponKind.Bullet when w.PointDefense => Gun.Flak,
         WeaponKind.Bullet when w.Burst > 1 => Gun.Burst,
+        WeaponKind.Bullet when w.IsRail => Gun.Rail,
         WeaponKind.Bullet => Gun.Flak,
         WeaponKind.Ray => Gun.Ray,
         WeaponKind.Beam => Gun.Beam,
+        WeaponKind.Missile when w.IsRocket => Gun.Rocket,
         WeaponKind.Missile => Gun.Swarm,
         WeaponKind.Ion => Gun.Ion,
         WeaponKind.Torpedo => Gun.Torpedo,
@@ -931,6 +933,25 @@ public static partial class ShipForge
                 c.Raise(Annulus(c, cy - eye, r * 0.55, 2.2), M.Trim, 10, 1);
                 c.Glow(c.Oval(0, cy - eye, r * 0.36, r * 0.36), M.Glass, 1);
                 c.Glow(c.Oval(0, cy - eye, r * 0.15, r * 0.15), M.Light, 2);
+                break;
+            case Gun.Rail:
+                // A railgun: two long rails held out on a capacitor block, a lit gap between them.
+                h.Housing(cy, hr);
+                c.Raise(c.Rect(-r * 0.55, cy - r * 0.95, r * 0.55, cy + r * 0.1), M.Plate, 10, 1.2f);
+                foreach (var dx in new[] { -r * 0.32, r * 0.32 }) Barrel(dx, r * 0.6, r * 2.6, 2);
+                c.Glow(c.Rect(-0.5, cy - r * 2.5, 0.5, cy - r * 0.9), M.Glass, 1);
+                c.Raise(c.Rect(-r * 0.5, cy - r * 1.55 - 1, r * 0.5, cy - r * 1.55), M.Trim, 11, 0.8f);
+                break;
+            case Gun.Rocket:
+                // A rocket launcher: two wide tubes side by side in a cradle, a warhead lit in each mouth.
+                h.Housing(cy, hr * 0.95);
+                foreach (var dx in new[] { -r * 0.42, r * 0.42 })
+                {
+                    c.Raise(c.Rect(dx - r * 0.3, cy - r * 1.9, dx + r * 0.3, cy - r * 0.1), M.Plate, 9, 1.2f);
+                    c.Carve(c.Rect(dx - r * 0.2, cy - r * 1.9, dx + r * 0.2, cy - r * 1.6), 2.5f);
+                    c.Glow(c.Rect(dx - r * 0.1, cy - r * 1.82, dx + r * 0.1, cy - r * 1.7), M.Accent, 1);
+                }
+                c.Raise(c.Rect(-r * 0.8, cy - r * 0.6, r * 0.8, cy - r * 0.45), M.Trim, 10, 1);
                 break;
             default:
                 // A torpedo tube, wide and short, its mouth dark, lit round its lip.

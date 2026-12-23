@@ -127,11 +127,18 @@ public partial class BattleScreen
         [WeaponKind.Missile] = Sound.Missile, [WeaponKind.Ion] = Sound.Ion, [WeaponKind.Beam] = Sound.Beam,
     };
 
-    /// <summary>A shot's sound: a burst cannon's bullet is told from flak's by its speed, all a shot carries over the network.</summary>
+    /// <summary>A railgun's slug, told from the other bullets by its speed, all a shot carries over the network (Weapons.RailRoundSpeed).</summary>
+    static bool IsRailRound(Projectile p) =>
+        p.Kind == WeaponKind.Bullet && p.Vx * p.Vx + p.Vy * p.Vy > Weapons.RailRoundSpeed * Weapons.RailRoundSpeed;
+
+    /// <summary>A shot's sound: a railgun's slug and a burst cannon's bullet are told from flak's by their speed.</summary>
     static Sound ShotSoundOf(Projectile p) =>
-        p.Kind == WeaponKind.Bullet && p.Vx * p.Vx + p.Vy * p.Vy > Weapons.BurstRoundSpeed * Weapons.BurstRoundSpeed ? Sound.Burst : ShotSound[p.Kind];
+        IsRailRound(p) ? Sound.Rail
+        : p.Kind == WeaponKind.Bullet && p.Vx * p.Vx + p.Vy * p.Vy > Weapons.BurstRoundSpeed * Weapons.BurstRoundSpeed ? Sound.Burst
+        : ShotSound[p.Kind];
 
     static readonly Color IonTint = Palette.Hex(0x8fe8ff);
+    static readonly Color RailTint = Palette.Hex(0xd8eeff);
     Node2D worldRoot = null!;
     Node2D viewsRoot = null!;
     readonly Dictionary<int, View> views = [];
@@ -829,8 +836,10 @@ public partial class BattleScreen
                     img.SpriteFrames = Assets.Anim(key, true);
                     img.Play();
                     // This version's: missiles are small torpedoes, ion bolts pale blue lasers.
-                    img.Modulate = p.Kind == WeaponKind.Ion ? IonTint : tint ? Palette.Of(race) : Colors.White;
-                    img.Scale = Vector2.One * (p.Kind == WeaponKind.Missile ? 0.6f : 1);
+                    var rail = IsRailRound(p);
+                    img.Modulate = p.Kind == WeaponKind.Ion ? IonTint : rail ? RailTint : tint ? Palette.Of(race) : Colors.White;
+                    // A railgun's slug: the bullet drawn long and thin.
+                    img.Scale = rail ? new Vector2(2.6f, 1.1f) : Vector2.One * (p.Kind == WeaponKind.Missile ? 0.6f : 1);
                     // Fired under a barrage or a broadside: heavier, hotter.
                     if (Heavy(p) is double weight)
                     {
