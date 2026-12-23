@@ -78,7 +78,7 @@ public static class GameMenu
         void Show(Section s)
         {
             Shown = s;
-            foreach (var (key, b) in buttons) Outline(b, key == s ? Palette.Accent : null);
+            foreach (var (key, b) in buttons) Outline(b, key == s ? Palette.Accent : null, square: true);
             foreach (var c in pane.GetChildren()) c.QueueFree();
             Fill(pane, m, s, bodyHeight - 36, focus);
         }

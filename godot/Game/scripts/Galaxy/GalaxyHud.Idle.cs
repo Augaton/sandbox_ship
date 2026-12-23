@@ -27,7 +27,7 @@ public partial class GalaxyHud
 
     void BuildIdleBar()
     {
-        idleBar = HudKit.Panel(10, 6);
+        idleBar = HudKit.Plate(10, 6);
         idleBar.Visible = false;
         idleRow = HudKit.Row(ChipGap);
         idleBar.AddChild(idleRow);

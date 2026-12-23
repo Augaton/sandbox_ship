@@ -68,7 +68,7 @@ public partial class GalaxyHud
 
     void BuildDrawer()
     {
-        drawerPanel = HudKit.Panel(12, 10);
+        drawerPanel = HudKit.Plate(12, 10);
         drawerPanel.Position = new Vector2(8, 64);
         drawerPanel.CustomMinimumSize = new Vector2(DrawerW, 0);
         drawerPanel.Visible = false;

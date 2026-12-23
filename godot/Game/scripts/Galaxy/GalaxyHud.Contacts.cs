@@ -255,7 +255,7 @@ public partial class GalaxyHud
             var col = Column(6);
             if (goal is not null)
             {
-                var card = Panel(12, 10, Palette.Accent);
+                var card = Plate(12, 10, Palette.Accent);
                 var box = Column(6);
                 card.AddChild(box);
                 box.AddChild(Text("Objectif commun", Palette.Accent, 13, bold: true));
@@ -370,7 +370,7 @@ public partial class GalaxyHud
         if (Galaxies.ThreatOf(G, Player, r) is not { } t) return null;
         return new Part($"threat:{r}:{t.Planet}:{t.Amount}", () =>
         {
-            var card = Panel(12, 10, Palette.Danger);
+            var card = Plate(12, 10, Palette.Danger);
             var box = Column(6);
             card.AddChild(box);
             box.AddChild(Text(t.Planet is int p ? $"Ta menace : {PlanetName(p)}, ou la guerre" : $"Ta menace : {Credits(t.Amount, false)}, ou la guerre", Palette.Danger, 14, bold: true, wrap: true));
@@ -474,7 +474,7 @@ public partial class GalaxyHud
 
     void BuildContactCard()
     {
-        contactCard = Panel(14, 12, Palette.Accent);
+        contactCard = Plate(14, 12, Palette.Accent);
         contactCard.Visible = false;
         contactCard.CustomMinimumSize = new Vector2(ContactW, 0);
         contactBox = Column(8);

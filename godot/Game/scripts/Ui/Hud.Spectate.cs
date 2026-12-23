@@ -29,7 +29,7 @@ public partial class SpectatorBar(World world) : CanvasLayer
     public override void _Ready()
     {
         Layer = 8;
-        var root = new Control { Theme = UiTheme.Get(), MouseFilter = Control.MouseFilterEnum.Ignore };
+        var root = new Control { Theme = UiTheme.Hud(), MouseFilter = Control.MouseFilterEnum.Ignore };
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(root);
         var bar = HudKit.Row(6);

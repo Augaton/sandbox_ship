@@ -24,7 +24,7 @@ public static class HudKit
         Antialiasing = TextServer.FontAntialiasing.Gray,
     };
 
-    static readonly Dictionary<Color, (StyleBoxFlat Normal, StyleBoxFlat Hover)> outlines = [];
+    static readonly Dictionary<(Color, bool, bool), (StyleBoxFlat Normal, StyleBoxFlat Hover)> outlines = [];
     static readonly StyleBoxEmpty NoBox = new();
 
     /// <summary>A number as JavaScript writes it: "0.5", never "0,5".</summary>
@@ -134,6 +134,17 @@ public static class HudKit
         return p;
     }
 
+    /// <summary>
+    /// A plate of the HUD, as the mockup draws them: a steel frame around dark ink, two corners cut. For what sits on the battlefield;
+    /// the dialogs keep Panel's.
+    /// </summary>
+    public static PanelContainer Plate(int padX = 10, int padY = 10, Color? border = null)
+    {
+        var p = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Stop };
+        p.AddThemeStyleboxOverride("panel", UiTheme.Cut(UiTheme.Ink, border ?? UiTheme.Steel, UiTheme.PlateCut, padX, padY));
+        return p;
+    }
+
     /// <summary>A HUD button: 40 pixels high as in the web HUD, never focused (Space and Enter stay the game's).</summary>
     public static Button Button(string text, Action? onPress = null, string tip = "", int height = 40)
     {
@@ -160,12 +171,13 @@ public static class HudKit
     }
 
     /// <summary>
-    /// A colored border, and text of the same color if `text`: a pressed toggle (amber), a
-    /// selected tab, a looping production (green). Null takes it off.
+    /// What a toggle shows when it is on: amber (the HUD's colour for what is chosen) filling the button with dark text, or with
+    /// `text` false a border of `color` only; a looping production has a green one. Null takes it off. `square`: for the
+    /// menus' buttons, which keep their straight corners.
     /// </summary>
-    public static void Outline(Button b, Color? color, bool text = true)
+    public static void Outline(Button b, Color? color, bool text = true, bool square = false)
     {
-        var key = color is Color k ? k.ToHtml() + text : "";
+        var key = color is Color k ? k.ToHtml() + text + square : "";
         if (b.GetMeta("outline", "").AsString() == key) return;
         b.SetMeta("outline", key);
         if (color is not Color c)
@@ -174,16 +186,20 @@ public static class HudKit
             foreach (var s in new[] { "font_color", "font_hover_color" }) b.RemoveThemeColorOverride(s);
             return;
         }
-        if (!outlines.TryGetValue(c, out var boxes))
+        var fill = !square && text && c == Palette.Accent;
+        if (!outlines.TryGetValue((c, square, fill), out var boxes))
         {
-            boxes = (UiTheme.Box(Palette.Raised, c), UiTheme.Box(Palette.Raised.Lightened(0.08f), c));
-            outlines[c] = boxes;
+            boxes = square ? (UiTheme.Box(Palette.Raised, c), UiTheme.Box(Palette.Raised.Lightened(0.08f), c))
+                : fill ? (UiTheme.Cut(c, c, UiTheme.ButtonCut, 12, 6), UiTheme.Cut(c.Lightened(0.15f), c, UiTheme.ButtonCut, 12, 6))
+                : (UiTheme.Cut(UiTheme.Face, c, UiTheme.ButtonCut, 12, 6), UiTheme.Cut(UiTheme.FaceHover, c, UiTheme.ButtonCut, 12, 6));
+            outlines[(c, square, fill)] = boxes;
         }
         b.AddThemeStyleboxOverride("normal", boxes.Normal);
         b.AddThemeStyleboxOverride("hover", boxes.Hover);
         if (!text) return;
-        b.AddThemeColorOverride("font_color", c);
-        b.AddThemeColorOverride("font_hover_color", c);
+        var ink = fill ? UiTheme.TextOnAmber : c;
+        b.AddThemeColorOverride("font_color", ink);
+        b.AddThemeColorOverride("font_hover_color", ink);
     }
 
     /// <summary>A check box in the HUD's colors, never focused.</summary>

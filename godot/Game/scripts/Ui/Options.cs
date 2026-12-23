@@ -350,7 +350,7 @@ public static class Options
         void Open(Page page)
         {
             Shown = page;
-            foreach (var (key, b) in buttons) HudKit.Outline(b, key == page ? Palette.Accent : null);
+            foreach (var (key, b) in buttons) HudKit.Outline(b, key == page ? Palette.Accent : null, square: true);
             foreach (var child in scroll.GetChildren()) child.QueueFree();
             var body = Body(page);
             body.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;

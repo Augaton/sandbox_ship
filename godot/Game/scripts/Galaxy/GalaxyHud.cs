@@ -313,12 +313,12 @@ public partial class GalaxyHud : CanvasLayer
     public override void _Ready()
     {
         Layer = 1;
-        root = new Control { Theme = UiTheme.Get(), MouseFilter = Control.MouseFilterEnum.Ignore };
+        root = new Control { Theme = UiTheme.Hud(), MouseFilter = Control.MouseFilterEnum.Ignore };
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(root);
         var f = Factions.Defs[Race];
 
-        var bar = HudKit.Panel(8, 4);
+        var bar = HudKit.Plate(8, 4);
         bar.SetAnchorsPreset(Control.LayoutPreset.TopWide);
         bar.OffsetLeft = 8;
         bar.OffsetRight = -8;
@@ -359,7 +359,7 @@ public partial class GalaxyHud : CanvasLayer
         group.AddChild(Btn("Aide", ShowHelp));
         group.AddChild(Btn("Menu", OpenMenu));
 
-        var panel = HudKit.Panel(12, 12);
+        var panel = HudKit.Plate(12, 12);
         panel.AnchorLeft = 1;
         panel.AnchorRight = 1;
         panel.AnchorBottom = 1;
@@ -377,7 +377,7 @@ public partial class GalaxyHud : CanvasLayer
         BuildIdleBar();
         BuildContactCard();
 
-        banner = HudKit.Ignore(HudKit.Panel(12, 6));
+        banner = HudKit.Ignore(HudKit.Plate(12, 6));
         banner.SetAnchorsPreset(Control.LayoutPreset.CenterTop);
         banner.GrowHorizontal = Control.GrowDirection.Both;
         banner.OffsetTop = 64;
@@ -388,7 +388,7 @@ public partial class GalaxyHud : CanvasLayer
 
         root.AddChild(toasts.Box);
 
-        tip = HudKit.Ignore(HudKit.Panel(10, 8));
+        tip = HudKit.Ignore(HudKit.Plate(10, 8));
         tip.Visible = false;
         tipBox = HudKit.Column(0);
         tip.AddChild(tipBox);

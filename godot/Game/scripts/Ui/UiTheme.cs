@@ -60,6 +60,52 @@ public static class UiTheme
         return s;
     }
 
+    /// <summary>The corners the HUD's plates and buttons cut: 14 pixels on a plate, 7 on a button (the in-game mockup).</summary>
+    public const int PlateCut = 14, ButtonCut = 7;
+
+    /// <summary>The HUD's own colors, from the mockup: a steel frame around a dark ink, buttons a little lighter, amber for what is chosen.</summary>
+    public static readonly Color Steel = Palette.Hex(0x34465e), Ink = Palette.Hex(0x131922, 0.94f), Face = Palette.Hex(0x1d2733),
+        FaceEdge = Palette.Hex(0x3f5169), FaceHover = Palette.Hex(0x2a3a50), FaceOff = Palette.Hex(0x161d27), FaceOffEdge = Palette.Hex(0x252f3e),
+        TextOff = Palette.Hex(0x8793a6), TextOnAmber = Palette.Hex(0x0d1117);
+
+    /// <summary>
+    /// A box with its top left and bottom right corners cut straight, as the mockup's plates and buttons: a corner radius of
+    /// one segment is a bevel, not a curve. The content keeps clear of the cut by its margins.
+    /// </summary>
+    public static StyleBoxFlat Cut(Color bg, Color border, int cut, float padX, float padY)
+    {
+        var s = new StyleBoxFlat
+        {
+            BgColor = bg, BorderColor = border, CornerDetail = 1,
+            CornerRadiusTopLeft = cut, CornerRadiusBottomRight = cut,
+            ContentMarginLeft = padX, ContentMarginRight = padX, ContentMarginTop = padY, ContentMarginBottom = padY,
+        };
+        s.SetBorderWidthAll(1);
+        return s;
+    }
+
+    static Theme? hud;
+
+    /// <summary>
+    /// The HUD's theme: the shared one with the buttons of the mockup, cut on two corners. The menus and their dialogs have their own
+    /// (Menu.Look, Menu.Screens), which merge the shared one, so they do not take this.
+    /// </summary>
+    public static Theme Hud()
+    {
+        if (hud is not null) return hud;
+        var t = new Theme();
+        t.MergeWith(Get());
+        t.SetStylebox("normal", "Button", Cut(Face, FaceEdge, ButtonCut, 12, 6));
+        t.SetStylebox("hover", "Button", Cut(FaceHover, FaceEdge, ButtonCut, 12, 6));
+        t.SetStylebox("pressed", "Button", Cut(Face.Darkened(0.25f), FaceEdge, ButtonCut, 12, 6));
+        t.SetStylebox("hover_pressed", "Button", Cut(Face.Darkened(0.25f), FaceEdge, ButtonCut, 12, 6));
+        t.SetStylebox("disabled", "Button", Cut(FaceOff, FaceOffEdge, ButtonCut, 12, 6));
+        t.SetStylebox("focus", "Button", new StyleBoxEmpty());
+        t.SetColor("font_disabled_color", "Button", TextOff);
+        t.SetColor("font_pressed_color", "Button", Palette.Text);
+        return hud = t;
+    }
+
     /// <summary>The shared theme: set it on each screen's root Control.</summary>
     public static Theme Get()
     {

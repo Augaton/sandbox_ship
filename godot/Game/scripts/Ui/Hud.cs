@@ -129,7 +129,7 @@ public partial class Hud : CanvasLayer
     public override void _Ready()
     {
         Layer = 1;
-        root = Ignore(new Control { Theme = UiTheme.Get() });
+        root = Ignore(new Control { Theme = UiTheme.Hud() });
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(root);
         BuildTopbar();
@@ -145,7 +145,7 @@ public partial class Hud : CanvasLayer
     void BuildTopbar()
     {
         var f = Factions.Defs[Race];
-        var bar = Panel(8, 4);
+        var bar = Plate(8, 4);
         bar.SetAnchorsPreset(Control.LayoutPreset.TopWide);
         bar.OffsetLeft = 8;
         bar.OffsetRight = -8;
@@ -236,13 +236,13 @@ public partial class Hud : CanvasLayer
         left.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
         bar.AddChild(left);
         // Amber, the color of what is chosen: the panel only shows while something is selected.
-        selectionPanel = Panel(border: Palette.Accent.Lerp(Palette.Line, 0.45f));
+        selectionPanel = Plate(border: Palette.Accent.Lerp(Palette.Line, 0.45f));
         selectionPanel.CustomMinimumSize = new Vector2(0, 120);
         left.AddChild(selectionPanel);
         selection = Column(0);
         selectionScroll = Scroll(selection);
         selectionPanel.AddChild(selectionScroll);
-        reservePanel = Panel(8, 6);
+        reservePanel = Plate(8, 6);
         reservePanel.Visible = false;
         var reserveBox = Column(4);
         reserveTitle = Text("Réserve : glisse un vaisseau sur la carte", Palette.Muted, 12);
@@ -260,7 +260,7 @@ public partial class Hud : CanvasLayer
         buildSpacer = bar.Add(Ignore(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill }));
         ShowTab();
 
-        var mini = Panel(0, 0);
+        var mini = Plate(8, 8);
         mini.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
         minimap = new Minimap(scene);
         mini.AddChild(minimap);
@@ -269,7 +269,7 @@ public partial class Hud : CanvasLayer
 
     void BuildProduction(HBoxContainer bar)
     {
-        buildPanel = Panel();
+        buildPanel = Plate();
         buildPanel.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
         bar.AddChild(buildPanel);
         var box = Column(8);
@@ -478,7 +478,7 @@ public partial class Hud : CanvasLayer
 
     void BuildSandbox(bool open)
     {
-        var p = Panel(12, 12);
+        var p = Plate(12, 12);
         p.AnchorLeft = p.AnchorRight = 1;
         p.OffsetLeft = -268;
         p.OffsetRight = -8;
@@ -567,7 +567,7 @@ public partial class Hud : CanvasLayer
         bannerArea.SetAnchorsPreset(Control.LayoutPreset.TopWide);
         bannerArea.OffsetTop = 64;
         root.AddChild(bannerArea);
-        pilotBanner = Panel(12, 8, Palette.Accent);
+        pilotBanner = Plate(12, 8, Palette.Accent);
         pilotBanner.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         pilotBanner.Visible = false;
         pilotText = new RichTextLabel { BbcodeEnabled = true, FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -575,7 +575,7 @@ public partial class Hud : CanvasLayer
         pilotBanner.AddChild(pilotText);
         bannerArea.AddChild(pilotBanner);
 
-        tip = Ignore(Panel(10, 8));
+        tip = Ignore(Plate(10, 8));
         tip.Visible = false;
         tipLines = Column(0);
         tip.AddChild(tipLines);

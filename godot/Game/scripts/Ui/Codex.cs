@@ -174,7 +174,7 @@ public partial class Codex : VBoxContainer
         foreach (var (k, label) in new[] { (Kind.Ships, "Vaisseaux"), (Kind.Heroes, "Héros"), (Kind.Races, "Races") })
         {
             var b = Btn(label, () => Show(k));
-            Outline(b, k == kind ? Palette.Accent : null);
+            Outline(b, k == kind ? Palette.Accent : null, square: true);
             kinds.AddChild(b);
         }
         // The race whose sprites, prices and heroes show: the player's at first.
@@ -182,7 +182,7 @@ public partial class Codex : VBoxContainer
         {
             var b = Btn(Factions.Defs[f].Name, () => SetRace(f), $"{Factions.Defs[f].Trait.Name} : {Factions.Defs[f].Trait.Description}");
             b.Icon = Logos.Emblem(f, 1);
-            Outline(b, f == race ? Palette.Accent : null);
+            Outline(b, f == race ? Palette.Accent : null, square: true);
             races.AddChild(b);
         }
         switch (kind)
@@ -241,7 +241,7 @@ public partial class Codex : VBoxContainer
         b.SetIcon(icon);
         b.Marked = on;
         b.Paint();
-        Outline(b, on ? Palette.Accent : null, false);
+        Outline(b, on ? Palette.Accent : null, false, true);
         if (on) selected = b;
         b.Pressed += () => Callable.From(() =>
         {

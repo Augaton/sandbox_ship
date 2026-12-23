@@ -33,7 +33,7 @@ public partial class Hud
     void BuildModes()
     {
         if (World.Mode.Kind == BattleMode.Standard) return;
-        modePanel = Ignore(Panel(14, 6));
+        modePanel = Ignore(Plate(14, 6));
         modePanel.AnchorLeft = modePanel.AnchorRight = 0.5f;
         modePanel.GrowHorizontal = Control.GrowDirection.Both;
         modePanel.OffsetTop = ModeTop;
@@ -86,7 +86,7 @@ public partial class Hud
         var o = scene.Opts;
         if (campaign is not null || sandbox || o.Tutorial || o.Replay is not null || o.Net is { Watching: true } || World.Time > 5) return;
         var (title, text) = Objective();
-        objective = Ignore(Panel(14, 10, Palette.Accent));
+        objective = Ignore(Plate(14, 10, Palette.Accent));
         objective.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         var lines = Column(4);
         lines.AddChild(Text(title, Palette.Accent, 16, bold: true));

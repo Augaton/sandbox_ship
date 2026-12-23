@@ -28,7 +28,7 @@ public partial class ReplayBar : CanvasLayer
     public override void _Ready()
     {
         Layer = 2;
-        var root = new Control { Theme = UiTheme.Get(), MouseFilter = Control.MouseFilterEnum.Ignore };
+        var root = new Control { Theme = UiTheme.Hud(), MouseFilter = Control.MouseFilterEnum.Ignore };
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(root);
         var panel = HudKit.Panel(12, 8);
