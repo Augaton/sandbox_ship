@@ -356,7 +356,6 @@ public partial class GalaxyHud : CanvasLayer
         foreach (var (b, _) in speedButtons) speeds.AddChild(b);
         var group = HudKit.Row(4);
         row.AddChild(group);
-        group.AddChild(Btn("Aide", ShowHelp));
         group.AddChild(Btn("Menu", OpenMenu));
 
         var panel = HudKit.Plate(12, 12);

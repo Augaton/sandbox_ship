@@ -1021,6 +1021,8 @@ public partial class GalaxyScreen : Node
             var visible = Galaxies.Known(g, player, p, seen);
             var ring = p.Owner is Side owner ? Palette.Of(g, owner) : Neutral;
             Draw.Ring(o, x, y, r + 3, ring with { A = visible ? 1 : 0.5f }, 3, 1);
+            // With adapted colors the owner wears its shape too, opposite the race's emblem: two sides of one race differ by it.
+            if (Palette.Marked && p.Owner is Side marked && marked != Galaxies.Independent) Draw.Mark(o, marked, x + r + 6, y - r - 6, 5, ring with { A = visible ? 1 : 0.5f }, 1);
             // Every selected planet has its ring; the one shown in the panel, a thicker one.
             if (p.Id == Selected || Selection.Contains(p.Id)) Draw.Ring(o, x, y, r + 9, Palette.Accent, p.Id == Selected && Selection.Count > 1 ? 3 : 2, 1);
             else if (p.Id == hover) Draw.Ring(o, x, y, r + 9, Palette.Accent with { A = 0.6f }, 1, 1);
@@ -1072,7 +1074,7 @@ public partial class GalaxyScreen : Node
                 // The owner's fleets and its allies' on its left, the others on its right.
                 var p = g.Planets[at];
                 var side = p.Owner is Side owner ? Galaxies.Allies(g, f.Side, owner) : f.Side == player;
-                FleetMarker(o, Sx(p.X) + (side ? -1 : 1) * (Radius(p) + 18), Sy(p.Y), side ? 0 : Math.PI, color, count, elite, Galaxies.Cloaked(f),
+                FleetMarker(o, Sx(p.X) + (side ? -1 : 1) * (Radius(p) + 18), Sy(p.Y), side ? 0 : Math.PI, color, f.Side, count, elite, Galaxies.Cloaked(f),
                     f.HeldUntil is double until ? Math.Max(0, until - g.Time) : null);
             }
             else if (f.To is int to)
@@ -1081,7 +1083,7 @@ public partial class GalaxyScreen : Node
                 var b = g.Planets[to];
                 var x = Sx(a.X + (b.X - a.X) * f.Progress);
                 var y = Sy(a.Y + (b.Y - a.Y) * f.Progress);
-                FleetMarker(o, x, y, Math.Atan2(b.Y - a.Y, b.X - a.X), color, count, elite, Galaxies.Cloaked(f));
+                FleetMarker(o, x, y, Math.Atan2(b.Y - a.Y, b.X - a.X), color, f.Side, count, elite, Galaxies.Cloaked(f));
             }
         }
         DrawFleetMarks(o);
@@ -1099,9 +1101,10 @@ public partial class GalaxyScreen : Node
     /// on the side away from where it points: away from the planet a docked fleet stands by.
     /// A fleet a raid holds (`held`: the seconds before it is carried off) is dimmed, edged and counted in the danger color, a clock under it.
     /// </summary>
-    static void FleetMarker(DrawCanvas o, double x, double y, double angle, Color c, int count, bool elite, bool ghost = false, double? held = null)
+    static void FleetMarker(DrawCanvas o, double x, double y, double angle, Color c, Side side, int count, bool elite, bool ghost = false, double? held = null)
     {
         const double r = 8;
+        var sideColor = c;
         Vector2 Pt(double a) => new((float)(x + Math.Cos(angle + a) * r), (float)(y + Math.Sin(angle + a) * r));
         Vector2[] tri = [Pt(0), Pt(2.5), Pt(-2.5)];
         if (held is double left)
@@ -1126,8 +1129,11 @@ public partial class GalaxyScreen : Node
         var text = count.ToString();
         // Centered on y - 16, as the web label's origin.
         Draw.Text(o, font, text, x, y - 16 + font.GetHeight(13) / 2, 13, c, 1);
-        if (!elite) return;
         var away = Math.Cos(angle) > 0 ? -1 : 1;
-        Insignia.Draw(o, Veterans.MaxRank, x + away * (font.GetStringSize(text, HorizontalAlignment.Left, -1, 13).X / 2 + 9), y - 16, 12);
+        var half = font.GetStringSize(text, HorizontalAlignment.Left, -1, 13).X / 2;
+        // With adapted colors the side's shape stands beside the count, on the side the elite's insignia does not take.
+        if (Palette.Marked) Draw.Mark(o, side, x - away * (half + 8), y - 16, 4.5, sideColor, 1);
+        if (!elite) return;
+        Insignia.Draw(o, Veterans.MaxRank, x + away * (half + 9), y - 16, 12);
     }
 }
