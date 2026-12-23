@@ -49,7 +49,9 @@ public partial class Hud : CanvasLayer
     Label? creditsValue, income;
     Button pauseButton = null!;
     readonly Dictionary<double, Button> speedButtons = [];
-    HFlowContainer quickbar = null!;
+    HFlowContainer quickbar = null!, groupbar = null!;
+    PanelContainer radar = null!;
+    bool selectionFramed;
     /// <summary>The reserve: large hulls built and waiting to be dragged onto the battlefield; hidden while empty.</summary>
     PanelContainer reservePanel = null!;
     HFlowContainer reserveRow = null!;
@@ -229,20 +231,37 @@ public partial class Hud : CanvasLayer
         bar.GrowVertical = Control.GrowDirection.Begin;
         root.AddChild(bar);
 
-        // From the bottom up: the quick bar, the reserve over it, and the selection over them, opening upwards. What stays
-        // put is at the bottom: a selection made or let go moves neither the quick bar nor the reserve under the pointer.
-        // As wide with nothing selected as with a selection: the production beside it never moves either.
-        var left = Column(6);
-        left.CustomMinimumSize = new Vector2(SideWidth, 0);
-        left.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
-        bar.AddChild(left);
-        // Amber, the color of what is chosen: the panel only shows while something is selected.
-        selectionPanel = Plate(border: Palette.Accent.Lerp(Palette.Line, 0.45f));
+        // The console in the mockup's order, from the left: the radar (the minimap, and under it the idle ships and the last
+        // alert), the selection with its orders and groups, then the production, which keeps the right.
+        radar = Plate(10, 8);
+        radar.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
+        var radarBox = Column(6);
+        radarBox.AddChild(Text("Radar", UiTheme.Header, 13, bold: true));
+        minimap = new Minimap(scene);
+        radarBox.AddChild(minimap);
+        quickbar = Flow(4);
+        radarBox.AddChild(quickbar);
+        radar.AddChild(radarBox);
+        bar.AddChild(radar);
+
+        // The selection opens upwards over the reserve: what stays put is at the bottom, so a selection made or let go
+        // moves neither the reserve nor the groups under the pointer. As wide with nothing selected as with a selection:
+        // the production beside it never moves either.
+        var center = Column(6);
+        center.CustomMinimumSize = new Vector2(SideWidth, 0);
+        center.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
+        bar.AddChild(center);
+        // Amber, the color of what is chosen, while something is selected; steel while nothing is.
+        selectionPanel = Plate();
         selectionPanel.CustomMinimumSize = new Vector2(0, 120);
-        left.AddChild(selectionPanel);
+        center.AddChild(selectionPanel);
+        var inside = Column(6);
         selection = Column(0);
         selectionScroll = Scroll(selection);
-        selectionPanel.AddChild(selectionScroll);
+        inside.AddChild(selectionScroll);
+        groupbar = Flow(4);
+        inside.AddChild(groupbar);
+        selectionPanel.AddChild(inside);
         reservePanel = Plate(8, 6);
         reservePanel.Visible = false;
         var reserveBox = Column(4);
@@ -251,21 +270,13 @@ public partial class Hud : CanvasLayer
         reserveRow = Flow(4);
         reserveBox.AddChild(reserveRow);
         reservePanel.AddChild(reserveBox);
-        left.AddChild(reservePanel);
-        quickbar = Flow(4);
-        left.AddChild(quickbar);
+        center.AddChild(reservePanel);
 
+        // Room left to the battle when the production is folded, which then keeps the right; the open production takes it.
+        buildSpacer = bar.Add(Ignore(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill }));
         // Nothing to build in a campaign battle, nor in attrition, which has no income.
         if (campaign is null && Modes.HasEconomy(World.Mode.Kind)) BuildProduction(bar);
-        // Room taken by the production when it is open, left to the battle when it is folded.
-        buildSpacer = bar.Add(Ignore(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill }));
         ShowTab();
-
-        var mini = Plate(8, 8);
-        mini.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
-        minimap = new Minimap(scene);
-        mini.AddChild(minimap);
-        bar.AddChild(mini);
     }
 
     void BuildProduction(HBoxContainer bar)
@@ -666,11 +677,14 @@ public partial class Hud : CanvasLayer
         // The tutorial's card holds the top left corner: the toasts come under it.
         var top = scene.TutorialBottom is float card ? card + 8 : ToastTop;
         if (toasts.Box.Position.Y != top) toasts.Box.Position = new Vector2(8, top);
-        // The selection opens upwards over the reserve and the quick bar: as tall as what it shows, 56 % of the screen at
-        // most (a veteran's rank with an ability, the stances and the orders, in 1280 × 800), and never up into the
-        // tutorial's card. Under the panel, its margins (10 each) and the column's gaps (6).
-        var under = quickbar.Size.Y + 6 + (reservePanel.Visible ? reservePanel.Size.Y + 6 : 0) + 20 + 8;
+        // The selection opens upwards over the reserve: as tall as what it shows, 56 % of the screen at most (a veteran's
+        // rank with an ability, the stances and the orders, in 1280 × 800), and never up into the tutorial's card. Under
+        // the scrolled area: the groups, the plate's margins (10 each), the reserve and the column's gap (6).
+        var under = (groupbar.Visible ? groupbar.Size.Y + 6 : 0) + 20 + (reservePanel.Visible ? reservePanel.Size.Y + 6 : 0) + 8;
         Fit(selectionScroll, Math.Min(h * 0.56, h - under - top));
+        // As tall as the radar at least, so that the two plates stand on one line.
+        var tall = radar.GetCombinedMinimumSize().Y;
+        if (selectionPanel.CustomMinimumSize.Y != tall) selectionPanel.CustomMinimumSize = new Vector2(0, tall);
         foreach (var s in buildScrolls) Fit(s, Math.Max(104, h * 0.4 - 112));
         foreach (var g in grids)
         {
@@ -775,19 +789,23 @@ public partial class Hud : CanvasLayer
         n.GetChild<Label>(1).Text = RankName(rank);
     });
 
-    /// <summary>Control groups, idle ships and the last alert, one click away.</summary>
+    /// <summary>The idle ships and the last alert under the radar, the control groups in the selection's plate: one click away.</summary>
     void RefreshQuickbar()
     {
         var c = scene.Controls;
-        var parts = new List<Part>();
+        var groups = new List<Part>();
         foreach (var (n, count) in c.GroupSizes())
         {
-            parts.Add(QuickButton($"group:{n}", n.ToString(), count.ToString(), $"Groupe {n} (touche {n}, deux fois : centrer)", false, () => c.RecallGroup(n)));
+            groups.Add(QuickButton($"group:{n}", n.ToString(), count.ToString(), $"Groupe {n} (touche {n}, deux fois : centrer)", false, () => c.RecallGroup(n)));
         }
+        Sync(groupbar, groups);
+        groupbar.Visible = groups.Count > 0;
         var idle = c.IdleShips().Count;
-        parts.Add(QuickButton("idle", "Inactifs", idle.ToString(), $"Vaisseaux inactifs ({Bindings.Label(Bindings.Idle)} : le suivant, Maj + {Bindings.Label(Bindings.Idle)} : tous)", idle == 0, () => c.SelectIdle(Input.IsKeyPressed(Key.Shift))));
-        parts.Add(QuickButton("alert", "Alerte", null, $"Aller à la dernière alerte ({Bindings.Label(Bindings.LastAlert)})", scene.Alerts.Count == 0, scene.JumpToAlert));
-        Sync(quickbar, parts);
+        Sync(quickbar,
+        [
+            QuickButton("idle", "Inactifs", idle.ToString(), $"Vaisseaux inactifs ({Bindings.Label(Bindings.Idle)} : le suivant, Maj + {Bindings.Label(Bindings.Idle)} : tous)", idle == 0, () => c.SelectIdle(Input.IsKeyPressed(Key.Shift))),
+            QuickButton("alert", "Alerte", null, $"Aller à la dernière alerte ({Bindings.Label(Bindings.LastAlert)})", scene.Alerts.Count == 0, scene.JumpToAlert),
+        ]);
     }
 
     /// <summary>

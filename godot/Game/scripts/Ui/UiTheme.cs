@@ -66,7 +66,7 @@ public static class UiTheme
     /// <summary>The HUD's own colors, from the mockup: a steel frame around a dark ink, buttons a little lighter, amber for what is chosen.</summary>
     public static readonly Color Steel = Palette.Hex(0x34465e), Ink = Palette.Hex(0x131922, 0.94f), Face = Palette.Hex(0x1d2733),
         FaceEdge = Palette.Hex(0x3f5169), FaceHover = Palette.Hex(0x2a3a50), FaceOff = Palette.Hex(0x161d27), FaceOffEdge = Palette.Hex(0x252f3e),
-        TextOff = Palette.Hex(0x8793a6), TextOnAmber = Palette.Hex(0x0d1117);
+        TextOff = Palette.Hex(0x8793a6), TextOnAmber = Palette.Hex(0x0d1117), Header = Palette.Hex(0x8fa6c4);
 
     /// <summary>
     /// A box with its top left and bottom right corners cut straight, as the mockup's plates and buttons: a corner radius of

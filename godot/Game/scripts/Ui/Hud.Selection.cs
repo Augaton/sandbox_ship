@@ -28,11 +28,15 @@ public partial class Hud
         scene.Selected.RemoveWhere(id => !World.Entities.Has(id));
         var ents = scene.Selected.Select(id => World.Entities.Get(id)!).ToList();
         List<Part> parts;
-        // Nothing selected, no panel: the battle has the room.
-        selectionPanel.Visible = ents.Count > 0;
+        // Steel while nothing is selected, amber once something is.
+        if (selectionFramed != ents.Count > 0)
+        {
+            selectionFramed = ents.Count > 0;
+            selectionPanel.AddThemeStyleboxOverride("panel", UiTheme.Cut(UiTheme.Ink, selectionFramed ? Palette.Accent.Lerp(UiTheme.Ink, 0.45f) with { A = 1 } : UiTheme.Steel, UiTheme.PlateCut, 10, 10));
+        }
         if (ents.Count == 0)
         {
-            parts = [];
+            parts = [Title("Aucune sélection"), TextPart("Clique un vaisseau, ou une touche de 1 à 5.", Palette.Muted)];
         }
         else if (ents.Count == 1)
         {

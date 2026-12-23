@@ -7221,8 +7221,8 @@ msgid "Vaisseaux des Errants, Rempart, Transporteur, Titan, Léviathan, Colosse,
 msgstr "The Errants' ships, Bulwark, Carrier, Titan, Leviathan, Colossus, Artillery, Corvette, Jammer and Stealth cruiser: drawn by the game in the manner of these packs."
 
 #: Game/scripts/Ui/Tutorial.cs
-msgid "Onglet « Vaisseaux » : commande une frégate. Une fois prête, elle attend en réserve, dans le panneau qui s'ouvre en bas à gauche, au-dessus de « Inactifs »."
-msgstr "\"Ships\" tab: order a frigate. Once ready, it waits in reserve, in the panel that opens at the bottom left, above \"Idle\"."
+msgid "Onglet « Vaisseaux » : commande une frégate. Une fois prête, elle attend en réserve, dans le panneau qui s'ouvre en bas, sous celui de la sélection."
+msgstr "\"Ships\" tab: order a frigate. Once ready, it waits in reserve, in the panel that opens at the bottom, under the selection's."
 
 #: Game/scripts/Ui/Tutorial.cs
 msgid "La réserve"
@@ -11717,3 +11717,11 @@ msgstr "Show"
 #: Game/scripts/Ui/Hud.Modes.cs
 msgid "Objectif : le lire ou le replier"
 msgstr "Goal: read it or fold it"
+
+#: Game/scripts/Ui/Hud.cs
+msgid "Radar"
+msgstr "Radar"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Clique un vaisseau, ou une touche de 1 à 5."
+msgstr "Click a ship, or press a key from 1 to 5."
