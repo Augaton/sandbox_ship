@@ -138,18 +138,18 @@ public static class Survival
         var cap = theme == WaveTheme.Swarm ? MaxSwarm : MaxShips;
         var roster = Roster(wave, theme);
         // A theme with nothing it can afford yet falls back on the wave's roster.
-        if (!roster.Any(c => Ships.UnitValue(c) <= budget)) roster = Roster(wave);
+        if (!roster.Any(c => Ships.Weight(c) <= budget)) roster = Roster(wave);
         var floor = budget / (2.0 * cap);
-        var pool = roster.Where(c => Ships.UnitValue(c) >= floor).ToArray();
+        var pool = roster.Where(c => Ships.Weight(c) >= floor).ToArray();
         if (pool.Length == 0) pool = roster;
         var ships = new ShipCounts();
         for (var n = 0; n < cap; n++)
         {
-            var fits = pool.Where(c => Ships.UnitValue(c) <= budget).ToArray();
+            var fits = pool.Where(c => Ships.Weight(c) <= budget).ToArray();
             if (fits.Length == 0) break;
             var c = fits[(int)Math.Floor(Rand(world) * fits.Length)];
             ships.Increase(c);
-            budget -= Ships.UnitValue(c);
+            budget -= Ships.Weight(c);
         }
         foreach (var boss in Bosses(wave)) ships.Increase(boss);
         return ships;
@@ -249,10 +249,32 @@ public static class Survival
             {
                 bosses[e.Cls] = left - 1;
                 m.BossIds.Add(e.Id);
+                Ease(world, e);
             }
         }
         world.Events.Add(new WaveIncoming(m.Wave, at.X, at.Y, Boss(m.Wave)));
         Steer(world);
+    }
+
+    /// <summary>
+    /// A boss comes on top of the wave's budget, so it keeps the strength its class had before
+    /// Ships.PowerOf: its hull, its shields and its parts here, its damage in Combat.DamageMult.
+    /// The waves' curve was set on it; with the full power, teams fell at the titan of wave 10 and
+    /// the leviathan of wave 15 (24 games between AIs: wave 11.8 on average instead of 16.9).
+    /// The engines were given no power (Ships.Powered), so they lose none.
+    /// </summary>
+    static void Ease(World world, Entity boss)
+    {
+        var k = Ships.PowerOf(boss.Cls);
+        if (k == 1) return;
+        foreach (var part in ChildrenOf(world, boss.Id).Prepend(boss))
+        {
+            if (part.Type == "engine") continue;
+            part.Hull /= k;
+            part.MaxHull /= k;
+        }
+        boss.Shield /= k;
+        boss.MaxShield /= k;
     }
 
     /// <summary>A point along one of the edges, drawn at random until one lies well away from every station (or the farthest of a few).</summary>

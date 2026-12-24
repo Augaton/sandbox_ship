@@ -66,7 +66,7 @@ public class StructuresTests
         var w = NewWorld(700);
         SpawnStation(w, Faction.Klaed, 700, 2000);
         Assert.True(EnqueueShip(w, Faction.Klaed, ShipClass.Frigate).Ok);
-        Assert.Equal(50, w.Factions[Faction.Klaed].Credits);
+        Assert.Equal(700 - Ships.Defs[ShipClass.Frigate].Cost, w.Factions[Faction.Klaed].Credits);
         var r = EnqueueShip(w, Faction.Klaed, ShipClass.Frigate);
         Assert.Equal(Result.Fail("Crédits insuffisants"), r);
         Run(w, Ships.Defs[ShipClass.Frigate].BuildTime + 0.5);

@@ -58,7 +58,7 @@ public class SurvivalTests
         // it must be charged for that one ship. Charged a squad's price, wave 1 was a lone scout.
         var w = Survival();
         var seats = w.Factions.Values.Count(f => f.Race != Faction.Errant);
-        double Value(ShipCounts s) => Ships.All.Sum(c => s.Of(c) * Ships.UnitValue(c));
+        double Value(ShipCounts s) => Ships.All.Sum(c => s.Of(c) * Ships.Weight(c));
         for (var wave = 1; wave <= 40; wave++)
         {
             if (Sim.Survival.Bosses(wave).Count > 0) continue;
@@ -69,6 +69,32 @@ public class SurvivalTests
             if (wave < 7) Expect.Greater(value, budget / 2);
         }
         Expect.Greater(Sim.Survival.Compose(w, 1).Values.Sum(), 2);
+    }
+
+    [Fact]
+    public void A_boss_keeps_the_strength_of_its_class_before_its_power()
+    {
+        foreach (var (wave, cls) in new[] { (5, ShipClass.Dreadnought), (10, ShipClass.Titan), (15, ShipClass.Leviathan) })
+        {
+            var w = Survival();
+            Next(w, wave);
+            var boss = w.Entities.Get(Assert.Single(w.Mode.BossIds))!;
+            Assert.Equal(cls, boss.Cls);
+            // The same class outside the wave's bosses has its full power.
+            var usual = SpawnShip(w, Errants, cls, 300, 300);
+            var k = Ships.PowerOf(cls);
+            Expect.Greater(k, 1);
+            Expect.Close(usual.MaxHull, boss.MaxHull * k, 6);
+            Expect.Close(usual.MaxShield, boss.MaxShield * k, 6);
+            Expect.Close(Combat.DamageMult(w, usual), Combat.DamageMult(w, boss) * k, 6);
+            var (theirs, ours) = (ChildrenOf(w, usual.Id).ToList(), ChildrenOf(w, boss.Id).ToList());
+            Assert.Equal(theirs.Count, ours.Count);
+            for (var i = 0; i < ours.Count; i++)
+            {
+                Expect.Close(theirs[i].MaxHull, ours[i].MaxHull * (ours[i].Type == "engine" ? 1 : k), 6);
+                Expect.Close(Combat.DamageMult(w, theirs[i]), Combat.DamageMult(w, ours[i]) * k, 6);
+            }
+        }
     }
 
     [Fact]
@@ -257,7 +283,7 @@ public class SurvivalTests
         Steps.StepWorld(w);
         var nairan = Sim.Survival.TallyOf(w, Faction.Nairan);
         var klaed = Sim.Survival.TallyOf(w, Faction.Klaed);
-        Assert.Equal((1, 0, 65), (nairan.Downed, nairan.Bosses, nairan.Score));
+        Assert.Equal((1, 0, (int)Math.Round(Ships.UnitValue(ShipClass.Frigate) / 10)), (nairan.Downed, nairan.Bosses, nairan.Score));
         Assert.Equal((1, 1), (klaed.Downed, klaed.Bosses));
         Assert.Equal(Sim.Survival.BossPoints + (int)Math.Round(Ships.UnitValue(ShipClass.Dreadnought) / 10), klaed.Score);
         Assert.Empty(w.Mode.BossIds);

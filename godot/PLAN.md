@@ -121,7 +121,7 @@ tests de `FixtureTests` et `CrossTests` les listent.
 - Quatre classes de plus (instantanés 11, protocole 14), avec des sprites originaux forgés pour
   chaque race : Artillerie (moyenne, 1 400 cr, station 2 ; obus de siège lents à 950 de portée,
   ×2,5 contre les bâtiments, presque rien contre les petits, abattus par la défense ponctuelle ;
-  « Tir de barrage » ; l'ordre « Bombarder une zone », plus bas), Corvette (petite, deux pour 450 cr ;
+  « Tir de barrage » ; l'ordre « Bombarder une zone », plus bas), Corvette (petite, deux pour 680 cr depuis le 2026-12-24, 450 avant ;
   deux flaks à défense ponctuelle ; « Salve »), Brouilleur (moyen, 900 cr, station 2 ; « Brouillage » : dans une zone de 320, les
   ennemis, bâtiments compris, perdent 40 % de portée et leurs boucliers ne se rechargent plus
   pendant 10 s), Croiseur furtif (moyen, 1 300 cr, station 2 ; dans le brouillard, ses ennemis ne
@@ -189,8 +189,8 @@ tests de `FixtureTests` et `CrossTests` les listent.
   niveaux 4 et 5 demandent une station niveau 4.
 - Économie : les gros vaisseaux coûtent bien plus cher et se construisent plus lentement (croiseur
   2 000 cr / 34 s, Rempart 2 600 / 40 s, Transporteur 3 600 / 50 s, cuirassé 4 800 / 60 s, Titan
-  14 000 / 120 s, Léviathan 32 000 / 200 s) ; les petits gardent leur prix et restent la réponse
-  économique plus longtemps.
+  14 000 / 120 s, Léviathan 32 000 / 200 s) ; les petits gardaient leur prix et restaient la réponse
+  économique plus longtemps (prix des petits et puissance des gros revus le 2026-12-24 : entrée « Prix et puissances »).
 - Fin de partie : la Lance stellaire (station niveau 4, 30 000 cr, une par faction) charge 4 min
   une fois construite, puis frappe n'importe où sur la carte après 5 s d'alerte visible de tous :
   9 000 dégâts dans un grand rayon. Sa charge se voit autour d'elle et en haut de l'écran ; la
@@ -3787,6 +3787,40 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - Protocole 39, commandes 18, instantané de galaxie 17 ; `GalaxySave.Version` reste à 2, et les rejeux d'avant se lisent toujours.
   - Vérifié : suite complète Release, 1 311 réussis, 0 échec, 20 mesures ignorées ; builds du jeu et du relais sans avertissement ; `lang.py --check` 0 sur 2 809. Vu en captures sans fenêtre : la règle au salon, l'alerte et le bandeau (joueur et rival), la fin par contrôle, l'écran Antiques, le bas de l'aide. Pas vu : l'anglais à l'écran, le bandeau en réseau, l'écran de défaite par contrôle ; aucune partie jouée à la main.
   - Reporté après la fusion d'`equilibrage-unites` : un **tirage à part pour l'IA** (il décale tous les tests à graine fixe, donc aussi les mesures en cours de cette branche) et la **scission de ce fichier** (elle le modifie aussi).
+
+- Prix et puissances des classes (2026-12-24, demande « porte les valeurs trouvées dans godot » ; branche `equilibrage-unites`, depuis `dev` db67a4c ; rien de fusionné ni poussé). Les valeurs viennent d'une recherche automatique faite hors du dépôt (un banc de duels d'une seule classe contre une autre, à crédits égaux, avec le vrai simulateur ; sources et README dans `~/Documents/perso/sandbox_ship_banc`). Onze classes réglées à la fois, un seul réglage chacune, jusqu'à ce que chacune garde environ la moitié de la valeur contre les dix autres.
+  - Prix (`Sim/Data/Units.cs`, le prix d'un ordre, escadron compris) : éclaireur 400 → 390 (les 3), chasseur 300 → 290 (les 4), bombardier 500 → 480 (les 3), corvette 450 → 680 (les 2), torpilleur 500 → 330, frégate 650 → 690. Le Transporteur garde son prix.
+  - Puissance (`Ships.Power`, lue par `Ships.PowerOf`) : croiseur ×1,15, cuirassé ×1,2, Titan ×2,6, Léviathan ×1,95, appliquée à la définition, au chargement : coque, bouclier, dégâts de toute arme (la flak comprise) et coque de chaque pièce (tourelles, hangars, générateurs de bouclier). Les nombres écrits dans le tableau des classes restent les anciens ; le Colosse et la Sentinelle ne bougent pas.
+  - Transporteur : 8 appareils par hangar au lieu de 10, un lancement toutes les 17,5 s au lieu de 14. Seul son hangar change : `CarrierHangar` reste la base du Léviathan et du Colosse, qui en dérivent (`Cap` à 10 pour le Léviathan).
+  - Mesuré avant de porter (simulateur de `dev` db67a4c, cinq graines neuves, duels d'une classe, plaine, capacités automatiques, sans héros, recherche, terrain ni IA) : classes entre 35 et 65 de 5 sur 10 à 10 sur 10 à 14 000 cr, de 4 à 10 sur 10 à 28 000 cr, de 5 sur 11 à 11 sur 11 à 32 000 cr, mais 6 sur 10 seulement à 20 000 cr (un seul Titan entier, quatre cuirassés à 4 % de valeur de moins que 59 corvettes : les duels sont presque tout ou rien près de la parité). Il reste environ la moitié des duels décidés à 90 contre 10 ou plus : le torpilleur à 330 cr bat à 100 % le croiseur, le Transporteur, le cuirassé et le Titan, et perd à 100 % contre le chasseur, le bombardier et la corvette.
+  - Tests : `PowerTests` (nouveau) fixe les prix, les facteurs et les hangars. `TurretsTests` et `FixtureTests` multiplient leurs références (celles d'avant ou de la version web) par `Ships.PowerOf`, et `FixtureTests` ne compare plus le prix des quatre classes reprises de la version web (`Repriced`). `StructuresTests` et `SurvivalTests` calculent leurs attentes depuis le prix au lieu de les écrire ; `GalaxyAiTests` met cinq frégates en menace au lieu de six, pour que le renfort reste d'un seul croiseur.
+  - Deux tests à tirage ajustés, mesures à l'appui. `RelationsTests` (les IA rallient des indépendants) passe de la graine 1 à la 36 : sur les graines 1 à 40, elles rallient dans six parties avant (1, 3, 10, 20, 36, 40) et dans six après (19, 22, 27, 33, 36, 40) ; même fréquence, autre tirage. `PersonalityTests` tolère un niveau de recherche d'écart par partie entre l'IA technologique et chacune des autres (la comparaison à la moyenne des autres reste stricte) : sur huit graines, l'agressive cherchait déjà plus que la technologique avant ce changement (0,425 contre 0,363 niveau par minute, 0,375 contre 0,350 après), et le test ne passait que par une égalité.
+  - Vérifié : suite complète 0 échec (1 323 réussis, 20 ignorés) ; build Debug du jeu sans avertissement ; `lang.py --check` 0 sur 2 801 ; aucun ancien prix écrit dans les textes du jeu. Le banc rejoué sur ce code, sans surcharge, rend les mêmes 325 duels que la recherche (toutes les paires, quatre budgets), 0 différent.
+  - Effet à prix inchangé : la valeur d'un vaisseau reste son prix (`Ships.UnitValue`), donc l'IA de campagne sous-estime les flottes de croiseurs, de cuirassés, de Titans et de Léviathans (`FleetStrength`) ; non mesuré. L'amiral, qui vole en cuirassé, gagne aussi le ×1,2.
+  - Campagnes entre IA, graines 1 à 40 : la durée moyenne passe d'environ 17 300 à 19 000 pas. La graine 31 finit au pas 61 884, contre 21 480 avant : une partie longue, pas un blocage.
+  - Parties entières (`BALANCE=1`, puis les mêmes parties portées à 24 graines : 144 parties, 96 par race, graines égales des deux côtés). Banc officiel de 36 parties : Kla'ed 33 %, Nairan 71 %, Nautolan 46 %. Sur 24 graines :
+
+    | | `dev` db67a4c | Branche | Prix seuls | Puissances et hangar seuls |
+    | --- | --- | --- | --- | --- |
+    | Kla'ed | 50 % | 40 % | 44 % | 50 % |
+    | Nairan | 57 % | 66 % | 62 % | 55 % |
+    | Nautolan | 40 % | 45 % | 44 % | 45 % |
+    | Nairan contre Kla'ed (sur 48) | 23 | 32 | 31 | 25 |
+    | Nuls | 3 | 0 | 0 | 0 |
+    | Survie, vague moyenne (24 parties) | 16,9 | 11,8 | 15,7 | 12,0 |
+
+    C'est l'état d'avant les deux corrections ci-dessous. Attrition (24 parties) : même durée, 13 renforts des deux côtés. Durée médiane des parties inchangée (36 min).
+  - Correction des vagues (demande « fais les deux corrections et remesure avant de fusionner »). `Ships.Weight` (valeur × puissance) remplace `Ships.UnitValue` dans le budget des vagues de Survie et d'Attrition. Seul, ce changement ne rendait rien (vague moyenne 11,8) : la Survie durcissait par ses boss, posés hors budget (le Titan de la vague 10, le Léviathan de la 15). Un boss de Survie garde donc la force que sa classe avait avant la puissance (`Survival.Ease` pour la coque, le bouclier et les pièces ; `Combat.DamageMult` pour les dégâts). Mesuré sur les mêmes 24 parties : vague moyenne 16,3 contre 16,9 sur `dev` (écart −0,5 ± 1,3), meilleure partie à la vague 28 contre 30. Retirer le surcoût du boss à son escorte, autre règle essayée, ne donnait que 12,6. Attrition : 12 min et 12,2 renforts contre 13 et 12,8.
+  - Races : aucun prix changé, faute de coupable. Un plan croisé de 1 152 parties (Corvette, Torpilleur, et les quatre petits écarts ensemble, chacun à l'ancien ou au nouveau prix) ne montre aucun effet hors du bruit ; le plus grand est celui de la Corvette, +4,9 ± 4,0 points pour les Nairan. Sur 288 parties neuves (graines 25 à 72, les mêmes des deux côtés, 192 par race) :
+
+    | | `dev` db67a4c | Branche | Écart |
+    | --- | --- | --- | --- |
+    | Kla'ed | 54 % | 42 % | −11,5 ± 4,8 |
+    | Nairan | 57 % | 57 % | −0,5 ± 4,7 |
+    | Nautolan | 36 % | 51 % | +15,1 ± 4,7 |
+    | Nuls | 6 | 0 | |
+
+    L'avance des Nairan vue sur les 24 premières graines n'est pas confirmée. Le changement réel est ailleurs : les Nautolan remontent et les Kla'ed descendent, l'écart entre la première et la dernière race passant de 21 à 15 points. Pas mesuré : les niveaux d'IA, les autres modes, la campagne au-delà des 40 parties ci-dessus, le terrain.
 
 ## Ce qui change de technique
 

@@ -21,6 +21,8 @@ public class FixtureTests
     static IEnumerable<AbilityId> WebAbilities => Enum.GetValues<AbilityId>().Where(a => !NewAbilities.Contains(a));
     /// <summary>Warships of the web version made dearer and slower to build here: small craft stay worth it longer.</summary>
     static readonly HashSet<ShipClass> Dearer = [ShipClass.Battlecruiser, ShipClass.Dreadnought, ShipClass.Titan];
+    /// <summary>Ships of the web version whose price was set again by the unit economy pass (2026-12-24, see PLAN.md, "Prix et puissances"): their cost is not compared.</summary>
+    static readonly HashSet<ShipClass> Repriced = [ShipClass.Scout, ShipClass.Bomber, ShipClass.Torpedo, ShipClass.Frigate];
     /// <summary>
     /// Warships of the web version with this version's weapons on turrets: a beam on the frigate, a
     /// burst cannon on the battlecruiser, an ion cannon on the dreadnought, swarm missiles aft on
@@ -54,7 +56,8 @@ public class FixtureTests
     static double? Optional(JsonElement j, string name) =>
         j.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : null;
 
-    static void SameWeapons(JsonElement j, IReadOnlyList<WeaponDef> weapons)
+    /// <summary>`power`: the factor of Ships.PowerOf, on the web's damage.</summary>
+    static void SameWeapons(JsonElement j, IReadOnlyList<WeaponDef> weapons, double power = 1)
     {
         Assert.Equal(j.GetArrayLength(), weapons.Count);
         for (var i = 0; i < weapons.Count; i++)
@@ -63,7 +66,7 @@ public class FixtureTests
             var w = weapons[i];
             SameName(e.GetProperty("kind"), w.Kind);
             Assert.Equal(e.GetProperty("range").GetDouble(), w.Range);
-            Assert.Equal(e.GetProperty("damage").GetDouble(), w.Damage);
+            Assert.Equal(e.GetProperty("damage").GetDouble() * power, w.Damage);
             Assert.Equal(e.GetProperty("cooldown").GetDouble(), w.Cooldown);
             Assert.Equal(e.GetProperty("projectileSpeed").GetDouble(), w.ProjectileSpeed);
             Assert.Equal(e.TryGetProperty("homing", out var h) && h.GetBoolean(), w.Homing);
@@ -96,7 +99,7 @@ public class FixtureTests
     }
 
     /// <summary>`rearmed`: only the number of each slot's weapons is compared, not what they are.</summary>
-    static void SameSlots(JsonElement j, IReadOnlyList<HardpointSlot>? slots, bool rearmed = false, bool reshaped = false, bool reslotted = false)
+    static void SameSlots(JsonElement j, IReadOnlyList<HardpointSlot>? slots, bool rearmed = false, bool reshaped = false, bool reslotted = false, double power = 1)
     {
         if (j.ValueKind != JsonValueKind.Array)
         {
@@ -120,10 +123,10 @@ public class FixtureTests
                 Assert.Equal(e.GetProperty("y").GetDouble(), s.Y);
                 Assert.Equal(Optional(e, "radius"), s.Radius);
             }
-            Assert.Equal(Optional(e, "hull"), s.Hull);
+            Assert.Equal(Optional(e, "hull") * power, s.Hull);
             if (!e.TryGetProperty("weapons", out var w)) Assert.Null(s.Weapons);
             else if (rearmed) Assert.Equal(w.GetArrayLength(), s.Weapons!.Count);
-            else SameWeapons(w, s.Weapons!);
+            else SameWeapons(w, s.Weapons!, power);
             SameHangar(e.TryGetProperty("hangar", out var h) ? h : default, s.Hangar);
         }
     }
@@ -183,17 +186,18 @@ public class FixtureTests
             SameName(j.GetProperty("size"), d.Size);
             // Fighters came only from hangars there; the shipyard builds them here, at a price.
             var built = cls == ShipClass.Fighter;
+            var power = Ships.PowerOf(cls);
             foreach (var (name, value) in new[] {
                 ("hull", d.Hull), ("shield", d.Shield), ("shieldRegen", d.ShieldRegen), ("speed", d.Speed), ("accel", d.Accel),
                 ("turnRate", d.TurnRate), ("radius", d.Radius), ("cost", built ? 0 : d.Cost), ("buildTime", built ? 0 : d.BuildTime) })
             {
-                if (Dearer.Contains(cls) && name is "cost" or "buildTime" || Reshaped.Contains(cls) && name == "radius") continue;
-                Assert.Equal(j.GetProperty(name).GetDouble(), value);
+                if (Dearer.Contains(cls) && name is "cost" or "buildTime" || Repriced.Contains(cls) && name == "cost" || Reshaped.Contains(cls) && name == "radius") continue;
+                Assert.Equal(j.GetProperty(name).GetDouble() * (name is "hull" or "shield" ? power : 1), value);
             }
             Assert.Equal(j.GetProperty("minStationLevel").GetInt32(), d.MinStationLevel);
             Assert.Equal(j.GetProperty("source").GetString() == "hangar", d.FromHangar || built);
-            SameWeapons(j.GetProperty("weapons"), d.Weapons);
-            SameSlots(j.TryGetProperty("hardpoints", out var hp) ? hp : default, d.Hardpoints, Rearmed.Contains(cls), Reshaped.Contains(cls), Reslotted.Contains(cls));
+            SameWeapons(j.GetProperty("weapons"), d.Weapons, power);
+            SameSlots(j.TryGetProperty("hardpoints", out var hp) ? hp : default, d.Hardpoints, Rearmed.Contains(cls), Reshaped.Contains(cls), Reslotted.Contains(cls), power);
             if (j.TryGetProperty("ability", out var a)) SameName(a, d.Ability!.Value);
             else Assert.Null(d.Ability);
             Assert.Equal(j.TryGetProperty("squad", out var sq) ? sq.GetInt32() : (int?)null, built ? null : d.Squad);
@@ -209,7 +213,7 @@ public class FixtureTests
         {
             var cls = Enum.Parse<ShipClass>(e.GetProperty("cls").GetString()!, ignoreCase: true);
             // A fighter has a price and a squadron here, so its derived values differ too; so do the dearer warships'.
-            if (cls == ShipClass.Fighter || Dearer.Contains(cls)) continue;
+            if (cls == ShipClass.Fighter || Dearer.Contains(cls) || Repriced.Contains(cls)) continue;
             Assert.Equal(e.GetProperty("unitValue").GetDouble(), Ships.UnitValue(cls));
             Assert.Equal(e.GetProperty("orderName").GetString(), Ships.OrderName(cls));
             foreach (var f in Factions.All) Assert.Equal(e.GetProperty("cost").GetProperty(f.ToString().ToLowerInvariant()).GetDouble(), Ships.Cost(cls, f));
