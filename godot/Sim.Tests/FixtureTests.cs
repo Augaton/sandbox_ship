@@ -1,5 +1,5 @@
-// The port against the web version: Fixtures/*.json are written by `npm run fixtures`
-// from the TypeScript sources, and every value here must match them.
+// The port against the web version: Fixtures/*.json were written by `npm run fixtures`
+// from the TypeScript sources (tag web-final), and every value here must match them.
 using System.Text.Json;
 using SandboxShip.Sim.Data;
 using Xunit;

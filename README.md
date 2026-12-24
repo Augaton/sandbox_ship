@@ -169,9 +169,10 @@ git push origin main dev v2.11.0
   - `Sim/` : la simulation, en C# pur, déterministe et à pas fixe.
   - `Sim.Tests/` : ses tests (xUnit).
   - `Game/` : le projet Godot, avec le rendu, l'interface et le réseau.
-- `src/` et `tests/` : la [version web](docs/version-web.md), en TypeScript et Phaser, gelée ;
-  elle sert de référence aux tests de la simulation.
-- `docs/` : les images de ce README et la documentation de la version web.
+- `docs/` : les images de ce README.
+
+La première version du jeu, en TypeScript et Phaser, n'est plus dans l'arbre : l'étiquette
+`web-final` en garde le dernier état, sources, sprites et documentation.
 
 ## Crédits et licence
 

@@ -1,5 +1,5 @@
 // The port against the web version, end to end: Fixtures/maps.json holds generated galaxies
-// and skirmishes as the TypeScript sources build and run them (`npm run fixtures`). V8's and
+// and skirmishes as the TypeScript sources build and run them (`npm run fixtures`, tag web-final). V8's and
 // .NET's sin, cos and atan2 may differ in the last bit, so positions match to a tolerance.
 // Two minutes of play with the AI on every side agreed to 1e-9 until this version changed
 // the rules on purpose (fleets and carriers, see FleetTests): only the maps are compared now.

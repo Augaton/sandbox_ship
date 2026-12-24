@@ -13,7 +13,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Sim/Sim.csproj" />
-    <!-- Reference results computed by the TypeScript version (npm run fixtures). -->
+    <!-- Reference results computed by the TypeScript version (npm run fixtures, tag web-final). -->
     <None Include="Fixtures/*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

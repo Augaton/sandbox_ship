@@ -29,7 +29,6 @@ dotnet test godot/SandboxShip.slnx          # tests de la simulation, sans Godot
 # PERF=1 (temps et allocations par pas, partie par partie, dans les pires batailles ; -c Release --filter Measures_the_simulation ;
 # PERF_SAVES=DOSSIER y écrit ces batailles en sauvegardes, pour --load=FICHIER --measure)
 # dotnet test godot/Sim.Tests --filter Balance --logger "console;verbosity=detailed"
-npm run fixtures                            # références et apparences tirées de la version web
 ```
 
 À la première ouverture, l'éditeur importe le projet ; s'il signale l'assemblage C#

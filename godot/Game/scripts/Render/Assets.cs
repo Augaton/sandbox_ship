@@ -1,4 +1,4 @@
-// Sprites and looks. assets/looks.json is written by the web version (`npm run fixtures`):
+// Sprites and looks. assets/looks.json was written by the web version (`npm run fixtures`, tag web-final):
 // which pack sprite each ship, structure, part and shot wears. At start, this class loads
 // those sprites, draws the classes the packs lack (ShipForge) and, for every race, its stations,
 // their parts and its buildings (ShipForge.Structures, in place of the web version's Space

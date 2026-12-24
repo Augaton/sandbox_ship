@@ -150,9 +150,10 @@ butler's key is in the `BUTLER_API_KEY` secret.
   - `Sim/`: the simulation, in plain C#, deterministic, with a fixed step.
   - `Sim.Tests/`: its tests (xUnit).
   - `Game/`: the Godot project, with rendering, interface and network.
-- `src/` and `tests/`: the [web version](docs/version-web.md), in TypeScript and Phaser, frozen;
-  it is the reference of the simulation's tests.
-- `docs/`: this README's images and the web version's documentation.
+- `docs/`: this README's images.
+
+The first version of the game, in TypeScript and Phaser, is no longer in the tree: the `web-final`
+tag keeps its last state, sources, sprites and documentation.
 
 ## Credits and license
 

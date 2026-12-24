@@ -1,7 +1,7 @@
 # Portage vers Godot (jeu natif)
 
-La version web (TypeScript + Phaser, v0.2) est gelée : elle reste jouable (`npm run play`)
-et sert de référence. Tout le travail neuf se fait ici, en **Godot 4.7 et C#**.
+La version web (TypeScript + Phaser, v0.2) est gelée et n'est plus dans l'arbre : l'étiquette
+`web-final` en garde le dernier état. Tout le travail neuf se fait ici, en **Godot 4.7 et C#**.
 
 Approche : d'abord un port fidèle, aux mêmes règles, vérifié contre la version TypeScript ;
 ensuite seulement, on profite du moteur (particules, shaders, sons, export natif).
