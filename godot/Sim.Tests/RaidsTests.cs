@@ -135,12 +135,19 @@ public class RaidsTests
     }
 
     [Fact]
-    public void Small_raids_come_often_one_at_a_time_and_never_at_a_disturbed_planet_with_Many_only()
+    public void Small_raids_come_often_one_at_a_time_and_never_at_a_disturbed_planet_half_as_often_with_Few_and_never_with_Off()
     {
-        var raids = 0;
-        foreach (var seed in Enumerable.Range(1, 6))
+        var raids = new Dictionary<NomadLevel, int> { [NomadLevel.Few] = 0, [NomadLevel.Many] = 0 };
+        foreach (var (level, seed) in from l in raids.Keys.ToList() from s in Enumerable.Range(1, 6) select (l, s))
         {
-            var g = Made(seed, NomadLevel.Many);
+            var gap = RaidGap * (level == NomadLevel.Few ? FewRaidPace : 1);
+            var g = Made(seed, level);
+            // Nobody plays here to take the planets next to the camps: each camp gets one held neighbour, to raid.
+            foreach (var camp in g.Planets.Where(p => p.Camp).ToList())
+            {
+                var next = Neighbours(g, camp.Id).Select(n => g.Planets[n]).FirstOrDefault(n => n.Owner is null);
+                if (next is not null) next.Owner = Faction.Klaed;
+            }
             var starts = new List<(double Time, int Camp, int Target)>();
             for (var t = 0; t < 1800; t++)
             {
@@ -153,22 +160,21 @@ public class RaidsTests
                 }
                 g.Events.Clear();
             }
-            raids += starts.Count;
-            for (var i = 1; i < starts.Count; i++) Assert.True(starts[i].Time - starts[i - 1].Time >= RaidGap - 1, $"graine {seed} : deux raids à {starts[i].Time - starts[i - 1].Time:0} s");
+            raids[level] += starts.Count;
+            for (var i = 1; i < starts.Count; i++) Assert.True(starts[i].Time - starts[i - 1].Time >= gap - 1, $"{level}, graine {seed} : deux raids à {starts[i].Time - starts[i - 1].Time:0} s");
         }
         // Thirty minutes, six galaxies: far more than the one in twenty minutes of the lottery.
-        Assert.True(raids >= 12, $"{raids} raids sur six galaxies");
-        foreach (var level in new[] { NomadLevel.Off, NomadLevel.Few })
+        Assert.True(raids[NomadLevel.Many] >= 12, $"{raids[NomadLevel.Many]} raids sur six galaxies");
+        Assert.True(raids[NomadLevel.Few] >= 4, $"{raids[NomadLevel.Few]} raids sur six galaxies en Rares");
+        Assert.True(raids[NomadLevel.Few] < raids[NomadLevel.Many]);
+        var none = Made(1, NomadLevel.Off);
+        for (var t = 0; t < 1800; t++)
         {
-            var g = Made(1, level);
-            for (var t = 0; t < 1800; t++)
-            {
-                RunGalaxy(g, 1);
-                Assert.DoesNotContain(g.Events, e => e is IncidentStarted { Kind: IncidentKind.WarBand } s && g.Planets[s.Planet].Camp);
-                g.Events.Clear();
-            }
-            Assert.Equal(0, g.NextRaid);
+            RunGalaxy(none, 1);
+            Assert.DoesNotContain(none.Events, e => e is IncidentStarted { Kind: IncidentKind.WarBand } s && none.Planets[s.Planet].Camp);
+            none.Events.Clear();
         }
+        Assert.Equal(0, none.NextRaid);
     }
 
     [Fact]

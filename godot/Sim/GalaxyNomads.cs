@@ -8,8 +8,8 @@ namespace SandboxShip.Sim;
 
 /// <summary>
 /// How present the nomads are in a new campaign. Few: a camp between each capital and its nearest
-/// rival, and the caravans. Many: up to two camps there, and the camps raid and mercenaries camp
-/// near them (Galaxies.StartIncident). The numbers are those of the old yes (1) and no (0).
+/// rival, the caravans, and a raid of the camps now and then (Galaxies.StartSmallRaid). Many: up to two
+/// camps there, raids twice as often (Galaxies.FewRaidPace), and mercenaries camp near them (Galaxies.StartIncident). The numbers are those of the old yes (1) and no (0).
 /// </summary>
 public enum NomadLevel { Off, Few, Many }
 
@@ -100,7 +100,7 @@ public static partial class Galaxies
     /// </summary>
     static List<(Planet Camp, Planet Target)> CampRaids(Galaxy g)
     {
-        if (g.Nomads != NomadLevel.Many || CampRaidBusy(g)) return [];
+        if (CampRaidBusy(g)) return [];
         var raids = new List<(Planet, Planet)>();
         foreach (var camp in g.Planets.Where(p => p.Camp && p.Owner == Faction.Errant && !BattleAt(g, p.Id)))
         {

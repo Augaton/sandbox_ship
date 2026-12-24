@@ -46,7 +46,7 @@ public sealed partial class Galaxy
     /// <summary>State of the random events' own Park-Miller generator; 0 until it is seeded from Seed.</summary>
     public long IncidentSeed;
     public List<Incident> Ongoing = [];
-    /// <summary>Galaxy time of the next small raid (Nomads: Many only); 0 until it is drawn.</summary>
+    /// <summary>Galaxy time of the next small raid (none with Nomads: Off); 0 until it is drawn.</summary>
     public double NextRaid;
 }
 
@@ -61,11 +61,11 @@ public static partial class Galaxies
 
     /// <summary>
     /// Small raids (Nomads: Many): the first comes 3 to 4 minutes in, then one every 1.5 to 2.5 minutes, one at a time
-    /// (CampRaidBusy). A pillaged planet is disturbed for `DisturbTime` galaxy seconds, its income at `DisturbIncome`, and
+    /// (CampRaidBusy); with Nomads: Few, all of it `FewRaidPace` times slower. A pillaged planet is disturbed for `DisturbTime` galaxy seconds, its income at `DisturbIncome`, and
     /// no raid aims at it meanwhile. A raid is worth `RaidMinutes` of its planet's income, `RaidFloor` at least; the owner
     /// of a planet that beats one takes back `SalvageShare` of that.
     /// </summary>
-    public const double FirstRaid = 180, RaidGap = 90, RaidSpread = 60, DisturbTime = 120, DisturbIncome = 0.5;
+    public const double FirstRaid = 180, RaidGap = 90, RaidSpread = 60, DisturbTime = 120, DisturbIncome = 0.5, FewRaidPace = 2;
     public const double RaidMinutes = 1, RaidFloor = 60, SalvageShare = 0.5;
 
     /// <summary>Deterministic random number in [0, 1) for random events and ruins (Park-Miller, its own stream).</summary>
@@ -277,16 +277,17 @@ public static partial class Galaxies
     }
 
     /// <summary>
-    /// With Nomads: Many, a camp sends a small band against the planet next to it every minute or two, on a timer of its own,
-    /// so that raids are frequent without making the rare events rarer. The timer draws from the incident stream only then.
+    /// A camp sends a small band against the planet next to it now and then, on a timer of its own, so that raids are frequent
+    /// without making the rare events rarer. The timer draws from the incident stream only where there are nomads.
     /// </summary>
     static void StartSmallRaid(Galaxy g)
     {
-        if (g.Nomads != NomadLevel.Many) return;
-        if (g.NextRaid <= 0) g.NextRaid = g.Time + FirstRaid + IncidentRand(g) * RaidSpread;
+        if (g.Nomads == NomadLevel.Off) return;
+        var pace = g.Nomads == NomadLevel.Few ? FewRaidPace : 1;
+        if (g.NextRaid <= 0) g.NextRaid = g.Time + (FirstRaid + IncidentRand(g) * RaidSpread) * pace;
         if (g.Time < g.NextRaid) return;
         if (CampRaids(g) is not { Count: > 0 } raids) return;
-        g.NextRaid = g.Time + RaidGap + IncidentRand(g) * RaidSpread;
+        g.NextRaid = g.Time + (RaidGap + IncidentRand(g) * RaidSpread) * pace;
         var (camp, target) = raids[Draw(g, raids.Count)];
         g.Ongoing.Add(new Incident { Kind = IncidentKind.WarBand, Planet = camp.Id, Other = target.Id, Remaining = WarBandWarning, Ships = CampBand(g.Time) });
         g.Events.Add(new IncidentStarted(IncidentKind.WarBand, camp.Id, target.Id, target.Owner));

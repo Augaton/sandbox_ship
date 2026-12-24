@@ -1,4 +1,4 @@
-// The capture of an isolated fleet by a raid (not in the web version). With Nomads: Many, a band of the Errants that docks at a
+// The capture of an isolated fleet by a raid (not in the web version). Where there are nomads, a band of the Errants that docks at a
 // planet no fortification guards, where the owner has only a few light ships, does not fight them: they could not hold, and the
 // band would only wipe them out. It captures them instead. The fleets stay their side's (the empire's fleet cap, their veterans
 // and their condition are untouched, so nothing is made or lost by the capture itself) but are held: they fight, merge and obey
@@ -8,7 +8,7 @@
 //   what is captured   every fleet the owner has docked on its own planet, when none of them holds a hero, a large hull or a ghost,
 //                      nothing else of anyone's but the Errants' stands there, no station, platform, ion cannon or dock guards the
 //                      planet, and the band is `CaptureOdds` times as strong as they are (value times condition: FleetStrength).
-//   who captures       any band of the Errants, with Nomads: Many only. Elsewhere, and in the tutorial's galaxy, a raid fights as before.
+//   who captures       any band of the Errants, except with Nomads: Off. There, and in the tutorial's galaxy, a raid fights as before.
 //   who gets them      nobody: they are held where they stand. The Errants hold no empire, so the cap never binds the captor. A band takes only
 //                      what it finds on arrival; a fleet that comes later (a rally, a relief) fights it, and ships a yard makes join the held fleet.
 //   how they come back the band is beaten there (or falls back), the fleets are free that step, as they were, ranks and condition included.
@@ -41,13 +41,13 @@ public static partial class Galaxies
 
     /// <summary>
     /// The fleets a band worth `band` (Battle.FleetValue of its ships) would capture at this planet, null when it would fight them:
-    /// not with Nomads: Many, not on a planet a faction does not hold, none of the owner's there, a fortification, anything docked of
+    /// with Nomads: Off, not on a planet a faction does not hold, none of the owner's there, a fortification, anything docked of
     /// a side that is neither the owner nor the Errants, a hero, a large hull or a ghost among them, or too much for the band.
     /// The fleets already held (FleetsAt does not list them) do not count.
     /// </summary>
     public static List<Fleet>? Prey(Galaxy g, Planet planet, double band)
     {
-        if (g.Nomads != NomadLevel.Many || band <= 0 || planet.Owner is not Side owner || !g.Factions.ContainsKey(owner) || Fortified(planet)) return null;
+        if (g.Nomads == NomadLevel.Off || band <= 0 || planet.Owner is not Side owner || !g.Factions.ContainsKey(owner) || Fortified(planet)) return null;
         var prey = new List<Fleet>();
         double strength = 0;
         foreach (var f in FleetsAt(g, planet.Id))
@@ -77,7 +77,7 @@ public static partial class Galaxies
     }
 
     /// <summary>The fleets a raid aimed at this planet would capture as things stand: the owner's isolated ones, if the band is strong enough.</summary>
-    public static bool RaidWouldCapture(Galaxy g, Planet planet) => g.Nomads == NomadLevel.Many && Prey(g, planet, RaidForce(g, planet.Id)) is not null;
+    public static bool RaidWouldCapture(Galaxy g, Planet planet) => Prey(g, planet, RaidForce(g, planet.Id)) is not null;
 
     /// <summary>
     /// A band of the Errants has docked where the planet's owner has only a fleet or two: if they are prey (Prey), they are held and no

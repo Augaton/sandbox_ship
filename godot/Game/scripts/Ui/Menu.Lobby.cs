@@ -961,7 +961,8 @@ public partial class Menu
             {
                 NomadLevel.Off => "Pas de nomades : ni camp ni caravane.",
                 NomadLevel.Few => "Un camp nomade des Errants tient une planète entre chaque capitale et son plus proche rival : trois frégates et un soutien, "
-                    + "qui ne bougent jamais. Les prendre est facultatif. Une caravane nomade traverse parfois la carte : à couler pour sa prime.",
+                    + "qui ne bougent jamais. Les prendre est facultatif. Une caravane nomade traverse parfois la carte : à couler pour sa prime. De temps en temps, un camp lance une petite bande contre la planète voisine : "
+                    + "crédits, production et flotte isolée en jeu, butin à qui la repousse.",
                 _ => "Jusqu'à deux camps nomades entre chaque capitale et son plus proche rival, la caravane, et en plus : un camp lance une petite bande toutes les deux minutes environ "
                     + "contre la planète voisine (celle du joueur ou d'une IA, la plus proche) : crédits et production en jeu, butin à qui la repousse ; des mercenaires campent près d'un camp, à engager contre des crédits.",
             });

@@ -19,7 +19,7 @@ public class NomadsManyTests
     static List<Planet> Camps(Galaxy g) => g.Planets.Where(p => p.Camp).ToList();
 
     [Fact]
-    public void Off_is_the_galaxy_of_the_version_before_and_Few_is_what_the_old_yes_was()
+    public void Off_is_the_galaxy_of_the_version_before_and_only_Many_has_mercenaries()
     {
         foreach (var seed in new[] { 1, 2, 3, 4 })
         {
@@ -27,7 +27,7 @@ public class NomadsManyTests
             var plain = CreateGalaxy([new Slot(Faction.Klaed, Faction.Klaed), new Slot(Faction.Nairan, Faction.Nairan)], seed, GalaxyGen.GenerateLayout(seed, 2), setup: CampaignSetup.None);
             plain.Player = (Faction)99;
             Assert.Equal(GalaxySave.Serialize(plain, 0), GalaxySave.Serialize(none, 0));
-            // The same events for as long as it runs, camps or none of the new ones.
+            // Raids of the camps only where there are camps, mercenaries with Many alone.
             foreach (var level in new[] { NomadLevel.Off, NomadLevel.Few })
             {
                 var g = Made(seed, level);
@@ -39,7 +39,7 @@ public class NomadsManyTests
                     g.Events.Clear();
                 }
                 Assert.DoesNotContain(seen, s => s.Item1 == IncidentKind.Mercenaries);
-                Assert.DoesNotContain(seen, s => s.Item1 == IncidentKind.WarBand && g.Planets[s.Item2].Camp);
+                if (level == NomadLevel.Off) Assert.DoesNotContain(seen, s => s.Item1 == IncidentKind.WarBand && g.Planets[s.Item2].Camp);
             }
         }
         Assert.Equal(NomadLevel.Few, (NomadLevel)1);

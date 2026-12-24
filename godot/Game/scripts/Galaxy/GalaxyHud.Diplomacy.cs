@@ -598,15 +598,15 @@ public partial class GalaxyHud
                     break;
                 case IncidentKind.WarBand when i.Planet == p.Id:
                     notes.Add(("Bande errante", Sim.Battle.CountShips(i.Ships) > 0
-                        ? (g.Nomads == NomadLevel.Many ? $"Elle sort de l'ombre sur la voie vers {PlanetName(i.Other)}. Elle pille et capture les flottes isolées."
+                        ? (g.Nomads != NomadLevel.Off ? $"Elle sort de l'ombre sur la voie vers {PlanetName(i.Other)}. Elle pille et capture les flottes isolées."
                             : $"Elle sort de l'ombre sur la voie vers {PlanetName(i.Other)}. Elle pille, ne prend rien.")
-                        : g.Nomads == NomadLevel.Many ? $"Elle se rassemble ici et frappera {PlanetName(i.Other)}. Elle pille et capture les flottes isolées."
+                        : g.Nomads != NomadLevel.Off ? $"Elle se rassemble ici et frappera {PlanetName(i.Other)}. Elle pille et capture les flottes isolées."
                         : $"Elle se rassemble ici et frappera {PlanetName(i.Other)}. Elle pille, ne prend rien.", Palette.Of(Faction.Errant)));
                     break;
                 case IncidentKind.WarBand when i.Other == p.Id:
                     notes.Add(("Bande errante en approche", Sim.Battle.CountShips(i.Ships) > 0 ? $"Elle arrive par la voie de {PlanetName(i.Planet)} : sans défense, la planète sera pillée."
                         : $"Elle se rassemble à {PlanetName(i.Planet)} : sans défense, la planète sera pillée.", Palette.Danger));
-                    if (g.Nomads == NomadLevel.Many && Galaxies.RaidWouldCapture(g, p) && p.Owner == Player)
+                    if (Galaxies.RaidWouldCapture(g, p) && p.Owner == Player)
                     {
                         notes.Add(("Flotte isolée", "Sans station ni plateforme, la flotte posée ici serait capturée, non combattue : renforce-la, ou replie-la.", Palette.Danger));
                     }

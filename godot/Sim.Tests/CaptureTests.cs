@@ -162,14 +162,15 @@ public class CaptureTests
             Assert.Contains(events, e => e is BattleStarted);
             Assert.DoesNotContain(events, e => e is FleetHeld);
         }
-        // Not with Nomads: Few or Off, and not when the band is a ghost's hunter: only a band of the Errants captures.
-        foreach (var level in new[] { NomadLevel.Off, NomadLevel.Few })
-        {
-            (g, orin, _) = Scene(Frigates(1), null, level);
-            events = Until(g, e => e.Exists(x => x is BattleStarted or FleetHeld));
-            Assert.Contains(events, e => e is BattleStarted);
-            Assert.DoesNotContain(events, e => e is FleetHeld);
-        }
+        // Not with Nomads: Off, and not when the band is a ghost's hunter: only a band of the Errants captures.
+        (g, orin, _) = Scene(Frigates(1), null, NomadLevel.Off);
+        events = Until(g, e => e.Exists(x => x is BattleStarted or FleetHeld));
+        Assert.Contains(events, e => e is BattleStarted);
+        Assert.DoesNotContain(events, e => e is FleetHeld);
+        // With Few, it captures as with Many.
+        (g, orin, _) = Scene(Frigates(1), null, NomadLevel.Few);
+        events = Until(g, e => e.Exists(x => x is BattleStarted or FleetHeld));
+        Assert.Contains(events, e => e is FleetHeld);
     }
 
     [Fact]
@@ -182,7 +183,7 @@ public class CaptureTests
         // A fleet of anyone else docked there (not the owner's, not the Errants') leaves the battle as it is.
         AddShipsAt(g, Faction.Nairan, orin.Id, Frigates(1));
         Assert.Null(Prey(g, orin, 1e6));
-        // The tutorial's galaxy has no Many, no band: nothing to capture.
+        // The tutorial's galaxy has no nomads, no band: nothing to capture.
         var tutorial = TutorialGalaxy.Create();
         Assert.All(tutorial.Planets.Where(p => p.Owner is not null), p => Assert.Null(Prey(tutorial, p, 1e9)));
     }
