@@ -96,7 +96,7 @@ public class BombardTests
         Assert.NotNull(burst);
         Expect.Less(Hypot(burst.X - 3000, burst.Y - 2000), Combat.ShellSpread * 120 + 1e-9);
         Assert.Equal(Combat.ShellBlast, burst.Radius);
-        // 120 damage, Kla'ed weapons +15 %; ×2.5 on a building, ×0.5 on a medium ship. A step of shield
+        // 120 damage, Kla'ed weapons and their trait; ×2.5 on a building, ×0.5 on a medium ship. A step of shield
         // coming back after it is all the room left.
         var hit = 120 * Factions.Trait(Faction.Klaed).Damage;
         Assert.InRange(labWas - Health(lab), hit * 2.5 - 0.5, hit * 2.5);

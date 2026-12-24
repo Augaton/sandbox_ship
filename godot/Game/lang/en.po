@@ -3065,8 +3065,8 @@ msgid "Kla'ed"
 msgstr "Kla'ed"
 
 #: Sim/Data/Units.cs
-msgid "Armes +15 %, boucliers −10 %"
-msgstr "Weapons +15%, shields −10%"
+msgid "Armes +22 %, boucliers −10 %"
+msgstr "Weapons +22%, shields −10%"
 
 #: Sim/Data/Units.cs
 msgid "Boucliers +40 %, coques −5 %"
