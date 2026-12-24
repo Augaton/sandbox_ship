@@ -3821,6 +3821,19 @@ tests de `FixtureTests` et `CrossTests` les listent.
     | Nuls | 6 | 0 | |
 
     L'avance des Nairan vue sur les 24 premières graines n'est pas confirmée. Le changement réel est ailleurs : les Nautolan remontent et les Kla'ed descendent, l'écart entre la première et la dernière race passant de 21 à 15 points. Pas mesuré : les niveaux d'IA, les autres modes, la campagne au-delà des 40 parties ci-dessus, le terrain.
+- Trait des Kla'ed (2026-12-24, demande « règle la baisse des Kla'ed par leur trait de race ») : armes +22 % au lieu de +15 %, boucliers −10 % inchangés (`Factions.Defs`, texte du trait, traduction, README). Les prix et puissances du même jour les avaient fait passer sous la moitié des escarmouches.
+  - Réglage : sept couples dégâts et boucliers, 192 parties chacun sur les mêmes graines (101 à 148, duels des Kla'ed seulement). Dix points de dégâts de plus valent +8,8 ± 1,5 points de victoires, dix points de boucliers +0,7 ± 2,3 : seul le levier des dégâts agit.
+  - Vérifié sur des graines neuves (149 à 220, 432 parties, 288 par race) :
+
+    | | Armes +15 % | Armes +22 % |
+    | --- | --- | --- |
+    | Kla'ed | 45 % | 50 % |
+    | Nairan | 58 % | 51 % |
+    | Nautolan | 47 % | 49 % |
+
+    Sur l'ensemble des graines 101 à 220, les Kla'ed passent de 45,2 à 49,2 % (480 parties de chaque côté, ± 2,3).
+  - Autres modes (72 parties chacun, 48 par race, environ 7 points de bruit) : en régicide, Kla'ed 42 → 50 %, Nautolan 69 → 67 %, Nairan 40 → 33 % ; en zones, Kla'ed 35 → 31 %, Nairan 73 → 81 %, Nautolan 42 → 38 %. L'avance des Nairan en zones existait avant ce réglage et reste à traiter à part.
+  - Suite complète 0 échec (1 327 réussis, 20 ignorés). Pas mesuré : la campagne, les niveaux d'IA, le terrain.
 
 ## Ce qui change de technique
 

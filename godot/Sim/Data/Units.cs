@@ -134,9 +134,11 @@ public static class Factions
 
     public static readonly IReadOnlyDictionary<Faction, FactionDef> Defs = new Dictionary<Faction, FactionDef>
     {
-        // +15 % and −10 % (+10 % and −15 % in the web version): the Kla'ed won a quarter of the
-        // zone control games and a third of the regicides, where holding on decides.
-        [Faction.Klaed] = new("Kla'ed", 0xe0563b, new("Assaut", "Armes +15 %, boucliers −10 %", Damage: 1.15, Shield: 0.9)),
+        // +22 % and −10 % (+10 % and −15 % in the web version). First +15 %: the Kla'ed won a quarter
+        // of the zone control games and a third of the regicides, where holding on decides. Then the
+        // unit prices and powers of 2026-12-24 took them under half the skirmishes; ten points more
+        // damage are worth about nine more wins in a hundred, ten more shields nothing measurable.
+        [Faction.Klaed] = new("Kla'ed", 0xe0563b, new("Assaut", "Armes +22 %, boucliers −10 %", Damage: 1.22, Shield: 0.9)),
         [Faction.Nairan] = new("Nairan", 0x4fa3e0, new("Technologie", "Boucliers +40 %, coques −5 %", Shield: 1.4, Hull: 0.95)),
         [Faction.Nautolan] = new("Nautolan", 0x7bd36a, new(
             "Biomécanique", "Les coques se régénèrent (1 % par seconde), vaisseaux 10 % moins chers",

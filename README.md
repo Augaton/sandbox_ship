@@ -34,7 +34,7 @@ seul contre l'IA ou jusqu'à six joueurs en réseau, par équipes.
   un transporteur jusqu'à la station adverse, ou l'arrêter), Attrition (ni revenu ni
   construction, des renforts gratuits chaque minute).
 - **Bac à sable** : IA coupée, crédits en abondance, on pose ce qu'on veut où on veut.
-- **Trois races** jouables, chacune avec son trait et trois héros : les Kla'ed (armes +15 %),
+- **Trois races** jouables, chacune avec son trait et trois héros : les Kla'ed (armes +22 %),
   les Nairan (boucliers +40 %), les Nautolan (coques qui se régénèrent). Les Errants, neutres,
   gardent les sites de raid.
 - **Treize classes de vaisseaux**, de l'éclaireur au Colosse. Les gros ont des pièces

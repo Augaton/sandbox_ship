@@ -39,7 +39,7 @@ public class FixtureTests
     static readonly HashSet<ShipClass> Reslotted = [ShipClass.Battlecruiser, ShipClass.Dreadnought, ShipClass.Titan];
     /// <summary>
     /// Races whose trait this version balances again, measured in games between AIs: the Kla'ed,
-    /// +15 % damage and −10 % shields instead of +10 % and −15 %.
+    /// +22 % damage and −10 % shields instead of +10 % and −15 %.
     /// </summary>
     static readonly HashSet<Faction> Retuned = [Faction.Klaed];
     /// <summary>Techs of this version only; the web's go further here, their first three levels unchanged.</summary>
