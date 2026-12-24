@@ -594,5 +594,5 @@ public partial class GalaxyHud
     }
 
     /// <summary>An offer as the event that announced it, what the titles and texts read.</summary>
-    static DealOffered Offered(DealOffer o) => new(o.From, o.To, o.Kind, o.Amount, o.PerMinute, o.Target, o.Planet, o.Terms, o.Tech, o.Counter, o.Note);
+    static DealOffered Offered(DealOffer o) => new(o.From, o.To, o.Kind, o.Amount, o.PerMinute, o.Target, o.Planet, o.Tech, o.Counter, o.Note);
 }

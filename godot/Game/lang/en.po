@@ -707,8 +707,8 @@ msgid "Pas de ralliement"
 msgstr "No rally point"
 
 #: Game/scripts/Galaxy/GalaxyHud.Lance.cs
-msgid "Frappe une planète ennemie à {0} voies au plus : plateformes, canon ionique et dock détruits, station abaissée d'un niveau, une mine perdue, flottes réduites de moitié. Recharge 5 min."
-msgstr "Strikes an enemy planet up to {0} lanes away: platforms, ion cannon and dock destroyed, station lowered one level, one mine lost, fleets halved. Recharge 5 min."
+msgid "Frappe une planète ennemie à {0} voies au plus : plateformes, canon ionique et dock détruits, station abaissée d'un niveau, une mine perdue, flottes réduites de moitié. Recharge {1}."
+msgstr "Strikes an enemy planet up to {0} lanes away: platforms, ion cannon and dock destroyed, station lowered one level, one mine lost, fleets halved. Recharge {1}."
 
 #: Game/scripts/Galaxy/GalaxyHud.Lance.cs
 msgid "Lance stellaire : charge {0}"
@@ -6147,20 +6147,8 @@ msgid "{0} demande {1}"
 msgstr "{0} asks for {1}"
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "{0} propose un accord : {1}"
-msgstr "{0} offers a deal: {1}"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "trêve"
 msgstr "truce"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "vision partagée"
-msgstr "shared vision"
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "tribut de {0}"
-msgstr "tribute of {0}"
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Chacun verrait ce que voit l'autre, sans alliance. La guerre y mettrait fin."
@@ -6185,10 +6173,6 @@ msgstr "Promise to send a fleet to {0} within {1}. Keeping the promise strengthe
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Lui donner {0}. Refuser la décevra."
 msgstr "Give it {0}. Refusing will disappoint it."
-
-#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
-msgid "Tous ces termes ensemble, à accepter ou refuser d'un bloc."
-msgstr "All these terms together, to accept or refuse as one."
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Tu as {0} pour répondre."
@@ -6757,10 +6741,6 @@ msgstr "Planet too far from your borders"
 #: Sim/GalaxyAccords.cs
 msgid "On se bat déjà là-bas"
 msgstr "There is fighting there already"
-
-#: Sim/GalaxyAccords.cs
-msgid "Aucun terme"
-msgstr "No terms"
 
 #: Sim/GalaxyAccords.cs
 msgid "Vision déjà partagée"
@@ -10847,8 +10827,8 @@ msgid "institut des antiques"
 msgstr "ancients' institute"
 
 #: Game/scripts/Galaxy/GalaxyHud.cs
-msgid "Recherches antiques : certaines ruines, marquées d'un éclat de pierre, tiennent un fragment d'arme, de coque ou de noyau, gardé par des sentinelles qui valent des points de flotte. Une sonde ({0} cr, {1}) révèle la garde et le fragment ; une flotte posée sur la planète fouille {2} et les emporte si elle pèse la garde, sinon elle est anéantie. Qui finit le premier prend les ruines. L'institut des antiques (station niveau {3}, un par camp) étudie les fragments, une étude à la fois, dans le bouton « Antiques » : armes de destruction, Sentinelle ancienne (un seul vaisseau, très puissant) et technologies. Une arme frappe une planète ennemie jusqu'à {4} voies de l'institut, puis recharge {5}. Chaque tir augmente la méfiance des autres camps, qui baisse peu à peu : à {6}, aucune IA n'accorde plus de trêve ni de paix."
-msgstr "Ancient researches: some ruins, marked by a chip of stone, hold a fragment of a weapon, a hull or a core, guarded by sentinels worth fleet points. A probe ({0} cr, {1}) reveals the guard and the fragment; a fleet docked on the planet digs for {2} and takes it if it weighs the guard, otherwise it is wiped out. Whoever finishes first takes the ruins. The ancients' institute (level {3} station, one per side) studies the fragments, one study at a time, from the \"Ancients\" button: weapons of destruction, the ancient Sentinel (a single, very powerful ship) and technologies. A weapon strikes an enemy planet up to {4} lanes from the institute, then recharges for {5}. Each shot raises the other sides' mistrust, which fades little by little: at {6}, no AI grants a truce or peace any more."
+msgid "Recherches antiques : certaines ruines, marquées d'un éclat de pierre, tiennent un fragment d'arme, de coque ou de noyau, gardé par des sentinelles qui valent des points de flotte. Une sonde ({0} cr, {1}) révèle la garde et le fragment ; une flotte posée sur la planète fouille {2} et les emporte si elle pèse la garde, sinon elle est anéantie. Qui finit le premier prend les ruines. L'institut des antiques (station niveau {3}, un par camp) étudie les fragments, une étude à la fois, dans le bouton « Antiques » : arme de destruction, Sentinelle ancienne (un seul vaisseau, très puissant) et technologies. Le Cataclysme frappe une planète ennemie jusqu'à {4} voies de l'institut, puis recharge {5}. Chaque tir augmente la méfiance des autres camps, qui baisse peu à peu : à {6}, aucune IA n'accorde plus de trêve ni de paix."
+msgstr "Ancient researches: some ruins, marked by a chip of stone, hold a fragment of a weapon, a hull or a core, guarded by sentinels worth fleet points. A probe ({0} cr, {1}) reveals the guard and the fragment; a fleet docked on the planet digs for {2} and takes it if it weighs the guard, otherwise it is wiped out. Whoever finishes first takes the ruins. The ancients' institute (level {3} station, one per side) studies the fragments, one study at a time, from the \"Ancients\" button: a weapon of destruction, the ancient Sentinel (a single, very powerful ship) and technologies. The Cataclysm strikes an enemy planet up to {4} lanes from the institute, then recharges for {5}. Each shot raises the other sides' mistrust, which fades little by little: at {6}, no AI grants a truce or peace any more."
 
 #: Game/scripts/Galaxy/GalaxyScreen.Ancients.cs
 msgid "Clique sur une planète ennemie à portée de l'institut (Échap : annuler)"
@@ -10877,14 +10857,6 @@ msgstr "Resonance"
 #: Sim/Data/Ancients.cs
 msgid "Les sentinelles te laissent approcher : garde des ruines −20 %."
 msgstr "The sentinels let you come close: ruins' guard −20%."
-
-#: Sim/Data/Ancients.cs
-msgid "Lance du Premier Âge"
-msgstr "First Age Lance"
-
-#: Sim/Data/Ancients.cs
-msgid "Frappe orbitale : détruit les défenses d'une planète ennemie et la moitié de sa garnison. Recharge 2 min."
-msgstr "Orbital strike: destroys an enemy planet's defenses and half its garrison. Recharge 2 min."
 
 #: Sim/Data/Ancients.cs
 msgid "Cataclysme"
@@ -11019,8 +10991,8 @@ msgid "Se construit en campagne, après son étude"
 msgstr "Built in the campaign, after its study"
 
 #: Game/scripts/Galaxy/GalaxyHud.Ancients.cs
-msgid "Chaque tir l'augmente (Lance du Premier Âge +{0}, Cataclysme +{1}) et elle baisse de 1 toutes les {2} s. Elle entame aussi la confiance de chaque camp."
-msgstr "Each shot raises it (First Age Lance +{0}, Cataclysm +{1}) and it falls by 1 every {2} s. It also wears down every side's trust."
+msgid "Chaque tir l'augmente (+{0}) et elle baisse de 1 toutes les {1} s. Elle entame aussi la confiance de chaque camp."
+msgstr "Each shot raises it (+{0}) and it falls by 1 every {1} s. It also wears down every side's trust."
 
 #: Sim/GalaxyAncients.cs
 msgid "Un détachement furtif ne fouille pas"

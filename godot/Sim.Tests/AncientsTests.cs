@@ -298,7 +298,7 @@ public class AncientsTests
         g.Planets[Id("Vesper")].Institute = 1;
         Assert.Equal("Fragments insuffisants", CanStudy(g, K, AncientTech.Resonance).Reason);
         a.Weapon = 1;
-        Assert.Equal("Étude requise : Résonance", CanStudy(g, K, AncientTech.FirstLance).Reason);
+        Assert.Equal("Étude requise : Résonance", CanStudy(g, K, AncientTech.Cataclysm).Reason);
         g.Factions[K].Credits = Ancients.Defs[AncientTech.Resonance].Credits - 1;
         Assert.Equal("Crédits insuffisants", CanStudy(g, K, AncientTech.Resonance).Reason);
         g.Factions[K].Credits = 5000;
@@ -373,12 +373,12 @@ public class AncientsTests
 
     // The weapons.
 
-    /// <summary>Kla'ed with an Institute at Vesper and both weapons studied; Nairan holds Kaldra (two lanes off) with defenses and a fleet.</summary>
+    /// <summary>Kla'ed with an Institute at Vesper and the Cataclysm studied; Nairan holds Kaldra (two lanes off) with defenses and a fleet.</summary>
     static Galaxy Armed()
     {
         var g = WithInstitute();
         g.Planets[Id("Vesper")].Institute = 1;
-        Learn(g, AncientTech.Resonance, AncientTech.FirstLance, AncientTech.Cataclysm);
+        Learn(g, AncientTech.Resonance, AncientTech.Cataclysm);
         var kaldra = g.Planets[Id("Kaldra")];
         kaldra.Owner = N;
         (kaldra.Station, kaldra.Platforms, kaldra.IonCannon, kaldra.RepairDock, kaldra.Mines) = (3, 4, 1, 1, 2);
@@ -387,27 +387,7 @@ public class AncientsTests
     }
 
     [Fact]
-    public void The_Lance_of_the_First_Age_breaks_the_defenses_and_halves_the_garrison_and_recharges_six_turns()
-    {
-        var g = Armed();
-        var kaldra = g.Planets[Id("Kaldra")];
-        Assert.True(Fire(g, K, AncientTech.FirstLance, kaldra.Id).Ok);
-        Assert.Equal((0, 0, 0), (kaldra.Platforms, kaldra.IonCannon, kaldra.RepairDock));
-        Assert.Equal(3, Assert.Single(FleetsAt(g, kaldra.Id)).Ships.Of(ShipClass.Frigate));
-        Assert.Equal(1, Assert.Single(FleetsAt(g, kaldra.Id)).Ships.Of(ShipClass.Scout));
-        // The station stands, the mines too.
-        Assert.Equal((3, 2), (kaldra.Station, kaldra.Mines));
-        var shot = Assert.Single(g.Events.OfType<AncientFired>());
-        Assert.Equal((K, AncientTech.FirstLance, Id("Vesper"), kaldra.Id), (shot.Side, shot.Weapon, shot.From, shot.Target));
-        Assert.StartsWith("En charge", CanFire(g, K, AncientTech.FirstLance, kaldra.Id).Reason);
-        Run(g, 6 * Ancients.Turn - 1);
-        Assert.False(CanFire(g, K, AncientTech.FirstLance, kaldra.Id).Ok);
-        Run(g, 2);
-        Assert.True(CanFire(g, K, AncientTech.FirstLance, kaldra.Id).Ok);
-    }
-
-    [Fact]
-    public void The_Cataclysm_destroys_every_fleet_of_the_planet_and_takes_a_level_off_its_station_and_has_its_own_charge()
+    public void The_Cataclysm_destroys_every_fleet_of_the_planet_and_takes_a_level_off_its_station_and_recharges_six_turns()
     {
         var g = Armed();
         var kaldra = g.Planets[Id("Kaldra")];
@@ -416,11 +396,13 @@ public class AncientsTests
         Assert.Equal(2, kaldra.Station);
         // Platforms are not its target.
         Assert.Equal(4, kaldra.Platforms);
-        // Each weapon charges on its own: the Lance can still fire.
-        Assert.True(Mine(g).CataclysmCharge > 0);
-        Assert.Equal(0, Mine(g).LanceCharge);
-        Assert.True(Fire(g, K, AncientTech.FirstLance, kaldra.Id).Ok);
+        var shot = Assert.Single(g.Events.OfType<AncientFired>());
+        Assert.Equal((K, AncientTech.Cataclysm, Id("Vesper"), kaldra.Id), (shot.Side, shot.Weapon, shot.From, shot.Target));
         Assert.StartsWith("En charge", Fire(g, K, AncientTech.Cataclysm, kaldra.Id).Reason);
+        Run(g, 6 * Ancients.Turn - 1);
+        Assert.False(CanFire(g, K, AncientTech.Cataclysm, kaldra.Id).Ok);
+        Run(g, 2);
+        Assert.True(CanFire(g, K, AncientTech.Cataclysm, kaldra.Id).Ok);
     }
 
     [Fact]
@@ -456,27 +438,27 @@ public class AncientsTests
     {
         var g = Armed();
         var kaldra = g.Planets[Id("Kaldra")];
-        Mine(g).Done.Remove(AncientTech.FirstLance);
-        Assert.Equal("Arme non étudiée", CanFire(g, K, AncientTech.FirstLance, kaldra.Id).Reason);
-        Learn(g, AncientTech.FirstLance);
+        Mine(g).Done.Remove(AncientTech.Cataclysm);
+        Assert.Equal("Arme non étudiée", CanFire(g, K, AncientTech.Cataclysm, kaldra.Id).Reason);
+        Learn(g, AncientTech.Cataclysm);
         // Resonance is a study, not a weapon.
         Assert.Equal("Ordre invalide", CanFire(g, K, AncientTech.Resonance, kaldra.Id).Reason);
         // Out of reach: the Nairan capital, across the map.
         var capital = g.Planets[GalaxyMap.Capitals[1]];
-        Assert.StartsWith("Hors de portée", CanFire(g, K, AncientTech.FirstLance, capital.Id).Reason);
+        Assert.StartsWith("Hors de portée", CanFire(g, K, AncientTech.Cataclysm, capital.Id).Reason);
         // Not an enemy: an empty planet, one of ours, an ally's.
-        Assert.Equal("Choisis une planète ennemie", CanFire(g, K, AncientTech.FirstLance, Id("Orin")).Reason);
-        Assert.Equal("Choisis une planète ennemie", CanFire(g, K, AncientTech.FirstLance, Id("Vesper")).Reason);
+        Assert.Equal("Choisis une planète ennemie", CanFire(g, K, AncientTech.Cataclysm, Id("Orin")).Reason);
+        Assert.Equal("Choisis une planète ennemie", CanFire(g, K, AncientTech.Cataclysm, Id("Vesper")).Reason);
         g.Truces.Add(new Truce { A = K, B = N, Remaining = 100 });
-        Assert.Equal("Trêve en cours", CanFire(g, K, AncientTech.FirstLance, kaldra.Id).Reason);
+        Assert.Equal("Trêve en cours", CanFire(g, K, AncientTech.Cataclysm, kaldra.Id).Reason);
         g.Truces.Clear();
         // No Institute, no shot.
         g.Planets[Id("Vesper")].Institute = 0;
-        Assert.Equal("Institut des antiques requis", CanFire(g, K, AncientTech.FirstLance, kaldra.Id).Reason);
+        Assert.Equal("Institut des antiques requis", CanFire(g, K, AncientTech.Cataclysm, kaldra.Id).Reason);
         g.Planets[Id("Vesper")].Institute = 1;
         // A battle over the planet: the fleets in it are the battle's.
         g.Battles.Add(new GalaxyBattle { Id = 99, PlanetId = kaldra.Id, Attacker = K, Defender = N, World = Worlds.CreateWorld(100, 100) });
-        Assert.Equal("Combat en cours", CanFire(g, K, AncientTech.FirstLance, kaldra.Id).Reason);
+        Assert.Equal("Combat en cours", CanFire(g, K, AncientTech.Cataclysm, kaldra.Id).Reason);
     }
 
     [Fact]
@@ -486,18 +468,16 @@ public class AncientsTests
         g.Factions[N].AI = new GalaxyAIState { Difficulty = Difficulty.Normal };
         var kaldra = g.Planets[Id("Kaldra")];
         var trust = TrustOf(g, N, K);
-        Assert.True(Fire(g, K, AncientTech.FirstLance, kaldra.Id).Ok);
-        Assert.Equal(Ancients.LanceMistrust, MistrustOf(g, K));
-        Assert.Equal(trust - Ancients.LanceMistrust * Ancients.TrustShare, TrustOf(g, N, K));
+        Assert.True(Fire(g, K, AncientTech.Cataclysm, kaldra.Id).Ok);
+        Assert.Equal(Ancients.CataclysmMistrust, MistrustOf(g, K));
+        Assert.Equal(trust - Ancients.CataclysmMistrust * Ancients.TrustShare, TrustOf(g, N, K));
         Run(g, 3 * Ancients.Turn);
-        Expect.Close(Ancients.LanceMistrust - 3, MistrustOf(g, K), 0);
-        Assert.True(Fire(g, K, AncientTech.Cataclysm, g.Planets[Id("Kaldra")].Id).Ok);
-        Expect.Close(Ancients.LanceMistrust - 3 + Ancients.CataclysmMistrust, MistrustOf(g, K), 0);
+        Expect.Close(Ancients.CataclysmMistrust - 3, MistrustOf(g, K), 0);
         // Never beyond the top.
         Mine(g).Mistrust = 90;
-        Mine(g).LanceCharge = 0;
+        Mine(g).CataclysmCharge = 0;
         AddShipsAt(g, N, kaldra.Id, new ShipCounts { [ShipClass.Frigate] = 2 });
-        Assert.True(Fire(g, K, AncientTech.FirstLance, kaldra.Id).Ok);
+        Assert.True(Fire(g, K, AncientTech.Cataclysm, kaldra.Id).Ok);
         Assert.Equal(Ancients.MistrustMax, MistrustOf(g, K));
         // It is kept by the faction that shot, not by the others.
         Assert.Equal(0, MistrustOf(g, N));
@@ -602,7 +582,7 @@ public class AncientsTests
         Assert.False(Commands.Apply(g, K, new GalaxyCommand.StudyAncient((AncientTech)200)).Ok);
         Assert.True(Commands.Apply(g, K, new GalaxyCommand.StudyAncient(AncientTech.Resonance)).Ok);
         Assert.False(Commands.Apply(g, K, new GalaxyCommand.FireAncient(AncientTech.Resonance, orin)).Ok);
-        Assert.False(Commands.Apply(g, K, new GalaxyCommand.FireAncient(AncientTech.FirstLance, 5000)).Ok);
+        Assert.False(Commands.Apply(g, K, new GalaxyCommand.FireAncient(AncientTech.Cataclysm, 5000)).Ok);
         Assert.False(Commands.Apply(g, K, new GalaxyCommand.FireAncient((AncientTech)99, orin)).Ok);
         // A side that is no faction: nothing.
         Assert.False(Commands.Apply(g, (Faction)77, new GalaxyCommand.StudyAncient(AncientTech.Resonance)).Ok);
@@ -622,13 +602,13 @@ public class AncientsTests
             using (var w = new BinaryWriter(ms)) Commands.Write(w, c);
             Assert.Equal(c, Commands.ReadGalaxyCommand(new BinaryReader(new MemoryStream(ms.ToArray()))));
         }
-        Assert.Equal(17, Commands.WireVersion);
+        Assert.Equal(18, Commands.WireVersion);
         Assert.Throws<EndOfStreamException>(() => Commands.ReadGalaxyCommand(new BinaryReader(new MemoryStream([30]))));
         Assert.Throws<InvalidDataException>(() => Commands.ReadGalaxyCommand(new BinaryReader(new MemoryStream([33, 200]))));
         Assert.Throws<InvalidDataException>(() => Commands.ReadGalaxyCommand(new BinaryReader(new MemoryStream([34, 200, 1]))));
         // A planet number far past any galaxy.
         Assert.Throws<InvalidDataException>(() => Commands.ReadGalaxyCommand(new BinaryReader(new MemoryStream([30, 0xff, 0xff, 0xff, 0x7f]))));
-        Assert.Equal(38, Net.Protocol.Version);
+        Assert.Equal(39, Net.Protocol.Version);
     }
 
     // Snapshots and saves.
@@ -674,7 +654,7 @@ public class AncientsTests
         (a.Weapon, a.Hull, a.Core) = (3, 2, 1);
         a.Done.Add(AncientTech.Resonance);
         a.Study = new AncientStudy { Tech = AncientTech.Alloys, Remaining = 30, Total = 60 };
-        a.LanceCharge = 44;
+        a.CataclysmCharge = 44;
         Mine(g, bob).Mistrust = 33;
         // A fleet of Alice's digging on the planet she holds ruins on.
         var fleet = FleetsAt(g, home.Id, alice)[0];
@@ -694,7 +674,7 @@ public class AncientsTests
         Assert.Equal((3, 2, 1), (ma.Weapon, ma.Hull, ma.Core));
         Assert.Equal([AncientTech.Resonance], ma.Done);
         Assert.Equal((AncientTech.Alloys, 30, 60), (ma.Study!.Tech, ma.Study.Remaining, ma.Study.Total));
-        Assert.Equal(44, ma.LanceCharge);
+        Assert.Equal(44, ma.CataclysmCharge);
         Assert.Equal(33, mine.Factions[bob].Ancient.Mistrust);
         Assert.Equal(20, mine.Fleets[fleet.Id].Dig!.Remaining);
         // Bob sees no fragment of Alice's, no study of hers, no dig of her fleet; but the ruins she probed stay hers to know.
@@ -715,7 +695,7 @@ public class AncientsTests
         g.Events.AddRange([
             new RuinsProbed(site.Id, alice), new RuinsProbed(site.Id, bob), new RuinsDug(site.Id, bob, Fragment.Weapon, 2),
             new DigLost(site.Id, alice, 6.5, 14), new DigBeaten(site.Id, bob, alice), new StudyDone(alice, AncientTech.Cataclysm),
-            new AncientFired(alice, AncientTech.FirstLance, site.Id, site.Id),
+            new AncientFired(alice, AncientTech.Cataclysm, site.Id, site.Id),
         ]);
         var told = Replica(g, alice, out var events);
         Assert.Equal(
@@ -747,13 +727,41 @@ public class AncientsTests
     }
 
     [Fact]
+    public void A_save_with_the_Lance_of_the_First_Age_or_a_bundle_still_reads_and_gives_the_Lance_s_price_back()
+    {
+        var g = WithInstitute();
+        var a = Mine(g);
+        (a.Weapon, a.Hull, a.Core) = (1, 0, 0);
+        a.Done.AddRange([AncientTech.Resonance, AncientTech.Cataclysm]);
+        g.Factions[K].Credits = 500;
+        g.Factions[N].Ancient.Study = new AncientStudy { Tech = AncientTech.Cataclysm, Remaining = 12, Total = 60 };
+        g.Offers.Add(new DealOffer { From = N, To = K, Kind = DealKind.Help, Amount = 60, Remaining = 30 });
+        g.Offers.Add(new DealOffer { From = N, To = K, Kind = DealKind.Trade, Remaining = 30 });
+        g.Chronicle.Add(new DiploEntry { Kind = ChronicleKind.Refused, Deal = DealKind.Help, A = K, B = N });
+        var credits = g.Factions[N].Credits;
+        // As the versions that had them wrote them.
+        var old = GalaxySave.Serialize(g, 1).Replace("\"cataclysm\"", "\"firstLance\"").Replace("\"help\"", "\"bundle\"");
+        var back = GalaxySave.Deserialize(old)!;
+        var b = back.Factions[K].Ancient;
+        Assert.Equal([AncientTech.Resonance], b.Done);
+        Assert.Equal((3, 0, 1, 3500), (b.Weapon, b.Hull, b.Core, back.Factions[K].Credits));
+        Assert.Null(back.Factions[N].Ancient.Study);
+        Assert.Equal((2, 1, credits + 3000), (back.Factions[N].Ancient.Weapon, back.Factions[N].Ancient.Core, back.Factions[N].Credits));
+        Assert.Equal(DealKind.Trade, Assert.Single(back.Offers).Kind);
+        Assert.Empty(back.Chronicle);
+        // A forged one, its lists something else: refused, not a crash.
+        Assert.Null(GalaxySave.Deserialize("{\"factions\":3,\"offers\":\"bundle\"}"));
+        Assert.Null(GalaxySave.Deserialize("{\"factions\":[{\"ancient\":{\"done\":[\"firstLance\"],\"weapon\":\"x\"}}]}"));
+    }
+
+    [Fact]
     public void A_save_carries_the_ruins_the_Institute_the_studies_and_the_digs_and_clamps_a_forged_one()
     {
         var g = WithInstitute();
         g.Planets[Id("Vesper")].Institute = 1;
         var a = Mine(g);
         (a.Weapon, a.Hull, a.Core) = (4, 3, 2);
-        a.Done.AddRange([AncientTech.Resonance, AncientTech.FirstLance]);
+        a.Done.AddRange([AncientTech.Resonance, AncientTech.Cataclysm]);
         a.Study = new AncientStudy { Tech = AncientTech.Alloys, Remaining = 12, Total = 60 };
         a.Known.Add(Orin(g).Id);
         a.CataclysmCharge = 50;
@@ -764,7 +772,7 @@ public class AncientsTests
         var back = GalaxySave.Deserialize(GalaxySave.Serialize(g, 1))!;
         var b = back.Factions[K].Ancient;
         Assert.Equal((4, 3, 2), (b.Weapon, b.Hull, b.Core));
-        Assert.Equal([AncientTech.Resonance, AncientTech.FirstLance], b.Done);
+        Assert.Equal([AncientTech.Resonance, AncientTech.Cataclysm], b.Done);
         Assert.Equal((AncientTech.Alloys, a.Study!.Remaining), (b.Study!.Tech, b.Study.Remaining));
         Assert.Equal([Orin(g).Id], b.Known);
         Assert.Equal((a.CataclysmCharge, a.Mistrust), (b.CataclysmCharge, b.Mistrust));

@@ -63,8 +63,9 @@ public static partial class GalaxySnapshot
     /// threats and goals, a notice's subject among the offers and in DealOffered, the news event.
     /// 15: a goal's kind (take, defend, destroy), its enemy and the value destroyed; a news item's kind of goal.
     /// 16: a fleet a raid holds (a flag, the time left before it is carried off; the fleet flags become a varint), the FleetHeld event, the nomads level in the chart.
+    /// 17: no more terms in an offer nor in DealOffered (the bundle is gone), one weapon's charge in the viewer's ancient state.
     /// </summary>
-    public const ushort Version = 16;
+    public const ushort Version = 17;
     const uint Magic = 0x504E5347, ChartMagic = 0x54484347;
 
     /// <summary>What never changes in a campaign (see the layout above): sent once to each player, before its first snapshot.</summary>
@@ -183,7 +184,6 @@ public static partial class GalaxySnapshot
             w.Write((float)o.Remaining);
             WriteSide(w, o.Target);
             w.Write7BitEncodedInt((o.Planet ?? -1) + 1);
-            w.Write((byte)o.Terms);
             w.Write((byte)(o.Tech is TechId t ? (int)t + 1 : 0));
             w.Write(o.Counter);
             w.Write((byte)o.Note);
@@ -481,7 +481,7 @@ public static partial class GalaxySnapshot
         }
     }
 
-    /// <summary>The viewer's own ancient state: n fragments of each kind (3), n studies done (each u8), [u8 study, f32 left, f32 total], n ruins known, n probes (each n planet, f32 left), f32 charge of each weapon.</summary>
+    /// <summary>The viewer's own ancient state: n fragments of each kind (3), n studies done (each u8), [u8 study, f32 left, f32 total], n ruins known, n probes (each n planet, f32 left), f32 charge of the Cataclysm.</summary>
     static void WriteAncient(BinaryWriter w, AncientState a)
     {
         w.Write7BitEncodedInt(a.Weapon);
@@ -504,7 +504,6 @@ public static partial class GalaxySnapshot
             w.Write7BitEncodedInt(p.Planet);
             w.Write((float)p.Remaining);
         }
-        w.Write((float)a.LanceCharge);
         w.Write((float)a.CataclysmCharge);
     }
 
@@ -820,7 +819,6 @@ public static partial class GalaxySnapshot
                 w.Write(o.PerMinute);
                 WriteSide(w, o.Target);
                 w.Write7BitEncodedInt((o.Planet ?? -1) + 1);
-                w.Write((byte)o.Terms);
                 w.Write((byte)(o.Tech is TechId tech ? (int)tech + 1 : 0));
                 w.Write(o.Counter);
                 w.Write((byte)o.Note);

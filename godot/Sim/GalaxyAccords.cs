@@ -1,6 +1,6 @@
 // The diplomacy of this version beyond truces, alliances, trade and tributes: shared vision, a
-// war waged together on a third faction, an ultimatum (pay or cede a planet, or war), an AI's
-// request for help, and offers of several terms at once. Every faction has a reputation the
+// war waged together on a third faction, an ultimatum (pay or cede a planet, or war) and an AI's
+// request for help. Every faction has a reputation the
 // others see, made of the word it kept or broke; every AI knows why it trusts each faction as
 // much as it does (TrustCause); and the galaxy keeps the chronicle of what was signed, broken
 // and refused, for the diplomacy screen.
@@ -8,10 +8,6 @@ using System.Text.Json.Serialization;
 using SandboxShip.Sim.Data;
 
 namespace SandboxShip.Sim;
-
-/// <summary>The terms an offer of several bundles together (DealKind.Bundle), accepted or refused as one.</summary>
-[Flags]
-public enum DealTerms : byte { None = 0, Truce = 1, Trade = 2, Vision = 4, Tribute = 8 }
 
 /// <summary>What moved an AI's trust in a faction: shown in the diplomacy screen, what it did and what it is.</summary>
 public enum TrustCause { Peace, Trade, Alliance, JointWar, Gifts, Demands, Attacks, Betrayal, Witness, Help, Ultimatum, Ancient, Favor, Goal, Notice }
@@ -161,42 +157,6 @@ public static partial class Galaxies
         if (g.Planets.Count(p => p.Owner == to) < 2) return Result.Fail("C'est sa dernière planète");
         if (!Neighbours(g, planet).Exists(n => g.Planets[n].Owner == from)) return Result.Fail("Planète trop loin de tes frontières");
         if (g.Battles.Exists(b => b.PlanetId == planet && b.Lane is null)) return Result.Fail("On se bat déjà là-bas");
-        return Result.OK;
-    }
-
-    /// <summary>Whether this bundle may be offered: known terms, each possible with the others (a truce brings the peace trade and vision need).</summary>
-    static Result CanBundle(Galaxy g, Side from, Side to, DealTerms terms, double amount, bool perMinute, GalaxyFaction maker)
-    {
-        if (terms == DealTerms.None || (terms & ~(DealTerms.Truce | DealTerms.Trade | DealTerms.Vision | DealTerms.Tribute)) != 0) return Result.Fail("Aucun terme");
-        var peace = !AtWar(g, from, to) || (terms & DealTerms.Truce) != 0;
-        if ((terms & DealTerms.Truce) != 0 && (Allied(g, from, to) || TruceOf(g, from, to) is not null)) return Result.Fail("Trêve déjà en cours");
-        if ((terms & DealTerms.Trade) != 0)
-        {
-            if (PactOf(g, DealKind.Trade, from, to) is not null) return Result.Fail("Accord commercial déjà en cours");
-            if (!peace) return Result.Fail("Il faut d'abord la paix");
-        }
-        if ((terms & DealTerms.Vision) != 0)
-        {
-            if (Allied(g, from, to) || PactOf(g, DealKind.Vision, from, to) is not null) return Result.Fail("Vision déjà partagée");
-            if (!peace) return Result.Fail("Il faut d'abord la paix");
-        }
-        if ((terms & DealTerms.Tribute) != 0)
-        {
-            if (!double.IsFinite(amount) || amount <= 0 || amount > (perMinute ? MaxTributePerMinute : MaxTribute)) return Result.Fail("Montant invalide");
-            if (TributeOf(g, from, to) is not null) return Result.Fail("Tribut déjà en cours");
-            if (!perMinute && maker.Credits < amount) return Result.Fail("Crédits insuffisants");
-        }
-        return Result.OK;
-    }
-
-    /// <summary>The terms of a bundle take effect: the truce first, which trade and vision need, the tribute last (it may prolong the truce).</summary>
-    static Result ConcludeBundle(Galaxy g, Side from, Side to, DealTerms terms, double amount, bool perMinute)
-    {
-        if ((terms & DealTerms.Tribute) != 0 && !perMinute && g.Factions[from].Credits < amount) return Result.Fail("Crédits insuffisants");
-        if ((terms & DealTerms.Truce) != 0 && AtWar(g, from, to)) Sign(g, from, to);
-        if ((terms & DealTerms.Trade) != 0) Conclude(g, from, to, DealKind.Trade, 0, false, null, null);
-        if ((terms & DealTerms.Vision) != 0) Conclude(g, from, to, DealKind.Vision, 0, false, null, null);
-        if ((terms & DealTerms.Tribute) != 0) Conclude(g, from, to, DealKind.Tribute, amount, perMinute, null, null);
         return Result.OK;
     }
 

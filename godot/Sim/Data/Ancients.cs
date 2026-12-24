@@ -1,5 +1,5 @@
 // The ancient researches of the campaign (not in the web version): what the ruins give (fragments),
-// and what an Institute makes of them. Three branches, seven studies; each eats fragments, credits and
+// and what an Institute makes of them. Three branches, six studies; each eats fragments, credits and
 // time. Everything a designer may want to tune lives here, in one place, in "turns" of AncientTurn
 // seconds of galaxy time: the maquette the rule comes from counted in turns.
 namespace SandboxShip.Sim.Data;
@@ -11,8 +11,9 @@ public enum AncientBranch { Weapons, Ship, Tech }
 
 /// <summary>
 /// The studies, in the order of their branches. Written by number on the wire and in snapshots: new ones go at the end.
+/// 1 was the Lance of the First Age, too close to the star lance (GalaxyLance.cs): a save that names it is given back its price (GalaxySave.Upgraded).
 /// </summary>
-public enum AncientTech { Resonance, FirstLance, Cataclysm, SentinelPlans, SentinelShip, Alloys, StableCore }
+public enum AncientTech { Resonance, Cataclysm = 2, SentinelPlans, SentinelShip, Alloys, StableCore }
 
 /// <summary>A study: what it costs in fragments (by kind), credits and turns, and the study it needs done first, in its branch.</summary>
 public sealed record AncientDef(AncientTech Id, AncientBranch Branch, string Name, string Effect, int Weapon, int Hull, int Core, double Credits, int Turns, AncientTech? Needs = null)
@@ -23,7 +24,7 @@ public sealed record AncientDef(AncientTech Id, AncientBranch Branch, string Nam
     public int Total => Weapon + Hull + Core;
 
     /// <summary>Whether the study is a weapon, fired at a planet.</summary>
-    public bool IsWeapon => Id is AncientTech.FirstLance or AncientTech.Cataclysm;
+    public bool IsWeapon => Id == AncientTech.Cataclysm;
 }
 
 public static class Ancients
@@ -53,12 +54,9 @@ public static class Ancients
     {
         [AncientTech.Resonance] = new(AncientTech.Resonance, AncientBranch.Weapons, "Résonance",
             "Les sentinelles te laissent approcher : garde des ruines −20 %.", Weapon: 1, Hull: 0, Core: 0, Credits: 1000, Turns: 3),
-        [AncientTech.FirstLance] = new(AncientTech.FirstLance, AncientBranch.Weapons, "Lance du Premier Âge",
-            "Frappe orbitale : détruit les défenses d'une planète ennemie et la moitié de sa garnison. Recharge 2 min.",
-            Weapon: 2, Hull: 0, Core: 1, Credits: 3000, Turns: 5, Needs: AncientTech.Resonance),
         [AncientTech.Cataclysm] = new(AncientTech.Cataclysm, AncientBranch.Weapons, "Cataclysme",
             "Détruit toute la flotte d'une planète ennemie et baisse sa station d'un niveau. Les autres camps s'en souviennent.",
-            Weapon: 3, Hull: 0, Core: 2, Credits: 8000, Turns: 7, Needs: AncientTech.FirstLance),
+            Weapon: 3, Hull: 0, Core: 2, Credits: 8000, Turns: 7, Needs: AncientTech.Resonance),
         [AncientTech.SentinelPlans] = new(AncientTech.SentinelPlans, AncientBranch.Ship, "Plans de la Sentinelle",
             "Déchiffre les plans de la coque antique.", Weapon: 0, Hull: 2, Core: 0, Credits: 2000, Turns: 4),
         [AncientTech.SentinelShip] = new(AncientTech.SentinelShip, AncientBranch.Ship, "Sentinelle ancienne",
@@ -101,14 +99,14 @@ public static class Ancients
     public const double InstituteCost = 5000, InstituteTime = 90;
     public const int InstituteStation = 2;
 
-    // The weapons.
+    // The weapon.
 
-    /// <summary>Seconds a weapon takes to charge again after a shot, and the lanes it reaches from the Institute's planet.</summary>
-    public const double LanceRecharge = 6 * Turn, CataclysmRecharge = 6 * Turn;
+    /// <summary>Seconds the Cataclysm takes to charge again after a shot, and the lanes it reaches from the Institute's planet.</summary>
+    public const double CataclysmRecharge = 6 * Turn;
     public const int Reach = 3;
 
     /// <summary>The mistrust of the other camps a shot adds to the shooter's, 0 to 100; it falls by one a turn.</summary>
-    public const double LanceMistrust = 15, CataclysmMistrust = 40, MistrustMax = 100;
+    public const double CataclysmMistrust = 40, MistrustMax = 100;
 
     /// <summary>The mistrust at which the AIs refuse any truce.</summary>
     public const double Dreaded = 60;

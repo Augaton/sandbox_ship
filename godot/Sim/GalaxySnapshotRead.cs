@@ -81,7 +81,7 @@ public static partial class GalaxySnapshot
             replica.Offers.Add(new DealOffer
             {
                 From = SideOf(r), To = SideOf(r), Kind = Valid<DealKind>(r.ReadByte()), Amount = Price(r.ReadSingle()), PerMinute = r.ReadBoolean(), Remaining = Amount(r),
-                Target = OptionalSide(r), Planet = OptionalPlanet(r, replica), Terms = Terms(r.ReadByte()),
+                Target = OptionalSide(r), Planet = OptionalPlanet(r, replica),
                 Tech = r.ReadByte() is var tech and > 0 ? Valid<TechId>((byte)(tech - 1)) : null, Counter = r.ReadBoolean(), Note = Valid<NoticeKind>(r.ReadByte()),
             });
         }
@@ -176,8 +176,6 @@ public static partial class GalaxySnapshot
 
     /// <summary>A planet as n + 1, 0 for none.</summary>
     static int? OptionalPlanet(BinaryReader r, Galaxy g) => OtherOf(r, g) is var p && p >= 0 ? p : null;
-
-    static DealTerms Terms(byte b) => b <= 15 ? (DealTerms)b : throw new InvalidDataException($"Termes {b}");
 
     /// <summary>An AI's mind towards the viewer (WriteMind): why it trusts it, kept in Why, and what it would answer it.</summary>
     static DealPreview ReadMind(BinaryReader r, GalaxyAIState ai, Side viewer)
@@ -462,7 +460,6 @@ public static partial class GalaxySnapshot
         a.Study = r.ReadBoolean() ? new AncientStudy { Tech = Valid<AncientTech>(r.ReadByte()), Remaining = Seconds(r), Total = Seconds(r) } : null;
         for (var n = Count(r); n > 0; n--) a.Known.Add(PlanetOf(r, g));
         for (var n = Count(r); n > 0; n--) a.Probes.Add(new AncientProbe { Planet = PlanetOf(r, g), Remaining = Seconds(r) });
-        a.LanceCharge = Seconds(r);
         a.CataclysmCharge = Seconds(r);
     }
 
@@ -540,7 +537,7 @@ public static partial class GalaxySnapshot
         Tag.TechResearched => new TechResearched(SideOf(r), Valid<TechId>(r.ReadByte())),
         Tag.BountyPaid => new BountyPaid(PlanetOf(r, g), SideOf(r), r.ReadDouble(), OptionalTech(r), ReadLane(r, g)),
         Tag.GalaxyVictory => new GalaxyVictory(SideOf(r), r.ReadVarint()),
-        Tag.DealOffered => new DealOffered(SideOf(r), SideOf(r), Valid<DealKind>(r.ReadByte()), Price(r.ReadDouble()), r.ReadBoolean(), OptionalSide(r), OptionalPlanet(r, g), Terms(r.ReadByte()),
+        Tag.DealOffered => new DealOffered(SideOf(r), SideOf(r), Valid<DealKind>(r.ReadByte()), Price(r.ReadDouble()), r.ReadBoolean(), OptionalSide(r), OptionalPlanet(r, g),
             r.ReadByte() is var tech and > 0 ? Valid<TechId>((byte)(tech - 1)) : null, r.ReadBoolean(), Valid<NoticeKind>(r.ReadByte())),
         Tag.UltimatumEnded => new UltimatumEnded(SideOf(r), SideOf(r), r.ReadBoolean()),
         Tag.PlanetCeded => new PlanetCeded(PlanetOf(r, g), SideOf(r), SideOf(r)),

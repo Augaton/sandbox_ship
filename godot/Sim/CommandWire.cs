@@ -12,8 +12,9 @@ public static partial class Commands
     /// Layout of commands below: client and host compare it when they connect. Bumped with any
     /// change. 3: Deploy. 4: ChooseEliteDoctrine. 5: a galaxy fleet sent with its rookies first (galaxy tag 22).
     /// 6: UpgradeStructures (a selection's levels at once) and ChooseStationDoctrine. 7: Bombard (artillery shelling a spot). 8: Surrender (a side gives up). 9: Hire (a galaxy command, tag 23). 10: EnqueueMany (a build on several planets at once, galaxy tag 24). 11: HireShip (tag 36, galaxy tag 25). 12: Train and StopTraining (a fleet's formation at an academy, galaxy tags 26 and 27). 13: Mission and Sweep (a ghost's mission, a planet's sweep, galaxy tags 28 and 29). 14: ProbeRuins, DigRuins, StopDigging, StudyAncient and FireAncient (the ancient researches, galaxy tags 30 to 34). 15: AskSupport, ReturnService, HoldThreat, SetGoal and CounterOffer (the diplomacy of acts, goals and contacts, galaxy tags 35 to 39). 16: SetGoal for a planet to defend or a fleet to destroy (galaxy tag 40; the planet to take keeps tag 38). 17: no new command; a fleet a raid holds refuses SendFleet, Train and DigRuins (the host answers them, an older one did not).
+    /// 18: no more terms in ProposeAccord (the bundle is gone).
     /// </summary>
-    public const int WireVersion = 17;
+    public const int WireVersion = 18;
 
     /// <summary>Most ids a list may carry: a whole battle's.</summary>
     const int MaxList = 1 << 16;
@@ -169,7 +170,6 @@ public static partial class Commands
                 w.Write(p.PerMinute);
                 w.Write7BitEncodedInt(p.Target is Side aim ? aim.Id + 1 : 0);
                 w.Write7BitEncodedInt((p.Planet ?? -1) + 1);
-                w.Write((byte)p.Terms);
                 w.Write((byte)(p.Tech is TechId tech ? (int)tech + 1 : 0));
                 break;
             case GalaxyCommand.Court court: Tag(w, 21); w.Write7BitEncodedInt(court.Planet); break;
@@ -221,7 +221,7 @@ public static partial class Commands
         17 => new GalaxyCommand.ProposeDeal(r.ReadSide(), r.ReadEnum<DealKind>(), r.ReadDouble(), r.ReadBoolean()),
         18 => new GalaxyCommand.AnswerDeal(r.ReadSide(), r.ReadEnum<DealKind>(), r.ReadBoolean()),
         19 => new GalaxyCommand.EndDeal(r.ReadSide(), r.ReadEnum<DealKind>()),
-        20 => new GalaxyCommand.ProposeAccord(r.ReadSide(), r.ReadEnum<DealKind>(), r.ReadDouble(), r.ReadBoolean(), OptionalSide(r), OptionalPlanet(r), Terms(r.ReadByte()),
+        20 => new GalaxyCommand.ProposeAccord(r.ReadSide(), r.ReadEnum<DealKind>(), r.ReadDouble(), r.ReadBoolean(), OptionalSide(r), OptionalPlanet(r),
             r.ReadByte() is var tech and > 0 ? Wire.Known<TechId>(tech - 1) : null),
         21 => new GalaxyCommand.Court(CourtPlanet(r)),
         23 => new GalaxyCommand.Hire(CourtPlanet(r)),
@@ -264,8 +264,6 @@ public static partial class Commands
 
     /// <summary>A planet as n + 1, 0 for none; its range is the galaxy's to check (Commands.Apply).</summary>
     static int? OptionalPlanet(BinaryReader r) => r.ReadVarint() is var n && n == 0 ? null : n is > 0 and <= 1 << 16 ? n - 1 : throw new InvalidDataException($"Planète {n}");
-
-    static DealTerms Terms(byte b) => b <= 15 ? (DealTerms)b : throw new InvalidDataException($"Termes {b}");
 
     static void WriteIds(BinaryWriter w, int[] ids)
     {

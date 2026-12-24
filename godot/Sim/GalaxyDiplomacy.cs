@@ -13,12 +13,12 @@ namespace SandboxShip.Sim;
 /// <summary>
 /// What one galaxy faction may offer another: a truce, an alliance, a trade agreement, a tribute
 /// it pays for peace, or one it demands for peace; its sight shared, a war on a third faction
-/// waged together, an ultimatum (credits or a planet, or war), an AI's request for help, or
-/// several terms at once (DealTerms); a lasting peace, a planet or a tech level passed from one to
+/// waged together, an ultimatum (credits or a planet, or war), an AI's request for help;
+/// a lasting peace, a planet or a tech level passed from one to
 /// the other for credits (GalaxyRelations.cs); a notice, an AI's word to a player after a great event, answered by thanks or
-/// by reassurance, or let go (GalaxyContacts.cs). New kinds go last: their numbers travel and are saved.
+/// by reassurance, or let go (GalaxyContacts.cs). New kinds go last: their numbers travel (9 was several terms at once, which nobody offered).
 /// </summary>
-public enum DealKind { Truce, Alliance, Trade, Tribute, Demand, Vision, JointWar, Ultimatum, Help, Bundle, Peace, Planet, Tech, Notice }
+public enum DealKind { Truce, Alliance, Trade, Tribute, Demand, Vision, JointWar, Ultimatum, Help, Peace = 10, Planet, Tech, Notice }
 
 /// <summary>A non-aggression pact between two galaxy factions.</summary>
 public sealed class Truce
@@ -83,8 +83,6 @@ public sealed class DealOffer
     public Side? Target;
     /// <summary>The planet an ultimatum demands, or a request for help asks to defend.</summary>
     public int? Planet;
-    /// <summary>A bundle's terms.</summary>
-    public DealTerms Terms;
     /// <summary>The tech a level of which a tech deal passes on.</summary>
     public TechId? Tech;
     /// <summary>
@@ -97,7 +95,7 @@ public sealed class DealOffer
 }
 
 /// <summary>`From` offers `To` a deal; `Counter`, an AI's counter-offer to the one `To` proposed it; `Note`, what a notice is about.</summary>
-public sealed record DealOffered(Side From, Side To, DealKind Kind, double Amount, bool PerMinute, Side? Target = null, int? Planet = null, DealTerms Terms = DealTerms.None,
+public sealed record DealOffered(Side From, Side To, DealKind Kind, double Amount, bool PerMinute, Side? Target = null, int? Planet = null,
     TechId? Tech = null, bool Counter = false, NoticeKind Note = NoticeKind.Praise) : GalaxyEvent;
 /// <summary>`To` turned down what `From` offered: an AI says why, a player does not.</summary>
 public sealed record DealRefused(Side From, Side To, DealKind Kind, string Reason) : GalaxyEvent;
@@ -320,7 +318,7 @@ public static partial class Galaxies
 
     /// <summary>Whether `from` may offer `to` this deal now, and if not, why.</summary>
     public static Result CanPropose(Galaxy g, Side from, Side to, DealKind kind, double amount = 0, bool perMinute = false,
-        Side? target = null, int? planet = null, DealTerms terms = DealTerms.None, TechId? tech = null)
+        Side? target = null, int? planet = null, TechId? tech = null)
     {
         if (!Enum.IsDefined(kind) || Teammates(g, from, to) || !g.Factions.TryGetValue(from, out var a) || !g.Factions.TryGetValue(to, out var b))
             return Result.Fail("Aucun accord possible");
@@ -370,8 +368,6 @@ public static partial class Galaxies
                 if (planet is int asked ? (uint)asked >= (uint)g.Planets.Count || g.Planets[asked].Owner != from
                     : !double.IsFinite(amount) || amount <= 0 || amount > MaxTribute) return Result.Fail("Demande invalide");
                 break;
-            case DealKind.Bundle:
-                return CanBundle(g, from, to, terms, amount, perMinute, a);
             case DealKind.Peace:
                 if (Allied(g, from, to)) return Result.Fail("Déjà alliées");
                 if (TruceOf(g, from, to) is { Lasting: true }) return Result.Fail("Paix durable déjà en cours");
@@ -402,9 +398,9 @@ public static partial class Galaxies
     /// same offer they made already is accepted.
     /// </summary>
     public static Result ProposeDeal(Galaxy g, Side from, Side to, DealKind kind, double amount = 0, bool perMinute = false,
-        Side? target = null, int? planet = null, DealTerms terms = DealTerms.None, TechId? tech = null, NoticeKind note = NoticeKind.Praise)
+        Side? target = null, int? planet = null, TechId? tech = null, NoticeKind note = NoticeKind.Praise)
     {
-        var r = CanPropose(g, from, to, kind, amount, perMinute, target, planet, terms, tech);
+        var r = CanPropose(g, from, to, kind, amount, perMinute, target, planet, tech);
         if (!r.Ok) return r;
         // An AI writes to a player on its own with reason: not in the opening peace, nor to one who has not answered the others yet.
         if (g.Factions[from].AI is not null && g.Factions[to].AI is null && ContactGate(g, from, to) is { Ok: false } shut) return shut;
@@ -417,8 +413,8 @@ public static partial class Galaxies
         if (kind == DealKind.Ultimatum) Repute(g, from, -5);
         if (g.Factions[to].AI is not null)
         {
-            var answer = GalaxyAi.AnswerDeal(g, to, from, kind, amount, perMinute, target, planet, terms, tech);
-            if (answer.Ok) answer = Conclude(g, from, to, kind, amount, perMinute, target, planet, terms, tech);
+            var answer = GalaxyAi.AnswerDeal(g, to, from, kind, amount, perMinute, target, planet, tech);
+            if (answer.Ok) answer = Conclude(g, from, to, kind, amount, perMinute, target, planet, tech);
             else if (g.Factions[from].AI is null && GalaxyAi.Counter(g, to, from, kind, amount, target, planet, tech) is { } counter)
             {
                 g.Offers.Add(counter);
@@ -436,8 +432,8 @@ public static partial class Galaxies
         }
         // An AI's word to a player waits longer than a player's offer to another: the player may be reading another's.
         var remaining = kind == DealKind.Ultimatum ? UltimatumTime : g.Factions[from].AI is not null ? ContactTime : OfferTime;
-        g.Offers.Add(new DealOffer { From = from, To = to, Kind = kind, Amount = amount, PerMinute = perMinute, Remaining = remaining, Target = target, Planet = planet, Terms = terms, Tech = tech, Note = note });
-        Note(g, new DealOffered(from, to, kind, amount, perMinute, target, planet, terms, tech, Note: note));
+        g.Offers.Add(new DealOffer { From = from, To = to, Kind = kind, Amount = amount, PerMinute = perMinute, Remaining = remaining, Target = target, Planet = planet, Tech = tech, Note = note });
+        Note(g, new DealOffered(from, to, kind, amount, perMinute, target, planet, tech, Note: note));
         return Result.OK;
     }
 
@@ -455,7 +451,7 @@ public static partial class Galaxies
         if (kind == DealKind.Notice && offer.Note == NoticeKind.Alarm && g.Factions[side].Credits < ReassureCost) return Result.Fail("Crédits insuffisants");
         g.Offers.Remove(offer);
         // What changed since it was made may have undone it: a tribute nobody can pay, a trade without peace.
-        var still = CanPropose(g, from, side, kind, offer.Amount, offer.PerMinute, offer.Target, offer.Planet, offer.Terms, offer.Tech);
+        var still = CanPropose(g, from, side, kind, offer.Amount, offer.PerMinute, offer.Target, offer.Planet, offer.Tech);
         if (!still.Ok) return Result.Fail("L'offre n'est plus valable");
         if (kind == DealKind.Notice) return Heed(g, side, from, offer);
         if (offer.Counter && kind is not (DealKind.Planet or DealKind.Tech))
@@ -463,7 +459,7 @@ public static partial class Galaxies
             var paid = Conclude(g, side, from, DealKind.Tribute, offer.Amount, false, null, null);
             if (!paid.Ok || kind == DealKind.Truce) return paid;
         }
-        return Conclude(g, from, side, kind, offer.Amount, offer.PerMinute, offer.Target, offer.Planet, offer.Terms, offer.Tech);
+        return Conclude(g, from, side, kind, offer.Amount, offer.PerMinute, offer.Target, offer.Planet, offer.Tech);
     }
 
     public static Result AcceptTruce(Galaxy g, Side side, Side from) => AcceptDeal(g, side, from, DealKind.Truce);
@@ -492,8 +488,7 @@ public static partial class Galaxies
     public static void RefuseTruce(Galaxy g, Side side, Side from) => RefuseDeal(g, side, from, DealKind.Truce);
 
     /// <summary>The deal `from` offered `to` takes effect, both having agreed.</summary>
-    static Result Conclude(Galaxy g, Side from, Side to, DealKind kind, double amount, bool perMinute, Side? target, int? planet, DealTerms terms = DealTerms.None,
-        TechId? tech = null)
+    static Result Conclude(Galaxy g, Side from, Side to, DealKind kind, double amount, bool perMinute, Side? target, int? planet, TechId? tech = null)
     {
         switch (kind)
         {
@@ -540,8 +535,6 @@ public static partial class Galaxies
                 return Yield(g, from, to, amount, planet);
             case DealKind.Help:
                 return Help(g, from, to, amount, planet);
-            case DealKind.Bundle:
-                return ConcludeBundle(g, from, to, terms, amount, perMinute);
             case DealKind.Notice:
                 return Result.Fail("Aucun accord possible");
             default:

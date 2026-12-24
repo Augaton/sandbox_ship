@@ -1,7 +1,6 @@
 // The AI of the campaign and the ancient researches (GalaxyAncients.cs): it probes the ruins near its planets, digs them with a
-// fleet that clearly outweighs their guard, builds an Institute once it has fragments and credits to spare, studies by its
-// personality, and fires the Lance of the First Age at a planet of a camp it fights, when a fleet of its own stands near enough to
-// follow the blow. The easy AI plays none of it. The Cataclysm is never one of its studies: its mistrust (40 a shot) would close
+// fleet that clearly outweighs their guard, builds an Institute once it has fragments and credits to spare, and studies by its
+// personality. The easy AI plays none of it. The Cataclysm is never one of its studies: its mistrust (40 a shot) would close
 // every truce in a few shots, and the AIs would end up unable to make peace with anyone.
 using SandboxShip.Sim.Data;
 using static SandboxShip.Sim.Galaxies;
@@ -22,22 +21,19 @@ public static partial class GalaxyAi
     /// <summary>A fleet digs a known ruin when it weighs this times the guard: a fifth to spare.</summary>
     const double DigMargin = 1.2;
 
-    /// <summary>The AI does not fire once its mistrust reaches this: the camps that would still trust it would stop.</summary>
-    const double FireCeiling = Ancients.Dreaded - 15;
-
     /// <summary>Lanes from its planets within which an AI probes a ruin.</summary>
     const int ProbeReach = 2;
 
-    /// <summary>What each personality studies first: the weapon for the aggressive, the technologies for the defensive and the thrifty, a bit of everything for the rest.</summary>
+    /// <summary>What each personality studies first: the guards' weakness for the aggressive, the technologies for the defensive and the thrifty, a bit of everything for the rest.</summary>
     static AncientTech[] StudyOrder(Personality p) => p switch
     {
-        Personality.Aggressive => [AncientTech.Resonance, AncientTech.FirstLance, AncientTech.Alloys, AncientTech.SentinelPlans, AncientTech.SentinelShip, AncientTech.StableCore],
-        Personality.Defensive or Personality.Technological => [AncientTech.Alloys, AncientTech.StableCore, AncientTech.Resonance, AncientTech.SentinelPlans, AncientTech.SentinelShip, AncientTech.FirstLance],
-        Personality.Economic => [AncientTech.Resonance, AncientTech.Alloys, AncientTech.StableCore, AncientTech.SentinelPlans, AncientTech.SentinelShip, AncientTech.FirstLance],
-        _ => [AncientTech.Resonance, AncientTech.Alloys, AncientTech.SentinelPlans, AncientTech.SentinelShip, AncientTech.FirstLance, AncientTech.StableCore],
+        Personality.Aggressive => [AncientTech.Resonance, AncientTech.Alloys, AncientTech.SentinelPlans, AncientTech.SentinelShip, AncientTech.StableCore],
+        Personality.Defensive or Personality.Technological => [AncientTech.Alloys, AncientTech.StableCore, AncientTech.Resonance, AncientTech.SentinelPlans, AncientTech.SentinelShip],
+        Personality.Economic => [AncientTech.Resonance, AncientTech.Alloys, AncientTech.StableCore, AncientTech.SentinelPlans, AncientTech.SentinelShip],
+        _ => [AncientTech.Resonance, AncientTech.Alloys, AncientTech.SentinelPlans, AncientTech.SentinelShip, AncientTech.StableCore],
     };
 
-    /// <summary>One think of the AI about the ancients: a probe, an Institute, a study, the Sentinel, a shot. At most one of each, and none for the easy AI.</summary>
+    /// <summary>One think of the AI about the ancients: a probe, an Institute, a study, the Sentinel. At most one of each, and none for the easy AI.</summary>
     public static void Antiquities(Galaxy g, Side side, GalaxyAIState ai)
     {
         if (Clumsy(ai) || !HasSites(g)) return;
@@ -46,7 +42,6 @@ public static partial class GalaxyAi
         BuildInstitute(g, side, f);
         StudyNext(g, side, f, ai);
         BuildSentinel(g, side, f);
-        FireLance(g, side, f);
     }
 
     /// <summary>The nearest ruin within reach of its planets that it knows nothing of, probed when the treasury can well pay it.</summary>
@@ -91,27 +86,6 @@ public static partial class GalaxyAi
         var build = GalaxyBuild.Ship(ShipClass.Sentinel);
         var yard = g.Planets.Where(p => p.Owner == side).OrderByDescending(p => p.Station).ThenBy(p => p.Id).FirstOrDefault(p => CanBuild(g, side, p.Id, build).Ok);
         if (yard is not null) EnqueueBuild(g, side, yard.Id, build);
-    }
-
-    /// <summary>
-    /// The Lance of the First Age at the planet of a camp it fights, within reach, that holds the most (Threat): only when a fleet of its own
-    /// stands within two lanes of it, to follow the blow, and while its mistrust is low. Never more often than the weapon charges.
-    /// </summary>
-    static void FireLance(Galaxy g, Side side, GalaxyFaction f)
-    {
-        var a = f.Ancient;
-        if (!a.Has(AncientTech.FirstLance) || a.LanceCharge > 0 || a.Mistrust >= FireCeiling) return;
-        Planet? best = null;
-        var most = 0.0;
-        foreach (var p in g.Planets)
-        {
-            if (p.Owner is not Side owner || !IsFaction(g, owner) || !AtWar(g, side, owner) || !Contact(g, side, owner)) continue;
-            if (!CanFire(g, side, AncientTech.FirstLance, p.Id).Ok) continue;
-            var threat = Threat(g, p, side);
-            if (threat <= most || !g.Fleets.Values.Any(x => x.Side == side && x.At is int at && Around(g, p.Id).Contains(at))) continue;
-            (best, most) = (p, threat);
-        }
-        if (best is not null) Fire(g, side, AncientTech.FirstLance, best.Id);
     }
 
     /// <summary>

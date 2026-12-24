@@ -219,7 +219,7 @@ public partial class GalaxyHud
         var player = Player;
         var a = g.Factions[player].Ancient;
         var can = string.Concat(Ancients.All.Select(t => Galaxies.CanStudy(g, player, t).Ok ? '1' : '0'));
-        var fire = string.Concat(Ancients.All.Where(t => Ancients.Defs[t].IsWeapon).Select(t => a.ChargeOf(t) > 0 ? '0' : '1'));
+        var fire = a.CataclysmCharge > 0 ? '0' : '1';
         return $"{a.Weapon}.{a.Hull}.{a.Core}|{string.Join(",", a.Done)}|{a.Study?.Tech}|{can}|{fire}|{Galaxies.HasInstitute(g, player)}|{(int)a.Mistrust}|{g.Planets.Count(x => x.Site is { DugBy: null })}";
     }
 
@@ -261,7 +261,7 @@ public partial class GalaxyHud
         var mistrust = Text($"Méfiance des autres camps : {N(Math.Round(a.Mistrust))} / {N(Ancients.MistrustMax)}"
             + (a.Mistrust >= Ancients.Dreaded ? " : plus aucune trêve ni paix ne te sera accordée" : $" ; à {N(Ancients.Dreaded)}, plus aucune trêve ni paix"),
             a.Mistrust >= Ancients.Dreaded ? Palette.Danger : a.Mistrust > 0 ? Palette.Accent : Palette.Muted, wrap: true);
-        mistrust.TooltipText = $"Chaque tir l'augmente (Lance du Premier Âge +{N(Ancients.LanceMistrust)}, Cataclysme +{N(Ancients.CataclysmMistrust)}) et elle baisse de 1 toutes les {N(Ancients.Turn)} s. "
+        mistrust.TooltipText = $"Chaque tir l'augmente (+{N(Ancients.CataclysmMistrust)}) et elle baisse de 1 toutes les {N(Ancients.Turn)} s. "
             + "Elle entame aussi la confiance de chaque camp.";
         host.AddChild(mistrust);
         // The institute itself.
@@ -353,9 +353,8 @@ public partial class GalaxyHud
         }
         // A weapon studied: its charge, and the button that aims it.
         var weapon = def.Id;
-        var charge = a.ChargeOf(weapon);
-        var recharge = weapon == AncientTech.Cataclysm ? Ancients.CataclysmRecharge : Ancients.LanceRecharge;
-        var state = Text(charge > 0 ? $"Recharge : {HudKit.Percent(1 - charge / recharge)}, encore {Span(charge)}" : "Prête", charge > 0 ? Palette.Muted : Palette.Accent, wrap: true);
+        var charge = a.CataclysmCharge;
+        var state = Text(charge > 0 ? $"Recharge : {HudKit.Percent(1 - charge / Ancients.CataclysmRecharge)}, encore {Span(charge)}" : "Prête", charge > 0 ? Palette.Muted : Palette.Accent, wrap: true);
         row.AddChild(state);
         var fire = Btn("Tirer", () =>
         {
@@ -391,9 +390,8 @@ public partial class GalaxyHud
             Toast(can.Reason);
             return;
         }
-        var add = weapon == AncientTech.Cataclysm ? Ancients.CataclysmMistrust : Ancients.LanceMistrust;
         var now = g.Factions[Player].Ancient.Mistrust;
-        var after = Math.Min(Ancients.MistrustMax, now + add);
+        var after = Math.Min(Ancients.MistrustMax, now + Ancients.CataclysmMistrust);
         var warn = after >= Ancients.Dreaded
             ? $"Méfiance des autres camps : de {N(Math.Round(now))} à {N(Math.Round(after))} : plus aucune trêve ni paix ne te serait accordée."
             : $"Méfiance des autres camps : de {N(Math.Round(now))} à {N(Math.Round(after))} (à {N(Ancients.Dreaded)}, plus aucune trêve).";
@@ -480,13 +478,13 @@ public partial class GalaxyHud
         {
             (capital.Institute, capital.Station) = (1, 3);
             (a.Weapon, a.Hull, a.Core) = (4, 3, 2);
-            a.Done.AddRange([AncientTech.Resonance, AncientTech.FirstLance]);
+            a.Done.AddRange([AncientTech.Resonance, AncientTech.Cataclysm]);
             a.Study = new AncientStudy { Tech = AncientTech.SentinelPlans, Remaining = 50, Total = 80 };
             a.Mistrust = 35;
-            a.LanceCharge = what == "aim" ? 0 : 70;
+            a.CataclysmCharge = what == "aim" ? 0 : 70;
             foreach (var other in g.Factions.Values.Where(x => x.Id != player)) other.Ancient.Mistrust = 62;
         }
-        if (what == "aim") Callable.From(() => scene.BeginAncient(AncientTech.FirstLance)).CallDeferred();
+        if (what == "aim") Callable.From(() => scene.BeginAncient(AncientTech.Cataclysm)).CallDeferred();
         else if (what == "institute") Callable.From(ShowInstitute).CallDeferred();
         else scene.ShowPlanet(site.Id);
     }

@@ -149,8 +149,9 @@ public static class Protocol
     /// two more notices: an AI's proposals of goals).
     /// 38: commands 17 (no new one: a fleet a raid holds refuses SendFleet, Train and Dig, which an older host answers otherwise), galaxy snapshots 16 (a fleet a raid holds,
     /// and the time before it is carried off; the FleetHeld event; the nomads level in the chart).
+    /// 39: commands 18 and galaxy snapshots 17 (no more bundle of terms, one ancient weapon).
     /// </summary>
-    public const int Version = 38;
+    public const int Version = 39;
     /// <summary>Where a host listens for players, unless told otherwise.</summary>
     public const int DefaultPort = 24680;
     /// <summary>Where hosts call out to the local network, and the join screen listens.</summary>

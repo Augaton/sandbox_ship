@@ -4,6 +4,7 @@
 using System.Collections;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using SandboxShip.Sim.Data;
 
@@ -131,12 +132,37 @@ public static class GalaxySave
     {
         try
         {
-            return JsonSerializer.Deserialize<SavedGalaxy>(text, Options) is { } s && Complete(s) ? s : null;
+            return JsonSerializer.Deserialize<SavedGalaxy>(Upgraded(text), Options) is { } s && Complete(s) ? s : null;
         }
         catch (Exception e) when (e is JsonException or NotSupportedException or ArgumentException or FormatException)
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// A save's text without what the game no longer has, whose names would have it refused whole: the Lance of the First Age,
+    /// done or under study, gives its fragments and credits back; an offer of several terms at once is gone, and its line in the chronicle.
+    /// </summary>
+    static string Upgraded(string text)
+    {
+        const string lance = "firstLance", bundle = "bundle";
+        if (!text.Contains($"\"{lance}\"") && !text.Contains($"\"{bundle}\"") || JsonNode.Parse(text) is not JsonObject save) return text;
+        static bool Is(JsonNode? n, string word) => n is JsonValue v && v.TryGetValue(out string? s) && s == word;
+        foreach (var f in (save["factions"] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            if (f["ancient"] is not JsonObject a) continue;
+            var studied = a["done"] is JsonArray done && done.RemoveAll(t => Is(t, lance)) > 0;
+            if (a["study"] is JsonObject study && Is(study["tech"], lance)) studied |= a.Remove("study");
+            if (!studied) continue;
+            void Back(JsonObject o, string name, int n) => o[name] = (o[name] is JsonValue v && v.TryGetValue(out double had) ? had : 0) + n;
+            Back(a, "weapon", 2);
+            Back(a, "core", 1);
+            Back(f, "credits", 3000);
+        }
+        (save["offers"] as JsonArray)?.RemoveAll(o => o is JsonObject offer && Is(offer["kind"], bundle));
+        (save["chronicle"] as JsonArray)?.RemoveAll(e => e is JsonObject entry && Is(entry["deal"], bundle));
+        return save.ToJsonString();
     }
 
     /// <summary>

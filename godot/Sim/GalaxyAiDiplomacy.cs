@@ -111,7 +111,7 @@ public static partial class GalaxyAi
 
     /// <summary>What an AI answers a deal `from` offers it: Ok to sign, else why not.</summary>
     public static Result AnswerDeal(Galaxy g, Side side, Side from, DealKind kind, double amount, bool perMinute,
-        Side? target = null, int? planet = null, DealTerms terms = DealTerms.None, TechId? tech = null) => kind switch
+        Side? target = null, int? planet = null, TechId? tech = null) => kind switch
     {
         DealKind.Peace => Answer(PeaceWhy(g, side, from)),
         DealKind.Planet => Answer(PlanetWhy(g, side, from, g.Planets[planet!.Value], amount)),
@@ -123,7 +123,6 @@ public static partial class GalaxyAi
         DealKind.Tribute => AnswerTribute(g, side, from, perMinute ? amount : amount * 60 / TruceTime),
         DealKind.JointWar => Answer(target is Side t ? AnswerJointWar(g, side, from, t) : DealWhy.NoThreat),
         DealKind.Ultimatum => Answer(AnswerUltimatum(g, side, from, amount, planet)),
-        DealKind.Bundle => AnswerBundle(g, side, from, terms, amount, perMinute),
         _ => Answer(AnswerDemand(g, side, from, amount, perMinute)),
     };
 
@@ -366,29 +365,6 @@ public static partial class GalaxyAi
     /// <summary>A planet an AI would cede: no shipyard station on it, and worth a quarter of its realm at most.</summary>
     static bool Lesser(Galaxy g, Side side, Planet p) =>
         p.Station < 2 && Worth(p) <= g.Planets.Where(o => o.Owner == side).Sum(Worth) * 0.25;
-
-    /// <summary>
-    /// Several terms at once, all or nothing: the truce on its own merits or bought by the tribute
-    /// in it, trade and vision as though in peace already, a tribute alone as any tribute.
-    /// </summary>
-    static Result AnswerBundle(Galaxy g, Side side, Side from, DealTerms terms, double amount, bool perMinute)
-    {
-        var price = PeacePrice(g, side, from);
-        return Answer(BundleWhy(TruceWhy(g, side, from), AnswerTrade(g, side, from), AnswerVision(g, side, from),
-            TributeWhy(g, side, from, perMinute ? amount : amount * 60 / TruceTime, price), price, terms, amount, perMinute), price);
-    }
-
-    /// <summary>A bundle's answer from those of its terms.</summary>
-    static DealWhy BundleWhy(DealWhy truce, DealWhy trade, DealWhy vision, DealWhy tribute, double price, DealTerms terms, double amount, bool perMinute)
-    {
-        var paid = (terms & DealTerms.Tribute) != 0 && (perMinute ? amount : amount * 60 / TruceTime) >= price;
-        if ((terms & DealTerms.Truce) != 0 && truce != DealWhy.Yes && !(paid && truce is DealWhy.Stronger))
-            return (terms & DealTerms.Tribute) != 0 && truce is DealWhy.Stronger ? DealWhy.Price : truce;
-        if ((terms & DealTerms.Trade) != 0 && trade != DealWhy.Yes) return trade;
-        if ((terms & DealTerms.Vision) != 0 && vision != DealWhy.Yes) return vision;
-        if ((terms & (DealTerms.Truce | DealTerms.Tribute)) == DealTerms.Tribute && tribute != DealWhy.Yes) return tribute;
-        return DealWhy.Yes;
-    }
 
     /// <summary>Galaxy seconds the host reuses what an AI would answer a viewer, if nothing diplomatic happened meanwhile.</summary>
     const double MindLife = 3;

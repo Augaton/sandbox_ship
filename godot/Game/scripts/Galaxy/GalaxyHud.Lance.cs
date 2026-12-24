@@ -21,7 +21,7 @@ public partial class GalaxyHud
         lanceFire = Btn("Tirer", () => scene.BeginLance(id));
         lanceFire.CustomMinimumSize = new Vector2(0, 32);
         lanceFire.TooltipText = $"Frappe une planète ennemie à {Galaxies.LanceReach} voies au plus : plateformes, canon ionique et dock détruits, "
-            + "station abaissée d'un niveau, une mine perdue, flottes réduites de moitié. Recharge 5 min.";
+            + $"station abaissée d'un niveau, une mine perdue, flottes réduites de moitié. Recharge {Span(Galaxies.LanceRecharge)}.";
         row.AddChild(lanceFire);
         body.AddChild(row);
         UpdateLance(p);

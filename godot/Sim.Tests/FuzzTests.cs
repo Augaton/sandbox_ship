@@ -372,7 +372,7 @@ public class FuzzTests
         var mine = g.Planets.First(p => p.Owner == Faction.Klaed).Id;
         g.Pacts.Add(new Pact { Kind = DealKind.JointWar, A = Faction.Klaed, B = Faction.Nairan, Target = Faction.Nautolan, Remaining = 300 });
         g.Pacts.Add(new Pact { Kind = DealKind.Vision, A = Faction.Klaed, B = Faction.Nairan });
-        g.Offers.Add(new DealOffer { From = Faction.Nairan, To = Faction.Klaed, Kind = DealKind.Bundle, Terms = DealTerms.Truce | DealTerms.Tribute, Amount = 60, PerMinute = true, Remaining = 30 });
+        g.Offers.Add(new DealOffer { From = Faction.Nairan, To = Faction.Klaed, Kind = DealKind.Tribute, Amount = 60, PerMinute = true, Remaining = 30 });
         g.Offers.Add(new DealOffer { From = Faction.Nairan, To = Faction.Klaed, Kind = DealKind.Help, Planet = mine, Remaining = 30 });
         g.Offers.Add(new DealOffer { From = Faction.Nairan, To = Faction.Klaed, Kind = DealKind.Truce, Amount = 400, Remaining = 30, Counter = true });
         foreach (var kind in Enum.GetValues<ChronicleKind>())

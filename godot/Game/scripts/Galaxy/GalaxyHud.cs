@@ -1765,8 +1765,8 @@ public partial class GalaxyHud : CanvasLayer
             content.AddChild(HudKit.Para($"Recherches antiques : certaines ruines, marquées d'un éclat de pierre, tiennent un fragment d'arme, de coque ou de noyau, gardé par des sentinelles qui valent des points de flotte. "
                 + $"Une sonde ({N(Ancients.ProbeCost)} cr, {Span(Ancients.ProbeTurns * Ancients.Turn)}) révèle la garde et le fragment ; une flotte posée sur la planète fouille {Span(Ancients.DigTurns * Ancients.Turn)} et les emporte si elle pèse la garde, "
                 + "sinon elle est anéantie. Qui finit le premier prend les ruines. "
-                + $"L'institut des antiques (station niveau {Ancients.InstituteStation}, un par camp) étudie les fragments, une étude à la fois, dans le bouton « Antiques » : armes de destruction, Sentinelle ancienne (un seul vaisseau, très puissant) et technologies. "
-                + $"Une arme frappe une planète ennemie jusqu'à {Ancients.Reach} voies de l'institut, puis recharge {Span(Ancients.LanceRecharge)}. Chaque tir augmente la méfiance des autres camps, qui baisse peu à peu : à {N(Ancients.Dreaded)}, aucune IA n'accorde plus de trêve ni de paix.", Palette.Muted));
+                + $"L'institut des antiques (station niveau {Ancients.InstituteStation}, un par camp) étudie les fragments, une étude à la fois, dans le bouton « Antiques » : arme de destruction, Sentinelle ancienne (un seul vaisseau, très puissant) et technologies. "
+                + $"Le Cataclysme frappe une planète ennemie jusqu'à {Ancients.Reach} voies de l'institut, puis recharge {Span(Ancients.CataclysmRecharge)}. Chaque tir augmente la méfiance des autres camps, qui baisse peu à peu : à {N(Ancients.Dreaded)}, aucune IA n'accorde plus de trêve ni de paix.", Palette.Muted));
         }
         // The codex comes back here when it is closed: time stays still until the help closes too.
         box.AddChild(Actions(Btn("Codex", () => ShowCodex()), Btn("Fermer", CloseModal, primary: true)));

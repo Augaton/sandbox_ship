@@ -175,25 +175,6 @@ public class AccordsTests
     }
 
     [Fact]
-    public void A_bundle_is_all_or_nothing_its_tribute_buying_the_truce_the_AI_would_not_give()
-    {
-        var g = Three();
-        Arm(g, Nairan, 30);
-        Trust(g, Nairan, Klaed, 40);
-        var price = GalaxyAi.PeacePrice(g, Nairan, Klaed);
-        Assert.True(price > 0);
-        var terms = DealTerms.Truce | DealTerms.Trade | DealTerms.Tribute;
-        Assert.Equal(Result.Fail(GalaxyAi.Reason(DealWhy.Price, price)), ProposeDeal(g, Klaed, Nairan, DealKind.Bundle, price - 10, true, terms: terms));
-        Assert.True(AtWar(g, Klaed, Nairan));
-        g.Factions[Klaed].Credits = 100000;
-        Assert.True(ProposeDeal(g, Klaed, Nairan, DealKind.Bundle, price, true, terms: terms).Ok);
-        Assert.True(AtPeace(g, Klaed, Nairan));
-        Assert.NotNull(PactOf(g, DealKind.Trade, Klaed, Nairan));
-        Assert.NotNull(TributeOf(g, Klaed, Nairan));
-        Assert.Equal(Result.Fail("Aucun terme"), CanPropose(g, Klaed, Nautolan, DealKind.Bundle));
-    }
-
-    [Fact]
     public void Breaking_one_s_word_lowers_a_reputation_all_AIs_weigh_and_keeping_it_raises_it()
     {
         var g = Three();

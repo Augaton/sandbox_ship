@@ -43,7 +43,7 @@ public sealed class Digging
     public double Remaining, Total;
 }
 
-/// <summary>What a faction has of the ancients: fragments, studies, the ruins it knows, the charge of its weapons, the mistrust it earned.</summary>
+/// <summary>What a faction has of the ancients: fragments, studies, the ruins it knows, the charge of its weapon, the mistrust it earned.</summary>
 public sealed class AncientState
 {
     public int Weapon, Hull, Core;
@@ -53,8 +53,8 @@ public sealed class AncientState
     /// <summary>The ruins probed: what guards each and what it holds is known.</summary>
     public List<int> Known = [];
     public List<AncientProbe> Probes = [];
-    /// <summary>Seconds before each weapon can fire again.</summary>
-    public double LanceCharge, CataclysmCharge;
+    /// <summary>Seconds before the Cataclysm can fire again.</summary>
+    public double CataclysmCharge;
     /// <summary>What the other camps hold against it for the weapons it fired, 0 to Ancients.MistrustMax; it falls by one a turn.</summary>
     public double Mistrust;
 
@@ -71,8 +71,6 @@ public sealed class AncientState
     }
 
     public bool Has(AncientTech tech) => Done.Contains(tech);
-
-    public double ChargeOf(AncientTech weapon) => weapon == AncientTech.Cataclysm ? CataclysmCharge : LanceCharge;
 }
 
 public sealed partial class Planet
@@ -164,7 +162,6 @@ public static partial class Galaxies
             if (!Defined(s.Tech) || a.Done.Contains(s.Tech)) a.Study = null;
             else (s.Total, s.Remaining) = (Time(s.Total, 1e6), Time(s.Remaining, Time(s.Total, 1e6)));
         }
-        a.LanceCharge = Time(a.LanceCharge, Ancients.LanceRecharge);
         a.CataclysmCharge = Time(a.CataclysmCharge, Ancients.CataclysmRecharge);
         a.Mistrust = Time(a.Mistrust, Ancients.MistrustMax);
     }
@@ -379,7 +376,7 @@ public static partial class Galaxies
     {
         if (!g.Factions.TryGetValue(side, out var f) || f.Eliminated || !Defined(weapon) || !Ancients.Defs[weapon].IsWeapon) return Result.Fail("Ordre invalide");
         if (!f.Ancient.Has(weapon)) return Result.Fail("Arme non étudiée");
-        if (f.Ancient.ChargeOf(weapon) > 0) return Result.Fail($"En charge : {Math.Ceiling(f.Ancient.ChargeOf(weapon))} s");
+        if (f.Ancient.CataclysmCharge > 0) return Result.Fail($"En charge : {Math.Ceiling(f.Ancient.CataclysmCharge)} s");
         var t = g.Planets[target];
         if (t.Owner is not Side owner || Allies(g, owner, side) || !(IsFaction(g, owner) || owner == Faction.Errant)) return Result.Fail("Choisis une planète ennemie");
         if (AtPeace(g, side, owner)) return Result.Fail("Trêve en cours");
@@ -390,9 +387,8 @@ public static partial class Galaxies
     }
 
     /// <summary>
-    /// Fires an ancient weapon. The Lance of the First Age breaks the platforms, ion cannon and repair dock of a planet
-    /// and halves the fleets docked there; the Cataclysm wipes those fleets out and takes a level off the station.
-    /// Either one makes the other camps mistrust the shooter.
+    /// Fires an ancient weapon: the Cataclysm wipes out the fleets docked at a planet and takes a level off its station.
+    /// It makes the other camps mistrust the shooter.
     /// </summary>
     public static Result Fire(Galaxy g, Side side, AncientTech weapon, int target)
     {
@@ -401,26 +397,15 @@ public static partial class Galaxies
         var from = ShotFrom(g, side, target)!.Value;
         var a = g.Factions[side].Ancient;
         var t = g.Planets[target];
-        if (weapon == AncientTech.Cataclysm)
-        {
-            a.CataclysmCharge = Ancients.CataclysmRecharge;
-            foreach (var f in FleetsAt(g, target).Where(f => !Allies(g, f.Side, side) && !Lurking(g, f)).ToList()) g.Fleets.Remove(f.Id);
-            t.Station = Math.Max(0, t.Station - 1);
-        }
-        else
-        {
-            a.LanceCharge = Ancients.LanceRecharge;
-            t.Platforms = 0;
-            t.IonCannon = 0;
-            t.RepairDock = 0;
-            HalveFleets(g, target, side);
-        }
-        Distrust(g, side, weapon == AncientTech.Cataclysm ? Ancients.CataclysmMistrust : Ancients.LanceMistrust);
+        a.CataclysmCharge = Ancients.CataclysmRecharge;
+        foreach (var f in FleetsAt(g, target).Where(f => !Allies(g, f.Side, side) && !Lurking(g, f)).ToList()) g.Fleets.Remove(f.Id);
+        t.Station = Math.Max(0, t.Station - 1);
+        Distrust(g, side, Ancients.CataclysmMistrust);
         g.Events.Add(new AncientFired(side, weapon, from, target));
         return Result.OK;
     }
 
-    /// <summary>The mistrust of a faction as the others see it: what its weapons earned, less what has faded.</summary>
+    /// <summary>The mistrust of a faction as the others see it: what its shots earned, less what has faded.</summary>
     public static double MistrustOf(Galaxy g, Side side) => g.Factions.TryGetValue(side, out var f) ? f.Ancient.Mistrust : 0;
 
     /// <summary>The other camps mistrust a shooter: its mistrust rises, and each AI outside its team trusts it less, by a share of that.</summary>
@@ -466,7 +451,6 @@ public static partial class Galaxies
                 }
                 g.Events.Add(new StudyDone(f.Id, study.Tech));
             }
-            if (a.LanceCharge > 0) a.LanceCharge = Math.Max(0, a.LanceCharge - dt);
             if (a.CataclysmCharge > 0) a.CataclysmCharge = Math.Max(0, a.CataclysmCharge - dt);
             if (a.Mistrust > 0) a.Mistrust = Math.Max(0, a.Mistrust - dt / Ancients.Turn);
         }

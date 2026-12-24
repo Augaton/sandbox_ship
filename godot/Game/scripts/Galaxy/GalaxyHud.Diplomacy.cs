@@ -42,7 +42,6 @@ public partial class GalaxyHud
         DealKind.JointWar => "la guerre commune",
         DealKind.Ultimatum => "l'ultimatum",
         DealKind.Help => "la demande d'aide",
-        DealKind.Bundle => "l'accord",
         DealKind.Peace => "la paix durable",
         DealKind.Planet => "l'échange de planète",
         DealKind.Tech => "l'échange de technologie",
@@ -51,9 +50,9 @@ public partial class GalaxyHud
     };
 
     /// <summary>What an offer is, as a rival makes it: "Bob propose une alliance".</summary>
-    string OfferTitle(DealOffered o) => OfferTitle(o.From, o.Kind, o.Amount, o.PerMinute, o.Target, o.Planet, o.Terms, o.Tech, o.Note);
+    string OfferTitle(DealOffered o) => OfferTitle(o.From, o.Kind, o.Amount, o.PerMinute, o.Target, o.Planet, o.Tech, o.Note);
 
-    string OfferTitle(Side from, DealKind kind, double amount, bool perMinute, Side? target = null, int? planet = null, DealTerms terms = DealTerms.None,
+    string OfferTitle(Side from, DealKind kind, double amount, bool perMinute, Side? target = null, int? planet = null,
         TechId? tech = null, NoticeKind note = NoticeKind.Praise) => kind switch
     {
         DealKind.Notice => note switch
@@ -76,20 +75,8 @@ public partial class GalaxyHud
         DealKind.JointWar => $"{NameOf(from)} propose une guerre commune contre {(target is Side t ? NameOf(t) : "?")}",
         DealKind.Ultimatum => planet is int p ? $"Ultimatum de {NameOf(from)} : cède {PlanetName(p)}" : $"Ultimatum de {NameOf(from)} : {Credits(amount, false)}",
         DealKind.Help => planet is int h ? $"{NameOf(from)} demande de l'aide pour {PlanetName(h)}" : $"{NameOf(from)} demande {Credits(amount, false)}",
-        DealKind.Bundle => $"{NameOf(from)} propose un accord : {Terms(terms, amount, perMinute)}",
         _ => $"{NameOf(from)} exige un tribut de {Credits(amount, perMinute)}",
     };
-
-    /// <summary>A bundle's terms in words: "trêve, commerce, tribut de 60 crédits par minute".</summary>
-    static string Terms(DealTerms terms, double amount, bool perMinute)
-    {
-        var bits = new List<string>();
-        if ((terms & DealTerms.Truce) != 0) bits.Add("trêve");
-        if ((terms & DealTerms.Trade) != 0) bits.Add("commerce");
-        if ((terms & DealTerms.Vision) != 0) bits.Add("vision partagée");
-        if ((terms & DealTerms.Tribute) != 0) bits.Add($"tribut de {Credits(amount, perMinute)}");
-        return string.Join(", ", bits);
-    }
 
     /// <summary>" pour 500 crédits", or " contre 500 crédits" when they pay: what a planet or tech deal costs; " en cadeau" for nothing.</summary>
     static string For(double amount, bool theyPay = false) => amount <= 0 ? " en cadeau" : $" {(theyPay ? "contre" : "pour")} {Credits(amount, false)}";
@@ -119,7 +106,6 @@ public partial class GalaxyHud
             : $"Lui payer {Credits(amount, false)}, ou la guerre. Refuser, c'est la guerre.",
         DealKind.Help => planet is int h ? $"Promettre d'envoyer une flotte à {PlanetName(h)} sous {Left(Galaxies.HelpTime)}. Tenir sa promesse renforce sa confiance ; ne pas venir la ruine."
             : $"Lui donner {Credits(amount, false)}. Refuser la décevra.",
-        DealKind.Bundle => "Tous ces termes ensemble, à accepter ou refuser d'un bloc.",
         _ => $"Tu lui paierais {Credits(amount, perMinute)} contre une trêve de {Minutes(Galaxies.TruceTime)}. Refuser, c'est rester en guerre.",
     };
 
