@@ -3788,9 +3788,20 @@ tests de `FixtureTests` et `CrossTests` les listent.
   - Tests : `PowerTests` (nouveau) fixe les prix, les facteurs et les hangars. `TurretsTests` et `FixtureTests` multiplient leurs références (celles d'avant ou de la version web) par `Ships.PowerOf`, et `FixtureTests` ne compare plus le prix des quatre classes reprises de la version web (`Repriced`). `StructuresTests` et `SurvivalTests` calculent leurs attentes depuis le prix au lieu de les écrire ; `GalaxyAiTests` met cinq frégates en menace au lieu de six, pour que le renfort reste d'un seul croiseur.
   - Deux tests à tirage ajustés, mesures à l'appui. `RelationsTests` (les IA rallient des indépendants) passe de la graine 1 à la 36 : sur les graines 1 à 40, elles rallient dans six parties avant (1, 3, 10, 20, 36, 40) et dans six après (19, 22, 27, 33, 36, 40) ; même fréquence, autre tirage. `PersonalityTests` tolère un niveau de recherche d'écart par partie entre l'IA technologique et chacune des autres (la comparaison à la moyenne des autres reste stricte) : sur huit graines, l'agressive cherchait déjà plus que la technologique avant ce changement (0,425 contre 0,363 niveau par minute, 0,375 contre 0,350 après), et le test ne passait que par une égalité.
   - Vérifié : suite complète 0 échec (1 322 réussis, 20 ignorés) ; build Debug du jeu sans avertissement ; `lang.py --check` 0 sur 2 801 ; aucun ancien prix écrit dans les textes du jeu. Le banc rejoué sur ce code, sans surcharge, rend les mêmes 325 duels que la recherche (toutes les paires, quatre budgets), 0 différent.
-  - Effets à prix inchangé, non mesurés : la valeur d'un vaisseau reste son prix (`Ships.UnitValue`). Les vagues de Survie et d'Attrition, composées à la valeur, sont donc plus dures quand elles contiennent un croiseur, un cuirassé, un Titan ou un Léviathan, et l'IA de campagne sous-estime ces flottes (`FleetStrength`). L'amiral, qui vole en cuirassé, gagne aussi le ×1,2.
+  - Effets à prix inchangé (Survie et Attrition mesurées plus bas) : la valeur d'un vaisseau reste son prix (`Ships.UnitValue`). Les vagues de Survie et d'Attrition, composées à la valeur, sont donc plus dures quand elles contiennent un croiseur, un cuirassé, un Titan ou un Léviathan, et l'IA de campagne sous-estime ces flottes (`FleetStrength`). L'amiral, qui vole en cuirassé, gagne aussi le ×1,2.
   - Campagnes entre IA, graines 1 à 40 : la durée moyenne passe d'environ 17 300 à 19 000 pas. La graine 31 finit au pas 61 884, contre 21 480 avant : une partie longue, pas un blocage.
-  - Pas mesuré : les parties entières. Le banc de parties entre IA (`BALANCE=1`, voir plus haut) n'a pas été relancé : les gros vaisseaux pèsent dans les flottes de l'IA et les prix dans leurs budgets, et un commentaire de `TurretsTests` rappelle qu'une perte de puissance des tourelles a déjà fait monter les Nairan à 69 % des parties.
+  - Parties entières (`BALANCE=1`, puis les mêmes parties portées à 24 graines : 144 parties, 96 par race, graines égales des deux côtés). Banc officiel de 36 parties : Kla'ed 33 %, Nairan 71 %, Nautolan 46 %. Sur 24 graines :
+
+    | | `dev` db67a4c | Branche | Prix seuls | Puissances et hangar seuls |
+    | --- | --- | --- | --- | --- |
+    | Kla'ed | 50 % | 40 % | 44 % | 50 % |
+    | Nairan | 57 % | 66 % | 62 % | 55 % |
+    | Nautolan | 40 % | 45 % | 44 % | 45 % |
+    | Nairan contre Kla'ed (sur 48) | 23 | 32 | 31 | 25 |
+    | Nuls | 3 | 0 | 0 | 0 |
+    | Survie, vague moyenne (24 parties) | 16,9 | 11,8 | 15,7 | 12,0 |
+
+    Races : l'erreur type de chaque écart est d'environ 7 points, donc −10 et +8 ne sont pas prouvés, mais ils viennent des prix et vont dans le mauvais sens. Survie : nettement plus dure (meilleure partie à la vague 20 contre 30, score moyen 6 283 contre 18 948), à cause des puissances, puisque les vagues se composent au prix. Attrition (24 parties) : même durée, 13 renforts des deux côtés ; trop peu de parties pour lire les races. Durée médiane des parties inchangée (36 min). Pas mesuré : les niveaux d'IA, les autres modes, la campagne au-delà des 40 parties ci-dessus, le terrain.
 
 ## Ce qui change de technique
 
