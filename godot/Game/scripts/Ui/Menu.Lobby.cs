@@ -970,7 +970,7 @@ public partial class Menu
             Told(victory, i => i == 0
                 ? $"Une équipe qui tient les deux tiers des planètes pendant {HudKit.N(Galaxies.ControlTime / 60)} minutes gagne, comme celle qui élimine toutes les autres. Les alliances signées en jeu ne comptent pas."
                 : "La campagne ne finit que lorsqu'une seule équipe a encore des planètes.");
-            Rule("Victoire", victory, "Comment la campagne se gagne.");
+            Rule("Victoire", victory, $"Contrôle : tenir les deux tiers des planètes pendant {HudKit.N(Galaxies.ControlTime / 60)} min gagne aussi.");
             Rule("Nomades", nomads, "Camps neutres entre les capitales, caravanes, raids et mercenaires.");
         }
         var checks = new List<Control>();

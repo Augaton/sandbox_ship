@@ -11759,8 +11759,8 @@ msgid "La campagne ne finit que lorsqu'une seule équipe a encore des planètes.
 msgstr "The campaign only ends when a single team still has planets."
 
 #: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Comment la campagne se gagne."
-msgstr "How the campaign is won."
+msgid "Contrôle : tenir les deux tiers des planètes pendant {0} min gagne aussi."
+msgstr "Control: holding two thirds of the planets for {0} min wins too."
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "par élimination"
