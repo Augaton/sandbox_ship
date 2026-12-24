@@ -47,16 +47,16 @@ public static class Attrition
         var budget = Budget(wave) * Survival.Strength(world);
         var roster = Roster(wave);
         var floor = budget / (2.0 * MaxShips);
-        var pool = roster.Where(c => Ships.UnitValue(c) >= floor).ToArray();
+        var pool = roster.Where(c => Ships.Weight(c) >= floor).ToArray();
         if (pool.Length == 0) pool = roster;
         var ships = new ShipCounts();
         for (var n = 0; n < MaxShips; n++)
         {
-            var fits = pool.Where(c => Ships.UnitValue(c) <= budget).ToArray();
+            var fits = pool.Where(c => Ships.Weight(c) <= budget).ToArray();
             if (fits.Length == 0) break;
             var c = fits[(int)Math.Floor(Rand(world) * fits.Length)];
             ships.Increase(c);
-            budget -= Ships.UnitValue(c);
+            budget -= Ships.Weight(c);
         }
         return ships;
     }

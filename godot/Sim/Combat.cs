@@ -313,6 +313,8 @@ public static class Combat
         if (InCommandAura(world, owner)) m *= 1.15;
         // A veteran, and the guns on it, hit harder (Veterans.cs).
         if (owner.Rank > 0) m *= Veterans.DamageMult(owner);
+        // A survival boss keeps the strength its class had before Ships.PowerOf (Survival.Ease).
+        if (world.Mode.BossIds.Contains(owner.Id)) m /= Ships.PowerOf(owner.Cls);
         return m;
     }
 

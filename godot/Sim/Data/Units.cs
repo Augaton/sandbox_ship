@@ -562,6 +562,12 @@ public static class Ships
     /// <summary>Value of a single ship, for strength estimates.</summary>
     public static double UnitValue(ShipClass cls) => Defs[cls].Cost / (Defs[cls].Squad ?? 1);
 
+    /// <summary>
+    /// What a single ship weighs in the budget of a wave (survival, attrition): its value times its
+    /// power, since a class made stronger at the same price is worth that much more in a fight.
+    /// </summary>
+    public static double Weight(ShipClass cls) => UnitValue(cls) * PowerOf(cls);
+
     /// <summary>Display name of an order: "3× Éclaireur" for a squadron.</summary>
     public static string OrderName(ShipClass cls) =>
         Defs[cls].Squad is int squad ? $"{squad}× {Defs[cls].Name}" : Defs[cls].Name;
