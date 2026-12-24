@@ -137,6 +137,7 @@ public static partial class GalaxyAi
 
     static DealWhy TruceWhy(Galaxy g, Side side, Side from)
     {
+        if (Holds(g, from)) return DealWhy.Leader;
         if (Grudge(g, side, from)) return DealWhy.GrudgeTruce;
         if (Dread(g, from)) return DealWhy.Dreaded;
         if (g.Factions[side].AI!.TruceRest.ContainsKey(from)) return DealWhy.RecentTruce;
@@ -328,6 +329,8 @@ public static partial class GalaxyAi
 
     static DealWhy TributeWhy(Galaxy g, Side side, Side from, double perMinute, double price)
     {
+        // No tribute buys the peace of a faction about to win by control: it would be paid with the campaign.
+        if (Holds(g, from) && !Allies(g, side, from)) return DealWhy.Leader;
         if (Grudge(g, side, from)) return DealWhy.Grudge;
         if (TruceOf(g, side, from) is { } truce)
         {

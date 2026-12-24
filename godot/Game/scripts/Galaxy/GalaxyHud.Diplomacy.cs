@@ -373,6 +373,16 @@ public partial class GalaxyHud
             case TruceEnded e:
                 Notify($"Fin de la trêve entre {NameOf(e.A)} et {NameOf(e.B)}");
                 break;
+            case ControlChanged c when Galaxies.Teammates(G, c.Side, player):
+                Notify(c.Holds ? $"Tu contrôles la galaxie : garde {Galaxies.ControlPlanets(G)} planètes pendant {Minutes(Galaxies.ControlTime)} et tu gagnes la campagne"
+                    : "Tu ne contrôles plus la galaxie : le décompte s'arrête");
+                Sfx.Play(c.Holds ? Sound.Built : Sound.Alert);
+                break;
+            case ControlChanged c:
+                Notify(c.Holds ? $"{NameOf(c.Side)} contrôle la galaxie : reprends-lui des planètes avant {Minutes(Galaxies.ControlTime)}, ou la campagne est perdue !"
+                    : $"{NameOf(c.Side)} ne contrôle plus la galaxie : le décompte s'arrête");
+                if (c.Holds) Sfx.Play(Sound.Alert);
+                break;
             case PeaceOver:
                 Notify("Fin de la paix de départ : les grands camps peuvent s'attaquer");
                 Sfx.Play(Sound.Alert);

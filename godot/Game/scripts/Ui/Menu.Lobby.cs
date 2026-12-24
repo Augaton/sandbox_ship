@@ -966,6 +966,11 @@ public partial class Menu
                 _ => "Jusqu'à deux camps nomades entre chaque capitale et son plus proche rival, la caravane, et en plus : un camp lance une petite bande toutes les deux minutes environ "
                     + "contre la planète voisine (celle du joueur ou d'une IA, la plus proche) : crédits et production en jeu, butin à qui la repousse ; des mercenaires campent près d'un camp, à engager contre des crédits.",
             });
+            var victory = Group("control", [(true, "Contrôle"), (false, "Élimination")], l.Control, v => Set(s => s with { Control = v }));
+            Told(victory, i => i == 0
+                ? $"Une équipe qui tient les deux tiers des planètes pendant {HudKit.N(Galaxies.ControlTime / 60)} minutes gagne, comme celle qui élimine toutes les autres. Les alliances signées en jeu ne comptent pas."
+                : "La campagne ne finit que lorsqu'une seule équipe a encore des planètes.");
+            Rule("Victoire", victory, "Comment la campagne se gagne.");
             Rule("Nomades", nomads, "Camps neutres entre les capitales, caravanes, raids et mercenaires.");
         }
         var checks = new List<Control>();
@@ -1120,6 +1125,7 @@ public partial class Menu
         if (l.Mode == LobbyMode.Attrition && l.WaveStrength != 100) more.Add($"renforts à {l.WaveStrength} %");
         if (l.Mode == LobbyMode.Campaign && !l.Resumed) more.Add(l.Peace == 0 ? "sans paix de départ" : $"{l.Peace} min de paix");
         if (l.Mode == LobbyMode.Campaign && !l.Resumed && l.Nomads != NomadLevel.Off) more.Add(l.Nomads == NomadLevel.Many ? "nomades nombreux" : "nomades");
+        if (l.Mode == LobbyMode.Campaign && !l.Resumed && !l.Control) more.Add("par élimination");
         if (l.Mode == LobbyMode.Campaign && !l.Resumed && l.FleetCap != FleetCap.Normal) more.Add(l.FleetCap == FleetCap.Low ? "flottes réduites" : "flottes élargies");
         if (l.HasRaid && l.Raid) more.Add("raid");
         if (l.HasFog && !l.Fog) more.Add("sans brouillard");

@@ -92,6 +92,8 @@ public sealed class Lobby
     public FleetCap FleetCap { get; set; }
     /// <summary>Campaign: how many nomad camps lie between the capitals (GalaxyNomads.cs), few by default.</summary>
     public NomadLevel Nomads { get; set; } = NomadLevel.Few;
+    /// <summary>Campaign: holding two thirds of the galaxy for a while wins it, besides elimination (GalaxyControl.cs).</summary>
+    public bool Control { get; set; } = true;
     /// <summary>Set up on a dedicated server: nobody plays on the host, so no seat is Host's (see Sim/Net/LobbyRoom.cs).</summary>
     public bool Dedicated { get; set; }
     /// <summary>Over the network: players may come in to watch, without a seat, the lobby as the battle.</summary>
@@ -296,8 +298,8 @@ public sealed class Lobby
         Credits = HasCredits ? Credits : Scenario.StartCredits, WaveStrength = Mode is LobbyMode.Survival or LobbyMode.Attrition ? WaveStrength : 100,
     };
 
-    /// <summary>A new campaign's setup: independents, fortified capitals, the peace, the fleet cap and the nomads chosen.</summary>
-    public CampaignSetup Setup() => CampaignSetup.Of(Peace, FleetCap, Nomads);
+    /// <summary>A new campaign's setup: independents, fortified capitals, the peace, the fleet cap, the nomads and the victory chosen.</summary>
+    public CampaignSetup Setup() => CampaignSetup.Of(Peace, FleetCap, Nomads, Control);
 
     /// <summary>The campaign's galaxy, as GalaxyScreen makes it: the classic one for two, or one drawn from the seed with a capital per seat.</summary>
     public GalaxyLayout Layout() =>

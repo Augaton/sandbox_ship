@@ -89,6 +89,10 @@ public static class GalaxySave
         public FleetCap FleetCap;
         /// <summary>The nomads the galaxy was made with: Off in older saves, which read as Few if they have camps.</summary>
         public NomadLevel Nomads;
+        /// <summary>Victory by control: off in older saves, which only elimination ends.</summary>
+        public bool Control;
+        public Side? Holder;
+        public double Held;
         /// <summary>The saving player's thread with each faction on the diplomacy screen (none in older saves).</summary>
         public Dictionary<Side, List<TalkLine>> Talks = [];
         /// <summary>What ghosts did to planets that still counts, and their detection rolls' generator (none in older saves).</summary>
@@ -123,6 +127,7 @@ public static class GalaxySave
             Truces = g.Truces, Offers = g.Offers, Pacts = g.Pacts, Tributes = g.Tributes, Chronicle = g.Chronicle, Promises = g.Promises,
             Incidents = g.Incidents, NextIncident = g.NextIncident, NextRaid = g.NextRaid, IncidentSeed = g.IncidentSeed, Ongoing = g.Ongoing,
             Humans = g.Humans, Name = name, Courtships = g.Courtships, FleetCap = g.FleetCap, Talks = g.Talks, Nomads = g.Nomads,
+            Control = g.Control, Holder = g.Holder, Held = g.Held,
             Sabotages = g.Sabotages, GhostSeed = g.GhostSeed, Threats = g.Threats, Goals = g.Goals,
         };
         return JsonSerializer.Serialize(save, Options);
@@ -233,6 +238,7 @@ public static class GalaxySave
             Incidents = s.Incidents, NextIncident = s.NextIncident, NextRaid = s.NextRaid, IncidentSeed = s.IncidentSeed, Ongoing = s.Ongoing,
             Humans = s.Humans, Courtships = s.Courtships, FleetCap = s.FleetCap, Talks = s.Talks,
             Nomads = s.Nomads == NomadLevel.Off && s.Planets.Exists(p => p.Camp) ? NomadLevel.Few : s.Nomads,
+            Control = s.Control, Holder = s.Holder, Held = s.Held,
             Sabotages = s.Sabotages, GhostSeed = s.GhostSeed, Threats = s.Threats, Goals = s.Goals,
         };
         foreach (var f in s.Fleets)
@@ -352,6 +358,8 @@ public static class GalaxySave
             Galaxies.SaneDig(s.Planets, f);
         }
         if (!Enum.IsDefined(s.Nomads)) s.Nomads = NomadLevel.Off;
+        if (!s.Control || s.Holder is not Side holder || !s.Factions.Exists(f => f.Id == holder)) s.Holder = null;
+        s.Held = s.Holder is null ? 0 : Math.Clamp(Amount(s.Held), 0, Galaxies.ControlTime);
         s.NextRaid = Amount(s.NextRaid);
         s.Ongoing.RemoveAll(i => !Enum.IsDefined(i.Kind) || !Known(i.Planet) || i.Other != -1 && !Known(i.Other) || !double.IsFinite(i.Remaining));
         foreach (var i in s.Ongoing) Ships(i.Ships);

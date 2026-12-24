@@ -11705,3 +11705,63 @@ msgstr "Click a ship, or press a key from 1 to 5."
 #: Game/scripts/Ui/Menu.cs
 msgid "Polices de l'interface en jeu : Rajdhani (Indian Type Foundry) et Share Tech Mono (Carrois Type Design), sous licence SIL OFL 1.1."
 msgstr "In-game interface fonts: Rajdhani (Indian Type Foundry) and Share Tech Mono (Carrois Type Design), under the SIL OFL 1.1."
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Tu contrôles la galaxie : garde {0} planètes pendant {1} et tu gagnes la campagne"
+msgstr "You control the galaxy: keep {0} planets for {1} and you win the campaign"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Tu ne contrôles plus la galaxie : le décompte s'arrête"
+msgstr "You no longer control the galaxy: the countdown stops"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "{0} contrôle la galaxie : reprends-lui des planètes avant {1}, ou la campagne est perdue !"
+msgstr "{0} controls the galaxy: take planets back within {1}, or the campaign is lost!"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "{0} ne contrôle plus la galaxie : le décompte s'arrête"
+msgstr "{0} no longer controls the galaxy: the countdown stops"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Tu contrôles la galaxie : victoire dans {0}"
+msgstr "You control the galaxy: victory in {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "{0} contrôle la galaxie : défaite dans {1}"
+msgstr "{0} controls the galaxy: defeat in {1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Les deux tiers de la galaxie sont restés à toi pendant {0}."
+msgstr "Two thirds of the galaxy stayed yours for {0}."
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "{0} a tenu les deux tiers de la galaxie pendant {1}."
+msgstr "{0} held two thirds of the galaxy for {1}."
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Une équipe qui tient {0} planètes, les deux tiers de la galaxie, pendant {1} gagne aussi la campagne. Passer dessous remet le décompte à zéro, et les IA rompent leurs trêves avec elle."
+msgstr "A team that holds {0} planets, two thirds of the galaxy, for {1} also wins the campaign. Falling below starts the countdown again, and the AIs break their truces with it."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Contrôle"
+msgstr "Control"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Élimination"
+msgstr "Elimination"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Une équipe qui tient les deux tiers des planètes pendant {0} minutes gagne, comme celle qui élimine toutes les autres. Les alliances signées en jeu ne comptent pas."
+msgstr "A team that holds two thirds of the planets for {0} minutes wins, as does one that eliminates all the others. Alliances signed in play do not count."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "La campagne ne finit que lorsqu'une seule équipe a encore des planètes."
+msgstr "The campaign only ends when a single team still has planets."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Comment la campagne se gagne."
+msgstr "How the campaign is won."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "par élimination"
+msgstr "by elimination"

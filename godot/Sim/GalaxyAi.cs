@@ -583,9 +583,9 @@ public static partial class GalaxyAi
         var held = ai.Staging is int s0 && ai.Target is int t0 && Base(g.Planets[s0]) && Reachable(g.Planets[s0]) && Rival(g.Planets[t0]) && !StormOn(g, s0, t0)
             ? (s0, t0) : ((int, int)?)null;
         if (held is not null && !Cunning(ai)) return held;
-        // A faction it swore a joint war against comes first: its partner counts on it.
+        // A faction it swore a joint war against comes first: its partner counts on it. So does one about to win by control.
         double Score(Planet t) => Worth(t) / (Threat(g, t, side) + 1000) * (Cunning(ai) && BusyElsewhere(g, t.Owner!.Value, side) ? 2 : 1)
-            * (Sworn(g, side, t.Owner!.Value) ? 2.5 : 1);
+            * (Sworn(g, side, t.Owner!.Value) ? 2.5 : 1) * (Holds(g, t.Owner!.Value) ? 3 : 1);
         var bases = g.Pacts.Count > 0 || g.Factions.Values.Any(f => f.Id != side && f.Team != 0 && Teammates(g, f.Id, side)) ? g.Planets.Where(Base).ToList() : own;
         (int, int)? Best(IEnumerable<Planet> from) => from.SelectMany(s => Neighbours(g, s.Id).Where(id => !StormOn(g, s.Id, id)).Select(id => g.Planets[id]).Where(Rival).Select(t => (Staging: s, Target: t)))
             .OrderByDescending(x => x.Staging.Owner == side)
@@ -621,7 +621,8 @@ public static partial class GalaxyAi
     /// The hard AI breaks a truce when it pays, as the rules let anyone: nobody paid for it, the
     /// other is far weaker or busy elsewhere, and a fleet of its own stands next to a planet of
     /// theirs it can take. A player is warned first, BreakNotice seconds ahead (and nothing comes
-    /// of it if the occasion passes); another AI is not. The wronged AI bears the grudge.
+    /// of it if the occasion passes); another AI is not. The wronged AI bears the grudge. The normal AI breaks one
+    /// only with a faction about to win by control (GalaxyControl.cs), as the hard one does.
     /// </summary>
     static void BreakTruces(Galaxy g, Side side, GalaxyAIState ai)
     {
@@ -629,7 +630,7 @@ public static partial class GalaxyAi
         {
             if ((t.A != side && t.B != side) || t.Paid || t.Opening) continue;
             var other = t.A == side ? t.B : t.A;
-            var wants = (Might(g, side) >= Might(g, other) * 1.3 || BusyElsewhere(g, other, side)) && g.Fleets.Values.Any(f => f.Side == side && f.At is int at
+            var wants = Holds(g, other) || Cunning(ai) && (Might(g, side) >= Might(g, other) * 1.3 || BusyElsewhere(g, other, side)) && g.Fleets.Values.Any(f => f.Side == side && f.At is int at
                 && f.BattleId is null && f.Condition >= 0.5 && Neighbours(g, at).Exists(n =>
                 g.Planets[n].Owner == other && !StormOn(g, at, n) && FleetStrength(f) >= DefenseValue(g, g.Planets[n]) * Edge(ai) + 300));
             // A lasting peace is denounced, its notice standing for the warning.
@@ -785,7 +786,8 @@ public static partial class GalaxyAi
                     && !TutorialGalaxy.Spares(g, side, p.Id)
                     && !g.Courtships.Exists(c => c.Side == side && c.Planet == p.Id)
                     && value >= Bar(p))
-                .OrderByDescending(p => cunning ? Worth(p) / (Guard(p) + 500) : Worth(p)).ToList();
+                .OrderByDescending(p => !clumsy && p.Owner is Side o && Holds(g, o))
+                .ThenByDescending(p => cunning ? Worth(p) / (Guard(p) + 500) : Worth(p)).ToList();
             // The fleet its allies set it to destroy comes first, if it is next door and the fleet can clearly beat it.
             if (GoalHunt(g, side) is int hunted && targets.Find(p => p.Id == hunted) is { } quarry)
             {
@@ -945,7 +947,7 @@ public static partial class GalaxyAi
             var interval = ThinkInterval * (Worlds.Difficulties[f.AI.Difficulty].Think / Worlds.Difficulties[Difficulty.Normal].Think);
             f.AI.Timer = interval;
             var hops = HopsToEnemy(g, f.Id);
-            if (Cunning(f.AI)) BreakTruces(g, f.Id, f.AI);
+            if (!Clumsy(f.AI)) BreakTruces(g, f.Id, f.AI);
             Reconsider(g, f.Id);
             if (!Clumsy(f.AI)) OfferDeals(g, f.Id);
             Warn(g, f.Id, f.AI);

@@ -149,7 +149,7 @@ public static class Protocol
     /// two more notices: an AI's proposals of goals).
     /// 38: commands 17 (no new one: a fleet a raid holds refuses SendFleet, Train and Dig, which an older host answers otherwise), galaxy snapshots 16 (a fleet a raid holds,
     /// and the time before it is carried off; the FleetHeld event; the nomads level in the chart).
-    /// 39: commands 18 and galaxy snapshots 17 (no more bundle of terms, one ancient weapon).
+    /// 39: commands 18 and galaxy snapshots 17 (no more bundle of terms, one ancient weapon; victory by control, its lobby setting).
     /// </summary>
     public const int Version = 39;
     /// <summary>Where a host listens for players, unless told otherwise.</summary>
@@ -353,6 +353,7 @@ public static class Protocol
                 w.Write7BitEncodedInt(v.Peace);
                 w.Write((byte)v.FleetCap);
                 w.Write((byte)v.Nomads);
+                w.Write(v.Control);
                 break;
             default: throw new ArgumentException($"Demande sans format : {q.GetType().Name}");
         }
@@ -369,7 +370,7 @@ public static class Protocol
         7 => new LobbyRequest.Remove(r.ReadVarint()),
         8 => new LobbyRequest.Settings(new LobbySettings(r.ReadEnum<MapKind>(), r.ReadEnum<MapSize>(), r.ReadVarint(), r.ReadBoolean(),
             r.ReadBoolean(), r.ReadVarint(), r.ReadVarint(), r.ReadBoolean(), r.ReadBoolean(), r.ReadEnum<TerrainDensity>(), r.ReadVarint(), r.ReadVarint(), r.ReadVarint(),
-            r.ReadEnum<FleetCap>(), r.ReadEnum<NomadLevel>())),
+            r.ReadEnum<FleetCap>(), r.ReadEnum<NomadLevel>(), r.ReadBoolean())),
         9 => new LobbyRequest.SetPersonality(r.ReadVarint(), r.ReadEnumOrNone<Personality>()),
         var tag => throw new InvalidDataException($"Demande inconnue : {tag}"),
     };

@@ -11,8 +11,10 @@ namespace SandboxShip.Sim;
 /// platforms, which rise again while its faction holds it. `OpeningPeace`: galaxy seconds no great
 /// faction may attack another, 0 for none. `Cap`: the fleet cap of its battles (Galaxy.FleetCap).
 /// `Nomads`: how many camps lie between the capitals, none by default (NomadLevel, GalaxyNomads.cs).
+/// `Control`: whether holding most of the galaxy wins it (GalaxyControl.cs).
 /// </summary>
-public sealed record CampaignSetup(bool Independents, bool Fortified, double OpeningPeace, FleetCap Cap = FleetCap.Normal, NomadLevel Nomads = NomadLevel.Off)
+public sealed record CampaignSetup(bool Independents, bool Fortified, double OpeningPeace, FleetCap Cap = FleetCap.Normal, NomadLevel Nomads = NomadLevel.Off,
+    bool Control = false)
 {
     /// <summary>The galaxy as it was: free planets for the taking, bare capitals, war at once.</summary>
     public static readonly CampaignSetup None = new(false, false, 0);
@@ -20,9 +22,9 @@ public sealed record CampaignSetup(bool Independents, bool Fortified, double Ope
     /// <summary>The lobby's choices for the opening peace, in minutes; the first is its default.</summary>
     public static readonly IReadOnlyList<int> PeaceMinutes = [10, 0, 5, 15];
 
-    /// <summary>A new campaign's: independents, fortified capitals, and the peace and the fleet cap chosen in the lobby.</summary>
-    public static CampaignSetup Of(int peaceMinutes, FleetCap cap = FleetCap.Normal, NomadLevel nomads = NomadLevel.Off) =>
-        new(true, true, Math.Clamp(peaceMinutes, 0, 60) * 60, cap, nomads);
+    /// <summary>A new campaign's: independents, fortified capitals, and what was chosen in the lobby.</summary>
+    public static CampaignSetup Of(int peaceMinutes, FleetCap cap = FleetCap.Normal, NomadLevel nomads = NomadLevel.Off, bool control = false) =>
+        new(true, true, Math.Clamp(peaceMinutes, 0, 60) * 60, cap, nomads, control);
 }
 
 /// <summary>The opening peace is over: the great factions may attack each other.</summary>
@@ -107,6 +109,7 @@ public static partial class Galaxies
     {
         g.FleetCap = setup.Cap;
         g.Nomads = setup.Nomads;
+        g.Control = setup.Control;
         if (setup.Nomads != NomadLevel.Off) PlaceCamps(g, capitals);
         if (setup.Independents)
         {

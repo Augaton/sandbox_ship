@@ -2,7 +2,7 @@
 // within the hour, and how long they take. A measure, not a check, and a long one: it only
 // runs when asked,
 //   CAMPAIGN=1 dotnet test Sim.Tests --filter CampaignBalance --logger "console;verbosity=detailed"
-// CAP=low|high sets the empires' fleet cap (Normal by default), NOMADS=1|2 the nomad camps. It also tells how
+// CAP=low|high sets the empires' fleet cap (Normal by default), NOMADS=1|2 the nomad camps, CONTROL=1 the victory by control. It also tells how
 // big the fleets got: the empire's points and ships at most, the biggest single fleet, the share of small craft.
 using SandboxShip.Sim.Data;
 using Xunit;
@@ -23,8 +23,9 @@ public class CampaignBalanceTests(ITestOutputHelper output)
         {
             var nomads = Environment.GetEnvironmentVariable("NOMADS");
             var cap = Environment.GetEnvironmentVariable("CAP") is { } named ? Enum.Parse<FleetCap>(named, true) : (FleetCap?)null;
-            if (nomads is null && cap is null) return null;
-            return new CampaignSetup(false, false, 0, cap ?? FleetCap.Normal, nomads is null ? NomadLevel.Off : nomads == "2" ? NomadLevel.Many : NomadLevel.Few);
+            var control = Environment.GetEnvironmentVariable("CONTROL") == "1";
+            if (nomads is null && cap is null && !control) return null;
+            return new CampaignSetup(false, false, 0, cap ?? FleetCap.Normal, nomads is null ? NomadLevel.Off : nomads == "2" ? NomadLevel.Many : NomadLevel.Few, control);
         }
     }
 

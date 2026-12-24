@@ -38,7 +38,7 @@ public class ProtocolTests
         yield return new Message.Ask(new LobbyRequest.SetPersonality(2, Personality.Technological));
         yield return new Message.Ask(new LobbyRequest.SetPersonality(2, null));
         yield return new Message.Ask(new LobbyRequest.Settings(new LobbySettings(MapKind.Random, MapSize.Large, 99, false, true, 50, 20, false, true,
-            TerrainDensity.Dense, 10000, 70, 5, FleetCap.High, NomadLevel.Many)));
+            TerrainDensity.Dense, 10000, 70, 5, FleetCap.High, NomadLevel.Many, false)));
         yield return new Message.Launch();
         yield return new Message.Start(SomeLobby());
         yield return new Message.Order(new Command.Move([4, 8, 15], 1200.5, 800.25, true));
@@ -113,7 +113,7 @@ public class ProtocolTests
         Assert.Equal(200, room.Lobby.ZoneTarget);
         var ask = (Message.Ask)Protocol.Decode(Protocol.Encode(Every().OfType<Message.Ask>().First(a => a.Request is LobbyRequest.Settings)));
         var values = ((LobbyRequest.Settings)ask.Request).Values;
-        Assert.Equal((10000, 70, 5, FleetCap.High, NomadLevel.Many), (values.Credits, values.WaveStrength, values.Peace, values.FleetCap, values.Nomads));
+        Assert.Equal((10000, 70, 5, FleetCap.High, NomadLevel.Many, false), (values.Credits, values.WaveStrength, values.Peace, values.FleetCap, values.Nomads, values.Control));
         var hello = (Message.Hello)Protocol.Decode(Protocol.Encode(Protocol.Hello("0.3.0", "Aurélien")));
         Assert.Equal(Protocol.Hello("0.3.0", "Aurélien"), hello);
     }

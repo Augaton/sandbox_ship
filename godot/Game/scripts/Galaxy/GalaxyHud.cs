@@ -1642,6 +1642,11 @@ public partial class GalaxyHud : CanvasLayer
         OpenModal(p, stays: true);
     }
 
+    /// <summary>The banner's line while a team holds the galaxy, its count to victory running; null otherwise.</summary>
+    public string? ControlLine() => G.Holder is not Side holder || G.Winner is not null ? null
+        : Galaxies.Teammates(G, holder, Player) ? $"Tu contrôles la galaxie : victoire dans {Left(Galaxies.ControlTime - G.Held)}"
+        : $"{NameOf(holder)} contrôle la galaxie : défaite dans {Left(Galaxies.ControlTime - G.Held)}";
+
     public void ShowEnd(bool won)
     {
         if (defeatTold)
@@ -1658,7 +1663,10 @@ public partial class GalaxyHud : CanvasLayer
         if (!G.Tutorial) PlayerProfile.CampaignEnded(won);
         var (p, box) = Dialog();
         box.AddChild(Heading(won ? "Victoire" : "Défaite", Player, 22));
-        box.AddChild(HudKit.Para(won ? "Plus aucune faction rivale n'a de planète." : "Tu n'as plus aucune planète."));
+        box.AddChild(HudKit.Para(Galaxies.WonByControl(G)
+            ? won ? $"Les deux tiers de la galaxie sont restés à toi pendant {Minutes(Galaxies.ControlTime)}."
+                : $"{NameOf(G.Winner!.Value)} a tenu les deux tiers de la galaxie pendant {Minutes(Galaxies.ControlTime)}."
+            : won ? "Plus aucune faction rivale n'a de planète." : "Tu n'as plus aucune planète."));
         if (scene.Opts.Net is { Replica: false }) box.AddChild(HudKit.Para("Retourner au menu termine la partie pour tous les joueurs.", Palette.Muted));
         box.AddChild(Actions(Btn("Menu", scene.ToMenu, primary: true)));
         OpenModal(p);
@@ -1731,6 +1739,11 @@ public partial class GalaxyHud : CanvasLayer
             + "Les Errants, neutres, gardent la planète la plus isolée avec leur Colosse : ils n'en bougent jamais et ne comptent pas pour la victoire. "
             + $"Chaque vaisseau abattu rapporte {HudKit.Percent(Worlds.KillShare)} de sa valeur ; le Colosse, {N(Raids.Bounty)} crédits et un niveau de recherche. "
             + "La campagne se sauvegarde toute seule ; « Continuer la campagne » la reprend depuis le menu.", Palette.Muted));
+        if (G.Control)
+        {
+            content.AddChild(HudKit.Para($"Une équipe qui tient {Galaxies.ControlPlanets(G)} planètes, les deux tiers de la galaxie, pendant {Minutes(Galaxies.ControlTime)} gagne aussi la campagne. "
+                + "Passer dessous remet le décompte à zéro, et les IA rompent leurs trêves avec elle.", Palette.Muted));
+        }
         content.AddChild(HudKit.Para("Diplomatie, au-delà des offres : chaque IA retient tes actes (« Mémoire des actes » de l'écran Diplomatie) ; ils pèsent sur sa confiance puis s'estompent, les trahisons le plus longtemps, et ta parole compte auprès de tous les camps. "
             + $"Avec un camp en paix ou allié, « Demander un soutien » t'envoie {N(Galaxies.SupportAmount)} crédits mais te laisse lui devoir un service : sa confiance baisse de {N(Galaxies.ServiceTrust)} jusqu'à ce que tu le rendes ({N(Galaxies.ServiceCost)} crédits), au plus {Minutes(Galaxies.ServiceTime)}. "
             + $"Un ultimatum qu'un camp défie reste une menace ouverte {Left(Galaxies.ThreatTime)} : « Tenir ma menace » déclare la guerre et ta parole monte de {N(Galaxies.ThreatKept)} ; la laisser tomber la fait baisser de {N(-Galaxies.ThreatLapsed)}. "

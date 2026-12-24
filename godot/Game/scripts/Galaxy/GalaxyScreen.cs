@@ -296,7 +296,7 @@ public partial class GalaxyScreen : Node
         var layout = opts.Map == MapKind.Classic && slots.Count == 2
             ? GalaxyGen.Classic
             : GalaxyGen.GenerateLayout(opts.Seed, slots.Count, opts.Size);
-        Galaxy = saved ?? Galaxies.CreateGalaxy(slots, opts.Seed, layout, setup: CampaignSetup.Of(opts.Peace, opts.FleetCap, opts.Nomads));
+        Galaxy = saved ?? Galaxies.CreateGalaxy(slots, opts.Seed, layout, setup: CampaignSetup.Of(opts.Peace, opts.FleetCap, opts.Nomads, opts.Control));
         // The player may sit at any seat of the lobby, not only the first.
         if (saved is null && opts.Me is Side me) Galaxy.Player = me;
         // --armada: a fleet of the stress scene besides the player's own at its capital, for captures of the fleet cap.
@@ -886,7 +886,7 @@ public partial class GalaxyScreen : Node
         else if (Paused) Hud.Banner($"En pause : {Bindings.Label(Bindings.Pause)} lance le temps");
         else
         {
-            Hud.Banner(null);
+            Hud.Banner(Hud.ControlLine());
             acc += Math.Min(delta, 0.25) * Speed;
             // A big battle resolving on its own can make a step slow: past the budget, the rest
             // carries over to the next frames rather than freezing this one.

@@ -63,7 +63,8 @@ public static partial class GalaxySnapshot
     /// threats and goals, a notice's subject among the offers and in DealOffered, the news event.
     /// 15: a goal's kind (take, defend, destroy), its enemy and the value destroyed; a news item's kind of goal.
     /// 16: a fleet a raid holds (a flag, the time left before it is carried off; the fleet flags become a varint), the FleetHeld event, the nomads level in the chart.
-    /// 17: no more terms in an offer nor in DealOffered (the bundle is gone), one weapon's charge in the viewer's ancient state.
+    /// 17: no more terms in an offer nor in DealOffered (the bundle is gone), one weapon's charge in the viewer's ancient state;
+    /// victory by control: whether it counts (the chart), who holds the galaxy and since when, the ControlChanged event.
     /// </summary>
     public const ushort Version = 17;
     const uint Magic = 0x504E5347, ChartMagic = 0x54484347;
@@ -79,6 +80,7 @@ public static partial class GalaxySnapshot
             w.Write((float)g.W);
             w.Write((float)g.H);
             w.Write((byte)g.Nomads);
+            w.Write(g.Control);
             w.Write7BitEncodedInt(g.Lanes.Count);
             foreach (var (a, b) in g.Lanes)
             {
@@ -105,7 +107,7 @@ public static partial class GalaxySnapshot
         TruceEnded, IncidentStarted, IncidentEnded, RuinsExplored, LanceFired, DealRefused, PactSigned, PactEnded, TributeSigned, TributeEnded,
         OccupationBegun, RallyCancelled, UltimatumEnded, PlanetCeded, HelpAnswered, AiSaid, PeaceOver, Concluded, PeaceDenounced, CourtshipBegun, Joined,
         GhostSpotted, GhostMissionDone, PlanetSabotaged, GhostRecalled, GhostSwept,
-        RuinsProbed, RuinsDug, DigLost, DigBeaten, StudyDone, AncientFired, DiploNews, FleetHeld,
+        RuinsProbed, RuinsDug, DigLost, DigBeaten, StudyDone, AncientFired, DiploNews, FleetHeld, ControlChanged,
     }
 
     /// <summary>
@@ -128,8 +130,13 @@ public static partial class GalaxySnapshot
         w.Write7BitEncodedInt(viewer.Id);
         w.Write(g.Time);
         w.Write((float)clock.Speed);
-        w.Write((byte)((clock.Paused ? 1 : 0) | (g.Winner is not null ? 2 : 0)));
+        w.Write((byte)((clock.Paused ? 1 : 0) | (g.Winner is not null ? 2 : 0) | (g.Holder is not null ? 4 : 0)));
         if (g.Winner is Side winner) w.Write7BitEncodedInt(winner.Id);
+        if (g.Holder is Side holder)
+        {
+            w.Write7BitEncodedInt(holder.Id);
+            w.Write((float)g.Held);
+        }
         w.Write7BitEncodedInt(g.Humans.Count);
         foreach (var (side, name) in g.Humans)
         {
@@ -662,7 +669,7 @@ public static partial class GalaxySnapshot
         AiSaid s => s.To == viewer,
         PlanetCeded or PeaceOver or Concluded or PeaceDenounced or CourtshipBegun or Joined => true,
         DealRefused o => o.From == viewer || o.To == viewer,
-        Captured or GalaxyVictory or TruceSigned or TruceEnded or PactSigned or PactEnded or TributeSigned or TributeEnded
+        Captured or GalaxyVictory or ControlChanged or TruceSigned or TruceEnded or PactSigned or PactEnded or TributeSigned or TributeEnded
             or IncidentStarted or IncidentEnded or RuinsExplored or LanceFired => true,
         _ => false,
     };
@@ -804,6 +811,11 @@ public static partial class GalaxySnapshot
                 w.Write(b.Credits);
                 WriteTech(w, b.Tech);
                 WriteLane(w, b.Lane);
+                break;
+            case ControlChanged c:
+                w.Write((byte)Tag.ControlChanged);
+                w.Write7BitEncodedInt(c.Side.Id);
+                w.Write(c.Holds);
                 break;
             case GalaxyVictory v:
                 w.Write((byte)Tag.GalaxyVictory);

@@ -18,6 +18,7 @@ public static partial class GalaxySnapshot
         if (version != Version) throw new InvalidDataException($"Carte de galaxie en version {version}, version {Version} attendue");
         var (w, h) = (r.ReadSingle(), r.ReadSingle());
         var nomads = Valid<NomadLevel>(r.ReadByte());
+        var control = r.ReadBoolean();
         var lanes = new List<Lane>();
         // Lanes come before the planets they join: checked once both are read.
         for (var n = Count(r); n > 0; n--) lanes.Add(new Lane(r.ReadVarint(), r.ReadVarint()));
@@ -31,7 +32,7 @@ public static partial class GalaxySnapshot
             });
         }
         if (lanes.Exists(l => (uint)l.A >= (uint)planets.Count || (uint)l.B >= (uint)planets.Count)) throw new InvalidDataException("Voie vers une planète inconnue");
-        (replica.W, replica.H, replica.Lanes, replica.Planets, replica.Nomads) = (w, h, lanes, planets, nomads);
+        (replica.W, replica.H, replica.Lanes, replica.Planets, replica.Nomads, replica.Control) = (w, h, lanes, planets, nomads, control);
     }
 
     /// <summary>
@@ -55,6 +56,8 @@ public static partial class GalaxySnapshot
         var flags = r.ReadByte();
         clock = clock with { Paused = (flags & 1) != 0 };
         replica.Winner = (flags & 2) != 0 ? SideOf(r) : null;
+        replica.Holder = (flags & 4) != 0 ? SideOf(r) : null;
+        replica.Held = replica.Holder is null ? 0 : Math.Min(Amount(r), Galaxies.ControlTime);
         replica.Humans.Clear();
         for (var n = Count(r); n > 0; n--) replica.Humans[SideOf(r)] = r.ReadText();
         if (Count(r) != replica.Planets.Count) throw new InvalidDataException("Planètes autres que celles de la carte");
@@ -536,6 +539,7 @@ public static partial class GalaxySnapshot
         Tag.PlanetBuilt => new PlanetBuilt(PlanetOf(r, g), SideOf(r), r.ReadText(), r.ReadBoolean()),
         Tag.TechResearched => new TechResearched(SideOf(r), Valid<TechId>(r.ReadByte())),
         Tag.BountyPaid => new BountyPaid(PlanetOf(r, g), SideOf(r), r.ReadDouble(), OptionalTech(r), ReadLane(r, g)),
+        Tag.ControlChanged => new ControlChanged(SideOf(r), r.ReadBoolean()),
         Tag.GalaxyVictory => new GalaxyVictory(SideOf(r), r.ReadVarint()),
         Tag.DealOffered => new DealOffered(SideOf(r), SideOf(r), Valid<DealKind>(r.ReadByte()), Price(r.ReadDouble()), r.ReadBoolean(), OptionalSide(r), OptionalPlanet(r, g),
             r.ReadByte() is var tech and > 0 ? Valid<TechId>((byte)(tech - 1)) : null, r.ReadBoolean(), Valid<NoticeKind>(r.ReadByte())),

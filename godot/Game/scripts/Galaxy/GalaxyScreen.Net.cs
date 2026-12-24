@@ -42,7 +42,7 @@ public partial class GalaxyScreen
             if (!Paused) PausedBy = null;
             Hud.RefreshModes();
         }
-        Hud.Banner(Holding());
+        Hud.Banner(Holding() ?? Hud.ControlLine());
         OfferFight();
         DevCampaign();
     }

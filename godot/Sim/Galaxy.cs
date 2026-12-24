@@ -1805,6 +1805,7 @@ public static partial class Galaxies
         AdvanceAutoBattles(g, dt);
         UpdateIncidents(g, dt);
         CheckElimination(g);
+        UpdateControl(g, dt);
     }
 
     /// <summary>Fixed galaxy time step, in seconds.</summary>
