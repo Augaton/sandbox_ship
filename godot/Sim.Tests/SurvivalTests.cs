@@ -257,7 +257,7 @@ public class SurvivalTests
         Steps.StepWorld(w);
         var nairan = Sim.Survival.TallyOf(w, Faction.Nairan);
         var klaed = Sim.Survival.TallyOf(w, Faction.Klaed);
-        Assert.Equal((1, 0, 65), (nairan.Downed, nairan.Bosses, nairan.Score));
+        Assert.Equal((1, 0, (int)Math.Round(Ships.UnitValue(ShipClass.Frigate) / 10)), (nairan.Downed, nairan.Bosses, nairan.Score));
         Assert.Equal((1, 1), (klaed.Downed, klaed.Bosses));
         Assert.Equal(Sim.Survival.BossPoints + (int)Math.Round(Ships.UnitValue(ShipClass.Dreadnought) / 10), klaed.Score);
         Assert.Empty(w.Mode.BossIds);

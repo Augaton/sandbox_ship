@@ -49,7 +49,7 @@ public class GalaxyAiTests
             var nadir = g.Planets[Id("Nadir")];
             nadir.Station = 1;
             // A Kla'ed fleet next to Nadir, at Sorel, two lanes from Calyx.
-            AddShipsAt(g, Faction.Klaed, Id("Sorel"), Frigates(strong ? 6 : 1));
+            AddShipsAt(g, Faction.Klaed, Id("Sorel"), Frigates(strong ? 5 : 1));
             var help = AddShipsAt(g, Faction.Nairan, Id("Calyx"), new ShipCounts { [ShipClass.Battlecruiser] = 4 })!;
             RunGalaxy(g, 1);
             // Stronger than the station alone: half again what Nadir lacks goes from Calyx, one battlecruiser, and the

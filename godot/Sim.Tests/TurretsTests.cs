@@ -19,7 +19,7 @@ public class TurretsTests
     static double Rate(WeaponDef w) =>
         w.Kind == WeaponKind.Beam ? w.Damage : w.Damage * w.Burst / (w.Cooldown + (w.Burst - 1) * w.BurstGap);
 
-    /// <summary>What the ship's turrets did before the pass, in damage a second: a ceiling and a floor are set round it.</summary>
+    /// <summary>What the ship's turrets did before the pass, in damage a second: a ceiling and a floor are set round it. The figures are the pass's: a class made stronger since (Ships.PowerOf) has them times its power.</summary>
     public static IEnumerable<object[]> Budgets() =>
     [
         [ShipClass.Battlecruiser, 45.1],
@@ -35,6 +35,7 @@ public class TurretsTests
     public void The_turrets_keep_the_firepower_the_ship_had(ShipClass cls, double before)
     {
         var now = Guns(cls).Sum(g => WeaponsOf(g).Sum(Rate));
+        before *= Ships.PowerOf(cls);
         Expect.Greater(now, before * 0.93);
         Expect.Less(now, before * 1.1);
     }
@@ -63,7 +64,7 @@ public class TurretsTests
         for (var i = 0; i < sizes.Length; i++)
         {
             var now = guns.Sum(w => Rate(w) * w.Multipliers.Of(sizes[i]));
-            Assert.InRange(now / before[i], 1 - drift, 1 + drift);
+            Assert.InRange(now / (before[i] * Ships.PowerOf(cls)), 1 - drift, 1 + drift);
         }
     }
 
@@ -86,6 +87,7 @@ public class TurretsTests
     public void The_turrets_share_the_hull_they_had(ShipClass cls, double before)
     {
         var now = Guns(cls).Where(g => g.Role == HardpointRole.Turret).Sum(g => g.Hull ?? Hardpoints.Defs[g.Role].Hull);
+        before *= Ships.PowerOf(cls);
         Expect.GreaterOrEqual(now, before);
         Expect.Less(now, before * 1.25);
     }

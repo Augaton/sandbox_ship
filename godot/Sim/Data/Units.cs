@@ -228,21 +228,54 @@ public static class Ships
 
     public static readonly IReadOnlyList<ShipClass> All = Enum.GetValues<ShipClass>();
 
-    public static readonly IReadOnlyDictionary<ShipClass, ShipDef> Defs = new Dictionary<ShipClass, ShipDef>
+    /// <summary>
+    /// What the four capital classes are worth against the numbers written below: hull, shield, the damage of every weapon and the hull
+    /// of every part, all together. Found by an automatic search over eleven classes (2026-12-24) for each to keep about half the value
+    /// of its fleet against the others at equal credits; the six cheaper classes were tuned by price in the same search, the Carrier by
+    /// its hangars. Read through <see cref="PowerOf"/>.
+    /// </summary>
+    static readonly IReadOnlyDictionary<ShipClass, double> Power = new Dictionary<ShipClass, double>
+    {
+        [ShipClass.Battlecruiser] = 1.15,
+        [ShipClass.Dreadnought] = 1.2,
+        [ShipClass.Titan] = 2.6,
+        [ShipClass.Leviathan] = 1.95,
+    };
+
+    /// <summary>How much stronger than the numbers in the table a class is made: 1 for all but the four above.</summary>
+    public static double PowerOf(ShipClass cls) => Power.GetValueOrDefault(cls, 1.0);
+
+    static IReadOnlyList<WeaponDef> Powered(IReadOnlyList<WeaponDef> ws, double k) => [.. ws.Select(w => w with { Damage = w.Damage * k })];
+
+    static ShipDef Powered(ShipDef d, double k) => d with
+    {
+        Hull = d.Hull * k,
+        Shield = d.Shield * k,
+        Weapons = Powered(d.Weapons, k),
+        Hardpoints = d.Hardpoints is null ? null : [.. d.Hardpoints.Select(h => h with { Hull = h.Hull * k, Weapons = h.Weapons is null ? null : Powered(h.Weapons, k) })],
+    };
+
+    static Dictionary<ShipClass, ShipDef> Powered(Dictionary<ShipClass, ShipDef> defs)
+    {
+        foreach (var (cls, k) in Power) defs[cls] = Powered(defs[cls], k);
+        return defs;
+    }
+
+    public static readonly IReadOnlyDictionary<ShipClass, ShipDef> Defs = Powered(new Dictionary<ShipClass, ShipDef>
     {
         [ShipClass.Scout] = new(ShipClass.Scout, "Éclaireur", SizeClass.Small,
             Hull: 60, Shield: 20, ShieldRegen: 2, Speed: 230, Accel: 300, TurnRate: 4, Radius: 10,
-            FromHangar: false, Cost: 400, BuildTime: 10, MinStationLevel: 1,
+            FromHangar: false, Cost: 390, BuildTime: 10, MinStationLevel: 1,
             Weapons: [new(WeaponKind.Bullet, 220, 4, 0.4, 650)],
             Ability: AbilityId.Sprint, Squad: 3),
         // Hangars launch them, and here (not in the web version) the shipyard builds them too.
         [ShipClass.Fighter] = new(ShipClass.Fighter, "Chasseur", SizeClass.Small,
             Hull: 40, Shield: 0, ShieldRegen: 0, Speed: 260, Accel: 360, TurnRate: 5, Radius: 9,
-            FromHangar: false, Cost: 300, BuildTime: 10, MinStationLevel: 1, Squad: 4,
+            FromHangar: false, Cost: 290, BuildTime: 10, MinStationLevel: 1, Squad: 4,
             Weapons: [new(WeaponKind.Bullet, 200, 3, 0.3, 700, Mult: new SizeMult(Small: 1.5, Medium: 0.5, Large: 0.3, Structure: 0.2))]),
         [ShipClass.Bomber] = new(ShipClass.Bomber, "Bombardier", SizeClass.Small,
             Hull: 70, Shield: 0, ShieldRegen: 0, Speed: 190, Accel: 260, TurnRate: 3.5, Radius: 12,
-            FromHangar: false, Cost: 500, BuildTime: 15, MinStationLevel: 1,
+            FromHangar: false, Cost: 480, BuildTime: 15, MinStationLevel: 1,
             Weapons: [Weapons.Torpedo with { Range = 260, Damage = 30, Cooldown = 3, Mult = new SizeMult(Small: 0.2, Large: 1.5, Structure: 1.8) }],
             Squad: 3),
         [ShipClass.Support] = new(ShipClass.Support, "Soutien", SizeClass.Medium,
@@ -252,11 +285,11 @@ public static class Ships
             Repair: new(220, 10), Ability: AbilityId.Repair),
         [ShipClass.Torpedo] = new(ShipClass.Torpedo, "Torpilleur", SizeClass.Medium,
             Hull: 300, Shield: 100, ShieldRegen: 4, Speed: 110, Accel: 110, TurnRate: 1.8, Radius: 18,
-            FromHangar: false, Cost: 500, BuildTime: 14, MinStationLevel: 2,
+            FromHangar: false, Cost: 330, BuildTime: 14, MinStationLevel: 2,
             Weapons: [Weapons.Torpedo], Ability: AbilityId.Salvo),
         [ShipClass.Frigate] = new(ShipClass.Frigate, "Frégate", SizeClass.Medium,
             Hull: 600, Shield: 250, ShieldRegen: 3, Speed: 90, Accel: 80, TurnRate: 1.2, Radius: 26,
-            FromHangar: false, Cost: 650, BuildTime: 16, MinStationLevel: 1,
+            FromHangar: false, Cost: 690, BuildTime: 16, MinStationLevel: 1,
             Weapons: [Weapons.Flak],
             Hardpoints: [
                 // A beam in this version, a laser in the web one.
@@ -296,8 +329,8 @@ public static class Ships
             // the shield generator on the island.
             Hardpoints: [
                 new(HardpointRole.Turret, 50, 0, Hull: 250, Radius: 8, Weapons: [Weapons.Flak]),
-                new(HardpointRole.Hangar, 32, -28, Hull: 450, Radius: 10, Hangar: CarrierHangar),
-                new(HardpointRole.Hangar, 32, 28, Hull: 450, Radius: 10, Hangar: CarrierHangar),
+                new(HardpointRole.Hangar, 32, -28, Hull: 450, Radius: 10, Hangar: CarrierHangar with { Cap = 8, Interval = 17.5 }),
+                new(HardpointRole.Hangar, 32, 28, Hull: 450, Radius: 10, Hangar: CarrierHangar with { Cap = 8, Interval = 17.5 }),
                 new(HardpointRole.Shield, -35, 0, Hull: 350, Radius: 8),
                 new(HardpointRole.Engine, -55, -28),
                 new(HardpointRole.Engine, -55, 28),
@@ -466,7 +499,7 @@ public static class Ships
         // Two to an order, quick, flak and point defense: the fleet's screen against craft, torpedoes and shells.
         [ShipClass.Corvette] = new(ShipClass.Corvette, "Corvette", SizeClass.Small,
             Hull: 220, Shield: 80, ShieldRegen: 3, Speed: 190, Accel: 220, TurnRate: 3, Radius: 14,
-            FromHangar: false, Cost: 450, BuildTime: 14, MinStationLevel: 1,
+            FromHangar: false, Cost: 680, BuildTime: 14, MinStationLevel: 1,
             Weapons: [Weapons.Flak with { Range = 300, Damage = 5 }, Weapons.Flak with { Range = 300, Damage = 5 }],
             Ability: AbilityId.Salvo, Squad: 2),
         // Hardly armed: its jamming cuts the enemy's reach and stops its shields recharging.
@@ -518,7 +551,7 @@ public static class Ships
                 new(HardpointRole.Engine, -122, 50),
             ],
             Ability: AbilityId.ShieldDome, Extra: [AbilityId.Overcharge], Limit: 1, Antique: true),
-    };
+    });
 
     /// <summary>Every class but the escape pod: what the codex, the gallery and the sandbox list, what fights.</summary>
     public static readonly IReadOnlyList<ShipClass> Warships = [.. All.Where(c => c != ShipClass.EscapePod)];
