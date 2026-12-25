@@ -1438,12 +1438,13 @@ public static partial class Galaxies
         || g.Battles.Exists(b => b.Heroes.Values.Any(list => list.Contains(hero)))
         || g.Planets.Exists(p => p.Units.Exists(q => q.Kind == GalaxyBuildKind.Hero && q.Hero == hero));
 
-    /// <summary>How many ships of this class the side has anywhere: in fleets, battles and queues.</summary>
+    /// <summary>
+    /// How many ships of this class the side has anywhere: in fleets and queues. A fleet in a battle is still on the
+    /// map until it ends (FleetWeight counts so too): its ships there are not counted again.
+    /// </summary>
     public static int ClassCount(Galaxy g, Side side, ShipClass cls)
     {
-        var type = Ids.Of(cls);
         return g.Fleets.Values.Where(f => f.Side == side).Sum(f => f.Ships.Of(cls))
-            + g.Battles.Sum(b => b.World.Entities.Count(e => e.Side == side && e.Kind == EntityKind.Ship && e.Type == type))
             + g.Planets.Where(p => p.Owner == side).Sum(p => p.Units.Count(q => q.Kind == GalaxyBuildKind.Ship && q.Cls == cls));
     }
 

@@ -218,6 +218,21 @@ public class GalaxyTests
     }
 
     [Fact]
+    public void A_titan_in_a_battle_counts_once_towards_its_limit()
+    {
+        var g = CreateGalaxy(Faction.Klaed, [Faction.Nairan], false);
+        var kaldra = Id("Kaldra");
+        g.Planets[kaldra].Owner = Faction.Nairan;
+        g.Planets[kaldra].Station = 1;
+        var fleet = FirstFleet(g, West, Faction.Klaed);
+        fleet.Ships[ShipClass.Titan] = 1;
+        SendFleet(g, fleet.Id, kaldra);
+        for (var t = 0; t < 120 && g.Battles.Count == 0; t++) RunGalaxy(g, 1);
+        Assert.Single(g.Battles);
+        Assert.Equal(1, ClassCount(g, Faction.Klaed, ShipClass.Titan));
+    }
+
+    [Fact]
     public void A_retreat_sends_the_attacker_back_where_it_came_from()
     {
         var g = CreateGalaxy(Faction.Klaed, [Faction.Nairan], false);

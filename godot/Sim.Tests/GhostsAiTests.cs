@@ -74,9 +74,9 @@ public class GhostsAiTests
         Assert.Equal([GhostMission.Spy, GhostMission.SabotageProduction], done.Select(d => d.Mission).ToList());
         Assert.All(done, d => Assert.Equal(N, d.Side));
         Assert.Empty(g.Battles);
-        // Home again, nothing left to do but wait for the next sortie.
+        // Home again, nothing left to do but wait for the next sortie. What the AI bought meanwhile goes where it likes.
         Assert.Equal(East, ghost.At);
-        Assert.DoesNotContain(g.Fleets.Values, f => f.Side == N && f.At is int at && at != East);
+        Assert.DoesNotContain(g.Fleets.Values, f => f.Side == N && f.IsGhost && f.At is int at && at != East);
     }
 
     [Fact]
