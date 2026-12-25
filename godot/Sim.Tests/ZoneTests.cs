@@ -64,6 +64,25 @@ public class ZoneTests
     }
 
     [Fact]
+    public void A_beacon_unmasks_the_cloaked_ships_around_it()
+    {
+        var w = Zones();
+        var b = w.Mode.Beacons[1];
+        Entity Cloaked(double dx)
+        {
+            var e = Sentinel(w, Faction.Nairan, b, dx);
+            e.Abilities = [new AbilityState(AbilityId.Cloak) { Active = 8, Cooldown = 30 }];
+            return e;
+        }
+        var (near, far) = (Cloaked(0), Cloaked(ZoneControl.Radius + 100));
+        Steps.Run(w, 0.1);
+        Assert.False(Vision.Cloaked(near));
+        // It has spent its cloak: the time to use it again still runs.
+        Expect.Greater(near.Abilities[0].Cooldown, 29);
+        Assert.True(Vision.Cloaked(far));
+    }
+
+    [Fact]
     public void A_contested_beacon_freezes()
     {
         var w = Zones();

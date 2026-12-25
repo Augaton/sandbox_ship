@@ -5782,8 +5782,8 @@ msgid "Tenez ensemble contre les vagues d'Errants, de plus en plus fortes : la p
 msgstr "Hold together against ever stronger waves of Errants: the first one comes in {0}. The game lasts as long as a station stands."
 
 #: Game/scripts/Ui/Hud.Modes.cs
-msgid "Tiens les balises avec tes vaisseaux pour marquer des points : le premier camp à {0} points gagne, s'il garde une station."
-msgstr "Hold the beacons with your ships to score points: the first camp to {0} points wins, if it still has a station."
+msgid "Tiens les balises avec tes vaisseaux pour marquer des points : le premier camp à {0} points gagne, s'il garde une station. Une balise démasque les vaisseaux camouflés."
+msgstr "Hold the beacons with your ships to score points: the first camp to {0} points wins, if it still has a station. A beacon reveals cloaked ships."
 
 #: Game/scripts/Ui/Hud.Modes.cs
 msgid "Assaut : tu défends"
