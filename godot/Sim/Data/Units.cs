@@ -561,12 +561,12 @@ public static class Ships
     /// <summary>Price of one order (a ship, or a squadron) for a faction, after its trait.</summary>
     public static double Cost(ShipClass cls, Faction faction) => Js.Round(Defs[cls].Cost * Factions.Trait(faction).Cost);
 
-    /// <summary>Value of a single ship, for strength estimates.</summary>
+    /// <summary>Price of a single ship: bounties, scores, losses. For strength estimates, see <see cref="Weight"/>.</summary>
     public static double UnitValue(ShipClass cls) => Defs[cls].Cost / (Defs[cls].Squad ?? 1);
 
     /// <summary>
-    /// What a single ship weighs in the budget of a wave (survival, attrition): its value times its
-    /// power, since a class made stronger at the same price is worth that much more in a fight.
+    /// What a single ship weighs in a fight, for the budget of a wave (survival, attrition) and the strength
+    /// of a fleet (Battle.FleetValue): its price times its power, since a class made stronger at the same price is worth that much more in a fight.
     /// </summary>
     public static double Weight(ShipClass cls) => UnitValue(cls) * PowerOf(cls);
 
