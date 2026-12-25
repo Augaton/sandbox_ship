@@ -69,7 +69,7 @@ Ce que font les vaisseaux, les pièces, les capacités, les structures et le ter
   appelle sa réserve à son point de ralliement (`Reserves.CallAll`). Réseau : commande `Deploy`
   (commandes 3). Tests : `ReserveTests`. `--start=jumps` montre des sauts à chaque stade.
 - Quatre classes de plus (instantanés 11, protocole 14), avec des sprites originaux forgés pour
-  chaque race : Artillerie (moyenne, 1 400 cr, station 2 ; obus de siège lents à 950 de portée,
+  chaque race : Artillerie (moyenne, 1 100 cr depuis le 2026-12-25, 1 400 avant, station 2 ; obus de siège lents à 950 de portée,
   ×2,5 contre les bâtiments, presque rien contre les petits, abattus par la défense ponctuelle ;
   « Tir de barrage » ; l'ordre « Bombarder une zone », plus bas), Corvette (petite, deux pour 680 cr depuis le 2026-12-24, 450 avant ;
   deux flaks à défense ponctuelle ; « Salve »), Brouilleur (moyen, 900 cr, station 2 ; « Brouillage » : dans une zone de 320, les
@@ -117,7 +117,7 @@ Ce que font les vaisseaux, les pièces, les capacités, les structures et le ter
   Boucliers et Blindage montent au niveau 5, Hangars restent à 3, les autres vont à 4 ; les
   niveaux 4 et 5 demandent une station niveau 4.
 - Économie : les gros vaisseaux coûtent bien plus cher et se construisent plus lentement (croiseur
-  2 000 cr / 34 s, Rempart 2 600 / 40 s, Transporteur 3 600 / 50 s, cuirassé 4 800 / 60 s, Titan
+  2 000 cr / 34 s, Rempart 2 600 / 40 s, 2 000 depuis le 2026-12-25, Transporteur 3 600 / 50 s, cuirassé 4 800 / 60 s, Titan
   14 000 / 120 s, Léviathan 32 000 / 200 s) ; les petits gardaient leur prix et restaient la réponse
   économique plus longtemps (prix des petits et puissance des gros revus le 2026-12-24 : entrée « Prix et puissances »).
 - Fin de partie : la Lance stellaire (station niveau 4, 30 000 cr, une par faction) charge 4 min

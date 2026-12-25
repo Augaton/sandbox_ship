@@ -233,3 +233,19 @@ Prix, puissances, traits de race et modes, réglés sur des mesures entre IA. En
     Au siège, l'Artillerie passe de −0,40 à +0,08 (la flotte sans elle : +0,19).
   - Pas touché, mais vu au passage : Brouilleur, Croiseur furtif et Bombardier restent loin derrière à un quart du budget. Les deux
     premiers sont des outils qu'on prend à l'unité ; le Bombardier, le vaisseau que l'IA construit le plus, mérite sa propre mesure.
+- Assaut recalé (2026-12-25, contrôle du réglage précédent ; branche `ameliorations`). Le mode oppose des flottes et des bâtiments
+  fixés dans le code : chaque changement d'unités le déplace. La défense ne gagnait déjà plus que 18 parties sur 72 depuis les prix
+  et puissances du 2026-12-24, et 5 sur 72 avec les nouveaux obus de siège. Seule la flotte d'attaque change (`Assault.Armada`) :
+
+    | Flotte d'attaque (9 frégates, 4 bombardiers, 2 soutiens, et…) | Victoires de la défense |
+    | --- | --- |
+    | 4 torpilleurs, 3 croiseurs, 2 artilleries (avant) | 5 sur 72 |
+    | 4 torpilleurs, 3 croiseurs, 1 artillerie | 4 sur 48 |
+    | 4 torpilleurs, 3 croiseurs | 13 sur 48 |
+    | 4 torpilleurs, 2 croiseurs, 1 artillerie | 18 sur 48 |
+    | **3 torpilleurs, 2 croiseurs, 1 artillerie** (retenue) | 23 sur 48, puis 32 sur 72 (graines neuves) |
+
+  - Durée médiane 5 → 12 min : l'affrontement d'ouverture ne décide plus seul.
+  - Reste ouvert : à l'Assaut, les Kla'ed gagnent 71 % de leurs parties (Nairan 42, Nautolan 36 ; 120 parties, environ 5 points de
+    bruit). Ils y étaient déjà devant (56 à 63 % aux mesures de novembre) ; un résultat décidé d'avance pour l'attaque le cachait.
+  - Convoi : la défense gagne 28 parties sur 48 (33 avant les unités). Survie : vague moyenne 15,8 → 16,2. Rien à y changer.
