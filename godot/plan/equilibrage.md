@@ -211,3 +211,25 @@ Prix, puissances, traits de race et modes, réglés sur des mesures entre IA. En
 
     Il reste un léger avantage Nairan (54 % sur l'ensemble des graines 201 à 500, contre 60 %). Durée médiane inchangée (12,4 min).
   - Suite complète 0 échec (1 328 réussis, 20 ignorés), build Debug du jeu sans avertissement, `lang.py --check` 0 sur 2 809. Pas mesuré : entre joueurs, à plus de deux camps, sur les cartes avec terrain. L'IA peut encore gaspiller son camouflage dans une balise. Banc et résultats : `~/Documents/perso/sandbox_ship_banc/zones`.
+- Artillerie, Rempart et Torpilleur en flotte mixte (2026-12-25, demande « des améliorations à faire ? », points 4 et 5 validés ;
+  branche `ameliorations`). Aux duels à crédits égaux, l'Artillerie et le Rempart perdaient presque tout, et le Torpilleur gagnait
+  tout ou rien. Un duel ne dit rien d'un rôle : ces classes sont mesurées dans une flotte.
+  - **Banc.** Une bataille de campagne en plein espace, IA des deux côtés, même race, 24 000 crédits : une flotte de base contre la
+    même dont un quart du budget passe dans la classe mesurée, chaque graine jouée dans les deux rôles, sur trois bases (mélange,
+    légère, lourde). La marge est l'écart de ce qui reste, en part du budget ; un quart du budget mal placé suffit à perdre, 0 vaut
+    la base. Le siège oppose la même flotte à une station de niveau 3, quatre plateformes de niveau 2 et une garnison.
+  - **Avant** (30 batailles par case) : Soutien +0,07, Frégate et Chasseur +0,06, Corvette −0,10, Torpilleur −0,20, Transporteur −0,21,
+    Croiseur −0,23, Cuirassé −0,35, Bombardier −0,45, **Rempart −0,47**, Croiseur furtif −0,60, **Artillerie −0,63**, Brouilleur −0,63.
+  - **Torpilleur : inchangé.** 97 % de victoires contre la flotte lourde, 0 à 3 % ailleurs, et la même moyenne que ses voisins : c'est
+    un contre, comme son texte le dit.
+  - **Artillerie.** Ni la moitié du prix ni le double de dégâts n'y changeaient rien. En suivant ses obus : elle vit jusqu'au bout du
+    combat, mais la défense ponctuelle en abat 56 à 81 %, avec la résistance d'une simple torpille, et ils font 14 dégâts par seconde
+    pour 1 000 crédits quand le Torpilleur en fait 54. Un obus impossible à abattre ne suffit pas non plus (−0,52). Ensemble : dégâts
+    120 → 240, obus à 40 de résistance au lieu de 8 (`Combat.Toughness`), 1 400 → 1 100 crédits. Sur les bâtiments, ×1,5 au lieu de
+    ×2,5 : un obus y fait 360 au lieu de 300.
+  - **Rempart.** 1,9 point de vie par crédit, autant qu'une Frégate, qui a des armes. Coque 3 200 → 4 800, boucliers 1 800 → 2 700,
+    2 600 → 2 000 crédits.
+  - **Après**, sur des graines neuves (24 batailles par case) : Artillerie −0,18, Rempart −0,18, Torpilleur −0,18, Croiseur −0,24.
+    Au siège, l'Artillerie passe de −0,40 à +0,08 (la flotte sans elle : +0,19).
+  - Pas touché, mais vu au passage : Brouilleur, Croiseur furtif et Bombardier restent loin derrière à un quart du budget. Les deux
+    premiers sont des outils qu'on prend à l'unité ; le Bombardier, le vaisseau que l'IA construit le plus, mérite sa propre mesure.
