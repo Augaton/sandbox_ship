@@ -269,3 +269,39 @@ Prix, puissances, traits de race et modes, réglés sur des mesures entre IA. En
   - Piste, pas essayée : l'usure de l'amirale nairane par les appareils lancés (« Régicide » dans `ia.md`), donc l'escorte.
   - Bancs du lot : `~/Documents/perso/sandbox_ship_banc/{campagne,mixte,ameliorations}`, un mode d'emploi dans chacun ; l'essai écarté
     y est gardé (`ameliorations/regle_regicide_ecartee.patch`).
+- Bombardier en flotte mixte (2026-12-25, demande « mesure le Bombardier en flotte mixte et règle-le » ; branche `bombardier`).
+  **480 → 360 crédits les trois.** Rien d'autre ne change en lui, et ceux que lancent les Transporteurs restent les mêmes.
+  - **Avant.** Au banc de l'entrée « Artillerie, Rempart et Torpilleur en flotte mixte » (un quart du budget, 0 vaut la flotte de base) :
+    −0,46 et 1 % de victoires ; seuls le Croiseur furtif et le Brouilleur, des outils, font pire. Il perdait même contre la flotte lourde (0 %), sa cible, celle
+    contre laquelle l'IA le construit (`Ai.Counter`).
+  - **Cause.** Ses torpilles passent (18 à 20 % abattues, contre 45 à 60 % de celles du Torpilleur), mais il meurt une dizaine de
+    secondes après son premier tir : trois torpilles chacun. Il coûtait 160 crédits pour 70 de coque.
+  - **Essais** (graines neuves à chaque étape) : coque ×1,5 et ×2, portée 340 et 420, dégâts ×1,5, −0,35 à −0,45, rien de net. Le
+    prix seul agit, et d'un coup :
+
+    | Prix | Mélange | Légère | Lourde | Ensemble | Victoires contre la lourde |
+    | --- | --- | --- | --- | --- | --- |
+    | 480 | −0,37 | −0,43 | −0,59 | −0,46 | 0 % |
+    | 380 | −0,30 | −0,37 | −0,38 | −0,35 | 8 % |
+    | **360** | −0,23 | −0,36 | −0,09 | **−0,23** | 42 % |
+    | 340 | −0,25 | −0,33 | −0,08 | −0,22 | 38 % |
+    | 300 (autres graines) | −0,04 | −0,30 | +0,56 | +0,08 | 100 % |
+
+    360 le met au rang du Torpilleur, du Croiseur et de l'Éclaireur (−0,21 à −0,25). À 340, même gain, mais la Frégate et le Croiseur reculent plus.
+  - **Au siège** (garnison à 0,9 du budget) : −0,02 → +0,24, la flotte de base à +0,21 ; il ne vaut pas le Torpilleur contre une
+    garnison lourde (+0,34 contre +0,69). Une flotte de bombardiers seuls perd toujours contre les flottes mélangée et légère.
+  - **Effet voulu, à surveiller** : leur contre marche, donc les grosses coques rapportent moins dans une flotte mélangée (Croiseur
+    −0,10 → −0,28, Transporteur +0,24 → −0,06, Cuirassé −0,08 → −0,25).
+  - **Survie.** Une vague dépense un budget : à 120 crédits pièce, plus de bombardiers y entraient, et les IA tombaient 1,2 vague plus
+    tôt (17,0 → 15,9 ± 0,5, 108 parties). Ils y gardent leur ancien poids de 160 (`Survival.Weight`) : 17,0 → 17,3 ± 0,5.
+  - **Assaut.** L'attaque en construit en route : la défense passait de 55 à 45 victoires sur 120. Un bombardier de moins au départ n'y
+    fait rien (42). Flotte d'attaque : l'artillerie sort, un torpilleur rentre, 67 sur 120 ; Kla'ed 62, Nairan 49, Nautolan 39 % (71, 42
+    et 36 avant).
+  - **Le reste ne bouge pas**, mêmes graines des deux côtés : escarmouches (300 parties) Kla'ed 52 → 47, Nairan 46 → 52, Nautolan
+    52 → 51 % (± 4,6 sur chaque écart) ; Convoi, défense 28 → 27 sur 48 ;
+    Régicide (240 parties) 51 → 55, 45 → 44, 54 → 51 % (± 5,4).
+    Campagne, 60 parties entre deux IA sur 21 min : 13,6 → 13,4 batailles, 17 → 20 bombardiers sur 139 → 149 vaisseaux.
+  - `GalaxyTests` : le test qui exige cinq batailles en 21 min passe de la graine 3 à la 1. 3 graines sur 60 sont sous ce seuil à 480
+    crédits, 2 à 360, dont la 3 (24 batailles, puis 4) : autre tirage, même fréquence.
+  - Banc, mode d'emploi et résultats : `~/Documents/perso/sandbox_ship_banc/bombardier`. Pas mesuré : les Zones, l'Attrition, une
+    campagne jusqu'au bout.

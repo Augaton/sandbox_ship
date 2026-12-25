@@ -58,7 +58,7 @@ public class SurvivalTests
         // it must be charged for that one ship. Charged a squad's price, wave 1 was a lone scout.
         var w = Survival();
         var seats = w.Factions.Values.Count(f => f.Race != Faction.Errant);
-        double Value(ShipCounts s) => Ships.All.Sum(c => s.Of(c) * Ships.Weight(c));
+        double Value(ShipCounts s) => Ships.All.Sum(c => s.Of(c) * Sim.Survival.Weight(c));
         for (var wave = 1; wave <= 40; wave++)
         {
             if (Sim.Survival.Bosses(wave).Count > 0) continue;

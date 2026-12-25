@@ -277,9 +277,11 @@ public static class Ships
             Hull: 40, Shield: 0, ShieldRegen: 0, Speed: 260, Accel: 360, TurnRate: 5, Radius: 9,
             FromHangar: false, Cost: 290, BuildTime: 10, MinStationLevel: 1, Squad: 4,
             Weapons: [new(WeaponKind.Bullet, 200, 3, 0.3, 700, Mult: new SizeMult(Small: 1.5, Medium: 0.5, Large: 0.3, Structure: 0.2))]),
+        // Cheap because it dies fast, about three torpedoes after it comes in reach: at 480 credits a mixed fleet lost
+        // by bringing them, against big hulls too, and a sturdier hull did not help (plan/equilibrage.md, 2026-12-25).
         [ShipClass.Bomber] = new(ShipClass.Bomber, "Bombardier", SizeClass.Small,
             Hull: 70, Shield: 0, ShieldRegen: 0, Speed: 190, Accel: 260, TurnRate: 3.5, Radius: 12,
-            FromHangar: false, Cost: 480, BuildTime: 15, MinStationLevel: 1,
+            FromHangar: false, Cost: 360, BuildTime: 15, MinStationLevel: 1,
             Weapons: [Weapons.Torpedo with { Range = 260, Damage = 30, Cooldown = 3, Mult = new SizeMult(Small: 0.2, Large: 1.5, Structure: 1.8) }],
             Squad: 3),
         [ShipClass.Support] = new(ShipClass.Support, "Soutien", SizeClass.Medium,

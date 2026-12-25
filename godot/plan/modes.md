@@ -24,11 +24,11 @@ Survie, contrôle de zone, assaut, régicide, chasse au Colosse, convoi, attriti
   0,1 point/s à son camp tant qu'il a une station ; le premier au score (100) gagne, détruire les stations aussi.
   L'IA envoie ses vaisseaux inactifs à la balise la plus proche qu'elle ne tient pas. Entre IA : 8 à 14 min.
 - Assaut : l'équipe 1 tient une forteresse (station niveau 4, trois plateformes niveau 3, canon ionique, 9 vaisseaux),
-  l'équipe 2 arrive d'une tête de pont (station niveau 3 nue) avec une flotte (9 frégates, 3 torpilleurs, 4 bombardiers,
-  2 soutiens, 2 croiseurs, 1 artillerie, depuis le 2026-12-25) et 30 cr/s
+  l'équipe 2 arrive d'une tête de pont (station niveau 3 nue) avec une flotte (9 frégates, 4 torpilleurs, 4 bombardiers,
+  2 soutiens, 2 croiseurs, depuis le 2026-12-25) et 30 cr/s
   de plus. La défense gagne si une station tient au bout du temps (15 min), l'attaque en les détruisant toutes. L'IA
   défend sans sortir ; en attaque, une vague dès 5 000 cr de vaisseaux prêts (oisifs ou encore en route vers le point
-  de ralliement), tout dans les 3 dernières minutes. Entre IA : 55 victoires de la défense, 65 de l'attaque sur 120
+  de ralliement), tout dans les 3 dernières minutes. Entre IA : 67 victoires de la défense, 53 de l'attaque sur 120
   (« Équilibrage », 2026-12-25).
 - Régicide : chaque camp commence avec son amiral (héros) pour vaisseau amiral, couronné, connu de tous sur la
   minicarte, jamais reconstruit ; le perdre élimine le camp, dont tout s'autodétruit sans prime. La dernière équipe

@@ -128,6 +128,12 @@ public static class Survival
     static int Seats(World world) => world.Factions.Values.Count(f => f.Race != Faction.Errant);
 
     /// <summary>
+    /// What a ship takes of a wave's budget. A bomber counts more than its price: a wave goes for the station, its best
+    /// target. Counted at the price of 2026-12-25 (360 for three, 480 before), AIs lost 1.2 waves sooner (108 games).
+    /// </summary>
+    public static double Weight(ShipClass cls) => cls == ShipClass.Bomber ? 160 : Ships.Weight(cls);
+
+    /// <summary>
     /// A wave's ships, drawn at random from its roster until its budget is spent or its cap is
     /// reached, its bosses included; a swarm has a quarter more to spend.
     /// </summary>
@@ -138,18 +144,18 @@ public static class Survival
         var cap = theme == WaveTheme.Swarm ? MaxSwarm : MaxShips;
         var roster = Roster(wave, theme);
         // A theme with nothing it can afford yet falls back on the wave's roster.
-        if (!roster.Any(c => Ships.Weight(c) <= budget)) roster = Roster(wave);
+        if (!roster.Any(c => Weight(c) <= budget)) roster = Roster(wave);
         var floor = budget / (2.0 * cap);
-        var pool = roster.Where(c => Ships.Weight(c) >= floor).ToArray();
+        var pool = roster.Where(c => Weight(c) >= floor).ToArray();
         if (pool.Length == 0) pool = roster;
         var ships = new ShipCounts();
         for (var n = 0; n < cap; n++)
         {
-            var fits = pool.Where(c => Ships.Weight(c) <= budget).ToArray();
+            var fits = pool.Where(c => Weight(c) <= budget).ToArray();
             if (fits.Length == 0) break;
             var c = fits[(int)Math.Floor(Rand(world) * fits.Length)];
             ships.Increase(c);
-            budget -= Ships.Weight(c);
+            budget -= Weight(c);
         }
         foreach (var boss in Bosses(wave)) ships.Increase(boss);
         return ships;
