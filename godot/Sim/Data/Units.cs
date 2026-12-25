@@ -303,9 +303,11 @@ public static class Ships
                 new(HardpointRole.Shield, -12, 0, Hull: 220, Radius: 7),
             ],
             Ability: AbilityId.Overcharge),
+        // 1 800 credits rather than 2 000: for the same money it did less damage than frigates and was hardly sturdier. Lower still,
+        // it pushes the frigate and the bulwark out of a mixed fleet (plan/equilibrage.md, 2026-12-25).
         [ShipClass.Battlecruiser] = new(ShipClass.Battlecruiser, "Croiseur", SizeClass.Large,
             Hull: 1100, Shield: 600, ShieldRegen: 5, Speed: 65, Accel: 50, TurnRate: 0.7, Radius: 40,
-            FromHangar: false, Cost: 2000, BuildTime: 34, MinStationLevel: 2,
+            FromHangar: false, Cost: 1800, BuildTime: 34, MinStationLevel: 2,
             Weapons: [],
             Hardpoints: [
                 // A railgun on the bow, lasers and rocket launchers down the hull, flak aft: more, smaller turrets than the web version's three.
@@ -326,10 +328,11 @@ public static class Ships
             FromHangar: false, Cost: 2000, BuildTime: 40, MinStationLevel: 2,
             Weapons: [Weapons.Flak],
             Ability: AbilityId.Taunt),
-        // A carrier: next to no guns, but two big hangars that keep launching.
+        // A carrier: next to no guns, but two big hangars that keep launching. Its price followed the battlecruiser's down,
+        // 3 600 to 3 200 (plan/equilibrage.md, 2026-12-25).
         [ShipClass.Carrier] = new(ShipClass.Carrier, "Transporteur", SizeClass.Large,
             Hull: 1600, Shield: 700, ShieldRegen: 6, Speed: 50, Accel: 40, TurnRate: 0.55, Radius: 52,
-            FromHangar: false, Cost: 3600, BuildTime: 50, MinStationLevel: 2,
+            FromHangar: false, Cost: 3200, BuildTime: 50, MinStationLevel: 2,
             Weapons: [],
             // Flak on the flight deck's bow, the hangars' mouths at the bows of the two hangar hulls,
             // the shield generator on the island.
