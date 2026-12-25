@@ -83,6 +83,30 @@ public class ZoneTests
     }
 
     [Fact]
+    public void Automatic_powers_do_not_waste_a_cloak_on_a_beacon()
+    {
+        var w = Zones();
+        w.Factions[Faction.Nairan].AutoAbilities = true;
+        // Two aces, each with a foe at hand: one on the beacon, the other away from all of them.
+        Entity Ace(IPoint at, double dx)
+        {
+            var e = SpawnHero(w, Faction.Nairan, new HeroId(Faction.Nairan, HeroRole.Ace), at.X + dx, at.Y, 0);
+            e.Hull = e.MaxHull = 1e9;
+            Sentinel(w, Faction.Klaed, at, dx + 60);
+            return e;
+        }
+        var b = w.Mode.Beacons[1];
+        var (on, off) = (Ace(b, 0), Ace(b, ZoneControl.Radius + 500));
+        var cloaked = new HashSet<int>();
+        for (var i = 0; i < 90; i++)
+        {
+            Steps.Run(w, 1.0 / 30);
+            foreach (var e in new[] { on, off }) if (e.Abilities.Exists(a => a.Id == AbilityId.Cloak && a.Cooldown > 0)) cloaked.Add(e.Id);
+        }
+        Assert.Equal([off.Id], cloaked);
+    }
+
+    [Fact]
     public void A_contested_beacon_freezes()
     {
         var w = Zones();

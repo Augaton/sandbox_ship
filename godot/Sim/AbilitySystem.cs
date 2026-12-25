@@ -417,6 +417,8 @@ public static class AbilitySystem
                 return new Aim(e.X + (t.X - e.X) / d * 150, e.Y + (t.Y - e.Y) / d * 150);
             }
             case AbilityId.Cloak:
+                // A beacon would unmask it at once.
+                return t is not null && !ZoneControl.Lit(world, e) ? self : null;
             case AbilityId.Swarm:
             case AbilityId.Launch:
                 return t is not null ? self : null;
