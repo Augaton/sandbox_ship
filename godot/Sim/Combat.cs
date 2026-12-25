@@ -345,9 +345,10 @@ public static class Combat
 
     /// <summary>
     /// What it takes to shoot a torpedo or a missile down in flight; the rest cannot be. Two flak
-    /// rounds for a torpedo: a lone gun may stop one if it is ready as the torpedo comes in reach.
+    /// rounds for a torpedo: a lone gun may stop one if it is ready as the torpedo comes in reach. Ten
+    /// for a siege shell (the guns that shell a spot): it takes a screen of several ships.
     /// </summary>
-    static double Toughness(WeaponKind kind) => kind switch
+    static double Toughness(WeaponDef w) => w.AreaRange > 0 ? 40 : w.Kind switch
     {
         WeaponKind.Torpedo => 8,
         WeaponKind.Missile => 3,
@@ -380,7 +381,7 @@ public static class Combat
             Vx = ax / len * w.ProjectileSpeed, Vy = ay / len * w.ProjectileSpeed,
             Speed = w.ProjectileSpeed, Damage = w.Damage * DamageMult(world, e) * DoctrineMult(world, e, t, false), Mult = w.Multipliers,
             TargetId = t.Id, Homing = w.Homing, Ttl = w.Range * ReachOf(OwnerOf(world, e)) * 1.3 / w.ProjectileSpeed,
-            ShieldMult = w.ShieldMult, HullMult = w.HullMult, Hp = Toughness(w.Kind),
+            ShieldMult = w.ShieldMult, HullMult = w.HullMult, Hp = Toughness(w),
         });
     }
 
@@ -400,7 +401,7 @@ public static class Combat
             Speed = w.ProjectileSpeed, Damage = w.Damage * DamageMult(world, e), Mult = w.Multipliers,
             // Never none: a shell landing at the gun's foot still flies a step, and bursts.
             Ttl = Math.Max(1e-6, len / w.ProjectileSpeed),
-            Hp = Toughness(w.Kind), Blast = ShellBlast, Gx = at.X, Gy = at.Y,
+            Hp = Toughness(w), Blast = ShellBlast, Gx = at.X, Gy = at.Y,
         });
     }
 
