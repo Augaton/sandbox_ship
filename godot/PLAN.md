@@ -3832,8 +3832,21 @@ tests de `FixtureTests` et `CrossTests` les listent.
     | Nautolan | 47 % | 49 % |
 
     Sur l'ensemble des graines 101 à 220, les Kla'ed passent de 45,2 à 49,2 % (480 parties de chaque côté, ± 2,3).
-  - Autres modes (72 parties chacun, 48 par race, environ 7 points de bruit) : en régicide, Kla'ed 42 → 50 %, Nautolan 69 → 67 %, Nairan 40 → 33 % ; en zones, Kla'ed 35 → 31 %, Nairan 73 → 81 %, Nautolan 42 → 38 %. L'avance des Nairan en zones existait avant ce réglage et reste à traiter à part.
+  - Autres modes (72 parties chacun, 48 par race, environ 7 points de bruit) : en régicide, Kla'ed 42 → 50 %, Nautolan 69 → 67 %, Nairan 40 → 33 % ; en zones, Kla'ed 35 → 31 %, Nairan 73 → 81 %, Nautolan 42 → 38 %. Les chiffres des zones étaient trompeurs, faute de parties : l'avance des Nairan, mesurée ensuite sur 1 800 parties, était de 60 % (entrée suivante).
   - Suite complète 0 échec (1 327 réussis, 20 ignorés). Pas mesuré : la campagne, les niveaux d'IA, le terrain.
+- Avance des Nairan en zones (2026-12-25, demande « règle l'avance des Nairan en mode Zones »). Une balise démasque les vaisseaux camouflés dans son cercle de 320 (`ZoneControl.Unmask`) : leur camouflage s'arrête, son temps de recharge court toujours. Ailleurs, et dans les autres modes, le camouflage ne change pas. L'objectif affiché pendant la partie le dit.
+  - Cause, cherchée par retraits sur 600 parties chacun (graines 201 à 300, Nairan à 57 % sur `dev`) : sans les as, 45 % ; sans camouflage, 42 % ; sans les ingénieurs, parties identiques (l'IA n'en construit pas ici). L'as Nairan, ni vu ni touché et aux dégâts doublés, décidait les mêlées que le mode impose autour des balises.
+  - Écartés : une IA qui attend le nombre avant d'attaquer une balise gardée (58 et 60 %) ; un vaisseau camouflé qui ne compte plus pour tenir la balise (56 %) ; plus de recharge des boucliers dans les balises (54 %), et la même avec la règle retenue (46 %, mais Nautolan à 56 %).
+  - Vérifié sur des graines neuves (301 à 500, 1 200 parties de chaque côté, 800 par race) :
+
+    | Zones | `dev` dd9320b | Avec la règle | Écart |
+    | --- | --- | --- | --- |
+    | Kla'ed | 44 % | 47 % | +3,4 ± 1,1 |
+    | Nairan | 62 % | 55 % | −7,0 ± 1,6 |
+    | Nautolan | 44 % | 48 % | +3,6 ± 1,2 |
+
+    Il reste un léger avantage Nairan (54 % sur l'ensemble des graines 201 à 500, contre 60 %). Durée médiane inchangée (12,4 min).
+  - Suite complète 0 échec (1 328 réussis, 20 ignorés), build Debug du jeu sans avertissement, `lang.py --check` 0 sur 2 809. Pas mesuré : entre joueurs, à plus de deux camps, sur les cartes avec terrain. L'IA peut encore gaspiller son camouflage dans une balise. Banc et résultats : `~/Documents/perso/sandbox_ship_banc/zones`.
 
 ## Ce qui change de technique
 

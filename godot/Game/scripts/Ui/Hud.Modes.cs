@@ -133,7 +133,7 @@ public partial class Hud
         {
             BattleMode.Survival => ("Survie", "Tenez ensemble contre les vagues d'Errants, de plus en plus fortes : la première arrive dans "
                 + $"{Names.Duration(Math.Max(0, m.NextWave - World.Time))}. La partie dure tant qu'une station tient."),
-            BattleMode.Zones => ("Contrôle de zone", $"Tiens les balises avec tes vaisseaux pour marquer des points : le premier camp à {m.ZoneTarget} points gagne, s'il garde une station."),
+            BattleMode.Zones => ("Contrôle de zone", $"Tiens les balises avec tes vaisseaux pour marquer des points : le premier camp à {m.ZoneTarget} points gagne, s'il garde une station. Une balise démasque les vaisseaux camouflés."),
             BattleMode.Assault => Worlds.TeamOf(World, Player) == Assault.Defenders
                 ? ("Assaut : tu défends", $"Garde au moins une station de la forteresse jusqu'à la fin du temps, dans {Names.Duration(m.Deadline - World.Time)}.")
                 : ("Assaut : tu attaques", $"Détruis toutes les stations de la forteresse avant la fin du temps, dans {Names.Duration(m.Deadline - World.Time)}."),

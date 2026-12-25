@@ -1,6 +1,6 @@
 // Zone control: three beacons, the map center and two points mirrored about it. Ships of a
 // single camp around a beacon take it in a few seconds (first undoing a foe's hold); ships of
-// two camps freeze it. Each beacon held scores for its holder's camp; the first camp to the
+// two camps freeze it. A beacon unmasks the cloaked ships around it. Each beacon held scores for its holder's camp; the first camp to the
 // target wins, and destroying every foe station still wins too.
 using static SandboxShip.Sim.Worlds;
 
@@ -52,8 +52,23 @@ public static class ZoneControl
         return false;
     }
 
+    /// <summary>
+    /// A beacon ends the cloak of any ship around it. Ships must gather there to hold it, and an ace
+    /// neither seen nor touched, its blows doubled, decided the fights for it: between AIs, the
+    /// Nairan, whose ace cloaks, won 57 to 60 % of the games.
+    /// </summary>
+    static void Unmask(World world)
+    {
+        foreach (var e in world.Entities)
+        {
+            if (e.Kind != EntityKind.Ship || !Vision.Cloaked(e) || !world.Mode.Beacons.Exists(b => Dist(e, b) <= Radius)) continue;
+            foreach (var a in e.Abilities) if (a.Id == Data.AbilityId.Cloak) a.Active = 0;
+        }
+    }
+
     public static void Update(World world, double dt)
     {
+        Unmask(world);
         var m = world.Mode;
         for (var i = 0; i < m.Beacons.Count; i++)
         {
