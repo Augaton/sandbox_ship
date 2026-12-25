@@ -1,0 +1,271 @@
+# Équilibrage
+
+Prix, puissances, traits de race et modes, réglés sur des mesures entre IA. Entrées dans l'ordre où elles ont été écrites, la plus récente en dernier.
+
+- Équilibrage (2026-11-03, après les nouvelles armes et l'IA des vaisseaux), mesuré en parties entre IA de difficulté normale,
+  chaque paire de races dans les deux sens, une heure au plus par partie. Les pourcentages sont les victoires de chaque race.
+
+  | Mesure | Kla'ed | Nairan | Nautolan | Nuls |
+  |---|---|---|---|---|
+  | Escarmouche, avant les nouvelles armes (36 parties) | 42 % | 33 % | 67 % | 2 |
+  | Escarmouche, avant cet équilibrage (36) | 33 % | 42 % | 29 % | 11 |
+  | Escarmouche, après (108) | 51 % | 50 % | 47 % | 1 |
+  | Zones, avant (108) | 25 % | 67 % | 58 % | 0 |
+  | Zones, après (108) | 40 % | 54 % | 56 % | 0 |
+  | Régicide, avant (36) | 29 % | 54 % | 50 % | 4 |
+  | Régicide, après (108) | 49 % | 46 % | 56 % | 0 |
+  | Assaut, avant (36) | 58 % | 46 % | 46 % | 0 (défense 26, attaque 10) |
+  | Assaut, après (108) | 58 % | 42 % | 50 % | 0 (défense 63, attaque 45) |
+
+  - Les nuls : tir groupé, repli pour se réparer et distance rendaient une flotte de défense, sous les canons de sa station,
+    trop forte pour les petites vagues que l'IA envoyait l'une après l'autre ; deux IA échangeaient alors des vaisseaux une
+    heure sans jamais entamer une station. Ni l'antimissile, ni la distance, ni l'esquive, ni le repli, ni les nouvelles armes,
+    retirés un à un, n'y changeaient assez. Désormais, passé 30 minutes, l'IA va au tout ou rien (`Ai.AllInTime`) : son armée
+    entière dès qu'elle vaut 60 % de la vague attendue, défense comprise, sans rappel à la maison, et ses renforts par
+    groupes d'au moins 30 % ; avant, un avantage sur l'ennemi vu n'envoie plus moins de la moitié de cette vague
+    (`EdgeShare`, 1 500 crédits dans la version web), sauf pour les assaillants d'un assaut, pressés par l'horloge. Sans ce
+    seuil, les Nairan et leurs coques solides gagnaient 68 % des escarmouches (108 parties), les Kla'ed 36 %.
+  - L'avantage Nautolan (67 % avant les nouvelles armes) venait de ces dénouements, pas de leur trait : il n'a pas bougé.
+  - Les Kla'ed passent à armes +15 % et boucliers −10 % (+10 % et −15 % dans la version web) : ils gagnaient un quart des
+    parties de zones et un tiers des régicides, là où il faut tenir. Boucliers seuls à −10 % : 26 % en zones, 36 % en régicide.
+  - Les essaims de missiles du Titan passent à 9 dégâts et 4 s de recharge (7 et 5) : à coût égal, des Titans ne faisaient pas
+    mieux contre les chasseurs qu'avec les lasers qu'ils remplacent, et bien moins contre le reste. Les autres armes, comparées
+    aux anciennes en duels de flottes à coût égal, ne bougent pas : la frégate à rayon continu tient désormais tête aux
+    bombardiers (−0,48 → +0,06 sur une échelle de −1 à +1) sans rien écraser ; croiseur, cuirassé et Léviathan restent à moins de
+    0,1 de leurs anciens scores.
+  - Reste à juger en vraie partie : le tout ou rien à 30 minutes face à un joueur, et l'assaut, où la défense garde l'avantage.
+- Assaut rééquilibré (2026-11-04), mêmes parties entre IA de difficulté normale, graines 1 à 18 puis 1 à 36
+  (`BALANCE=1 SEEDS=18 dotnet test Sim.Tests --filter Measures_assault`, chaque race dans les deux rôles) :
+
+  | Mesure | Kla'ed | Nairan | Nautolan | Nuls |
+  |---|---|---|---|---|
+  | Assaut, avant (108) | 63 % | 50 % | 38 % | 0 (défense 81, attaque 27) |
+  | Assaut, après (108) | 61 % | 42 % | 47 % | 0 (défense 58, attaque 50) |
+  | Assaut, après (216) | 56 % | 42 % | 52 % | 0 (défense 114, attaque 102) |
+
+  - Depuis la mesure du 2026-11-03, prise avant les postures, les vétérans et les personnalités, la défense était passée
+    de 58 % à 75 % : chaque vague mourait sous les plateformes et la flotte de la forteresse, qui passait de 10 000 à
+    30 000 ou 45 000 cr en 15 min pendant que celle de l'attaque finissait entre 10 000 et 23 000.
+  - La flotte de départ de l'attaque passe de 6 à 8 frégates (12 700 → 14 000 cr). Le premier choc décide le plus
+    souvent, et il bascule net : 6 frégates et un troisième croiseur (14 700 cr) ne laissent à la défense que 42 parties
+    sur 108 ; un quatrième, 14, en 5 min (médiane). Sur les graines 19 à 36, jamais réglées, la défense en gagne 56 sur 108.
+  - L'IA d'attaque envoie aussi les vaisseaux encore en route vers son point de ralliement : les grosses coques s'y
+    bousculent sans atteindre leur place et, attendues comme oisives, restaient chez elles (une partie suivie : flotte
+    immobile dès la 8e minute, 23 000 cr inemployés à la fin). Seule, cette correction change peu (défense 79 sur 108).
+  - Sans effet net sur 24 parties : vagues de 2 500 cr ou dès le premier vaisseau prêt, vagues laissées au seul mode
+    (pire, 21 défenses sur 24), penchant pour les grosses coques, recherche à chaque occasion, tête de pont rapprochée
+    (70 % de la largeur au lieu de 88 %). Le revenu de 30 cr/s n'est pas un levier : un seul chantier ne construit pas
+    plus vite, et l'attaque finit avec 8 000 à 24 000 cr inemployés.
+  - Reste : 40 des 50 victoires de l'attaque (108 parties) tombent avant la 9e minute, et 50 des 58 défenses finissent
+    avec une station intacte ; l'horloge décide peu.
+- Équilibrage (2026-12-02, à la demande de l'utilisateur ; branche `equilibrage`) : un coup d'équilibrage après les rangs
+  refaits, les doctrines d'élite, l'équipage rescapé, le bombardement de zone, les niveaux des structures, les puits à la
+  place des champs de mines et le bouclier de coque (ce dernier ne touche que le rendu). Mesuré, réglé, remesuré, en Release
+  sous `nice -n 15`, sur une machine partagée avec une autre session (parties identiques, durées non comparables). Tranché
+  par l'utilisateur et gardé : la campagne n'est pas rallongée, pas d'avance de plus pour la Difficile, le bombardement garde
+  ses choix (à l'aveugle, sans tir ami, 1 300, imprécision 0,155 × la distance), les doctrines gardent leurs effets (aucun
+  chiffre de doctrine touché).
+  - Assaut (`Assault.Armada`) : la défense gagnait 58 parties sur 72 (graines 1 à 12 ; 20 sur 24 au banc par défaut) ; la
+    flotte de départ perdait le premier choc sous la forteresse, puis chaque vague y mourait (trace : à 2 min, flotte de la
+    défense 0,5 à 7 000 cr contre 10 à 15 000 ; l'attaque remonte à 20 ou 35 000 cr vers 10 min sans jamais prendre la
+    forteresse ; les deux camps prennent le Comptoir). Un troisième croiseur dans l'armada : défense 54, attaque 54 sur 108
+    (graines 1 à 18 ; 19 sur 36 sur les graines 13 à 18, jamais réglées) ; Kla'ed 47 %, Nairan 53 %, Nautolan 50 %.
+    Écartés (72 parties) : dixième frégate, défense 36 (races 60, 42, 48 %) ; onzième, 40 ; deux frégates de moins à la
+    garnison, 50.
+  - Vétérans (`Veterans.cs`) : un bâtiment, ou une de ses tourelles, n'enseigne que le quart de ce qu'il prend, coup de
+    grâce compris (`StructureShare`) ; le coup de grâce rapporte toute la robustesse de la cible (`KillShare` 0,5 → 1) ;
+    élite des petits 16 → 12, rang 1 des grands 1,5 → 2 et leur élite 8 → 7 ; Provocation ×3 → ×4, part du transporteur
+    25 → 20 %. Le codex dit ce que vaut le coup de grâce et un bâtiment. Où l'Artillerie prenait son expérience (sonde
+    jetée, 18 escarmouches, moyenne par artillerie construite) : 2,4 des bâtiments (dégâts 1,7, coups de grâce 0,7), 1,5
+    des vaisseaux ; torpilleur et croiseur furtif ensuite (0,6 et 1,1 des bâtiments). L'élite au total ne passait pas 2,4 %
+    par les seuils seuls : la queue des petits est mince (97e centile des éclaireurs vers 10), et l'Artillerie en faisait
+    les trois cinquièmes. Le coup de grâce doublé va aux vaisseaux qui durent : il épaissit le haut sans gonfler le rang 1.
+    Répartition par classe (`VETERANS=1 SEEDS=6`, 36 escarmouches ; le banc prend maintenant `SEEDS`), avant (5ca8300) →
+    après :
+
+    | Classe | Construits | Rang 1+ | Élite |
+    |---|---|---|---|
+    | Éclaireur | 1262 → 1288 | 26,2 → 27,2 % | 0,9 → 4,9 % |
+    | Chasseur | 484 → 624 | 30,8 → 39,1 % | 1 → 5 % |
+    | Bombardier | 1374 → 1323 | 25,5 → 29,2 % | 2,3 → 6,3 % |
+    | Soutien | 186 → 214 | 15,1 → 16,8 % | 0,5 → 0 % |
+    | Torpilleur | 237 → 236 | 42,6 → 32,6 % | 2,5 → 2,5 % |
+    | Frégate | 745 → 794 | 18,8 → 20,3 % | 0 → 0,1 % |
+    | Croiseur | 253 → 299 | 43,1 → 36,1 % | 0,4 → 1,7 % |
+    | Rempart | 95 → 99 | 49,5 → 34,3 % | 2,1 → 0 % |
+    | Transporteur | 86 → 98 | 50 → 34,7 % | 0 → 0 % |
+    | Cuirassé | 101 → 91 | 48,5 → 45,1 % | 2 → 1,1 % |
+    | Titan | 42 → 46 | 69 → 50 % | 0 → 0 % |
+    | Artillerie | 729 → 861 | 52,3 → 41,7 % | 12,3 → 5,7 % |
+    | Corvette | 416 → 480 | 22,6 → 30,6 % | 0,2 → 2,1 % |
+    | Brouilleur | 45 → 59 | 40 → 39 % | 2,2 → 1,7 % |
+    | Croiseur furtif | 69 → 76 | 31,9 → 21,1 % | 1,4 → 1,3 % |
+    | Total | 6 126 → 6 593 | 30,9 → 31 % | 2,5 → 3,8 % |
+
+    Essais écartés (18 escarmouches, sauf mention) : élite des petits à 14 avec le reste gardé, 36 escarmouches, élites
+    3,0 % au total (au bord de la cible ; 12 : 3,8 %) ; bâtiments à 0,3 et rang 1 des grands à 2,5 : Artillerie 46 % et
+    8,3 %, aucun rempart classé ; bâtiments à 0,2, Provocation ×4 et grands à 2,5 : Artillerie 43 % et 2,3 %, élites 2,7 %,
+    remparts 5 %, transporteurs 20 %. Estimée hors partie d'après la sonde, l'élite des petits à 14 seule donnait 2,6 % d'élites,
+    l'Artillerie toujours à 12,5 %.
+  - Personnalités (`Personalities.cs`) : l'économe gagnait 81 % de ses batailles et la défensive 31 % (80 parties, après
+    les vétérans ; sur les 40 du banc par défaut avant tout réglage : équilibrée 56 %, agressive 31 %, défensive 19 %,
+    économe 88 %, technologique 44 %, 2 nuls). L'économe prend 3 avant-postes au plus, à 0,25 de chances (4 à 0,5) ; la
+    défensive va au tout-pour-le-tout à 35 min (40). Sur 80 parties (`SEEDS=4`) : équilibrée 56 → 63 %, agressive 34 → 38 %,
+    défensive 31 → 34 %, économe 81 → 63 %, technologique 44 → 53 %, nuls 1 → 0 ; sur 120 (`SEEDS=6`) : 54, 33, 35, 71,
+    54 %, un nul, médiane 39 min. Le banc prend `SEEDS` et joue ses parties en parallèle. Écartés (80 parties) : économe à
+    5 mines, 88 % ; défensive à 2 plateformes par niveau et 0,25 de chances d'en monter une, 22 % ; défensive à une vague de
+    1,25 au lieu de 1,5, 28 %. Comme avant (entrées du 2026-11-24), une épargne moindre ou un comptoir plus faible ne
+    servaient pas : c'est l'expansion de l'économe qui faisait son avance.
+  - `PersonalityTests` : la recherche de la technologique se compte sur ses dix premières minutes (`ResearchWindow`).
+    Sur tout le quart d'heure, la mesure suivait la durée de la partie contre un joueur qui ne fait rien, et le réglage des
+    vétérans, qui laisse les dix premières minutes identiques, la mettait sous l'équilibrée (0,26 contre 0,31 niveau par
+    minute ; 0,28 contre 0,29 sur cinq graines). Sur dix minutes, elle mène (0,33 contre 0,27 et 0,30), avant comme après.
+  - Contrôles, avant (5ca8300) → après :
+
+    | Mesure | Avant | Après |
+    |---|---|---|
+    | Races (`BALANCE=1 SEEDS=12`, 72 parties) | Kla'ed 42 %, Nairan 56 %, Nautolan 52 %, 0 nul, 36 min | 42 %, 60 %, 48 %, 0 nul, 38 min |
+    | Races (`SEEDS=18`, 108 parties) | | 44 %, 56 %, 50 %, 0 nul, 38 min (graines 13 à 18 : 12, 11, 13 sur 24) |
+    | Assaut (24, banc par défaut) | défense 20, attaque 4 | défense 13, attaque 11 |
+    | Assaut (72, graines 1 à 12) | défense 58, attaque 14 | défense 35, attaque 37 |
+    | Zones (24) | aux points 24 ; Kla'ed 6, Nairan 11, Nautolan 7 ; 13 min | aux points 23, par destruction 1 ; 5, 9, 10 ; 11 min |
+    | Chasse au Colosse (24) | 24 au Colosse ; 10, 8, 6 ; 33 min | 24 au Colosse ; 7, 11, 6 ; 33 min |
+    | Convoi (24) | escorte 15, défense 9 ; 7 min | escorte 15, défense 9 ; 7 min |
+    | Attrition (24) | 0 nul ; 12, 4, 8 ; 11 min | 0 nul ; 10, 7, 7 ; 13 min |
+    | Régicide (15) | 6, 2, 7 ; 33 min | 2, 6, 7 ; 33 min |
+    | Survie (24) | vague moyenne 15,5 ; 18 min | 16,5 ; 20 min |
+    | Difficile contre Normale (revenu égal, 48 puis 96 parties) | 41 (85 %), 1 nul ; 81 (84 %), 1 nul | 44 (92 %), 0 nul ; 85 (89 %), 0 nul |
+    | Campagnes entre IA (`CAMPAIGN=1`, 36) | 36 finies, médiane 13 min, moyenne 16,5, de 4 à 43 | 36 finies, médiane 13 min, moyenne 17,8, de 4 à 52 |
+    | Personnalités (40, banc par défaut) | 56, 31, 19, 88, 44 %, 2 nuls, 40 min | 69, 38, 38, 56, 50 %, 0 nul, 41 min |
+
+    Les « 75 % » de la Difficile cités à l'ouverture dataient du 2026-11-24 ; sur 5ca8300 elle en était déjà à 84 ou 85 %.
+    Après le réglage, 4 parties de plus sur 96 (+5 points, un écart-type et demi) : les vétérans profitent un peu plus au camp
+    qui gagne ses combats, sans que rien ne soit donné à la Difficile. Campagnes : même médiane ; la moyenne prend 1,3 min,
+    tirée par des grandes galaxies à deux qui s'allongent (24 → 40, 25 → 52, 31 → 45 min) quand d'autres raccourcissent
+    (28 → 13, 20 → 9) ; 13 campagnes sur 36 finissent à la même minute. Les races : Nairan à 60 % sur 72 parties
+    après les vétérans, mais 56 % sur 108, et les graines 13 à 18 donnent 12, 11 et 13 victoires sur 24 : le bruit de 48
+    parties par race (±7 points).
+  - Bancs finis à 14 h 26 (le dernier : races sur 108 parties) ; suite complète verte avant le dernier commit (979 tests).
+  - Ouvert : cuirassés (45 %) et Titans (50 %, 46 construits) restent au-dessus de 40 % de rang 1 ou plus ; un rang 1 des
+    grands plus haut ferait tomber remparts et transporteurs (à 2,5 : aucun rempart classé). L'économe reste la plus forte
+    (63 à 71 %) et l'agressive la plus faible (33 à 38 %). La Difficile gagne un peu plus contre la Normale (84 → 89 % sur
+    96 parties) et les campagnes les plus longues s'allongent (moyenne +1,3 min, médiane inchangée) : dans le bruit, à
+    surveiller. Frégates (0,1 %) et soutiens (0 %) n'ont presque jamais d'élite.
+- Survie, courbe adoucie (2026-12-11, demande de l'utilisateur : la difficulté montait d'un coup, la production ne suivait plus ; les trois pistes validées). Valeur d'une vague par seconde, avant → après : 24 → 21 cr/s à la vague 5, 76 → 59 à la 10, 174 → 112 à la 15, 342 → 177 à la 20, 742 → 350 à la 30 ; face à un revenu linéaire (station 6 à 18, mines 8, primes de 20 %). Changements : budget `400 + 250n + 20n²` (35n² avant), récompense de vague = 12 % du budget d'une place (`Survival.RewardShare`, plancher `200 + 40·vague` : 1 484 à la vague 20 au lieu de 1 000), délai plancher 70 s au lieu de 50 (`MinInterval`, atteint à la vague 11). Les mercenaires servent à convertir cet argent en vaisseaux sans attendre la file. Mesuré seulement par le calcul, pas en partie : à rejouer pour juger la sensation.
+- Prix et puissances des classes (2026-12-24, demande « porte les valeurs trouvées dans godot » ; branche `equilibrage-unites`, depuis `dev` db67a4c, fusionnée dans `dev` le même jour). Les valeurs viennent d'une recherche automatique faite hors du dépôt (un banc de duels d'une seule classe contre une autre, à crédits égaux, avec le vrai simulateur ; sources et README dans `~/Documents/perso/sandbox_ship_banc`). Onze classes réglées à la fois, un seul réglage chacune, jusqu'à ce que chacune garde environ la moitié de la valeur contre les dix autres.
+  - Prix (`Sim/Data/Units.cs`, le prix d'un ordre, escadron compris) : éclaireur 400 → 390 (les 3), chasseur 300 → 290 (les 4), bombardier 500 → 480 (les 3), corvette 450 → 680 (les 2), torpilleur 500 → 330, frégate 650 → 690. Le Transporteur garde son prix.
+  - Puissance (`Ships.Power`, lue par `Ships.PowerOf`) : croiseur ×1,15, cuirassé ×1,2, Titan ×2,6, Léviathan ×1,95, appliquée à la définition, au chargement : coque, bouclier, dégâts de toute arme (la flak comprise) et coque de chaque pièce (tourelles, hangars, générateurs de bouclier). Les nombres écrits dans le tableau des classes restent les anciens ; le Colosse et la Sentinelle ne bougent pas.
+  - Transporteur : 8 appareils par hangar au lieu de 10, un lancement toutes les 17,5 s au lieu de 14. Seul son hangar change : `CarrierHangar` reste la base du Léviathan et du Colosse, qui en dérivent (`Cap` à 10 pour le Léviathan).
+  - Mesuré avant de porter (simulateur de `dev` db67a4c, cinq graines neuves, duels d'une classe, plaine, capacités automatiques, sans héros, recherche, terrain ni IA) : classes entre 35 et 65 de 5 sur 10 à 10 sur 10 à 14 000 cr, de 4 à 10 sur 10 à 28 000 cr, de 5 sur 11 à 11 sur 11 à 32 000 cr, mais 6 sur 10 seulement à 20 000 cr (un seul Titan entier, quatre cuirassés à 4 % de valeur de moins que 59 corvettes : les duels sont presque tout ou rien près de la parité). Il reste environ la moitié des duels décidés à 90 contre 10 ou plus : le torpilleur à 330 cr bat à 100 % le croiseur, le Transporteur, le cuirassé et le Titan, et perd à 100 % contre le chasseur, le bombardier et la corvette.
+  - Tests : `PowerTests` (nouveau) fixe les prix, les facteurs et les hangars. `TurretsTests` et `FixtureTests` multiplient leurs références (celles d'avant ou de la version web) par `Ships.PowerOf`, et `FixtureTests` ne compare plus le prix des quatre classes reprises de la version web (`Repriced`). `StructuresTests` et `SurvivalTests` calculent leurs attentes depuis le prix au lieu de les écrire ; `GalaxyAiTests` met cinq frégates en menace au lieu de six, pour que le renfort reste d'un seul croiseur.
+  - Deux tests à tirage ajustés, mesures à l'appui. `RelationsTests` (les IA rallient des indépendants) passe de la graine 1 à la 36 : sur les graines 1 à 40, elles rallient dans six parties avant (1, 3, 10, 20, 36, 40) et dans six après (19, 22, 27, 33, 36, 40) ; même fréquence, autre tirage. `PersonalityTests` tolère un niveau de recherche d'écart par partie entre l'IA technologique et chacune des autres (la comparaison à la moyenne des autres reste stricte) : sur huit graines, l'agressive cherchait déjà plus que la technologique avant ce changement (0,425 contre 0,363 niveau par minute, 0,375 contre 0,350 après), et le test ne passait que par une égalité.
+  - Vérifié : suite complète 0 échec (1 323 réussis, 20 ignorés) ; build Debug du jeu sans avertissement ; `lang.py --check` 0 sur 2 801 ; aucun ancien prix écrit dans les textes du jeu. Le banc rejoué sur ce code, sans surcharge, rend les mêmes 325 duels que la recherche (toutes les paires, quatre budgets), 0 différent.
+  - Effet à prix inchangé : la valeur d'un vaisseau reste son prix (`Ships.UnitValue`), donc l'IA de campagne sous-estime les flottes de croiseurs, de cuirassés, de Titans et de Léviathans (`FleetStrength`) ; non mesuré. L'amiral, qui vole en cuirassé, gagne aussi le ×1,2.
+  - Campagnes entre IA, graines 1 à 40 : la durée moyenne passe d'environ 17 300 à 19 000 pas. La graine 31 finit au pas 61 884, contre 21 480 avant : une partie longue, pas un blocage.
+  - Parties entières (`BALANCE=1`, puis les mêmes parties portées à 24 graines : 144 parties, 96 par race, graines égales des deux côtés). Banc officiel de 36 parties : Kla'ed 33 %, Nairan 71 %, Nautolan 46 %. Sur 24 graines :
+
+    | | `dev` db67a4c | Branche | Prix seuls | Puissances et hangar seuls |
+    | --- | --- | --- | --- | --- |
+    | Kla'ed | 50 % | 40 % | 44 % | 50 % |
+    | Nairan | 57 % | 66 % | 62 % | 55 % |
+    | Nautolan | 40 % | 45 % | 44 % | 45 % |
+    | Nairan contre Kla'ed (sur 48) | 23 | 32 | 31 | 25 |
+    | Nuls | 3 | 0 | 0 | 0 |
+    | Survie, vague moyenne (24 parties) | 16,9 | 11,8 | 15,7 | 12,0 |
+
+    C'est l'état d'avant les deux corrections ci-dessous. Attrition (24 parties) : même durée, 13 renforts des deux côtés. Durée médiane des parties inchangée (36 min).
+  - Correction des vagues (demande « fais les deux corrections et remesure avant de fusionner »). `Ships.Weight` (valeur × puissance) remplace `Ships.UnitValue` dans le budget des vagues de Survie et d'Attrition. Seul, ce changement ne rendait rien (vague moyenne 11,8) : la Survie durcissait par ses boss, posés hors budget (le Titan de la vague 10, le Léviathan de la 15). Un boss de Survie garde donc la force que sa classe avait avant la puissance (`Survival.Ease` pour la coque, le bouclier et les pièces ; `Combat.DamageMult` pour les dégâts). Mesuré sur les mêmes 24 parties : vague moyenne 16,3 contre 16,9 sur `dev` (écart −0,5 ± 1,3), meilleure partie à la vague 28 contre 30. Retirer le surcoût du boss à son escorte, autre règle essayée, ne donnait que 12,6. Attrition : 12 min et 12,2 renforts contre 13 et 12,8.
+  - Races : aucun prix changé, faute de coupable. Un plan croisé de 1 152 parties (Corvette, Torpilleur, et les quatre petits écarts ensemble, chacun à l'ancien ou au nouveau prix) ne montre aucun effet hors du bruit ; le plus grand est celui de la Corvette, +4,9 ± 4,0 points pour les Nairan. Sur 288 parties neuves (graines 25 à 72, les mêmes des deux côtés, 192 par race) :
+
+    | | `dev` db67a4c | Branche | Écart |
+    | --- | --- | --- | --- |
+    | Kla'ed | 54 % | 42 % | −11,5 ± 4,8 |
+    | Nairan | 57 % | 57 % | −0,5 ± 4,7 |
+    | Nautolan | 36 % | 51 % | +15,1 ± 4,7 |
+    | Nuls | 6 | 0 | |
+
+    L'avance des Nairan vue sur les 24 premières graines n'est pas confirmée. Le changement réel est ailleurs : les Nautolan remontent et les Kla'ed descendent, l'écart entre la première et la dernière race passant de 21 à 15 points. Pas mesuré : les niveaux d'IA, les autres modes, la campagne au-delà des 40 parties ci-dessus, le terrain.
+- Trait des Kla'ed (2026-12-24, demande « règle la baisse des Kla'ed par leur trait de race ») : armes +22 % au lieu de +15 %, boucliers −10 % inchangés (`Factions.Defs`, texte du trait, traduction, README). Les prix et puissances du même jour les avaient fait passer sous la moitié des escarmouches.
+  - Réglage : sept couples dégâts et boucliers, 192 parties chacun sur les mêmes graines (101 à 148, duels des Kla'ed seulement). Dix points de dégâts de plus valent +8,8 ± 1,5 points de victoires, dix points de boucliers +0,7 ± 2,3 : seul le levier des dégâts agit.
+  - Vérifié sur des graines neuves (149 à 220, 432 parties, 288 par race) :
+
+    | | Armes +15 % | Armes +22 % |
+    | --- | --- | --- |
+    | Kla'ed | 45 % | 50 % |
+    | Nairan | 58 % | 51 % |
+    | Nautolan | 47 % | 49 % |
+
+    Sur l'ensemble des graines 101 à 220, les Kla'ed passent de 45,2 à 49,2 % (480 parties de chaque côté, ± 2,3).
+  - Autres modes (72 parties chacun, 48 par race, environ 7 points de bruit) : en régicide, Kla'ed 42 → 50 %, Nautolan 69 → 67 %, Nairan 40 → 33 % ; en zones, Kla'ed 35 → 31 %, Nairan 73 → 81 %, Nautolan 42 → 38 %. Les chiffres des zones étaient trompeurs, faute de parties : l'avance des Nairan, mesurée ensuite sur 1 800 parties, était de 60 % (entrée suivante).
+  - Suite complète 0 échec (1 327 réussis, 20 ignorés). Pas mesuré : la campagne, les niveaux d'IA, le terrain.
+- Avance des Nairan en zones (2026-12-25, demande « règle l'avance des Nairan en mode Zones »). Une balise démasque les vaisseaux camouflés dans son cercle de 320 (`ZoneControl.Unmask`) : leur camouflage s'arrête, son temps de recharge court toujours. Ailleurs, et dans les autres modes, le camouflage ne change pas. L'objectif affiché pendant la partie le dit.
+  - Cause, cherchée par retraits sur 600 parties chacun (graines 201 à 300, Nairan à 57 % sur `dev`) : sans les as, 45 % ; sans camouflage, 42 % ; sans les ingénieurs, parties identiques (l'IA n'en construit pas ici). L'as Nairan, ni vu ni touché et aux dégâts doublés, décidait les mêlées que le mode impose autour des balises.
+  - Écartés : une IA qui attend le nombre avant d'attaquer une balise gardée (58 et 60 %) ; un vaisseau camouflé qui ne compte plus pour tenir la balise (56 %) ; plus de recharge des boucliers dans les balises (54 %), et la même avec la règle retenue (46 %, mais Nautolan à 56 %).
+  - Vérifié sur des graines neuves (301 à 500, 1 200 parties de chaque côté, 800 par race) :
+
+    | Zones | `dev` dd9320b | Avec la règle | Écart |
+    | --- | --- | --- | --- |
+    | Kla'ed | 44 % | 47 % | +3,4 ± 1,1 |
+    | Nairan | 62 % | 55 % | −7,0 ± 1,6 |
+    | Nautolan | 44 % | 48 % | +3,6 ± 1,2 |
+
+    Il reste un léger avantage Nairan (54 % sur l'ensemble des graines 201 à 500, contre 60 %). Durée médiane inchangée (12,4 min).
+  - Suite complète 0 échec (1 328 réussis, 20 ignorés), build Debug du jeu sans avertissement, `lang.py --check` 0 sur 2 809. Pas mesuré : entre joueurs, à plus de deux camps, sur les cartes avec terrain. L'IA peut encore gaspiller son camouflage dans une balise. Banc et résultats : `~/Documents/perso/sandbox_ship_banc/zones`.
+- Artillerie, Rempart et Torpilleur en flotte mixte (2026-12-25, demande « des améliorations à faire ? », points 4 et 5 validés ;
+  branche `ameliorations`). Aux duels à crédits égaux, l'Artillerie et le Rempart perdaient presque tout, et le Torpilleur gagnait
+  tout ou rien. Un duel ne dit rien d'un rôle : ces classes sont mesurées dans une flotte.
+  - **Banc.** Une bataille de campagne en plein espace, IA des deux côtés, même race, 24 000 crédits : une flotte de base contre la
+    même dont un quart du budget passe dans la classe mesurée, chaque graine jouée dans les deux rôles, sur trois bases (mélange,
+    légère, lourde). La marge est l'écart de ce qui reste, en part du budget ; un quart du budget mal placé suffit à perdre, 0 vaut
+    la base. Le siège oppose la même flotte à une station de niveau 3, quatre plateformes de niveau 2 et une garnison.
+  - **Avant** (30 batailles par case) : Soutien +0,07, Frégate et Chasseur +0,06, Corvette −0,10, Torpilleur −0,20, Transporteur −0,21,
+    Croiseur −0,23, Cuirassé −0,35, Bombardier −0,45, **Rempart −0,47**, Croiseur furtif −0,60, **Artillerie −0,63**, Brouilleur −0,63.
+  - **Torpilleur : inchangé.** 97 % de victoires contre la flotte lourde, 0 à 3 % ailleurs, et la même moyenne que ses voisins : c'est
+    un contre, comme son texte le dit.
+  - **Artillerie.** Ni la moitié du prix ni le double de dégâts n'y changeaient rien. En suivant ses obus : elle vit jusqu'au bout du
+    combat, mais la défense ponctuelle en abat 56 à 81 %, avec la résistance d'une simple torpille, et ils font 14 dégâts par seconde
+    pour 1 000 crédits quand le Torpilleur en fait 54. Un obus impossible à abattre ne suffit pas non plus (−0,52). Ensemble : dégâts
+    120 → 240, obus à 40 de résistance au lieu de 8 (`Combat.Toughness`), 1 400 → 1 100 crédits. Sur les bâtiments, ×1,5 au lieu de
+    ×2,5 : un obus y fait 360 au lieu de 300.
+  - **Rempart.** 1,9 point de vie par crédit, autant qu'une Frégate, qui a des armes. Coque 3 200 → 4 800, boucliers 1 800 → 2 700,
+    2 600 → 2 000 crédits.
+  - **Après**, sur des graines neuves (24 batailles par case) : Artillerie −0,18, Rempart −0,18, Torpilleur −0,18, Croiseur −0,24.
+    Au siège, l'Artillerie passe de −0,40 à +0,08 (la flotte sans elle : +0,19).
+  - Pas touché, mais vu au passage : Brouilleur, Croiseur furtif et Bombardier restent loin derrière à un quart du budget. Les deux
+    premiers sont des outils qu'on prend à l'unité ; le Bombardier, le vaisseau que l'IA construit le plus, mérite sa propre mesure.
+- Assaut recalé (2026-12-25, contrôle du réglage précédent ; branche `ameliorations`). Le mode oppose des flottes et des bâtiments
+  fixés dans le code : chaque changement d'unités le déplace. La défense ne gagnait déjà plus que 18 parties sur 72 depuis les prix
+  et puissances du 2026-12-24, et 5 sur 72 avec les nouveaux obus de siège. Seule la flotte d'attaque change (`Assault.Armada`) :
+
+    | Flotte d'attaque (9 frégates, 4 bombardiers, 2 soutiens, et…) | Victoires de la défense |
+    | --- | --- |
+    | 4 torpilleurs, 3 croiseurs, 2 artilleries (avant) | 5 sur 72 |
+    | 4 torpilleurs, 3 croiseurs, 1 artillerie | 4 sur 48 |
+    | 4 torpilleurs, 3 croiseurs | 13 sur 48 |
+    | 4 torpilleurs, 2 croiseurs, 1 artillerie | 18 sur 48 |
+    | **3 torpilleurs, 2 croiseurs, 1 artillerie** (retenue) | 23 sur 48, puis 32 sur 72 (graines neuves) |
+
+  - Durée médiane 5 → 12 min : l'affrontement d'ouverture ne décide plus seul.
+  - Reste ouvert : à l'Assaut, les Kla'ed gagnent 71 % de leurs parties (Nairan 42, Nautolan 36 ; 120 parties, environ 5 points de
+    bruit). Ils y étaient déjà devant (56 à 63 % aux mesures de novembre) ; un résultat décidé d'avance pour l'attaque le cachait.
+  - Convoi : la défense gagne 28 parties sur 48 (33 avant les unités). Survie : vague moyenne 15,8 → 16,2. Rien à y changer.
+- Races, contrôle après le réglage des unités (2026-12-25) : escarmouches entre IA, 396 parties (graines 401 à 466), Kla'ed 50 %,
+  Nairan 48 %, Nautolan 52 % (± 3). Rien à corriger.
+- Régicide remesuré (2026-12-25), **rien de changé**. L'écart existe : sur 540 parties (graines 201 à 290), Kla'ed 54 %,
+  Nairan 41 %, Nautolan 54 % (± 3) ; avant le réglage des unités, 52, 40 et 56 % sur 300 parties. Les Nairan perdent contre
+  les deux autres (72 contre 108, 77 contre 103).
+  - Essai : à la mort subite, le vaisseau amiral garde la moitié de ses boucliers au lieu du quart (l'amirale nairane en vit), et sa
+    coque ne se répare plus seule (la Mère-nef régénère 1 % par seconde), repli de l'IA compris. Mêmes 540 parties :
+
+    | Régicide | Actuel | Avec l'essai | Écart |
+    | --- | --- | --- | --- |
+    | Kla'ed | 54 % | 55 % | +0,6 ± 1,5 |
+    | Nairan | 41 % | 44 % | +2,8 ± 1,7 |
+    | Nautolan | 54 % | 51 % | −3,3 ± 1,7 |
+
+  - Écarté : trois points à peine, dans le bruit sur les graines neuves seules (251 à 290 : +2,5 ± 2,5 et −2,5 ± 2,8), au prix d'un
+    trait de race retiré à un seul vaisseau. 52 parties sur 540 changent de vainqueur : la solidité du vaisseau amiral décide
+    peu de ce mode.
+  - Piste, pas essayée : l'usure de l'amirale nairane par les appareils lancés (« Régicide » dans `ia.md`), donc l'escorte.
+  - Bancs du lot : `~/Documents/perso/sandbox_ship_banc/{campagne,mixte,ameliorations}`, un mode d'emploi dans chacun ; l'essai écarté
+    y est gardé (`ameliorations/regle_regicide_ecartee.patch`).

@@ -23,6 +23,29 @@ public class GalaxyAiTests
     static bool Heading(Fleet f, int planet) => f.At == planet || f.To == planet || f.Path.Contains(planet);
 
     [Fact]
+    public void Its_purchases_draw_from_their_own_stream()
+    {
+        var g = Versus("Nadir");
+        var before = g.Seed;
+        g.Factions[Faction.Nairan].Credits = 50000;
+        RunGalaxy(g, 30);
+        Assert.NotEqual(0, g.AiSeed);
+        Assert.Equal(before, g.Seed);
+        Assert.Equal(g.AiSeed, GalaxySave.Deserialize(GalaxySave.Serialize(g))!.AiSeed);
+    }
+
+    [Fact]
+    public void Weighs_a_fleet_by_the_power_of_its_hulls_not_by_their_price_alone()
+    {
+        var titan = Battle.FleetValue(new() { [ShipClass.Titan] = 1 });
+        // As many credits in Frigates, a class whose power is 1.
+        var frigates = Battle.FleetValue(Frigates(1)) * (Ships.UnitValue(ShipClass.Titan) / Ships.UnitValue(ShipClass.Frigate));
+        Expect.Close(Ships.PowerOf(ShipClass.Titan), titan / frigates, 6);
+        var admiral = Heroes.Of(Faction.Nairan).First(h => h.Id.Role == HeroRole.Admiral);
+        Expect.Close(admiral.Cost * Ships.PowerOf(ShipClass.Dreadnought), Battle.FleetValue([], [admiral.Id]), 6);
+    }
+
+    [Fact]
     public void A_menaced_planet_no_fleet_can_save_gets_mercenaries_when_the_AI_is_rich()
     {
         foreach (var rich in new[] { true, false })

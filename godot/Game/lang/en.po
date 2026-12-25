@@ -8120,8 +8120,8 @@ msgid "Vaisseau de ligne lourd : canon à rail, lasers, lance-roquettes et flak.
 msgstr "A heavy ship of the line: railgun, lasers, rocket launchers and flak."
 
 #: Game/scripts/Ui/Codex.cs
-msgid "Un mur : solide comme un cuirassé pour moins cher, il attire le feu ennemi."
-msgstr "A wall: as tough as a dreadnought for less, it draws the enemy's fire."
+msgid "Un mur : plus solide qu'un cuirassé pour bien moins cher, il attire le feu ennemi."
+msgstr "A wall: tougher than a dreadnought for far less, it draws the enemy's fire."
 
 #: Game/scripts/Ui/Codex.cs
 msgid "Presque sans canons, mais deux grands hangars qui lancent sans cesse."
@@ -8144,8 +8144,8 @@ msgid "Le vaisseau ultime, au prix d'une flotte entière : ses quatre générate
 msgstr "The ultimate ship, at the price of a whole fleet: its four shield generators are the key."
 
 #: Game/scripts/Ui/Codex.cs
-msgid "Obus de siège à très longue portée contre les défenses, perdu de près."
-msgstr "Very long-range siege shells against defenses, lost up close."
+msgid "Obus de siège à très longue portée, durs à abattre, contre les défenses et les grosses coques ; perdue de près."
+msgstr "Very long-range siege shells, hard to shoot down, against defenses and big hulls; lost up close."
 
 #: Game/scripts/Ui/Codex.cs
 msgid "Rapide, par deux : son écran de flak abat appareils, torpilles et obus."

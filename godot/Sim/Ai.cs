@@ -199,7 +199,7 @@ public static class Ai
             && (Ships.Defs[c].Limit is not int limit
                 || (f.AI.Big is null && fleet >= 8 && f.Credits >= Ships.Cost(c, f.Race) / 4 && Structures.InService(world, f.Id, c) < limit))).ToList();
         var total = options.Sum(c => weights[c]);
-        var r = Rand(world) * total;
+        var r = AiRand(world) * total;
         foreach (var c in options)
         {
             r -= weights[c];
@@ -305,7 +305,7 @@ public static class Ai
         // personality; the technological one still researches most, by its odds.
         var researches = f.Researching is null && ai.Big?.Kind != GoalKind.Research && Open(GoalKind.Research) && Structures.HasLab(world, f.Id);
         var researchOdds = def.ResearchOdds * Difficulties[ai.Difficulty].Research;
-        if ((ai.Personality == Personality.Technological || Difficulties[ai.Difficulty].Adapts) && researches && Rand(world) < researchOdds
+        if ((ai.Personality == Personality.Technological || Difficulties[ai.Difficulty].Adapts) && researches && AiRand(world) < researchOdds
             && PickTech(f, station) is TechId first) return new AIGoal(GoalKind.Research, Tech: first);
         // Outmatched: dig in before anything else, around the station, what the enemy comes for.
         var platforms = Count(world, f, "platform");
@@ -316,25 +316,25 @@ public static class Ai
         if (CanSave(world, f, station) && f.Credits - (ai.Guarded ? ai.BigSaved : 0) >= Station.Levels[station.Level].UpgradeCost) return new AIGoal(GoalKind.Upgrade);
         var room = Structures.PlatformRoom(world, f.Id) > 0;
         var wanted = station.Level * def.Platforms;
-        if (placing && room && platforms < wanted && Rand(world) < def.PlatformOdds) return new AIGoal(GoalKind.Platform);
+        if (placing && room && platforms < wanted && AiRand(world) < def.PlatformOdds) return new AIGoal(GoalKind.Platform);
         // Every place it wants taken, a level up for one that stands; digging in, whatever its personality.
         var tierOdds = defensive ? Math.Max(def.TierOdds, 0.25) : def.TierOdds;
-        if (tierOdds > 0 && Open(GoalKind.Tier) && (!room || platforms >= wanted) && NextTier(world, f, station) is { } tier && Rand(world) < tierOdds)
+        if (tierOdds > 0 && Open(GoalKind.Tier) && (!room || platforms >= wanted) && NextTier(world, f, station) is { } tier && AiRand(world) < tierOdds)
             return new AIGoal(GoalKind.Tier, Target: tier.Id);
         // Mid game, expand: an outpost by a free field beyond reach, once the mines nearby are
         // taken, while it has a use for one more.
-        if (station.Level >= 2 && mines >= 3 && mines < def.Mines && Open(GoalKind.Outpost) && Count(world, f, "outpost") < def.Outposts && fleet >= 2 && Rand(world) < def.OutpostOdds && FarFields(world, f, station).Count > 0)
+        if (station.Level >= 2 && mines >= 3 && mines < def.Mines && Open(GoalKind.Outpost) && Count(world, f, "outpost") < def.Outposts && fleet >= 2 && AiRand(world) < def.OutpostOdds && FarFields(world, f, station).Count > 0)
             return new AIGoal(GoalKind.Outpost);
         if (Open(GoalKind.Structure))
         {
-            if (fleet >= 3 && Count(world, f, "repairDock") == 0 && Rand(world) < 0.1) return new AIGoal(GoalKind.Structure, BuildableType.RepairDock);
-            if (Count(world, f, "lab") == 0 && Rand(world) < def.LabOdds) return new AIGoal(GoalKind.Structure, BuildableType.Lab);
-            if (station.Level >= 3 && Count(world, f, "ionCannon") == 0 && Rand(world) < 0.15) return new AIGoal(GoalKind.Structure, BuildableType.IonCannon);
+            if (fleet >= 3 && Count(world, f, "repairDock") == 0 && AiRand(world) < 0.1) return new AIGoal(GoalKind.Structure, BuildableType.RepairDock);
+            if (Count(world, f, "lab") == 0 && AiRand(world) < def.LabOdds) return new AIGoal(GoalKind.Structure, BuildableType.Lab);
+            if (station.Level >= 3 && Count(world, f, "ionCannon") == 0 && AiRand(world) < 0.15) return new AIGoal(GoalKind.Structure, BuildableType.IonCannon);
             // The endgame weapon, once most of its price is there: the rest is saved up while waiting.
             if (station.Level >= Buildables.Defs[BuildableType.StarLance].MinStationLevel && Count(world, f, "starLance") == 0 && fleet >= def.LanceFleet && f.Credits >= Buildables.Defs[BuildableType.StarLance].Cost * 0.8
-                && Rand(world) < def.LanceOdds) return new AIGoal(GoalKind.Structure, BuildableType.StarLance);
+                && AiRand(world) < def.LanceOdds) return new AIGoal(GoalKind.Structure, BuildableType.StarLance);
         }
-        var tech = researches && Rand(world) < researchOdds ? PickTech(f, station) : null;
+        var tech = researches && AiRand(world) < researchOdds ? PickTech(f, station) : null;
         if (tech is TechId t) return new AIGoal(GoalKind.Research, Tech: t);
         // A capital ship once its station allows one and none is in service: it takes the place of a
         // hero being saved for, and what is free goes aside for it. Picked by chance among the other
@@ -354,7 +354,7 @@ public static class Ai
             var r = CanBuildHero(world, f.Id, h.Id);
             return r.Ok || r.Reason == NoCredits;
         });
-        if (hero is not null && Rand(world) < 0.12)
+        if (hero is not null && AiRand(world) < 0.12)
         {
             var goal = new AIGoal(GoalKind.Hero, Hero: hero.Id);
             if (Free(f) >= hero.Cost) return goal;
@@ -504,8 +504,8 @@ public static class Ai
         var r = Result.Fail("Aucun emplacement");
         for (var i = 0; i < 6 && !r.Ok; i++)
         {
-            var a = bearing + (Rand(world) - 0.5) * Math.PI;
-            var d = Station.Radius + 150 + Rand(world) * 300;
+            var a = bearing + (AiRand(world) - 0.5) * Math.PI;
+            var d = Station.Radius + 150 + AiRand(world) * 300;
             r = PlaceStructure(world, f.Id, type, station.X + Math.Cos(a) * d, station.Y + Math.Sin(a) * d);
             if (!r.Ok && r.Reason == NoCredits) break;
         }
@@ -521,8 +521,8 @@ public static class Ai
             var bearing = Math.Atan2(toward.Y - z.Y, toward.X - z.X);
             for (var i = 0; i < 4; i++)
             {
-                var a = bearing + (Rand(world) - 0.5) * Math.PI;
-                var d = 80 + Rand(world) * z.R * 0.6;
+                var a = bearing + (AiRand(world) - 0.5) * Math.PI;
+                var d = 80 + AiRand(world) * z.R * 0.6;
                 r = PlaceStructure(world, f.Id, BuildableType.Platform, z.X + Math.Cos(a) * d, z.Y + Math.Sin(a) * d);
                 if (r.Ok || r.Reason == NoCredits) return r;
             }
@@ -898,7 +898,7 @@ public static class Ai
         ai.NextScout = world.Time + ScoutEvery;
         var scout = ready.Find(e => e.Order is null && e.Cls == ShipClass.Scout);
         if (scout is null) return;
-        var field = world.Fields[(int)(Rand(world) * world.Fields.Count)];
+        var field = world.Fields[(int)(AiRand(world) * world.Fields.Count)];
         if (Haunted(RaidBoss(world), field)) return;
         scout.Stance = Stance.Passive;
         Movement.IssueMove(world, [scout.Id], field.X, field.Y);

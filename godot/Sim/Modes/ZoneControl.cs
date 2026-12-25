@@ -52,6 +52,9 @@ public static class ZoneControl
         return false;
     }
 
+    /// <summary>Whether a ship is close enough to a beacon for it to end its cloak.</summary>
+    public static bool Lit(World world, Entity e) => world.Mode.Beacons.Exists(b => Dist(e, b) <= Radius);
+
     /// <summary>
     /// A beacon ends the cloak of any ship around it. Ships must gather there to hold it, and an ace
     /// neither seen nor touched, its blows doubled, decided the fights for it: between AIs, the
@@ -61,7 +64,7 @@ public static class ZoneControl
     {
         foreach (var e in world.Entities)
         {
-            if (e.Kind != EntityKind.Ship || !Vision.Cloaked(e) || !world.Mode.Beacons.Exists(b => Dist(e, b) <= Radius)) continue;
+            if (e.Kind != EntityKind.Ship || !Vision.Cloaked(e) || !Lit(world, e)) continue;
             foreach (var a in e.Abilities) if (a.Id == Data.AbilityId.Cloak) a.Active = 0;
         }
     }

@@ -12,6 +12,18 @@ public class AiTests
         Scenario.CreateSkirmish(new SkirmishOptions { Player = Faction.Klaed, Enemies = [Faction.Nairan], EnemyAI = true, Seed = seed });
 
     [Fact]
+    public void Its_choices_draw_from_their_own_stream()
+    {
+        var w = Skirmish(5);
+        var before = w.Seed;
+        for (var i = 0; i < 50; i++) Ai.PickShip(w, w.Factions[Faction.Nairan], StationOf(w, Faction.Nairan)!);
+        Assert.Equal(before, w.Seed);
+        // Saved with the battle, or the AI would start its draws over at every load.
+        Assert.NotEqual(0, w.AiSeed);
+        Assert.Equal(w.AiSeed, StateWire.Read<World>(StateWire.Write(w)).AiSeed);
+    }
+
+    [Fact]
     public void Counters_what_it_has_seen_flak_frigates_against_swarms_torpedoes_against_big_hulls()
     {
         var w = Skirmish(5);

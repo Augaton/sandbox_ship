@@ -70,9 +70,13 @@ public static class Battle
 
     public static int CountShips(ShipCounts ships) => Data.Ships.All.Sum(ships.Of);
 
-    /// <summary>Total build cost: a rough measure of fighting strength.</summary>
+    /// <summary>
+    /// A rough measure of fighting strength, in credits: the price of the ships times their power (Ships.Weight), since a class made
+    /// stronger at the same price is worth that much more in a fight. A hero is weighed with the power of the class it flies.
+    /// </summary>
     public static double FleetValue(ShipCounts ships, IEnumerable<HeroId>? heroes = null) =>
-        Data.Ships.All.Sum(c => ships.Of(c) * Data.Ships.UnitValue(c)) + (heroes ?? []).Sum(h => Data.Heroes.Defs[h].Cost);
+        Data.Ships.All.Sum(c => ships.Of(c) * Data.Ships.Weight(c))
+        + (heroes ?? []).Sum(h => Data.Heroes.Defs[h].Cost * Data.Ships.PowerOf(Data.Heroes.Defs[h].Base));
 
     /// <summary>
     /// All of a side's ships round (x, y), facing `angle`, as its fleets left the galaxy: what is

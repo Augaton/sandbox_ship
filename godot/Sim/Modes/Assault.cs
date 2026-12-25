@@ -28,12 +28,16 @@ public static class Assault
     // with 8 the defense won 72 of 108, with 9, 58; with 10, 38. Then veterans, station doctrines
     // and the AI of 2026-11-24: with 9 frigates and 2 battlecruisers it won 58 of 72; with a tenth
     // frigate, 36; an eleventh, 40; a third battlecruiser, 35, the races closest (2026-12-02).
+    // Then the prices and powers of 2026-12-24 and sturdier siege shells: that armada (9 frigates,
+    // 4 torpedo ships, 3 battlecruisers, 2 artillery) left the defense 5 games of 72.
+    // Out of 48 games: with 1 artillery, 4; with none, 13; with 1 artillery and 2 battlecruisers,
+    // 18; with 3 torpedo ships on top of that, 23, then 32 of 72 on fresh seeds: kept (2026-12-25).
     static readonly (ShipClass Cls, int Count)[] Armada =
     [
-        (ShipClass.Frigate, 9), (ShipClass.Torpedo, 4), (ShipClass.Bomber, 4), (ShipClass.Support, 2),
-        (ShipClass.Battlecruiser, 3),
-        // Against platforms three times as sturdy as when the rest was measured: siege guns.
-        (ShipClass.Artillery, 2),
+        (ShipClass.Frigate, 9), (ShipClass.Torpedo, 3), (ShipClass.Bomber, 4), (ShipClass.Support, 2),
+        (ShipClass.Battlecruiser, 2),
+        // Against platforms three times as sturdy as when the rest was measured: a siege gun.
+        (ShipClass.Artillery, 1),
     ];
 
     /// <summary>

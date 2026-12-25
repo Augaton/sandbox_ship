@@ -167,7 +167,7 @@ public static partial class GalaxyAi
         if (!Clumsy(ai) && Crowded(g, side)) options.RemoveAll(c => Ships.Defs[c].Size != SizeClass.Large);
         if (options.Count == 0) return null;
         var total = options.Sum(c => weights[c]);
-        var r = GalaxyRand(g) * total;
+        var r = AiRand(g) * total;
         foreach (var c in options)
         {
             r -= weights[c];
@@ -301,7 +301,7 @@ public static partial class GalaxyAi
             var r = CanBuild(g, side, yard.Id, GalaxyBuild.HeroOf(h.Id));
             return r.Ok || r.Reason == NoCredits;
         });
-        if (yard is not null && hero is not null && GalaxyRand(g) < 0.15) ships.Insert(0, At(yard, GalaxyBuild.HeroOf(hero.Id)));
+        if (yard is not null && hero is not null && AiRand(g) < 0.15) ships.Insert(0, At(yard, GalaxyBuild.HeroOf(hero.Id)));
 
         // A planet facing a stronger enemy fleet next door gets its defenses first; the hard AI
         // answers with ships before that, which fall less easily and can go where they are

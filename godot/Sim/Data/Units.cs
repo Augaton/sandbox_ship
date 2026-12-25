@@ -221,11 +221,13 @@ public static class Ships
     /// <summary>A carrier's hangar: fighters and bombers in turn, many and often.</summary>
     static readonly HangarDef CarrierHangar = new([new(ShipClass.Fighter, 4), new(ShipClass.Bomber, 3)], Cap: 10, Interval: 14);
     /// <summary>
-    /// Siege shells: slow, long-reaching, shot down by point defense; they crack defenses and barely
-    /// touch small craft. They also shell a spot further than the gun reaches, blind if need be.
+    /// Siege shells: slow, long-reaching, hard for point defense to bring down (Combat.Toughness); they crack
+    /// defenses and big hulls, and barely touch small craft. They also shell a spot further than the gun reaches,
+    /// blind if need be. At 120 damage, as easy to shoot down as a torpedo, a mixed fleet lost by bringing them,
+    /// sieges included: point defense stopped 56 to 81 % of them (plan/equilibrage.md, 2026-12-25).
     /// </summary>
-    static readonly WeaponDef SiegeShell = new(WeaponKind.Torpedo, 950, 120, 6, 380,
-        Mult: new SizeMult(Small: 0.1, Medium: 0.5, Large: 1, Structure: 2.5), AreaRange: 1300);
+    static readonly WeaponDef SiegeShell = new(WeaponKind.Torpedo, 950, 240, 6, 380,
+        Mult: new SizeMult(Small: 0.1, Medium: 0.5, Large: 1, Structure: 1.5), AreaRange: 1300);
 
 
     public static readonly IReadOnlyList<ShipClass> All = Enum.GetValues<ShipClass>();
@@ -316,10 +318,10 @@ public static class Ships
                 new(HardpointRole.Engine, -42, 12),
             ],
             Ability: AbilityId.Barrage),
-        // A tank: as tough as a dreadnought for less, one light gun, and it draws the enemy's fire.
+        // A tank: tougher than a dreadnought for less than half its price, one light gun, and it draws the enemy's fire.
         [ShipClass.Bulwark] = new(ShipClass.Bulwark, "Rempart", SizeClass.Large,
-            Hull: 3200, Shield: 1800, ShieldRegen: 12, Speed: 55, Accel: 40, TurnRate: 0.6, Radius: 50,
-            FromHangar: false, Cost: 2600, BuildTime: 40, MinStationLevel: 2,
+            Hull: 4800, Shield: 2700, ShieldRegen: 12, Speed: 55, Accel: 40, TurnRate: 0.6, Radius: 50,
+            FromHangar: false, Cost: 2000, BuildTime: 40, MinStationLevel: 2,
             Weapons: [Weapons.Flak],
             Ability: AbilityId.Taunt),
         // A carrier: next to no guns, but two big hangars that keep launching.
@@ -496,7 +498,7 @@ public static class Ships
         // Outranges every defense but the ion cannon, at the price of being helpless up close.
         [ShipClass.Artillery] = new(ShipClass.Artillery, "Artillerie", SizeClass.Medium,
             Hull: 500, Shield: 150, ShieldRegen: 3, Speed: 60, Accel: 50, TurnRate: 0.9, Radius: 26,
-            FromHangar: false, Cost: 1400, BuildTime: 28, MinStationLevel: 2,
+            FromHangar: false, Cost: 1100, BuildTime: 28, MinStationLevel: 2,
             Weapons: [SiegeShell], Ability: AbilityId.Barrage),
         // Two to an order, quick, flak and point defense: the fleet's screen against craft, torpedoes and shells.
         [ShipClass.Corvette] = new(ShipClass.Corvette, "Corvette", SizeClass.Small,
@@ -561,12 +563,12 @@ public static class Ships
     /// <summary>Price of one order (a ship, or a squadron) for a faction, after its trait.</summary>
     public static double Cost(ShipClass cls, Faction faction) => Js.Round(Defs[cls].Cost * Factions.Trait(faction).Cost);
 
-    /// <summary>Value of a single ship, for strength estimates.</summary>
+    /// <summary>Price of a single ship: bounties, scores, losses. For strength estimates, see <see cref="Weight"/>.</summary>
     public static double UnitValue(ShipClass cls) => Defs[cls].Cost / (Defs[cls].Squad ?? 1);
 
     /// <summary>
-    /// What a single ship weighs in the budget of a wave (survival, attrition): its value times its
-    /// power, since a class made stronger at the same price is worth that much more in a fight.
+    /// What a single ship weighs in a fight, for the budget of a wave (survival, attrition) and the strength
+    /// of a fleet (Battle.FleetValue): its price times its power, since a class made stronger at the same price is worth that much more in a fight.
     /// </summary>
     public static double Weight(ShipClass cls) => UnitValue(cls) * PowerOf(cls);
 

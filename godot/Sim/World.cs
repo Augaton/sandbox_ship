@@ -567,6 +567,8 @@ public sealed class World
     public int NextId = 1;
     /// <summary>State of the mulberry32 generator.</summary>
     public int Seed;
+    /// <summary>State of the AI's own generator (Worlds.AiRand); 0 until it is seeded from Seed.</summary>
+    public int AiSeed;
     /// <summary>The side that won; its allies won with it (Worlds.Won).</summary>
     public Side? Winner;
     public List<Zone> Zones = [];
