@@ -1,0 +1,541 @@
+# Interface
+
+HUD, menus, écrans, codex, didacticiels, ergonomie, réglages graphiques, fonds. Entrées dans l'ordre où elles ont été écrites, la plus récente en dernier.
+
+- Les cercles des zones d'arrivée ne s'affichent plus pendant un glisser-déposer : la silhouette,
+  verte ou rouge avec la raison, suffit.
+- HUD : les choix pas encore débloqués sont masqués ; le prix reste affiché, en rouge s'il
+  manque des crédits.
+- Rempart, Transporteur, Titan, Léviathan, Colosse, Artillerie, Corvette, Brouilleur et Croiseur
+  furtif ont des sprites originaux, dessinés au démarrage par `Render/ShipForge.cs` dans la manière
+  des packs (relief éclairé ramené à leurs palettes), avec leurs réacteurs, leur destruction et un
+  socle sous chaque tourelle.
+- Files de production : la barre de progression de l'élément en cours s'affiche de nouveau (elle
+  restait vide depuis le portage), avec les secondes restantes.
+- Démarrage : le logo du jeu remplace celui de Godot (`boot.png`), puis un écran de chargement
+  au même endroit montre la forge des sprites (sur tous les cœurs : 5 s au lieu de 24) et une
+  astuce. Le même écran passe en fondu entre deux écrans pendant que le suivant se construit.
+- Menu principal : une colonne à gauche, sur une bataille de démonstration (`Sim/Showcase.cs` :
+  deux ou trois factions tirées au hasard, Errants compris, flottes aléatoires, caméra qui suit
+  l'action, sans son) ; une nouvelle commence quand la précédente est finie. Nouvelle partie,
+  options, commandes et crédits s'ouvrent dans un panneau plus large, avec un résumé des choix
+  et le bouton de lancement toujours en bas. Les dialogues en jeu apparaissent en fondu.
+- Nouvelle partie : les modes en cartes (campagne, escarmouche, survie, contrôle de zone, assaut, régicide, bac à
+  sable), puis le salon du mode choisi : jusqu'à six places (toi, une IA à sa difficulté, ouverte, fermée ; joueur
+  distant viendra avec le réseau), race, équipe et couleur (unique) par place, l'ordre des places donnant les
+  positions ; carte, graine et aperçu numéroté ; règles du mode (objectif, durée, raid, brouillard). Le lancement
+  reste grisé, avec la raison, tant que la partie ne tient pas. Le salon est une donnée simple (`Sim/Lobby.cs`, prête
+  à passer sur le réseau) ; le dernier de chaque mode se garde dans `user://lobby.json`, avec une graine neuve.
+- Succès et statistiques (2026-11-03) : 36 succès, dont 4 cachés, et les statistiques du joueur, en logique pure dans
+  `Sim/Profile.cs` (`ProfileTests`), comptés côté jeu par `Core/PlayerProfile.cs` et gardés dans `user://profile.json`
+  (écrit par fichier temporaire, relu borné : un fichier cassé ou forgé donne un profil vide ou borné). Seul le joueur
+  local compte, à la fin de chaque bataille et de chaque campagne ; jamais une capture (`--shot`, `--snap`, sauf avec
+  `--profile=FICHIER`), une rediffusion, le didacticiel, un spectateur ni la bataille du menu. Le temps de jeu est le temps
+  réel passé en bataille ou dans la galaxie, quelle que soit la vitesse. Écran « Profil » au menu, notification au déblocage.
+- Interface, menus et modes (2026-11-04) :
+  - Bataille : le bas de l'écran ne prend plus qu'une rangée tant qu'on ne s'en sert pas. La production démarre repliée sur
+    ses onglets, chacun avec le compte de sa file (« Bâtiments (1) ») ; un onglet l'ouvre, le même la replie, B aussi
+    (`Bindings.Build`, réglable). Repliée, elle garde en vue la file de son dernier onglet quand elle tient quelque chose.
+    Le panneau de sélection n'existe que s'il y a une sélection. En haut, un seul bouton « Menu » ouvre le menu Échap, qui
+    avait déjà options, commandes, recommencer et quitter ; la campagne garde « Retraite ». Les avis passent en haut à
+    gauche (sous la carte du didacticiel quand il est là, `BattleScreen.TutorialBottom`), et un avis déjà affiché se compte
+    (« Construction terminée ×2 ») au lieu de s'empiler.
+  - Objectif : au départ d'une bataille lancée d'un salon, un bandeau sous le panneau du mode dit comment gagner (en assaut,
+    selon le rôle), 9 s puis s'efface ; pas en campagne, au didacticiel, au bac à sable, en rediffusion, en spectateur, ni
+    dans une bataille rejointe en cours (`Hud.BuildObjective`).
+  - Menu : l'accueil passe à cinq entrées (Continuer et Charger s'il y a une sauvegarde, Nouvelle partie, Multijoueur,
+    Profil, Options, Quitter) ; le didacticiel y reste tant qu'aucune bataille n'est jouée, et devient une carte
+    « Entraînement » de Nouvelle partie, à côté du bac à sable ; l'escarmouche y prend toute la largeur au-dessus des quatre
+    autres modes. Crédits en pied de page. Options en onglets (Général, Affichage, Son, Accessibilité, et au menu
+    Commandes), dans le menu comme en bataille (`Options.Page`, la dernière ouverte gardée) ; Profil en deux onglets,
+    statistiques et succès, rediffusions (`Menu.Tabs`). Au salon, le type de carte, le terrain et la graine se replient
+    sous « Plus de réglages », leurs valeurs affichées à côté.
+  - Règles : crédits de départ (1 500, 4 000 ou 10 000 ; escarmouche, zones et régicide seulement : l'assaut a sa
+    forteresse, la survie ses records) et force des vagues en survie (70, 100 ou 140 % de leur budget, `Survival.Strength`,
+    lue dans `World.Origin`). Les records de survie et le profil (meilleure vague, succès de vagues) ne comptent que les
+    vagues normales ou plus fortes. Protocole 10 (les deux règles dans `LobbySettings`) ; rediffusions au format 4, qui
+    garde la force des vagues ; les formats 1 à 3 se lisent toujours, aux vagues normales. Le serveur en ligne n'a pas à
+    changer : le relais compare la version de l'hôte à celle du joueur, sans en figer aucune.
+- Codex (2026-11-19, à la demande de l'utilisateur) : rien ne disait qui bat qui, sauf la bulle d'un bouton de production. Un
+  seul écran (`Ui/Codex.cs`), au menu principal (entrée « Codex », un écran du menu) et dans un dialogue du menu Échap en
+  bataille (en solo, le temps reste arrêté derrière, comme pour les options ; en réseau aussi, sans pause) et de l'aide de la
+  carte galactique (le temps y reste arrêté ; « Fermer » ramène à l'aide).
+  - Trois pages : Vaisseaux, Héros, Races ; une liste à gauche, le détail à droite, chacun défilant seul. Une rangée choisit la
+    race, celle du joueur d'abord : sprites, prix, héros, coque, bouclier et vitesse selon son trait.
+  - Par classe : le vaisseau comme en bataille (`--start=gallery`) : couches de la coque aux couleurs de la race et chaque pièce
+    sur son emplacement, proue à droite (`Assets.PartLook`) ; son rôle en une ligne (le seul texte écrit pour lui), sa taille, sa
+    limite, prix, temps et niveau de station, coque, bouclier, vitesse, portée, ses armes (`Names.Armament`, comme la bulle de
+    production), ses capacités (comme le panneau de sélection), « Forte contre » et « Faible contre » (un clic montre la classe),
+    et ce que les armes disent de plus : défense ponctuelle, ions, portée au-delà des défenses (toutes, ou toutes sauf une).
+    Héros : leur vaisseau, description, prix, délai de reconstruction, chiffres avec leurs multiplicateurs, pouvoir, le
+    commandement de l'amiral, les contres de leur vaisseau. Races : emblème, trait (le texte de la barre du haut), héros.
+  - Contres déduits des données (`Sim/Counters.cs`) : ce qu'une classe inflige par seconde à une autre (chaque arme, ses
+    multiplicateurs par taille et contre boucliers et coques selon la part de chacun chez la cible, les appareils de ses
+    hangars pour la moitié de leur nombre, torpilles, missiles et obus réduits de 40 % contre une défense ponctuelle), en
+    logarithmes ; on retire ce qu'elle inflige en général et ce que la cible encaisse en général (un Titan frappe tout fort,
+    un chasseur meurt de tout) : il reste ce qui est propre à la paire. Le score d'un duel est celui de l'un contre l'autre
+    moins l'inverse ; au-delà de 0,4 (environ une fois et demie), il est nommé, trois au plus. Les bâtiments sont une cible de
+    plus (ceux d'une station). La portée ne pèse presque pas dans ce calcul (elle est générale) : elle passe dans une note.
+    Résultat : la corvette bat bombardiers, torpilleurs et artillerie ; l'artillerie bat d'abord les bâtiments et perd contre
+    les petits ; torpilleurs et artillerie battent les grosses coques ; le brouilleur (ions) bat Rempart, cuirassé et Titan.
+    Tests : `CountersTests`.
+  - Vérification : `--menu=codex`, et `--codex=QUOI` (`frigate`, `hero-admiral`, `race-nairan`, précédé d'une race :
+    `nairan:titan`) au menu, au-dessus d'une bataille de `--start` (ouvert depuis le menu Échap) ou de la galaxie de
+    `--start=campaign` (depuis l'aide). Captures en 1280×800 et 1280×720 (`--resolution 1280x720` avant `--`), en français
+    et en anglais.
+- Didacticiel de campagne (2026-11-19, à la demande de l'utilisateur) : la campagne, qui a le plus de règles, n'avait aucun
+  guide. Une carte « Didacticiel de campagne » à côté du didacticiel de bataille, dans « Entraînement » (le bac à sable passe
+  en dessous, sur toute la largeur). La carte des étapes est celle du didacticiel de bataille, mise en commun (`Ui/Guide.cs` :
+  étapes `Step(Title, Text, Done)`, chacune validée par l'action du joueur, passable, le didacticiel quittable à tout moment).
+  - Galaxie petite et fixe (`Sim/TutorialGalaxy.cs`) : la classique, le joueur kla'ed à Vesper, une IA nairan facile et
+    défensive à Ostra, une paix de départ d'une heure, aucun événement, le plafond de flotte Faible (150). Le joueur a 20 000
+    crédits, un laboratoire et une flotte de 170 points (plus que le plafond) ; ses deux voisines, Orin et Maru, sont
+    indépendantes et mieux gardées que d'ordinaire (2 plateformes, un croiseur, six frégates, quatre corvettes, un soutien).
+    Mesuré : une IA équilibrée prenait Maru en 4 min (10 avec cette garnison), une défensive pas en 30 min.
+  - Dix étapes : la carte (zoomer puis déplacer la vue), produire (une commande à la capitale), le temps (la galaxie démarre en
+    pause), le ravitaillement (ouvrir la liste des flottes, F), envoyer une flotte (clic droit sur Orin), l'invite de bataille
+    (commander, résoudre seule, laisser l'IA finir ; jamais résolue seule ici), le plafond de flotte et les renforts (en
+    bataille : « Flotte X / 150 », glisser un vaisseau de la réserve, ou la bataille finie), la recherche, les indépendants à
+    convaincre (Maru, « Convaincre »), la diplomatie (T : humeur, cinq intentions, réplique ou contre-offre ; une proposition
+    ou une réponse). La carte reste à l'écran pendant les batailles de sa galaxie (`GalaxyScreen.Sleep` la garde, elle tourne
+    sans pause) et y voit les ordres de bataille (`BattleOptions.Coach`) ; sur la carte galactique, elle est en bas à gauche, la
+    galaxie ajustée au-dessus (`GalaxyScreen.MakeRoom`) ; en bataille, en haut à gauche, les avis sous elle.
+  - Sauvegardes : le didacticiel n'en lit, n'en écrit ni n'en efface aucune (une vraie sauvegarde a déjà été perdue par une
+    partie qui écrivait à sa place). Sans garde, un départ de campagne met de côté la sauvegarde automatique
+    (`SaveSlots.KeepAuto`), puis l'écrase toutes les 20 s et l'efface à la fin de la partie. Gardes : `SaveSlots.CampaignFile` (la décision de `GalaxyScreen.SaveFile`, sortie de l'écran pour
+    être testée) ne donne aucun fichier au didacticiel, quel que soit le lancement : rien à écrire, rien à mettre de côté au
+    départ, rien à effacer à la fin ; `GalaxyScreen.Begin` le crée avant toute lecture de sauvegarde ; `SaveAs` refuse et le
+    menu de la galaxie n'offre pas de sauvegarder ; en dernier recours, `GalaxySave.Save` refuse une galaxie marquée
+    `Galaxy.Tutorial` (jamais sérialisé). Ni le profil ni les succès ne comptent le didacticiel (`PlayerProfile.Counts`, temps
+    de jeu, fin de campagne). Tests : `TutorialGalaxyTests` (une sauvegarde automatique et une nommée gardent leurs octets
+    après 10 min de didacticiel et chaque tentative d'écriture ; la galaxie, sa première bataille avec réserve, l'IA qui
+    laisse le joueur tranquille 20 min). Vérifié aussi dans le jeu, hors capture (`--shot` ne sauvegarde jamais), dans un
+    dossier de données à part : une campagne ordinaire écrit sa sauvegarde automatique en 75 s ; le didacticiel, 75 s avec
+    une bataille commandée, laisse les deux fichiers identiques, octet pour octet et date comprise.
+  - Vérification : `--start=campaign-tutorial`, et `--coach=N` pour commencer à l'étape N (à la 6e et la 7e, la flotte part
+    pour Orin, le temps en marche ; avec `--choose=command`, la bataille est commandée ; à la 10e, la diplomatie s'ouvre).
+- Sauvegarde des batailles (2026-11-19, à la demande de l'utilisateur) : une escarmouche dure 44 min en médiane entre IA, et la
+  quitter faisait tout perdre. Une bataille d'un salon jouée seul (escarmouche, survie, contrôle de zone, assaut, régicide, bac à
+  sable) se sauvegarde et se reprend à l'identique ; ni le réseau, ni une rediffusion, ni le didacticiel, ni la bataille du menu.
+  Les batailles de campagne restent couvertes par la sauvegarde de campagne, inchangée ; celles du didacticiel de campagne en sont,
+  et n'en font aucune (pas de « Sauvegarder », rien d'écrit en partant).
+  - L'état entier, pas la rediffusion : rejouer depuis le début une bataille de 60 min à 6 IA sur carte immense (250 à 400
+    entités) prend 187 s en Release sur une machine chargée, 216 000 pas à 0,5–0,65 ms ; la bataille de mesure (3 ms par pas)
+    passerait 10 min. `Sim/StateWire.cs` écrit par réflexion tout ce qu'on atteint depuis le monde, champs privés compris, sans
+    liste à tenir à la main : un champ ajouté à la simulation se sauve avec le reste. Les références restent (deux ordres d'un
+    même groupe de flotte partagent encore leur groupe, un tir de défense ponctuelle vise toujours la même torpille), les
+    collections gardent leur ordre, une suite en lecture seule faite par une expression de collection s'écrit en liste. En tête,
+    la table des types écrits, chacun avec ses champs (nom et type) : une sauvegarde d'un jeu dont l'état de bataille diffère
+    d'un seul champ est refusée comme d'une autre version, jamais lue de travers. Fichier `.ssbattle` (`Sim/BattleSaves.cs`,
+    format 1) : un en-tête que la liste lit seul (version du jeu, date, nom, identifiant de la bataille, camp du joueur, bac à
+    sable ou non, options du salon, durée, vue : caméra, zoom et groupes de contrôle), puis le monde compressé (Brotli), sa
+    taille et son condensat SHA-256. Rien d'autre n'est gardé hors du monde : IA, épargnes, renseignement, vagues, recherche,
+    réserve et sauts, modes, brouillard, vétérans, historique de la fin, ordres de la rediffusion et générateur en font partie.
+  - Mesures (`BATTLESAVE=1`, Release, machine chargée : charge 24 sur 4 cœurs) : 60 min à 6 IA sur carte immense (253
+    entités) : 39 Kio (136 avant compression), écriture 82 ms, lecture complète 112 ms ; bataille de mesure à 15 s (1 248
+    entités, 258 tirs) : 113 Kio (500), écriture 190 ms, lecture 1,4 s, dont l'essai de 60 pas sur une copie (ci-dessous).
+  - Reprise exacte (`BattleSaveTests`) : dans chaque mode, toutes les places à l'IA, 4 à 7 min jouées, écriture, relecture,
+    puis 1 min 30 à 2 min sur l'original et sur la copie : le même état, champ par champ, et le même condensat de rediffusion ;
+    relue, la copie s'écrit au même octet près. Après la reprise, dictionnaires et ensembles se comparent par clé : un
+    dictionnaire qui a perdu des entrées met les suivantes à leur place, un dictionnaire relu n'a pas ces places, et leur ordre
+    peut se séparer sans rien changer à la bataille. La simulation ne parcourt aucun d'eux après une suppression suivie d'un ajout
+    (`EntityStore.byId` ne sert qu'aux recherches, `Seen` qu'à savoir si une structure a été vue) ; si elle le faisait un jour,
+    les valeurs se sépareraient et le test le verrait.
+  - Ce que voit le joueur : « Sauvegarder » dans le menu Échap (nom proposé : mode, race, durée, date). Quitter pour le menu,
+    ou fermer le jeu, sauvegarde d'elle-même une bataille de plus de 30 s, indécise, où le joueur est encore : une sauvegarde
+    automatique par bataille, les 5 dernières gardées, celles sous un nom jusqu'à ce que le joueur les supprime ; « Menu
+    principal » le dit. « Continuer » prend la plus récente, campagne ou bataille (« Continuer la bataille », avec mode, camps,
+    carte et durée) ; « Charger une partie » liste les deux, la plus récente en premier, une sauvegarde de bataille illisible
+    avec sa raison, et dit en haut pourquoi une sauvegarde n'a pu être reprise. La bataille reprise s'ouvre en pause, sur la vue
+    et les groupes sauvegardés. La fin d'une bataille efface sa sauvegarde automatique. Un dossier à part (`user://battles`) :
+    rien ne touche aux sauvegardes de campagne (`user://saves`). Une capture n'en écrit aucune, sauf avec `--battle-saves`.
+  - La rediffusion continue : la sauvegarde garde les ordres depuis le début (et les options du salon), la bataille reprise y
+    ajoute les siens ; sa rediffusion part du début et, la reprise étant exacte, rejoue la même bataille. Chaque départ laisse
+    sa rediffusion comme avant ; celle d'une bataille reprise remplace celles qu'elle avait laissées quand elles n'en sont que le
+    début (même graine, mêmes ordres jusqu'à leur fin), une autre tentative reste.
+  - Profil : une bataille compte une fois, et plus du tout une fois reprise en arrière. Le profil suit chaque bataille
+    sauvegardée (`BattleMark`, 100 au plus) : le pas le plus loin atteint (à chaque sauvegarde, à chaque minute de jeu et au
+    départ) et si sa fin a compté. Reprise à ce pas (la sauvegarde automatique laissée en partant), elle compte comme si on ne
+    l'avait pas quittée. Reprise d'avant (une sauvegarde plus ancienne, pour retenter), d'une bataille dont la fin a déjà compté,
+    ou inconnue du profil (un autre profil, un fichier venu d'ailleurs) : plus rien d'elle ne compte, ni sa fin, ni Titan,
+    Colosse, Lance, vagues, ni record de survie ; seul le temps de jeu réel. Un avis le dit à la reprise. Tests : `BattleSaveTests`.
+  - Sécurité : lecture bornée (monde de 512 Mio au plus et 50 fois sa taille compressée, comptes bornés par ce qui reste à
+    lire, textes de 64 Kio, 64 niveaux d'objets, noms de type de 8 niveaux au plus : l'état en a 3, et un nom forgé de dix mille
+    `List<` faisait déborder la pile, ce qu'aucune exception n'attrape), seuls les types de la simulation, textes, nombres et
+    collections simples sont faits, un nom n'est demandé à l'assemblage qu'en lettres, chiffres, points, `+` et `_` (sa
+    grammaire à lui, crochets et virgules, reste hors d'atteinte), énumérations vérifiées ; condensat SHA-256 ; le contrôle des nuls de la campagne (`GalaxySave.Complete`) ; taille de
+    carte, entités sur la carte avec un type connu et un camp présent, index cohérent, valeurs finies ; puis 60 pas joués sur une
+    copie : une sauvegarde forgée qui casse la bataille est refusée à la lecture, jamais une fois affichée. `FuzzTests` couvre le
+    fichier, son en-tête seul, et un monde forgé puis rescellé d'un condensat juste, joué ensuite 120 pas.
+  - Ouvert : pas encore essayé sur un export : la réflexion de `StateWire` suppose que rien n'est élagué (comme la
+    sauvegarde de campagne, qui en use déjà).
+- Ergonomie et didacticiels (2026-11-24, à la demande de l'utilisateur, après l'ancienne diplomatie jugée incompréhensible) :
+  revue des écrans chargés (bataille, salons, galaxie, menus, diplomatie) en 1280×800 et 1920×1080, en français et en
+  anglais, et les deux didacticiels parcourus de bout en bout. Les changements de conception relevés attendent l'accord de
+  l'utilisateur ; seuls les défauts sont corrigés :
+  - Cartes des modes (« Nouvelle partie ») : une description de trois lignes passait sous « 2 à 6 joueurs » (Contrôle de
+    zone, et davantage en anglais). La ligne du coin reste libre sous le texte (`Menu.Tile`, `CornerRoom`).
+  - Fond du menu : la légende du combat (« Nautolan, Nautolan contre Nautolan ») touchait les boutons du salon en 1280 px.
+    Elle se cache quand elle ne tient plus à droite du panneau, mesuré à sa taille minimale (un contrôle caché garde la
+    taille qu'il avait).
+  - Touches (Options, Commandes) : « Retour arrière » élargissait son bouton au-delà des autres ; 170 px pour tous.
+  - Options, Général : la langue (libellé de 220 px) et les champs du multijoueur (170 px) ne s'alignaient pas, les volumes
+    non plus (200 px). Une seule largeur de libellé (`Options.LabelWidth`).
+  - Salons, en anglais : « Skirmish: 4 players, chacun pour soi, medium map ». Le résumé se traduit morceau par morceau,
+    coupé à ses virgules, et « chacun pour soi » seul n'avait pas d'anglais : entrée ajoutée à `en.po`.
+  - Autres textes à moitié en français, en anglais : l'invite de bataille (« Tu attaques les indépendants de la planets » :
+    deux morceaux assemblés sans modèle commun, devenus deux phrases entières), les héros à produire sur la galaxie
+    (« Vorrak (Amiral) » : un nom sans anglais devant une note entre parenthèses laissait tout en français ; la note se
+    traduit désormais à part, `Lang.Compose`), « paix » dans la liste des camps et « ouverte » sous une intention de la
+    diplomatie (mots en minuscules sans accent, que `lang.py` ne relève pas : entrées commentées dans `en.po`).
+  - Didacticiel de bataille, étape 5 : la frégate prête attend en réserve « dans le panneau au-dessus des groupes », or
+    aucun groupe n'existe encore (ils s'apprennent à l'étape 10). Le repère devient « en bas à gauche, au-dessus de
+    « Inactifs » ».
+  - Didacticiel de bataille : le bouton « Bac à sable » s'y affichait, et la simulation refusait chacune de ses actions
+    (`World.SandboxTools` faux) ; de même en rediffusion. Bouton et panneau n'existent plus que là où leurs ordres passent.
+  - Didacticiel de campagne, étape 10 : la carte, en bas à gauche, couvrait le bas de la colonne des intentions de la
+    diplomatie, qui s'ouvrent vers le bas. Diplomatie ouverte, elle passe en bas à droite, sous le fil des répliques.
+  - Didacticiels vérifiés étape par étape. Le décor de la bataille guidée passe dans la simulation (`Sim/TutorialBattle.cs` :
+    réglages, flotte de départ, ce que chaque ordre enseigne), comme ce que chaque ordre de galaxie enseigne
+    (`TutorialGalaxy.Taught`) : les écrans et les tests lisent les mêmes. `TutorialBattleTests` : chaque étape faite par
+    l'ordre que sa carte demande, dans l'ordre, et la bataille gagnée en moins de 12 min avec la seule flotte donnée.
+    `TutorialGalaxyTests` : production, envoi vers Orin, invite commandée, un renfort posé dès qu'une place se libère
+    sous le plafond, bataille gagnée et conclue, recherche, Maru convaincue, proposition à l'IA. La vue, la sélection, les
+    groupes, la pause et le volet des flottes restent de l'écran : vérifiés par une capture par étape (`--coach=N`, désormais
+    aussi avec `--start=tutorial`). Aucune étape bloquée, aucun guide vers le mauvais contrôle. Sauvegardes : gardes et test
+    inchangés.
+  - Vérification : `--panel=QUOI` ouvre un onglet du panneau de planète ou un volet de la galaxie, ou la production en
+    bataille. Une capture de l'écran Multijoueur interroge le serveur en ligne des options : la lancer avec
+    `--master=127.0.0.1:9`.
+- Ergonomie, revue validée (2026-11-25, à la demande de l'utilisateur) : neuf des changements de conception de la revue
+  ci-dessus (ses n° 3, 4, 5, 6, 9, 10, 13, 14 et 15), validés par l'utilisateur sur captures. Vérifiés par des captures avant
+  et après, en 1280×800 et 1920×1080, et en anglais pour les textes neufs.
+  - Salon (n° 3) : les règles passent dans la colonne de gauche, sous la taille de la carte ; l'aperçu garde la droite, avec
+    sous lui « Plus de réglages » et le résumé de la carte (type, terrain, graine), ou ces réglages dépliés. À deux places, tout
+    tient en 1280×800 sans défiler dans chaque mode (escarmouche, zones, assaut, régicide, survie, chasse au Colosse, convoi,
+    attrition, campagne). Pour y tenir, la case du raid prend une ligne (« Raid : un Colosse neutre (8000 crédits à qui
+    l'abat) »), le coin de la carte et la prime au premier passant en info-bulle ; les deux notes de la campagne aussi
+    (« Aucune attaque entre grands camps pendant ce temps. », « Points par camp en bataille ; le reste attend en réserve. »),
+    leur détail (indépendants et capitales ; points de chaque classe, petite ou grosse machine) en info-bulle et en
+    description accessible de leurs boutons. Avec une troisième place, la campagne défile de nouveau en 1280×800.
+  - Ta place (n° 15) : « × » grisé sur la ligne « Toi », avec la raison en info-bulle. Constat : sans place « Toi », le
+    salon refuse de lancer (« Il faut une place « Toi ». », `Lobby.Problems`, déjà testé), donc pas de bataille entre IA à
+    regarder ; un serveur refusait déjà à tout autre que l'hôte de retirer la sienne. La liste « Place » donne toujours la
+    place à un bot, avec le même refus de lancer.
+  - Nouvelle partie (n° 10) : « Entraînement » (les deux didacticiels, le bac à sable) passe entre « Campagne » et
+    « Bataille », visible sans défiler en 1280×800 comme en 1920×1080, à 100 % ou à l'échelle automatique. Les modes de
+    bataille après l'escarmouche demandent désormais de défiler.
+  - Échelle de l'interface (n° 4) : « Automatique » en tête de la liste, par défaut, qui dit l'échelle qu'il donne. Tant que
+    le joueur n'en choisit pas d'autre, l'échelle suit la fenêtre : la plus grande proposée qui laisse 1280×800 à
+    l'interface, jamais sous 100 % (100 % jusqu'à 800 de haut, 110 % à 900, 125 % à 1080, 150 % dès 1200, sur un écran d'au
+    moins 1920 de large ; 100 % en 1280×1024), recalculée quand la fenêtre change de taille (plein écran, redimensionnement).
+    Une échelle choisie reste, 100 % compris (`Settings.UiScaleChosen`). Un fichier de réglages plus ancien, sans ce champ,
+    garde comme choisie une échelle autre que 100 % ; 100 %, la valeur que tout fichier écrivait par défaut, suit désormais
+    la fenêtre : on ne peut pas savoir si elle avait été choisie. Règle et lecture dans `Sim/InterfaceScale.cs`
+    (`InterfaceScaleTests`). Défaut corrigé au passage : la liste nommait 110, 125 et 150 % « 100 % » (`HudKit.Percent`
+    s'arrête à 100 %). Une capture reste à 100 % ; `--ui-scale` lui fait appliquer l'échelle comme le jeu, et une capture
+    à une autre taille que 1280×800 demande `--resolution` avant `--` (README).
+  - Diplomatie (n° 5) : chaque intention dit la réponse à attendre (« elle y est ouverte », « elle hésitera », « elle
+    refusera » ; « hostile » reste le mot de l'humeur). Pendant la paix de départ, « Faire la paix » dit ce qu'elle apporte,
+    « une paix qui durera après celle de départ » : la règle permet de signer alors une paix durable, qui prend la suite
+    (`Galaxies.UpdateDiplomacy`) ; sa trêve se grise avec « déjà en paix », la paix durable garde sa réponse à attendre. La
+    jauge de confiance part du milieu : vide à 0, verte vers la droite, rouge vers la gauche, un repère au milieu. Le dialogue
+    s'arrête à un fil de 700 px sur un écran large (`Capped`), la jauge avec lui. `--deals=opening` : la diplomatie pendant
+    la paix de départ, « Faire la paix » ouverte.
+  - Un seul nom (n° 6) : « Empire » pour le bouton, le volet, la touche dans les options et la liste des commandes
+    (« Flottes, empire, journal, diplomatie »). Le didacticiel de campagne ne cite que le zoom et le déplacement de la vue.
+  - Didacticiel de campagne, étape 4 (n° 9) : la liste des flottes dit « intacte » comme le panneau de planète, et l'étape
+    est faite une fois la liste refermée, ou ouverte depuis 4 s (`TutorialGalaxy.ListSeen`, testé) : l'ouvrir passait à
+    l'étape 5 avant qu'on la lise. Le temps compte en temps réel, galaxie en pause ou non. Ses cartes montrent aussi leurs
+    touches en ambre, comme celles du didacticiel de bataille (`Guide.Keyed`, remonté de `Tutorial.cs` dans `Guide.cs`).
+  - Capitale fortifiée (n° 13) : un badge à côté du nom de la planète, la règle en info-bulle ; un clic l'affiche sous le
+    nom, un autre la cache. Le panneau de la galaxie ne se parcourt pas au clavier (ses boutons ne prennent pas le focus,
+    Espace et Entrée restent au jeu) : la règle est aussi dans l'aide de la carte, désormais entière (une plateforme toutes
+    les 90 s, jusqu'à 2, tant que le camp tient la capitale avec sa station), et dans la description accessible du badge.
+  - Champs numériques (n° 14) : le nombre de vaisseaux à envoyer, seul champ de ce genre, a un − et un + de 36 px de part et
+    d'autre ; les flèches du `SpinBox`, 10 × 5 px, sont cachées par son thème ; la molette et les flèches du clavier marchent
+    toujours.
+- Ergonomie de la bataille, six points de la revue (2026-11-25, à la demande de l'utilisateur, d'après la revue
+  d'ergonomie du 2026-11-24 et ses captures ; numéros de la revue entre parenthèses) :
+  - Panneau de sélection (1) : en 1280×800, la capacité, son explication et la case « Automatique » passaient sous le pli ;
+    en 1920×1080 aussi dès trois capacités. Il se lit maintenant ainsi : nom, coque et bouclier, puis la capacité et
+    « Automatique », puis l'état (rang, pièces, ordre en cours), puis les postures et les ordres. La capacité passe avant
+    les boutons qui ne changent pas : c'est la ligne qui bouge pendant un combat. Les quatre postures tiennent sur une
+    ligne (« Tenir » sur son bouton, le nom entier en tête de l'info-bulle) ; patrouille, garde et, pour un vaisseau seul,
+    « Piloter (P) » sur la suivante ; ces boutons et les classes d'une sélection mêlée en 13 px (`CommandFont`).
+    « Pièces : tourelles 3 / 3, réacteurs 2 / 2 » devient « Tourelles 3 / 3, réacteurs 2 / 2 » ; « Automatique » prend
+    30 px de haut, comme les boutons. La colonne de gauche passe de 260 à 360 px (`Hud.SideWidth`), avec ou sans
+    sélection : la production à côté ne bouge pas quand la sélection change. Le panneau monte jusqu'à la moitié de
+    l'écran, jamais dans la carte du didacticiel. Tout tient sans défilement : croiseur seul et six vaisseaux de trois
+    classes (trois capacités) en 1280×800, 1536×864 (la vue de 1920×1080 à l'échelle 125 %, qu'une capture n'applique
+    pas : `Display.Live`) et 1920×1080. Prix : en 1280×800, la production ouverte perd une colonne (4 → 3), comme elle le
+    faisait déjà quand la réserve élargissait la colonne ; les héros ayant leur grille, elle garde ici sa hauteur.
+  - Barre « Inactifs / Alerte » (2) : posée sur le panneau de sélection, elle remontait à mi-écran à chaque sélection. La
+    colonne se lit de bas en haut : la barre (avec les groupes), la réserve au-dessus, la sélection au-dessus de tout,
+    qui s'ouvre vers le haut. Ni la barre ni la réserve ne bougent quand la sélection change ; rien ne se recouvre
+    (réserve, production, minicarte : enfants d'un même conteneur). L'étape 5 du didacticiel (« au-dessus de
+    « Inactifs » ») et le codex (« au-dessus des groupes ») restent justes.
+  - Réserve au plafond (7) : un vaisseau grisé faute de place disait « prêt ». Il dit « en attente » (« ×4, en attente »
+    pour plusieurs), et « prêt » seulement quand il peut partir.
+  - Didacticiel de bataille, douze étapes : l'étape 8, « Postures et ordres » (12), huit lignes en 1280×800, devient
+    « Postures » (V et les boutons du panneau ; `TutorialBattle.Taught` : `stance`) puis « Ordres » (patrouille, garde,
+    ordre en file : `orders`). L'étape 7 (11) est récrite, la touche en tête de phrase pour garder la majuscule de
+    « Clic droit » tel que la liste des commandes l'écrit : « Clic droit sur un ennemi : tes vaisseaux sélectionnés
+    l'attaquent. Attaque-mouvement (F puis clic, ou Ctrl + clic droit) : ils engagent tout ce qu'ils croisent. » ; les
+    deux façons de garder de même (`Tutorial.Ways`, coupées à la dernière virgule de leur ligne de `Controls`). Les
+    touches d'une carte ressortent en ambre et ne se coupent plus en fin de ligne (`Guide.Shown` : le texte traduit
+    d'abord, puis chaque touche retrouvée par sa propre traduction, mot entier, espaces insécables) ; leurs noms viennent
+    toujours de `Key()`, donc des touches réaffectées. La carte du didacticiel de campagne n'en marque aucune : il
+    suffirait de passer ses touches à ses étapes (`CampaignTutorial.cs`, laissé à la session qui le modifie).
+  - Étape « Une capacité » (8), désormais la 10e : les capacités partent seules par défaut, la Surcharge des boucliers
+    des frégates rechargeait souvent pendant l'étape, et E n'affichait que « Capacité en recharge » sans valider. La
+    touche valide l'étape avec un vaisseau qui a une capacité, prête ou non (`TutorialBattle.TaughtByKey`, lu par
+    `Tutorial._UnhandledInput` : aucune commande ne part quand rien n'est prêt). La carte le dit : « Tes vaisseaux s'en
+    servent aussi seuls (case « Automatique ») : elle est peut-être déjà en recharge. »
+  - Tests : `TutorialBattleTests` (chaque étape dans l'ordre, posture et ordre séparés ; la touche valide l'étape pendant
+    la recharge alors que la commande est refusée, rien sans capacité). Textes anglais ajoutés, les six devenus inutiles
+    retirés de `en.po`. README : les douze étapes de `--coach` avec `--start=tutorial`.
+  - Vérification : captures avant et après en 1280×800, 1536×864 et 1920×1080 (`--resolution` avant `--`, sinon la
+    fenêtre reste en 1280×800 ; `--start=tutorial --coach=N`, avec `--veterans` pour la sélection ;
+    `--start=campaign-tutorial --coach=7 --choose=command` pour la réserve au plafond ; `--start=jumps --veterans=one`
+    pour sélection, réserve et barre ensemble), en français et en anglais ; la carte du didacticiel de campagne, passée
+    par le même `Guide`, inchangée. Suite complète, build du jeu, `lang.py --check` à 0.
+- Réglages graphiques (2026-11-25, validés par l'utilisateur après la cinquième passe), dans les options : « Tourelles de
+  vaisseau » et « Qualité du brouillard » sous « Vue », la limite d'images sous « Affichage ». Mesures sur un export release
+  lancé dans gamescope sans écran en 1920×1080 (`--resolution` avant `--`), synchronisation verticale et son coupés, dossier
+  XDG à part, même machine que la passe ; charge 2 à 6 (captures d'une autre session, au début une VM VirtualBox) : chaque
+  lancement attend une machine au repos, configurations alternées, médianes de quatre lancements.
+  - Tourelles (`Settings.Turrets`, `Sim/Crowd.cs`) : « Toujours » ou « Cachées en grande bataille ». Compte les vaisseaux
+    moyens et grands vus à l'écran (les petits n'ont pas de tourelles, et une bataille de porteurs en aligne des centaines) ;
+    au-delà de 120, les pièces des vaisseaux ne sont plus dessinées ni placées, elles reviennent sous 90 (hystérésis,
+    `CrowdTests`). Comptés au zoom 1, vue au centre : escarmouche après 20 min, 1 ; batailles de campagne au plafond Bas 41,
+    Normal 85, Élevé 153 ; mesure (`--start=stress`) 190 ; sans plafond 303, avec 826 pièces. Sans plafond : vues 1,50 →
+    0,99 ms, rendu sur le fil principal 1,75 → 1,38, objets dessinés 3 957 → 3 172, image 17,9 → 16,9 ms (95e centile 23,8 →
+    22,4) ; plafond Élevé : vues 0,97 → 0,74 ms, 307 objets de moins, image inchangée au bruit près. Par défaut « Toujours » :
+    au zoom 1, les coques kla'ed montrent leurs emplacements vides et perdent leurs lumières bleues (14,5 % des pixels
+    changent, contre 5 à 10 % entre deux lancements identiques).
+  - Brouillard (`Settings.Fog`) : « Fine », comme avant (texel de 16 pixels, masque redessiné une image sur deux), ou
+    « Allégée » (texel de 32, une image sur quatre) ; changé en pleine bataille, le masque est retaillé. La vision de la
+    simulation n'y est pour rien : seul le dessin du voile change. Le minuteur GPU du masque garde la valeur de son dernier
+    dessin (1,73, 1,92 et 1,89 ms en le redessinant à chaque image, une sur deux, une sur quatre) : les « 1,9 à 2,0 ms » de la
+    passe sont par dessin, soit environ 1 ms par image. Allégée : 1,94 → 0,62 ms par dessin, deux fois moins de dessins,
+    environ 0,16 ms par image, 174 objets de moins par image (700 pinceaux par dessin). Mais ni l'image (17,9 ms des deux
+    côtés), ni l'occupation du GPU (RC6, 60 à 62 % contre 61 à 66 %), ni sa fréquence (500 à 580 MHz contre 510 à 520) ne
+    bougent au-delà du bruit, et le temps GPU de la vue principale se lit même un peu plus haut (7,2 → 7,5 à 8,1 ms) :
+    l'image est tenue par le processeur. Essayés aussi : 32 une image sur deux (0,8 à 1,3 ms par dessin), 16 une sur quatre.
+    Les captures ne se distinguent pas, aux zooms 0,5, 1 et 2, même éclaircies trois fois (0,6 et 2,3 % des pixels changent,
+    moins qu'entre deux lancements identiques) ; le mouvement ne se vérifie pas sans écran : le bord suit avec 9 à 17 pixels
+    de retard de plus (chasseur à 260 par seconde, de 60 à 30 images par seconde) sur un dégradé d'au moins 110 pixels (vision
+    de 550 et plus, pinceau opaque jusqu'à 0,8 du rayon). Par défaut « Fine » : aucun gain mesurable ici, mouvement non vu.
+  - Limite d'images (`Settings.MaxFps`, `Display.Fps`) : 30, 60, 120, 144 ou sans limite, 60 par défaut (avant : sans limite),
+    seulement quand la synchronisation verticale est coupée ; active, l'écran donne le rythme et le choix est grisé, avec une
+    info-bulle. Appliquée au démarrage et en direct comme avant ; derrière une autre fenêtre, toujours 30 au plus. Lancement
+    réel (pas une capture, les réglages s'appliquent), 30 s après 15 s : menu 195 → 60 images par seconde, processeur du jeu
+    117 → 46 % d'un cœur, GPU occupé à 93 % à 629 MHz → 61 % à 311 MHz (sa plus basse fréquence) ; début d'escarmouche 200 →
+    60, 123 → 48 %, 93 % à 914 MHz → 60 % à 314 MHz. Une grande bataille reste sous 60 : rien n'y change. Vérifié : avec la
+    synchronisation et 30, 187 images par seconde (sans limite) ; sans elle, 30 et 144 tenus (28 et 130). Un fichier de
+    réglages existant garde sa valeur enregistrée, « sans limite » pour qui n'y a jamais touché.
+  - `--menu=options-display`, `options-sound`, `options-access` : la page des options voulue, pour la capturer. Textes
+    anglais ajoutés, `lang.py --check` à 0. Captures : rendu par défaut et `dev` aussi proches que deux lancements de `dev`
+    (7,6 % des pixels contre 4,9 à 9,7 %).
+- Sélection en équerres (2026-12-04, demandée par l'utilisateur : « pas un rond vert sur l'unité »). Il a choisi la direction
+  C de l'atelier « Sélection des unités », avec les réglages de départ. Une unité sélectionnée porte quatre coins autour de
+  la partie opaque de ses sprites (toutes les couches du look, `Assets.OpaqueBox`). Ils tournent avec la coque, s'étroitisent
+  quand elle s'incline et la suivent hors de l'hyperspace ; une station et ses bâtiments les ont droits. Ils se referment en
+  0,22 s depuis 14 px plus loin. Écart 4 px, trait 1,5 px, branches d'un quart du plus petit côté (5 à 40 px à l'écran).
+  Le survol n'en montre que deux, pâles (avant gauche, arrière droit). Le vaisseau piloté, sa cible et la cible d'une
+  capacité prennent la même marque. Les anneaux restent pour les zones et les portées, l'anneau de camp des bâtiments et
+  le marqueur d'arrêt. Code : `HullBox` et `Brackets` dans `BattleScreen.Draw.cs`.
+  - Vérification : `dotnet build` sans avertissement ; captures headless avec `--veterans` aux zooms 2,6, 1, 0,6 et 0,3,
+    puis toute la base sélectionnée par un patch temporaire (retiré). Rien ne touche la simulation : pas de test xUnit.
+- Refonte des menus (2026-12-04, maquette jouable « Refonte des menus, Sandbox Ship » validée par l'utilisateur ; branche
+  `menus`) : tous les écrans du menu principal suivent la maquette ; rien de ce que les anciens offraient n'est perdu.
+  - Accueil : une colonne de 420 px sur la bataille de fond. Logo, carte « Continuer » (la sauvegarde la plus récente,
+    bataille ou campagne, avec son vaisseau ou sa planète animée et sa date), puis les entrées en trois groupes : jouer,
+    apprendre, le jeu. Ce qu'ouvre l'entrée visée ou focalisée se lit sous la colonne. « Charger une partie » paraît dès
+    qu'une sauvegarde existe, « Didacticiel » tant qu'aucune bataille n'est jouée. Sous 760 px de haut, la colonne se
+    resserre pour tenir sans barre de défilement.
+  - Les autres écrans : un panneau large (1 150 px au plus, 130 px de bataille gardés à droite), un fil d'Ariane cliquable
+    au-dessus du titre, et au pied les touches de l'écran en capsules ambre (↑ ↓, Entrée, Échap) avec « Retour ». Les
+    « Échap : retour » ont quitté les notes.
+  - Nouvelle partie : les modes en liste, groupés (Campagne, Bataille, Entraînement), avec leur nombre de joueurs. À droite,
+    une scène dessinée (étoiles, halo, le vaisseau du mode ou la planète de la campagne), puis la description, les équipes,
+    le salon par défaut et le bouton du mode. Un nouveau venu voit d'abord le didacticiel.
+  - Salon : une rangée par place, à la couleur de la place. Race et couleur s'ouvrent en fenêtres flottantes (l'éclaireur
+    et le trait de chaque race ; les neuf couleurs, celles prises grisées), les équipes sont des pastilles. La carte est à
+    droite, avec la graine éditable et « Nouvelle carte » ; les règles en grille, chacune avec son aide. « Plus de
+    réglages » disparaît : tout se voit.
+  - Charger une partie : un seul écran pour les sauvegardes de campagne et de bataille, la plus récente en premier. À
+    droite, l'aperçu (la galaxie de la sauvegarde, ou la carte de départ de la bataille), les faits, « Charger », et
+    « Supprimer » en deux temps.
+  - Options : les pages en colonne (Général, Affichage, Son, Accessibilité, Commandes). Chaque réglage est une rangée,
+    libellé à gauche et contrôle à droite : interrupteurs, pastilles pour les choix courts, listes pour les longs, aide sous
+    le libellé. Commandes : les touches en capsules, un conflit en rouge. Le dialogue des options en bataille et en galaxie
+    prend le même thème.
+  - Multijoueur : la liste des parties encadrée à gauche ; « Par adresse » et « Héberger » à droite.
+  - Thème : `Menu.Screens` (nouveau), posé sur `Menu.Look`, qui reste celui des dialogues de bataille et de galaxie.
+  - Vérification : captures sans écran de chaque écran en 1280×800, 1280×720 et 1920×1080. Les sauvegardes de test sont
+    écrites par un programme jetable dans un dossier de données à part. Les fenêtres flottantes et le dialogue des options
+    en bataille ont été ouverts par un patch temporaire, retiré depuis. `lang.py --check` à 0 (59 textes ajoutés, 38
+    devenus orphelins retirés). Rapport `--lang-report` en anglais sur les écrans du menu. Suite complète, `dotnet build`
+    du jeu sans avertissement.
+- Fonds de bataille en roulement (2026-12-04, à la demande de l'utilisateur ; branche `fonds`) : chaque bataille prend le
+  fond suivant de l'atelier « Fond de bataille », dans l'ordre A, G, H, I, J, K, L, puis de nouveau A.
+  - A : le fond d'aujourd'hui, inchangé. G à K : cinq ciels faits des seuls calques du pack Void Environment de Foozle (CC0,
+    déjà crédité) : G Void sans motif, H Trou noir, I Étoiles doubles, J Planète, K Cendre. L : la recette et la teinte tirées
+    de la graine de la bataille, parmi celles de G à K et six palettes.
+  - Calques découpés hors ligne dans `Game/assets/backdrops` : les deux ombres en blocs de 1280×720 (quatre tuiles, une sur
+    deux en miroir : la tuile de 640×360 ne se lit plus comme un papier peint, et le bloc se répète sans couture), les
+    étoiles en neuf images de 640×360, les étoiles 2 en une tuile, et chaque pièce coupée à la boîte où tiennent ses 9 images
+    (la grande étoile 2 dépasse de 2 pixels, en haut et en bas, la boîte de l'atelier). Le calque uni du pack n'est qu'une
+    couleur : un `ColorRect`.
+  - `Sim/Backdrops.cs`, pur : l'ordre, le tour suivant, la lettre d'un fond, et ce que décide la graine (l'angle et le point
+    de départ de chaque calque, la place des pièces ; la recette et la teinte de L), avec les tirages exacts de l'atelier.
+    `Game/scripts/Battle/Backdrop.cs` dessine chaque calque en `Sprite2D` tourné autour du milieu de la vue, assez grand pour
+    la couvrir à tout angle, sa région répétée ; les pièces en `Sprite2D`, la planète du pack quatre fois plus grande. Un seul
+    shader recolore calques et pièces (alpha peint d'une couleur de la palette, mélange « couleur » du W3C, gris) et les
+    assombrit vers le voile de G : le mélange le reporte comme un voile posé sur tout.
+  - Écarts avec l'atelier : la parallaxe se compte depuis le milieu de la carte, et non depuis la caméra de départ ; les places
+    des pièces suivent la taille de la vue ; sous « mouvements réduits », étoiles, pièces et planète restent sur leur première
+    image.
+  - Le tour est gardé dans les réglages (`BackdropTurn`). Il avance à chaque bataille, mais pas dans la vitrine du menu, qui
+    montre le fond de la prochaine. `--backdrop=LETTRE` impose un fond sans faire avancer le tour.
+  - Tests : `BackdropTests` (l'ordre et le retour à A, les lettres, les recettes et les teintes, les tirages comparés à ceux
+    du JavaScript de l'atelier).
+  - Passe de sécurité et de performance (même jour, demandée par l'utilisateur).
+    - Sécurité, un défaut réel, dans la lecture. Faible, client : la taille de la carte se lisait crue de l'instantané de
+      l'hôte. Le fond composé en tire son milieu : une largeur NaN ou infinie aurait envoyé des positions et des sommets NaN
+      au rendu (l'ancien fond n'en dépendait pas, la caméra garde son centre). `SnapshotRead` refuse désormais un côté hors
+      des bornes d'une sauvegarde, partagées dans `World.MinSide` et `World.MaxSide` (1 000 à 50 000). Test : `ValuesTests`
+      (NaN, infinis, zéro, négatif, hors bornes), en échec sans son correctif.
+    - Vérifiés sains : le tour lu des réglages (tout entier donne un fond), la graine (toute valeur, extrêmes testés), les
+      chemins des images (fixes), aucun nombre interpolé dans les shaders, l'option `--backdrop` (refusée hors des sept
+      lettres).
+    - Performance, trouvé et corrigé : le portage calculait pour chaque pixel la rotation, l'échelle, le pavage, le miroir et
+      l'image de chacun des quatre calques, dans un shader par calque. Sur une puce faible (HD 620), un ciel composé coûtait
+      ainsi 1,6 à 2,6 ms de carte graphique de plus que le fond A, en 1920×1080. Ce travail passe aux sommets (sprites
+      tournés, région répétée, miroir cuit dans l'image, une image par étape d'animation) : il reste 0,6 à 0,7 ms. Le
+      processeur passe de 0,02-0,03 à 0,01 ms par image (section `backdrop` de la sonde, ajoutée), toujours sans allocation.
+    - Essai écarté : fondre en une passe les calques qui se suivent sans pièce entre eux, avec le sol sous la première
+      (K de 5 passes à 1, les autres de 5 ou 6 à 3). Il ôte des appels de dessin mais seulement 0,1 à 0,25 ms : le coût
+      venait du calcul par pixel, pas du nombre de passes.
+    - Mesures : exports release, gamescope sans écran, `-r 240`, dossier de données vide à chaque lancement,
+      `--start=stress --measure --frames=900` (la même bataille à l'image près, état `9D7D8EDC`), lancements alternés ;
+      médiane et extrêmes. Pour isoler le fond : 1920×1080, vue sur un coin vide (`--at=700,700`), sans interface
+      (`--no-hud`), quatre tours.
+
+    | 1920×1080, coin vide | A | G | K |
+    |---|---|---|---|
+    | Carte graphique, portage (ms) | 2,13 (2,05-2,53) | 4,69 (3,64-5,05) | 3,76 (3,29-4,93) |
+    | Carte graphique, sprites (ms) | 2,22 (2,08-2,58) | 2,83 (2,73-3,10) | 2,88 (2,62-3,77) |
+    | Appels de dessin, portage / sprites | 4 / 4 | 10 / 8 | 6 / 6 |
+    | Fond, processeur, portage / sprites (ms) | 0 / 0,01 | 0,03 / 0,01 | 0,02 / 0,01 |
+
+    Dans la vue normale de la mesure (1280×800, interface comprise), le portage coûtait 1,0 à 1,4 ms de plus que A (5,83 ms
+    contre 6,89 à 7,26 sur G, J et K), mais cette série-là bouge de 2 ms d'un lancement à l'autre : la puce règle sa fréquence
+    sur la charge du processeur. Fidélité : sous « mouvements réduits » et avec la même bataille, les images du portage et des
+    sprites ont le même ciel, au même pixel près (aucun décalage), à un niveau d'arrondi près sur les bords de texels.
+  - Vérification : suite complète (1 020 tests), `dotnet build` du jeu sans avertissement, `lang.py --check` à 0 ; captures
+    sans écran de chaque lettre, de L sur trois graines (doubles en origine, trou en cendre, trou en braise), de G et J au
+    zoom 0,5 ; deux batailles de suite avec un dossier de données vide font passer `BackdropTurn` de 0 à 1 puis à 2. Après la
+    fusion de `dev` : suite complète (1 031 tests), `dotnet build` sans avertissement, `lang.py --check` à 0, captures d'une
+    bataille sur I et de l'accueil refait sur J.
+- Confort de jeu, lot 1 (2026-12-08, à la demande de l'utilisateur, d'après les maquettes validées ; branche `lot1`). Aucun
+  changement de protocole, d'instantané ni de commande.
+  - Détections en lecture seule dans Sim (`GalaxyIdle.cs`, `IdleTests`) : `Galaxies.IdleFleets` (flotte du joueur à quai, hors
+    bataille, avec au moins un vaisseau ou un héros) et `Galaxies.EmptyQueues` (planète du joueur avec station, sans bataille,
+    dont les files de vaisseaux, de bâtiments et de production en boucle sont vides, l'ancienne règle « Inactive » du volet
+    Empire, qui s'en sert désormais). Elles marchent sur la réplique d'un client : l'instantané porte les files et les flottes.
+  - Conquête : barre du bas (flottes inactives, planètes à file vide ; clic = sélectionne et centre ; masquée sur l'écran
+    Diplomatie) ; touche `I` « flotte inactive suivante » (déjà en bataille, maintenant aussi en galaxie) ; touche `B`
+    « file vide suivante » (pas `Q` : sur AZERTY c'est la vue vers la gauche, par position physique, et `Bindings.Conflicts`
+    ne le voit pas) ; alerte quand une file vient de se vider (regroupée au-delà de deux planètes, aucune au premier regard
+    ni dans le didacticiel) ; boutons « 1 », « ½ », « Tout » au-dessus des curseurs d'envoi ; Échap ouvre le menu quand il n'y
+    a plus rien à fermer (deux appuis avec une planète sélectionnée).
+  - Menu : Codex dans les trois menus de la galaxie. Les Replays n'y sont pas : `Main.StartBattle(BattleOptions.Watch(...))`
+    remplace tout l'écran, ce qui perdrait la partie en cours ou couperait la session réseau. Salon : info-bulle de raison sur
+    le bouton d'ajout de bot, la race, la couleur et les équipes grisés.
+  - Option de capture `--panel=escape` (Échap deux fois). Vérifié sur capture en 1920×1080 et 1280×800 (barre, boutons
+    d'envoi, menu avec Codex). Non vérifié à l'écran : l'alerte de file vide, les sauts par `I` et `B`, les clics sur les
+    chips et sur « 1 », « ½ », « Tout », le menu réseau de la galaxie, les info-bulles du salon.
+  - Laissé pour la suite (carte « Confort de jeu ») : abandon en bataille et F5/F9 (une commande de simulation de plus, donc
+    une version de protocole), aperçu du trajet au survol, répéter la file, mini-carte de la galaxie, menu unique, nomades.
+- Menu unique en partie (2026-12-08, à la demande de l'utilisateur, d'après la maquette validée ; branche `menu-unique`). Aucun
+  changement de protocole, d'instantané ni de commande.
+  - `Ui/GameMenu.cs` remplace les trois menus (bataille `Hud.PauseMenu` avec l'ancien menu réseau, galaxie `ConfirmMenu`, devenu
+    `OpenMenu`) : en-tête avec le contexte (en réseau : « le jeu ne s'arrête pas »), colonne Reprendre / Partie / Réglages / Aide
+    et « Quitter la partie… » en bas, pied avec les touches. Chaque contexte fournit ses entrées avec la confirmation qu'elles
+    avaient ; les entrées impossibles sont grisées avec la raison. Le temps est inchangé (la bataille solo se met en pause).
+  - Réglages dans le menu (`Options.Quick`, mêmes lignes que les pages d'options, `DisplayPart` coupé en `ScalePart` et `FpsPart`) :
+    volumes, son coupé, capacités automatiques, tourelles ou résolution automatique, échelle, synchronisation verticale et
+    images par seconde ; « Toutes les options… » ouvre l'écran complet puis revient au menu.
+  - F5 sauvegarde rapide et F9 chargement rapide (bataille solo ; absents en réseau et en galaxie) : `BattleSaves.SaveQuick`,
+    un fichier `quick-<bataille>` par bataille, jamais élagué comme les automatiques ; `SaveAs` refuse un nom qui l'imiterait.
+    F9 demande confirmation et dit si l'état actuel est gardé (`SavesOnLeaving`). Touches reconfigurables ; F1 à F4 (signets) sont
+    fixes et `Bindings.Conflicts` ne les voit pas.
+  - Outil de test : `--input="FRAME:key:NOM;FRAME:click:TEXTE ou X,Y;FRAME:snap:NOM"` (`Core/DevInput.cs`) rejoue de vrais
+    événements souris et clavier ; frames depuis le premier écran montré (voir « Vérification à l'écran des lots 2.6 et 2.7 »).
+  - Écarté : les options « pause à la perte de focus » et « images par seconde » de la maquette (aucun réglage ne les porte :
+    seule la limite d'images existe), les Replays (même raison qu'au lot 1), Recommencer en galaxie, « Abandonner » (lot à part).
+  - Vérifié sur capture et au clic : bataille solo (1280×800 et 1920×1080, français et anglais), galaxie solo (1280×800),
+    didacticiel (1920×1080), bataille réseau avec un hôte et un client locaux ; Reprendre, Échap, F5, chargement rapide avec
+    Annuler et Charger, Recommencer puis Annuler, « Toutes les options… » et retour. Non vérifié : Retraite, Laisser l'IA
+    finir, Retour à la carte et Retour au salon côté hôte après décision, le menu d'une bataille de campagne, la galaxie en
+    réseau, Sauvegarder en galaxie solo en vrai.
+- Abandonner en bataille (2026-12-08, à la demande de l'utilisateur, carte « Confort de jeu » ; branche `abandon`). Protocole 27,
+  câblage des commandes 8 ; `Snapshot.Version` et `Replays.FormatVersion` (5) inchangés ; le relais en ligne ne change pas (il ne
+  compare que l'entier de protocole de l'hôte et du joueur) : seuls les serveurs dédiés `--server` sont à réinstaller, à la même
+  version que les joueurs.
+  - `Command.Surrender` (tag 35, sans champ : le camp est celui que l'hôte attribue à l'émetteur, un client ne peut donc abandonner
+    que le sien). `Commands.Apply` la refuse avant le journal quand `Surrenders.Refused` (`Sim/Surrender.cs`) dit non : pas
+    d'`Origin` (bataille de campagne, didacticiel), partie décidée, camp inconnu ou Errants, camp qui n'a plus rien (un double
+    abandon dans le même pas n'entre pas au journal).
+  - Effet : tout ce que le camp possède est détruit sur le champ, sans tueur (ni kill, ni prime, ni chasseur au mode chasse au
+    colosse), réserve et sauts en hyperespace vidés ; `RemoveDead` passe deux fois (un porte-vaisseaux lançait sinon des
+    chasseurs orphelins, un élite éjecte une capsule que la seconde passe retire). Le vainqueur vient des règles existantes du
+    mode, sans code par mode ; en équipe, seul le camp de l'émetteur disparaît. Survie : les Errants gagnent quand tous les sièges
+    ont abandonné ; assaut et convoi : la défense gagne si l'attaque abandonne, et inversement ; régicide : le vaisseau amiral
+    tombe avec le camp.
+  - Exclus : la campagne (l'attaquant a la retraite, un abandon détruirait sa flotte ; un défenseur qui abandonnerait perdrait la
+    planète sans passer par `ConcludeBattle`) et le bac à sable (Sim ne le distingue pas : chaque bataille solo a
+    `SandboxTools`, c'est l'écran qui grise l'entrée).
+  - Interface : « Abandonner la partie » dans « Quitter la partie… » du menu en partie (bataille solo et réseau), avec
+    confirmation ; grisée avec la raison pour spectateur, rediffusion, démo, didacticiel, bac à sable, partie finie. Même écran de
+    fin qu'une défaite (« Tu as abandonné la bataille. »), pas d'alertes de perte pour ce lot ; en réseau `BattleHost.Surrendered`
+    fait diffuser « X a abandonné la bataille. » (`Message.Notice`, déjà existant). `Replays.cs` accepte maintenant le câblage 7 ;
+    un test relit une rediffusion en câblage 7 et refuse le 9.
+  - Tests : chaque mode, équipes, réserve et hyperespace, refus (double abandon, camp étranger, Errants, partie finie, campagne),
+    déterminisme sur deux exécutions et rediffusion identique (`Replays.Digest`), banc `BattleHost`, aller-retour et fuzz.
+  - Vérifié à l'écran et au clic : solo 1 contre 1 et réseau en LAN direct (le client abandonne, l'hôte voit le toast puis la
+    victoire), 1920×1080 et 1280×800. Non vérifié : réseau par le relais, les modes autres que standard à l'écran, un joueur qui
+    abandonne alors que ses alliés continuent (toast seulement, pas d'écran de fin immédiat), l'anglais à l'écran, le serveur dédié.
+- Aide en jeu : 2.6 à 2.9 (2026-12-09 ; branche `aide`). Aucune mécanique touchée, textes seulement, français et `en.po` (`lang.py --check` à 0).
+  - Aide de la carte galactique (`GalaxyHud.ShowHelp`) : deux paragraphes après les règles. Nomades (option du salon, camps des Errants à garnison
+    faible qui ne sort pas, camp pris = planète ordinaire, caravane sans armes et sa prime, en Nombreux raids de camp et mercenaires
+    `Galaxies.MercenaryTime`, bouton « Engager les mercenaires ») ; flottes (« 1 », « ½ », « Tout », barre « Flottes inactives » / « File vide »,
+    touches `I` et `B` lues dans `Bindings`, alerte de file vide, mini-carte : clic ou glisser, réglage « Mini-carte de la galaxie »).
+    La phrase sur les camps nomades du gros paragraphe est retirée (reprise plus bas).
+  - Aide de la bataille (`Hud.Dialogs.HelpNotes`, devenu propriété pour lire `Bindings`) : note « Menu » (Échap, sauvegarde et chargement rapides en solo,
+    « Quitter la partie… » puis « Abandonner la partie », absent en campagne, bac à sable, didacticiel et rediffusion : `BattleScreen.SurrenderOff`).
+    F5 / F9 ne servent qu'en bataille (la galaxie se sauvegarde seule) : la note n'est que dans l'aide de la bataille.
+  - Pas touché : `Controls` avait déjà `I` et `B` (carte), `I` (bataille) ; le didacticiel de galaxie (`TutorialGalaxy`, testé) : ni camps, ni
+    mercenaires, ni caravane, ni `I` / `B` n'y apparaissent (`Galaxy.Tutorial`), un indice de plus n'aurait rien à montrer ; les pages du Codex
+    (classes, héros, races) : aucune n'a de place pour des règles de carte.
+  - Vu à l'écran (gamescope sans écran, `XDG_DATA_HOME` à part) : l'aide de la carte, en français et en anglais, défilée jusqu'aux deux
+    paragraphes, sans texte coupé ; l'aide de la bataille en anglais. Captures en 1280×800 : `--resolution 1920x1080` n'a pas changé la taille
+    de la capture, donc le français n'a pas été vu en 1920×1080. `--input` n'a pas de molette : défilement par glisser de la barre.
+- Interface en jeu allégée (2026-12-23, branche `interface`, suite à la maquette Claude Design « Interface en jeu, style Empire at War » et à sa demande « moins d'info à l'écran, mieux quand un vaisseau est sélectionné, traits d'ordre plus discrets »). Seules les règles de la maquette qui tiennent dans la structure actuelle sont portées ; la disposition en trois plaques, les cadres à coins coupés et le changement de police restent à décider.
+  - Bataille : les barres de coque et de bouclier ne se montrent plus que sur les unités sélectionnées ou sous le pointeur, dans tous les modes (avant : aussi sur toute unité endommagée, stations et tourelles comprises, ce que la maquette ne disait que des vaisseaux) ; « Toujours afficher les barres » (Options) les remet toutes ; une nacelle garde les siennes. Les traits d'ordre des vaisseaux sélectionnés passent de 0,5 / 0,25 / 0,3 à 0,35 / 0,18 / 0,22 d'opacité (toujours 1 px). Le cadre du panneau de sélection prend l'ambre, la couleur de ce qui est choisi (le panneau n'existe que pendant une sélection). La barre du haut ne dit plus « Station niveau N » (le bouton d'amélioration, dans Bâtiments, dit à quel niveau il mène, ou « Station au niveau maximum » ; la sélection de la station donne le sien) : elle ne parle que d'une station perdue ou de la charge d'une Lance stellaire. L'objectif d'une partie reste tel quel : il s'efface déjà de lui-même.
+  - Campagne : la route d'une flotte sélectionnée, et celle qu'elle prendrait vers la planète sous le pointeur, passent de 3 px pleins (0,8 / 0,4 et 0,8) à 2 px en tirets (0,7 / 0,35 et 0,55). Sur une planète qui n'est pas la tienne, les onglets Bâtiments et Vaisseaux sont retirés au lieu d'être grisés, et ceux qui restent se partagent la largeur.
+  - Vérifié : build Release sans avertissement, `lang.py --check` à 0, 1 294 tests verts (rien du Sim touché), captures 1920×1080 sous gamescope headless (bataille avec sélection et ordre de bombardement ; campagne avec route de flotte et planète indépendante), un patch de capture jamais gardé. Pas porté : les tirs et rayons plus fins et transparents de la maquette (`BattleScreen.Strikes.cs`, réglés par `BeamWidth` et `BeamGlow`), le cadre ambre de « Ta flotte » en campagne, l'arrivée estimée au survol d'une planète, les voies de la campagne plus claires, la disposition en trois plaques, les polices et les cadres à coins coupés.
+- Interface en jeu, suite (2026-12-23, demande « porte le reste de l'interface » ; branche `interface-suite`, depuis `dev` 1dbd346 ; rien de fusionné ni poussé). Reprend ce que l'entrée précédente n'avait pas porté de la maquette « Interface en jeu, style Empire at War ». Six commits, chacun refusable seul :
+  - Bac à sable : le bouton quitte la barre du haut (la maquette n'en a pas) ; le panneau s'ouvre et se ferme par « Outils du bac à sable » dans le menu Pause (mode bac à sable seulement). Crédits en blanc (l'ambre ne marque que ce qui est choisi ou en cours).
+  - Faisceaux : les faisceaux tenus (`DrawBeams`) passent d'un halo de 6 px à 0,35 à 4,5 px à 0,3, et d'un cœur de 1,8 à 1,4 px. Le faisceau d'échine du Titan garde sa largeur (`BeamWidth` règle une zone de dégâts de 40, `AbilitySystem.SpinalWidth`) et les tirs ordinaires sont des sprites de pixel art : la maquette dessinait des traits, il n'y a rien à amincir là.
+  - Plaques à coins coupés : un thème propre à la HUD (`UiTheme.Hud`), des plaques (`HudKit.Plate`) à cadre bleu acier et deux coins coupés droit (`StyleBoxFlat` avec `CornerDetail` à 1, coin haut gauche et bas droit), des boutons de la maquette (fond `#1d2733`, ambre plein pour ce qui est choisi). Les menus et leurs boîtes de dialogue gardent leurs thèmes et leurs coins (`Outline(..., square: true)` pour leurs six appels).
+  - Campagne : la section « Ta flotte » du panneau de planète est une plaque au cadre ambre ; au survol d'une planète, l'infobulle dit en combien de secondes la flotte choisie y arriverait (`Galaxies.TravelEstimate` : la route que `SendFleet` prendrait, au pas du plus lent des vaisseaux qui partent ; deux tests, l'estimation avant l'envoi égale `TravelTime` après) ; voies de la carte à `#3b4c66`, 1,5 px.
+  - Bataille : bannière « En pause : Espace lance le temps » (même texte que la galaxie) ; objectif repliable (ouvert neuf secondes, puis réduit à son titre avec « Afficher », il ne s'efface plus) ; bandeau du bas en trois plaques, de gauche à droite le radar (mini-carte, « Inactifs », « Alerte »), la sélection avec ses ordres et les groupes 1 à 5, la production qui garde le coin droit repliée. La plaque de sélection ne se cache plus : « Aucune sélection » en cadre acier, ambre dès qu'un vaisseau l'est, au moins aussi haute que le radar. La réserve reste sous elle. Le didacticiel dit où elle s'ouvre ; dégagement du chat de 236 à 264 px. Diplomatie en plaque.
+  - Polices : Rajdhani (boutons et en-têtes) et Share Tech Mono (crédits), du dépôt officiel `google/fonts`, SIL OFL 1.1 (textes dans `assets/credits`, mention dans les crédits du menu). Seule la HUD les prend ; le repli sur DejaVu donne le « ½ » que Rajdhani n'a pas. Pas de capitales : les libellés sont les clés de `lang/en.po` et ce que `DevInput` cherche.
+  - Pas porté, par choix : « Ta flotte » n'est pas passé dans le bandeau du bas de la galaxie, ni la mini-carte de la galaxie à gauche (`RenderFleet` est lié à l'académie, aux fantômes, au détachement et aux quantités d'envoi) ; la ligne d'astuce fixe au-dessus du bandeau (les infobulles de Godot restent) ; les capitales et l'espacement des lettres des boutons ; Share Tech Mono ailleurs que sur les crédits ; la mise à l'échelle des plaques de la maquette (1920 de large) : les plaques gardent leurs tailles de contenu, sans pourcentage.
+  - Vérifié : build Debug sans avertissement, `lang.py --check` à 0, 1 325 tests verts (trois de plus : `TravelEstimate`, flotte entière et un vaisseau, et le refus sous trêve), build Release sans avertissement, captures sous gamescope headless à 1280×800 et 1920×1080 : bataille sans sélection, avec sélection (glisser-sélection par `--input`, jamais capturée avant), production ouverte, attrition (sans production : pas de plaque vide), bac à sable (menu Pause puis entrée), didacticiel (jusqu'à l'étape « Produire », la réserve s'ouvre sous la sélection), duel de Colosse et de Sentinelle (faisceaux), galaxie avec flotte choisie et survol (ETA 18 s, la route passe par Thessa et Solenne), Diplomatie, menu Pause (resté en DejaVu), en anglais. `DevInput` gagne `move:X,Y` (le pointeur seul).
+  - Refus de l'estimation : `Galaxies.Refusal` rassemble ceux de `SendFleet` (formation, fouille, captivité, trêve) et `TravelEstimate` s'en sert, pour que l'infobulle ne promette pas une arrivée à un ordre refusé. Polices : un checkout dont `.godot` vient de `main` sans `godot --headless --path . --import` garde la police mono (un `ERROR` de chargement dans le journal, pas de plantage) ; les exports importent d'eux-mêmes. La barre de rediffusion, celle du spectateur et les toasts sont en plaques.
+  - Pas vu à l'écran : une bataille de campagne (le même code que l'attrition pour l'absence de production), la rediffusion, le spectateur et le chat en réseau (`ChatClearance` changé sans capture), le didacticiel au-delà de sa première étape, le bac à sable avec la production ouverte (les deux plaques se frôlent à 1280×800, à une dizaine de pixels près d'après les captures). Mesuré au passage : la barre du haut de la galaxie déborde déjà de l'écran à 1280 de large sur `dev` (« Menu » coupé), et de peu encore ici.
