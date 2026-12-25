@@ -31,13 +31,14 @@ public static class Assault
     // Then the prices and powers of 2026-12-24 and sturdier siege shells: that armada (9 frigates,
     // 4 torpedo ships, 3 battlecruisers, 2 artillery) left the defense 5 games of 72.
     // Out of 48 games: with 1 artillery, 4; with none, 13; with 1 artillery and 2 battlecruisers,
-    // 18; with 3 torpedo ships on top of that, 23, then 32 of 72 on fresh seeds: kept (2026-12-25).
+    // 18; with 3 torpedo ships on top of that, 23, then 32 of 72 on fresh seeds. Then bombers at 360
+    // credits, that the attackers build along the way: 45 of 120, and no better with 3 bombers here
+    // (42); with 2 torpedo ships, 53; without the artillery, 72; without it and with 4 torpedo ships,
+    // 67, the races closer: kept (2026-12-25).
     static readonly (ShipClass Cls, int Count)[] Armada =
     [
-        (ShipClass.Frigate, 9), (ShipClass.Torpedo, 3), (ShipClass.Bomber, 4), (ShipClass.Support, 2),
+        (ShipClass.Frigate, 9), (ShipClass.Torpedo, 4), (ShipClass.Bomber, 4), (ShipClass.Support, 2),
         (ShipClass.Battlecruiser, 2),
-        // Against platforms three times as sturdy as when the rest was measured: a siege gun.
-        (ShipClass.Artillery, 1),
     ];
 
     /// <summary>
