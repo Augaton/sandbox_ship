@@ -479,7 +479,7 @@ public static class AbilitySystem
                 if (e.Kind == EntityKind.Structure && f.AI is null) continue;
                 if (AutoAim(world, e, a) is not Aim aim) continue;
                 // An AI with its mind elsewhere lets the chance go by, until the next one this long after.
-                if (f.AI is { } ai && Difficulties[ai.Difficulty].AbilityUse < 1 && Rand(world) >= Difficulties[ai.Difficulty].AbilityUse) a.Cooldown = Abilities.Defs[a.Id].Cooldown;
+                if (f.AI is { } ai && Difficulties[ai.Difficulty].AbilityUse < 1 && AiRand(world) >= Difficulties[ai.Difficulty].AbilityUse) a.Cooldown = Abilities.Defs[a.Id].Cooldown;
                 else UseAbility(world, e, a.Id, aim);
             }
         }

@@ -23,6 +23,18 @@ public class GalaxyAiTests
     static bool Heading(Fleet f, int planet) => f.At == planet || f.To == planet || f.Path.Contains(planet);
 
     [Fact]
+    public void Its_purchases_draw_from_their_own_stream()
+    {
+        var g = Versus("Nadir");
+        var before = g.Seed;
+        g.Factions[Faction.Nairan].Credits = 50000;
+        RunGalaxy(g, 30);
+        Assert.NotEqual(0, g.AiSeed);
+        Assert.Equal(before, g.Seed);
+        Assert.Equal(g.AiSeed, GalaxySave.Deserialize(GalaxySave.Serialize(g))!.AiSeed);
+    }
+
+    [Fact]
     public void Weighs_a_fleet_by_the_power_of_its_hulls_not_by_their_price_alone()
     {
         var titan = Battle.FleetValue(new() { [ShipClass.Titan] = 1 });

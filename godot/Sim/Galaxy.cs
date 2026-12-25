@@ -262,6 +262,8 @@ public sealed partial class Galaxy
     public List<Sabotage> Sabotages = [];
     /// <summary>State of the ghosts' own Park-Miller generator (their detection rolls); 0 until it is seeded from Seed.</summary>
     public long GhostSeed;
+    /// <summary>State of the AI's own Park-Miller generator (what it buys); 0 until it is seeded from Seed.</summary>
+    public long AiSeed;
 }
 
 public static partial class Galaxies
@@ -276,6 +278,13 @@ public static partial class Galaxies
 
     /// <summary>Deterministic random number in [0, 1) (Park-Miller).</summary>
     public static double GalaxyRand(Galaxy g) => Rng.ParkMiller(ref g.Seed);
+
+    /// <summary>The AI's draws (Park-Miller, their own stream: its choices do not shift the seeds of the battles).</summary>
+    internal static double AiRand(Galaxy g)
+    {
+        if (g.AiSeed is <= 0 or >= 2147483647) g.AiSeed = 1 + Math.Abs(g.Seed * 39373 % 2147483646);
+        return Rng.ParkMiller(ref g.AiSeed);
+    }
 
     /// <summary>
     /// Both capitals start with a level 1 station, a mine and a small fleet. With `errants`, the

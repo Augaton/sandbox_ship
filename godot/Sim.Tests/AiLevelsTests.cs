@@ -85,8 +85,10 @@ public class AiLevelsTests
         // Far enough not to count as a threat, near enough to be seen by the station.
         Parked(w, Player, ShipClass.Frigate, 12, st.X + Math.Cos(b) * 1050, st.Y + Math.Sin(b) * 1050);
         Run(w, 120, 1.0 / 30);
-        // It used to ask for a platform it had no way to place, at every thought, and nothing else.
-        Expect.Greater(f.Stats.Built, 2);
+        // It used to ask for a platform it had no way to place, at every thought, and nothing else: its credits stayed
+        // where they were. How many ships they make depends on the classes it draws, one dreadnought or a dozen scouts.
+        Expect.Greater(f.Stats.Built, 0);
+        Expect.Less(f.Credits, 5000);
     }
 
     [Fact]

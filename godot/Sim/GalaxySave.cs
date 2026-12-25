@@ -98,6 +98,8 @@ public static class GalaxySave
         /// <summary>What ghosts did to planets that still counts, and their detection rolls' generator (none in older saves).</summary>
         public List<Sabotage> Sabotages = [];
         public long GhostSeed;
+        /// <summary>The AI's own generator (none in older saves).</summary>
+        public long AiSeed;
         /// <summary>The ultimatums players made that were defied and the goals allies set themselves (none in older saves).</summary>
         public List<Threat> Threats = [];
         public List<Goal> Goals = [];
@@ -128,7 +130,7 @@ public static class GalaxySave
             Incidents = g.Incidents, NextIncident = g.NextIncident, NextRaid = g.NextRaid, IncidentSeed = g.IncidentSeed, Ongoing = g.Ongoing,
             Humans = g.Humans, Name = name, Courtships = g.Courtships, FleetCap = g.FleetCap, Talks = g.Talks, Nomads = g.Nomads,
             Control = g.Control, Holder = g.Holder, Held = g.Held,
-            Sabotages = g.Sabotages, GhostSeed = g.GhostSeed, Threats = g.Threats, Goals = g.Goals,
+            Sabotages = g.Sabotages, GhostSeed = g.GhostSeed, AiSeed = g.AiSeed, Threats = g.Threats, Goals = g.Goals,
         };
         return JsonSerializer.Serialize(save, Options);
     }
@@ -239,7 +241,7 @@ public static class GalaxySave
             Humans = s.Humans, Courtships = s.Courtships, FleetCap = s.FleetCap, Talks = s.Talks,
             Nomads = s.Nomads == NomadLevel.Off && s.Planets.Exists(p => p.Camp) ? NomadLevel.Few : s.Nomads,
             Control = s.Control, Holder = s.Holder, Held = s.Held,
-            Sabotages = s.Sabotages, GhostSeed = s.GhostSeed, Threats = s.Threats, Goals = s.Goals,
+            Sabotages = s.Sabotages, GhostSeed = s.GhostSeed, AiSeed = s.AiSeed, Threats = s.Threats, Goals = s.Goals,
         };
         foreach (var f in s.Fleets)
         {
@@ -364,6 +366,7 @@ public static class GalaxySave
         s.Ongoing.RemoveAll(i => !Enum.IsDefined(i.Kind) || !Known(i.Planet) || i.Other != -1 && !Known(i.Other) || !double.IsFinite(i.Remaining));
         foreach (var i in s.Ongoing) Ships(i.Ships);
         s.GhostSeed = Math.Clamp(s.GhostSeed, 0, int.MaxValue);
+        s.AiSeed = Math.Clamp(s.AiSeed, 0, int.MaxValue);
         s.Sabotages.RemoveAll(b => !Enum.IsDefined(b.Kind) || !Known(b.Planet) || !double.IsFinite(b.Until) || !s.Factions.Exists(f => f.Id == b.By));
         if (s.Sabotages.Count > 4 * n) s.Sabotages.RemoveRange(4 * n, s.Sabotages.Count - 4 * n);
         return true;

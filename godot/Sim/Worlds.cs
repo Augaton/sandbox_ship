@@ -23,6 +23,16 @@ public static class Worlds
     /// <summary>Deterministic random number in [0, 1) (mulberry32).</summary>
     public static double Rand(World world) => Rng.Mulberry32(ref world.Seed);
 
+    /// <summary>
+    /// The AI's draws, their own stream: one more or one less in its choices does not shift the shells, the
+    /// interceptions and the waves of the same battle.
+    /// </summary>
+    public static double AiRand(World world)
+    {
+        if (world.AiSeed == 0) world.AiSeed = world.Seed ^ 0x2C1B3C6D;
+        return Rng.Mulberry32(ref world.AiSeed);
+    }
+
     public static AIState NewAI(Difficulty difficulty = Difficulty.Normal, Personality personality = Personality.Balanced) => new(difficulty, personality);
 
     /// <summary>A race joins on its own side (see Side), alone in no team, in its own color.</summary>
