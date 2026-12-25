@@ -249,3 +249,23 @@ Prix, puissances, traits de race et modes, réglés sur des mesures entre IA. En
   - Reste ouvert : à l'Assaut, les Kla'ed gagnent 71 % de leurs parties (Nairan 42, Nautolan 36 ; 120 parties, environ 5 points de
     bruit). Ils y étaient déjà devant (56 à 63 % aux mesures de novembre) ; un résultat décidé d'avance pour l'attaque le cachait.
   - Convoi : la défense gagne 28 parties sur 48 (33 avant les unités). Survie : vague moyenne 15,8 → 16,2. Rien à y changer.
+- Races, contrôle après le réglage des unités (2026-12-25) : escarmouches entre IA, 396 parties (graines 401 à 466), Kla'ed 50 %,
+  Nairan 48 %, Nautolan 52 % (± 3). Rien à corriger.
+- Régicide remesuré (2026-12-25), **rien de changé**. L'écart existe : sur 540 parties (graines 201 à 290), Kla'ed 54 %,
+  Nairan 41 %, Nautolan 54 % (± 3) ; avant le réglage des unités, 52, 40 et 56 % sur 300 parties. Les Nairan perdent contre
+  les deux autres (72 contre 108, 77 contre 103).
+  - Essai : à la mort subite, le vaisseau amiral garde la moitié de ses boucliers au lieu du quart (l'amirale nairane en vit), et sa
+    coque ne se répare plus seule (la Mère-nef régénère 1 % par seconde), repli de l'IA compris. Mêmes 540 parties :
+
+    | Régicide | Actuel | Avec l'essai | Écart |
+    | --- | --- | --- | --- |
+    | Kla'ed | 54 % | 55 % | +0,6 ± 1,5 |
+    | Nairan | 41 % | 44 % | +2,8 ± 1,7 |
+    | Nautolan | 54 % | 51 % | −3,3 ± 1,7 |
+
+  - Écarté : trois points à peine, dans le bruit sur les graines neuves seules (251 à 290 : +2,5 ± 2,5 et −2,5 ± 2,8), au prix d'un
+    trait de race retiré à un seul vaisseau. 52 parties sur 540 changent de vainqueur : la solidité du vaisseau amiral décide
+    peu de ce mode.
+  - Piste, pas essayée : l'usure de l'amirale nairane par les appareils lancés (« Régicide » dans `ia.md`), donc l'escorte.
+  - Bancs du lot : `~/Documents/perso/sandbox_ship_banc/{campagne,mixte,ameliorations}`, un mode d'emploi dans chacun ; l'essai écarté
+    y est gardé (`ameliorations/regle_regicide_ecartee.patch`).
