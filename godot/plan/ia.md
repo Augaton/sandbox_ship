@@ -479,3 +479,22 @@ IA de bataille et de campagne, personnalités, niveaux de difficulté. Entrées 
     départ) : tout bâtiment, 44 gagnées, 43 perdues, 3 nuls (99 ordres dans 34 parties) ; bâtiments sans arme seulement,
     45, 42, 3 (72 ordres, 25 parties). Rien gagné : l'IA ne bombarde toujours qu'en siège. Pas essayé : contre une flotte
     (l'obus vole 3,4 s et tombe à 200 près), ni en assaut.
+- Force des flottes, tirage de l'IA et camouflage (2026-12-25, demande « des améliorations à faire ? », points 2, 6 et 8 validés ;
+  branche `ameliorations`).
+  - **Force.** `Battle.FleetValue`, que lisent toutes les estimations de la campagne (offensives, défense, objectifs communs,
+    captures, lassitude), comptait les coques à leur prix. Depuis « Prix et puissances », un Titan vaut 2,6 fois son prix au combat
+    et un Léviathan 1,95 : elle compte maintenant prix × puissance (`Ships.Weight`), un héros avec la puissance de sa classe.
+    Aucun appelant n'y comptait des crédits. Effet mesuré : 240 campagnes entre deux IA de même race, l'une à l'ancienne
+    estimation, l'autre à la nouvelle, chaque graine jouée dans les deux sens : 51,2 ± 1,2 % pour la nouvelle. L'estimation est
+    juste mais pèse peu : les grosses coques renforcées ne font que 11 % des flottes de l'IA.
+  - **Tirage.** L'IA tire ses choix dans sa propre suite (`Worlds.AiRand`, `World.AiSeed` ; `Galaxies.AiRand`, `Galaxy.AiSeed`), comme
+    les fantômes et les événements. Avant, un achat tiré de plus décalait la dispersion des tirs, les interceptions, les vagues et
+    les graines des batailles : le moindre réglage de l'IA changeait des tests sans rapport. Une sauvegarde plus ancienne tire sa
+    suite de sa graine.
+  - **Titan compté deux fois.** Ce changement a fait tomber un test qui passait par chance : `ClassCount` comptait les vaisseaux
+    d'une flotte engagée dans la flotte et encore dans la bataille. Avec un Titan au combat, le second était refusé, au joueur
+    comme à l'IA. Une flotte en bataille reste sur la carte jusqu'à la fin : elle ne compte plus qu'une fois.
+  - **Camouflage.** En zones, les capacités automatiques ne lancent plus un camouflage dans le cercle d'une balise, qui y met fin
+    aussitôt (`ZoneControl.Lit`). Zones, 404 parties : Kla'ed 52, Nairan 49, Nautolan 49 % (±3).
+  - Pas changé : l'IA de bataille estime encore les vaisseaux à leur prix (`Ai.ShipValue`). Ses seuils contre le Colosse sont
+    calés sur ces prix ; à reprendre avec eux.
