@@ -29,6 +29,9 @@ public static class Collisions
     const double Jolt = 10;
     const int GrindBeat = 10;
 
+    /// <summary>A blow is taken bow first within 60° of the heading (its cosine): past that, a prow is no use.</summary>
+    const double BowFirst = 0.5;
+
     /// <summary>What a ship weighs against another: by the size of its hull, as when they push each other apart.</summary>
     public static double Mass(Entity e) => e.Radius * e.Radius;
 
@@ -89,12 +92,18 @@ public static class Collisions
         if (!fixedB) Push(b, nx, ny, closing * shared / mb);
         var speed = a.Ramming || b.Ramming ? closing : closing - Rub;
         if (speed <= 0) return;
+        // An armored prow gives more than it takes.
+        var edge = Prow(a, nx, ny) / Prow(b, -nx, -ny);
         // Neither gives more than is left of it, nor more than it takes to break the other.
-        var damage = Math.Min(Crush * shared * speed, Math.Min(Left(a), Left(b)) + 1);
-        AbilitySystem.Hurt(world, b, damage, a.Side, by: a);
-        AbilitySystem.Hurt(world, a, damage, b.Side, by: b);
-        if (speed >= Jolt || world.StepCount % GrindBeat == 0) world.Events.Add(new Collided(x, y, a.Id, b.Id, damage));
+        var blow = Math.Min(Crush * shared * speed, Math.Min((Left(a) + 1) * edge, (Left(b) + 1) / edge));
+        AbilitySystem.Hurt(world, b, blow * edge, a.Side, by: a);
+        AbilitySystem.Hurt(world, a, blow / edge, b.Side, by: b);
+        if (speed >= Jolt || world.StepCount % GrindBeat == 0) world.Events.Add(new Collided(x, y, a.Id, b.Id, blow * Math.Max(edge, 1 / edge)));
     }
+
+    /// <summary>What a blow along (nx, ny) from `e` is multiplied by: its prow if it is made to ram and meets it bow first, else 1.</summary>
+    static double Prow(Entity e, double nx, double ny) =>
+        e.Kind == EntityKind.Ship && Ships.Defs[e.Cls].Prow is > 0 and var prow && Math.Cos(e.Angle) * nx + Math.Sin(e.Angle) * ny > BowFirst ? prow : 1;
 
     static double Left(Entity e) => Math.Max(0, e.Hull) + e.Shield;
 

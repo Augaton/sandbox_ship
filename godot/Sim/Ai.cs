@@ -47,6 +47,7 @@ public static class Ai
         [ShipClass.Battlecruiser] = 3, [ShipClass.Bulwark] = 1, [ShipClass.Carrier] = 1, [ShipClass.Dreadnought] = 2,
         [ShipClass.Titan] = 1, [ShipClass.Leviathan] = 1, [ShipClass.Colossus] = 0.5,
         [ShipClass.Artillery] = 1, [ShipClass.Corvette] = 1, [ShipClass.Jammer] = 0.6, [ShipClass.Stealth] = 0.8,
+        [ShipClass.Rammer] = 0.8,
     };
 
     /// <summary>Goal failures worth waiting through: the AI keeps the goal instead of picking another.</summary>
@@ -208,7 +209,7 @@ public static class Ai
         return null;
     }
 
-    /// <summary>Swarms of small craft: flak frigates and corvettes. Middle hulls: burst cannons. Big hulls: torpedoes and bombers. Turrets: bombers and siege guns.</summary>
+    /// <summary>Swarms of small craft: flak frigates and corvettes. Middle hulls: burst cannons. Big hulls: torpedoes, bombers and rams. Turrets: bombers and siege guns.</summary>
     static void Counter(Dictionary<ShipClass, double> weights, Intel intel)
     {
         if (intel.Small >= 6)
@@ -224,13 +225,14 @@ public static class Ai
         {
             weights[ShipClass.Torpedo] += 4;
             weights[ShipClass.Bomber] += 3;
+            weights[ShipClass.Rammer] += 1;
         }
         if (intel.Structures >= 3) weights[ShipClass.Bomber] += 3;
     }
 
     /// <summary>
     /// A hard AI goes by what most of the foe's fleet is, and drops what would be wasted on it:
-    /// torpedoes against small craft, light craft against what they barely scratch.
+    /// torpedoes and rams against small craft, light craft against what they barely scratch.
     /// </summary>
     static void CounterShares(Dictionary<ShipClass, double> weights, Intel intel)
     {
@@ -241,6 +243,7 @@ public static class Ai
         weights[ShipClass.Battlecruiser] += 6 * medium + 2 * large;
         weights[ShipClass.Dreadnought] += 4 * medium + 3 * large;
         weights[ShipClass.Torpedo] = (weights[ShipClass.Torpedo] + 6 * large) * (1 - 0.8 * small);
+        weights[ShipClass.Rammer] = (weights[ShipClass.Rammer] + 3 * large) * (1 - 0.9 * small);
         weights[ShipClass.Fighter] *= 2 * small;
         weights[ShipClass.Scout] *= 0.3;
     }

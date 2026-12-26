@@ -18,6 +18,8 @@ public enum Sound
     Burst, Missile, Ion, Intercept,
     // A railgun's slug leaving.
     Rail,
+    // Two hulls running into each other.
+    Crash,
     // The interface: the pointer coming on a button, a main action, a box ticked and unticked, a
     // slider's step, a disabled button pressed, a screen or a dialog opening and closing.
     Hover, Confirm, ToggleOn, ToggleOff, Tick, Denied, Open, Close,
@@ -123,7 +125,7 @@ public static class Sfx
         [Sound.Bullet] = 45, [Sound.Laser] = 60, [Sound.Torpedo] = 120, [Sound.Ray] = 150, [Sound.Hit] = 50, [Sound.Shield] = 70,
         [Sound.Explosion] = 90, [Sound.BigExplosion] = 250, [Sound.Ability] = 120, [Sound.Beam] = 300, [Sound.Alert] = 1500,
         [Sound.Built] = 400, [Sound.Click] = 30, [Sound.Warp] = 400, [Sound.Horn] = 2500,
-        [Sound.Burst] = 40, [Sound.Missile] = 70, [Sound.Ion] = 90, [Sound.Intercept] = 60, [Sound.Rail] = 120,
+        [Sound.Burst] = 40, [Sound.Missile] = 70, [Sound.Ion] = 90, [Sound.Intercept] = 60, [Sound.Rail] = 120, [Sound.Crash] = 160,
         [Sound.Hover] = 40, [Sound.Confirm] = 120, [Sound.ToggleOn] = 60, [Sound.ToggleOff] = 60, [Sound.Tick] = 45, [Sound.Denied] = 250,
         [Sound.Open] = 150, [Sound.Close] = 150,
     };
@@ -140,7 +142,7 @@ public static class Sfx
         [Sound.Bullet] = -10.0, [Sound.Laser] = -31.1, [Sound.Torpedo] = -19.3, [Sound.Ray] = -19.3, [Sound.Hit] = -26.5, [Sound.Shield] = -37.9,
         [Sound.Explosion] = -12.8, [Sound.BigExplosion] = -6.0, [Sound.Ability] = -7.2, [Sound.Beam] = -5.9, [Sound.Alert] = 4.4,
         [Sound.Built] = -1.0, [Sound.Click] = 7.9, [Sound.Warp] = -13.5, [Sound.Horn] = -4.9,
-        [Sound.Burst] = -4.8, [Sound.Missile] = -16.0, [Sound.Ion] = -19.0, [Sound.Intercept] = -27.7, [Sound.Rail] = -12.0,
+        [Sound.Burst] = -4.8, [Sound.Missile] = -16.0, [Sound.Ion] = -19.0, [Sound.Intercept] = -27.7, [Sound.Rail] = -12.0, [Sound.Crash] = -9.5,
         [Sound.Hover] = -13.1, [Sound.Confirm] = -13.5, [Sound.ToggleOn] = -10.5, [Sound.ToggleOff] = -11.4, [Sound.Tick] = 2.0, [Sound.Denied] = -7.5,
         [Sound.Open] = -12.2, [Sound.Close] = -12.7,
     };
@@ -779,6 +781,12 @@ public static class Sfx
         },
         // A low blast with a long crunch over it.
         Sound.BigExplosion => new([new Recorded("lowFrequency_explosion_000", 2) { Fade = 0.9 }, new Recorded("explosionCrunch_004", 2) { Fade = 0.9, Gain = 0.6 }], 0.3, 0.9),
+        // The hit's metal struck slow and low, a crunch as the plating gives, a groan of the hull after it.
+        Sound.Crash => new([new Recorded("impactMetal_003", 0.9, 0.4) { Fade = 0.4 }, new Recorded("explosionCrunch_000", 1.1, 0.75) { Fade = 0.6, Gain = 0.6 }], 0.26, 0.8)
+        {
+            Under = [new Tone(0, Wave.Sine, 75, 32, 0.45, 0.35), new Tone(0.06, Wave.Sawtooth, 98, 58, 0.7, 0.05, 700) { Attack = 0.08 }, new Tone(0.06, Wave.Sawtooth, 103, 55, 0.7, 0.04, 600) { Attack = 0.08 }],
+            UnderShare = 0.45,
+        },
         // Coque's, synthesised. A round: a crack, a falling thump, a short rumble.
         Sound.Bullet => new([new Burst(0, 0.04, 0.16, Filter.Bandpass, 2200, 1200) { Q = 1.2 }, new Tone(0, Wave.Sine, 220, 70, 0.06, 0.12), new Burst(0, 0.12, 0.03, Filter.Lowpass, 900, 300)], 0.1, 0.35),
         // A dry clap over a thump: six of them in half a second make the burst.

@@ -460,17 +460,27 @@ public static class Movement
     /// <summary>A ram's engines at full power: twice its speed and its thrust, as the afterburner's, which adds nothing to it.</summary>
     public const double RamBoost = 2;
 
+    /// <summary>What a ship made to ram has for a range (ShipDef.Prow): how far it looks for its prey follows from it, as from a gun's.</summary>
+    public const double RamReach = 350;
+
     /// <summary>How many seconds ahead a ram aims, at most, at where its prey will be.</summary>
     const double RamLead = 4;
 
-    /// <summary>Charges `t`, bow first, without ever braking: what it does once there is Collisions.Hit.</summary>
-    static void Ram(World world, Entity e, Motion def, Entity t, double dt)
+    /// <summary>How a ram moves (Paced): its engines at full power, but for the afterburner, which they are already.</summary>
+    static Motion FullPower(World world, Entity e, Motion def)
     {
         var boost = AbilitySystem.IsActive(world, e, AbilityId.Sprint) ? 1 : RamBoost;
         Paced.Speed = def.Speed * boost;
         Paced.Accel = def.Accel * boost;
         Paced.TurnRate = def.TurnRate;
         Paced.Size = def.Size;
+        return Paced;
+    }
+
+    /// <summary>Charges `t`, bow first, without ever braking: what it does once there is Collisions.Hit.</summary>
+    static void Ram(World world, Entity e, Motion def, Entity t, double dt)
+    {
+        FullPower(world, e, def);
         var ahead = Math.Min(RamLead, Dist(e, t) / Math.Max(1, Paced.Speed)) * t.Speed;
         SteerTo(world, e, Paced, t.X + Math.Cos(t.Angle) * ahead, t.Y + Math.Sin(t.Angle) * ahead, dt, double.NegativeInfinity);
     }
@@ -491,9 +501,11 @@ public static class Movement
                 return;
             }
         }
-        if (e.Pilot is not null)
+        if (e.Pilot is { } pilot)
         {
-            Fly(e, def, dt);
+            // Out of guns, firing is charging: its engines at full power, wherever it heads.
+            e.Ramming = e.Guns == 0 && pilot.Firing;
+            Fly(e, e.Ramming ? FullPower(world, e, def) : def, dt);
             return;
         }
         var o = e.Order;
