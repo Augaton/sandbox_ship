@@ -14,12 +14,12 @@ namespace SandboxShip.Render;
 public sealed record Layer(string Key, double Size, double X = 0, double Y = 0);
 
 /// <summary>
-/// How an entity is drawn: its layers, its engine flames and destruction (ships), whether it
-/// takes its side's color. Drawn structures add a part that turns over them (`Gun`: aimed where
+/// How an entity is drawn: its layers, its engine flames (ships), whether it takes its
+/// side's color. Drawn structures add a part that turns over them (`Gun`: aimed where
 /// they shoot, or `Spin`ning, a mine's drill), and lamps that live in battle (`Lamps`, their
 /// places and `LampSize` in radii of the entity).
 /// </summary>
-public sealed record Look(IReadOnlyList<Layer> Layers, string? Engine, string? Destruction, bool Tint,
+public sealed record Look(IReadOnlyList<Layer> Layers, string? Engine, bool Tint,
     Layer? Gun = null, bool Spin = false, IReadOnlyList<ShipForge.Lamp>? Lamps = null, double LampSize = 0);
 
 public static class Assets
@@ -161,7 +161,7 @@ public static class Assets
             var key = $"gen-{f.ToString().ToLowerInvariant()}-starlance";
             var img = ShipForge.ForgeLance(f);
             Add(key, img, img.GetWidth(), img.GetHeight(), 1);
-            lances[f] = new Look([new Layer(key, 1.15)], null, null, false);
+            lances[f] = new Look([new Layer(key, 1.15)], null, false);
         }
         for (var i = 0; i < works.Count; i++)
         {
@@ -249,16 +249,16 @@ public static class Assets
             switch (w.Kind)
             {
                 case "station":
-                    stations[(w.F, w.Level)] = new Look([Sized(w.Key, radius)], null, null, false, Lamps: InRadii(b, radius), LampSize: size);
+                    stations[(w.F, w.Level)] = new Look([Sized(w.Key, radius)], null, false, Lamps: InRadii(b, radius), LampSize: size);
                     break;
                 case "part":
-                    parts[(w.F, w.Role, w.Gun)] = new Look([Sized(w.Key, radius)], null, null, false, Lamps: InRadii(b, radius), LampSize: size);
+                    parts[(w.F, w.Role, w.Gun)] = new Look([Sized(w.Key, radius)], null, false, Lamps: InRadii(b, radius), LampSize: size);
                     break;
                 default:
                     var gun = strips.ContainsKey($"{w.Key}-gun") ? Sized($"{w.Key}-gun", radius) : null;
                     // A mine stays on its rock: the pack's asteroid under the rig.
                     List<Layer> layers = w.Type == BuildableType.Mine && structures.TryGetValue("mine", out var mine) ? [mine.Layers[0], Sized(w.Key, radius)] : [Sized(w.Key, radius)];
-                    buildings[(w.F, w.Type, w.Level)] = new Look(layers, null, null, false, gun, w.Type == BuildableType.Mine, InRadii(b, radius), size);
+                    buildings[(w.F, w.Type, w.Level)] = new Look(layers, null, false, gun, w.Type == BuildableType.Mine, InRadii(b, radius), size);
                     break;
             }
         }
@@ -280,7 +280,6 @@ public static class Assets
     static Look ReadLook(JsonElement j) => new(
         j.GetProperty("layers").EnumerateArray().Select(l => new Layer(l.GetProperty("key").GetString()!, l.GetProperty("size").GetDouble())).ToList(),
         j.GetProperty("engine").ValueKind == JsonValueKind.String ? j.GetProperty("engine").GetString() : null,
-        j.GetProperty("destruction").ValueKind == JsonValueKind.String ? j.GetProperty("destruction").GetString() : null,
         j.GetProperty("tint").GetBoolean());
 
     public static Look LookFor(World world, Entity e) => e.Kind switch
@@ -761,8 +760,7 @@ public static class Assets
 
     /// <summary>
     /// The classes the packs lack, and all of the Errants', drawn from scratch in the packs' style
-    /// (ShipForge): hull, engine flames and destruction, registered as the class's look for that
-    /// faction.
+    /// (ShipForge): hull and engine flames, registered as the class's look for that faction.
     /// </summary>
     static void Forged(Faction f, ShipClass c, ShipForge.Sprites? sprites)
     {
@@ -771,12 +769,11 @@ public static class Assets
         var (w, h) = (s.Hull.GetWidth(), s.Hull.GetHeight());
         Add($"{key}-base", s.Hull, w, h, 1);
         Add($"{key}-engine", s.Engine, w, h, s.EngineFrames);
-        Add($"{key}-destruction", s.Destruction, w, h, s.DestructionFrames);
         if (Core.Dev.Dump is string dir)
         {
-            foreach (var part in new[] { "base", "engine", "destruction" }) pixels[$"{key}-{part}"].SavePng($"{dir}/{key}-{part}.png");
+            foreach (var part in new[] { "base", "engine" }) pixels[$"{key}-{part}"].SavePng($"{dir}/{key}-{part}.png");
         }
-        ships[(f, c)] = new Look([new Layer($"{key}-base", 1.25)], $"{key}-engine", $"{key}-destruction", false);
+        ships[(f, c)] = new Look([new Layer($"{key}-base", 1.25)], $"{key}-engine", false);
     }
 
     // Effect textures, white or colored, drawn once.

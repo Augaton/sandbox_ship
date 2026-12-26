@@ -4,16 +4,17 @@
 // chips for a short choice, a list for a long one, a slider, a line of text.
 using Godot;
 using SandboxShip.Core;
+using SandboxShip.Sim;
 
 namespace SandboxShip.Ui;
 
 public static class Options
 {
     /// <summary>The options' pages, each a tab: what a player looks for is on one screen, without scrolling.</summary>
-    public enum Page { General, Display, Sound, Access, Quick }
+    public enum Page { General, Display, Graphics, Sound, Access, Quick }
 
     public static readonly (Page Page, string Name)[] Pages =
-        [(Page.General, "Général"), (Page.Display, "Affichage"), (Page.Sound, "Son"), (Page.Access, "Accessibilité")];
+        [(Page.General, "Général"), (Page.Display, "Affichage"), (Page.Graphics, "Graphique"), (Page.Sound, "Son"), (Page.Access, "Accessibilité")];
 
     /// <summary>The page shown last, on the menu or in battle: the options open on it again.</summary>
     public static Page Shown { get; set; }
@@ -69,7 +70,12 @@ public static class Options
         }
         void MiniMap() => Switch("Mini-carte de la galaxie", x => x.MiniMap, (x, v) => x.MiniMap = v, "Sur la carte de la campagne, quand la vue est zoomée.");
         void Abilities() => Switch("Mes vaisseaux utilisent leurs capacités seuls quand c'est utile", x => x.AutoAbilities, (x, v) => x.AutoAbilities = v);
-        void Turrets() => Add("Tourelles de vaisseau", Chips("Tourelles de vaisseau", ["Toujours", "Cachées en grande bataille"], (int)s.Turrets, focus, i => s.Turrets = (TurretsShown)i), tip:
+        HBoxContainer TurretChips(Action? then = null) => Chips("Tourelles de vaisseau", ["Toujours", "Cachées en grande bataille"], (int)s.Turrets, focus, i =>
+        {
+            s.Turrets = (TurretsShown)i;
+            then?.Invoke();
+        });
+        void Turrets(HBoxContainer chips) => Add("Tourelles de vaisseau", chips, tip:
             $"Au-delà de {Sim.Crowd.Hide} vaisseaux moyens ou grands à l'écran, leurs tourelles ne sont plus dessinées (elles reviennent sous {Sim.Crowd.Show}) : l'image coûte moins cher dans les grandes batailles.");
 
         switch (page)
@@ -79,12 +85,12 @@ public static class Options
                 Sound();
                 Head("Jeu");
                 Abilities();
-                if (inBattle) Turrets();
+                if (inBattle) Turrets(TurretChips());
                 else Switch("Résoudre seules les batailles écrasantes en ma faveur", x => x.AutoResolveWon, (x, v) => x.AutoResolveWon = v);
                 Head("Affichage");
                 if (!inBattle) MiniMap();
                 ScalePart(s, focus, Add);
-                FpsPart(s, focus, Add, Switch);
+                FpsPart(s, focus, Add);
                 break;
             case Page.General:
                 // Each language keeps its own name, in any language.
@@ -113,13 +119,52 @@ public static class Options
                 Switch("Vérifier au lancement si une nouvelle version est sortie", x => x.CheckUpdates, (x, v) => x.CheckUpdates = v);
                 break;
             case Page.Display:
-                DisplayPart(s, focus, Add, Switch);
-                // What the battle view draws, lighter for a modest machine: ships' turrets in a crowd, the fog's picture.
-                Head("Grandes batailles");
-                Turrets();
-                Add("Qualité du brouillard", Chips("Qualité du brouillard", ["Fine", "Allégée"], (int)s.Fog, focus, i => s.Fog = (FogQuality)i), tip:
-                    "Allégée : le brouillard de guerre est dessiné plus grossièrement et moins souvent, ses bords un peu plus flous, pour soulager le processeur graphique. Ce qui est caché le reste.");
+                DisplayPart(s, focus, Add);
                 break;
+            case Page.Graphics:
+            {
+                // What the battle view draws, lighter for a modest machine or richer for a strong one: all at once, or one by one.
+                HBoxContainer quality = null!, effects = null!, hulls = null!, turrets = null!, fog = null!;
+                void Changed() => Light(quality, Array.IndexOf(Qualities, Quality.Of(s)));
+                quality = Chips("Qualité", ["Basse", "Équilibrée", "Maximale"], Array.IndexOf(Qualities, Quality.Of(s)), focus, i =>
+                {
+                    (s.Effects, s.SmoothHulls, s.Turrets, s.Fog) = (Qualities[i].Effects, Qualities[i].SmoothHulls, Qualities[i].Turrets, Qualities[i].Fog);
+                    Render.Plating.Smooth();
+                    foreach (var (row, on) in new[] { (effects, (int)s.Effects), (hulls, s.SmoothHulls ? 1 : 0), (turrets, (int)s.Turrets), (fog, (int)s.Fog) }) Light(row, on);
+                });
+                Add("Qualité", quality, "Règle d'un coup tout ce qui suit.");
+                Head("Détail");
+                effects = Chips("Fumée, feu et débris", ["Réduits", "Normaux", "Riches"], (int)s.Effects, focus, i =>
+                {
+                    s.Effects = (EffectsAmount)i;
+                    Changed();
+                });
+                Add("Fumée, feu et débris", effects, "Riches : pour une carte graphique dédiée.");
+                hulls = Chips("Contours des vaisseaux", ["Bruts", "Lissés"], s.SmoothHulls ? 1 : 0, focus, i =>
+                {
+                    s.SmoothHulls = i == 1;
+                    Render.Plating.Smooth();
+                    Changed();
+                });
+                Add("Contours des vaisseaux", hulls, "Lissés : moins d'escaliers sur une coque de biais.");
+                turrets = TurretChips(Changed);
+                Turrets(turrets);
+                fog = Chips("Qualité du brouillard", ["Fine", "Allégée"], (int)s.Fog, focus, i =>
+                {
+                    s.Fog = (FogQuality)i;
+                    Changed();
+                });
+                Add("Qualité du brouillard", fog, tip:
+                    "Allégée : le brouillard de guerre est dessiné plus grossièrement et moins souvent, ses bords un peu plus flous, pour soulager le processeur graphique. Ce qui est caché le reste.");
+                // Which one draws, on a computer with two: the engine takes the dedicated one unless told otherwise (--gpu-index).
+                Head("Matériel");
+                var card = UiTheme.Text(RenderingServer.GetVideoAdapterName());
+                card.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
+                // Some drivers add their own name and version to it: on two lines rather than past the panel.
+                (card.AutowrapMode, card.CustomMinimumSize, card.HorizontalAlignment) = (TextServer.AutowrapMode.WordSmart, new Vector2(380, 0), HorizontalAlignment.Right);
+                Add("Carte graphique utilisée", card);
+                break;
+            }
             case Page.Sound:
                 Sound();
                 break;
@@ -132,6 +177,20 @@ public static class Options
         }
         return box;
     }
+
+    /// <summary>What a level of quality sets.</summary>
+    readonly record struct Quality(EffectsAmount Effects, bool SmoothHulls, TurretsShown Turrets, FogQuality Fog)
+    {
+        public static Quality Of(Settings s) => new(s.Effects, s.SmoothHulls, s.Turrets, s.Fog);
+    }
+
+    /// <summary>The levels offered, light first; the middle one is what the settings start as.</summary>
+    static readonly Quality[] Qualities =
+    [
+        new(EffectsAmount.Light, false, TurretsShown.NotInCrowds, FogQuality.Light),
+        Quality.Of(new Settings()),
+        new(EffectsAmount.Rich, true, TurretsShown.Always, FogQuality.Fine),
+    ];
 
     /// <summary>
     /// A setting's row: its name and a line of help (hidden while empty) on the left, its control
@@ -181,8 +240,7 @@ public static class Options
     static readonly (string Code, string Name)[] Languages = [(Lang.French, "Français"), (Lang.English, "English")];
 
     /// <summary>The window, the scale of what is drawn, the sync and the frame cap, each applied as it is chosen.</summary>
-    static void DisplayPart(Settings s, Control.FocusModeEnum focus, Func<string, Control, string?, string?, Label> add,
-        Func<string, Func<Settings, bool>, Action<Settings, bool>, string?, Action<bool>?, Label> toggle)
+    static void DisplayPart(Settings s, Control.FocusModeEnum focus, Func<string, Control, string?, string?, Label> add)
     {
         var sizes = Display.Sizes().ToList();
         var size = sizes.FindIndex(z => z.X == s.WindowWidth && z.Y == s.WindowHeight);
@@ -208,7 +266,7 @@ public static class Options
         }), null, null);
         sizeHelp = add("Taille de la fenêtre", sizeChoice, sizeChoice.Disabled ? "En fenêtre seulement." : null, null);
         ScalePart(s, focus, add);
-        FpsPart(s, focus, add, toggle);
+        FpsPart(s, focus, add);
     }
 
     /// <summary>The scale of what is drawn.</summary>
@@ -227,27 +285,49 @@ public static class Options
         }), null, null);
     }
 
-    /// <summary>The vertical sync and the frame cap it overrules.</summary>
-    static void FpsPart(Settings s, Control.FocusModeEnum focus, Func<string, Control, string?, string?, Label> add,
-        Func<string, Func<Settings, bool>, Action<Settings, bool>, string?, Action<bool>?, Label> toggle)
+    /// <summary>How the frames follow the screen, and the cap for when it does not set the pace.</summary>
+    static void FpsPart(Settings s, Control.FocusModeEnum focus, Func<string, Control, string?, string?, Label> add)
     {
-        // The cap is for when the sync is off: with it, the screen sets the pace, and the choice waits.
         var fps = Array.IndexOf(Display.FpsLimits, s.MaxFps);
         var fpsChoice = List("Images par seconde", Display.FpsLimits.Select(n => n == 0 ? "Sans limite" : n.ToString()), fps < 0 ? Display.FpsLimits.Length - 1 : fps, focus, i =>
         {
             s.MaxFps = Display.FpsLimits[i];
             Display.Fps();
         });
-        fpsChoice.Disabled = s.VSync;
-        fpsChoice.TooltipText = "La limite quand la synchronisation verticale est coupée. Sans effet quand elle est active : l'écran donne alors le rythme.";
-        Label? fpsHelp = null;
-        toggle("Synchronisation verticale", x => x.VSync, (x, v) => x.VSync = v, "Évite les déchirures de l'image.", on =>
+        Label? syncHelp = null, fpsHelp = null;
+        void Explain()
         {
-            fpsChoice.Disabled = on;
-            if (fpsHelp is not null) Say(fpsHelp, on ? "Ignorée avec la synchronisation verticale." : "");
+            Say(syncHelp!, s.Sync switch
+            {
+                FrameSync.Off => "Le moins de retard, mais l'image peut se déchirer.",
+                FrameSync.Adaptive => "Comme « Active », mais l'image se déchire au lieu de saccader quand le jeu ralentit.",
+                FrameSync.Fast => "Fast Sync (NVIDIA) ou Enhanced Sync (AMD) : peu de retard, sans déchirure. Utile au double des images de l'écran, donc sans limite.",
+                FrameSync.Variable => "Pour un écran à fréquence variable, activée dans le pilote NVIDIA ou AMD. Le jeu reste juste sous la fréquence de l'écran.",
+                _ => "Évite les déchirures de l'image.",
+            });
+            fpsChoice.Disabled = s.Sync is not (FrameSync.Off or FrameSync.Fast);
+            Say(fpsHelp!, s.Sync == FrameSync.Variable ? $"{Display.Cap()} au plus, d'après l'écran." : fpsChoice.Disabled ? "L'écran donne le rythme." : "");
+        }
+        var sync = List("Synchronisation verticale", ["Coupée", "Active", "Adaptative", "Rapide", "G-SYNC / FreeSync"], (int)(s.Sync ?? FrameSync.On), focus, i =>
+        {
+            s.Sync = (FrameSync)i;
             Display.Sync();
+            Explain();
+            // The engine finds out as it draws what the card does not have.
+            ((SceneTree)Engine.GetMainLoop()).CreateTimer(0.3).Timeout += () =>
+            {
+                if (GodotObject.IsInstanceValid(syncHelp) && !Display.SyncHeld) Say(syncHelp, "Cette carte graphique ne la propose pas : « Active » la remplace.");
+            };
         });
-        fpsHelp = add("Images par seconde", fpsChoice, s.VSync ? "Ignorée avec la synchronisation verticale." : null, null);
+        syncHelp = add("Synchronisation verticale", sync, null, null);
+        fpsHelp = add("Images par seconde", fpsChoice, null, null);
+        Explain();
+    }
+
+    /// <summary>The chip `on` of a row lit, the others not; none for a number outside it.</summary>
+    static void Light(HBoxContainer row, int on)
+    {
+        foreach (var (chip, i) in row.GetChildren().OfType<Button>().Select((c, i) => (c, i))) chip.ThemeTypeVariation = i == on ? Menu.ChipOn : Menu.Chip;
     }
 
     /// <summary>Chips side by side for a short choice, the one chosen lit; saved and applied as it is picked.</summary>
@@ -255,7 +335,6 @@ public static class Options
     {
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 4);
-        var chips = new List<Button>();
         foreach (var (item, i) in items.Select((item, i) => (item, i)))
         {
             var chip = new Button
@@ -265,11 +344,10 @@ public static class Options
             };
             chip.Pressed += () =>
             {
-                foreach (var (other, j) in chips.Select((c, j) => (c, j))) other.ThemeTypeVariation = j == i ? Menu.ChipOn : Menu.Chip;
+                Light(row, i);
                 pick(i);
                 Settings.Current.Save();
             };
-            chips.Add(chip);
             row.AddChild(chip);
         }
         return row;

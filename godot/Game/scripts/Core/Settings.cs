@@ -1,5 +1,6 @@
 // Player preferences, kept in user://settings.json between sessions. Port of src/ui/settings.ts.
 using System.Text.Json;
+using SandboxShip.Sim;
 
 namespace SandboxShip.Core;
 
@@ -14,6 +15,9 @@ public enum TurretsShown { Always, NotInCrowds }
 /// changes: what the player's side does not see stays hidden either way.
 /// </summary>
 public enum FogQuality { Fine, Light }
+
+/// <summary>How much smoke, fire, debris and wakes a battle shows at once, and how long it stays (Fumes, BattleScreen.Burn).</summary>
+public enum EffectsAmount { Light, Normal, Rich }
 
 public sealed class Settings
 {
@@ -30,6 +34,13 @@ public sealed class Settings
     public TurretsShown Turrets { get; set; } = TurretsShown.Always;
     /// <summary>The fog of war's picture: fine, or lighter for the graphics chip.</summary>
     public FogQuality Fog { get; set; } = FogQuality.Fine;
+    /// <summary>Smoke, fire, debris and wakes: fewer for a modest machine, more for a strong one.</summary>
+    public EffectsAmount Effects { get; set; } = EffectsAmount.Normal;
+    /// <summary>
+    /// The edges of the hulls' pixels softened over the screen's, for a hull at an angle not to look like stairs (Plating).
+    /// It costs an integrated graphics chip 1.3 ms a frame in a big battle at 1920x1080.
+    /// </summary>
+    public bool SmoothHulls { get; set; } = true;
     /// <summary>The player's ships use their abilities by themselves when it is worth it.</summary>
     public bool AutoAbilities { get; set; } = true;
     /// <summary>In the campaign, a battle the player is almost sure to win resolves on its own, without asking.</summary>
@@ -54,8 +65,11 @@ public sealed class Settings
     public double UiScale { get; set; } = 1;
     /// <summary>Whether the player chose UiScale in the options; until then, the scale follows the window's size (Display).</summary>
     public bool UiScaleChosen { get; set; }
+    /// <summary>What an older file said of the vertical sync; Sync goes by it when it has none (FramePace.Read).</summary>
     public bool VSync { get; set; } = true;
-    /// <summary>Frames a second at most while the vertical sync is off (with it, the screen sets the pace); 0 for no cap.</summary>
+    /// <summary>How the frames follow the screen; never null once loaded.</summary>
+    public FrameSync? Sync { get; set; }
+    /// <summary>Frames a second at most where the screen does not set the pace (FramePace.Cap); 0 for no cap.</summary>
     public int MaxFps { get; set; } = 60;
     /// <summary>Calmer motion: no growing cards at the start, no sliding menus, no shaking view.</summary>
     public bool ReduceMotion { get; set; }
@@ -82,17 +96,19 @@ public sealed class Settings
 
     static Settings Load()
     {
+        Settings? s = null;
         try
         {
             var text = Godot.FileAccess.FileExists(Path) ? Godot.FileAccess.GetFileAsString(Path) : "";
-            var s = text.Length > 0 ? JsonSerializer.Deserialize<Settings>(text) ?? new() : new();
-            s.Sane();
-            return s;
+            if (text.Length > 0) s = JsonSerializer.Deserialize<Settings>(text);
         }
         catch (Exception e) when (e is JsonException or NotSupportedException or ArgumentException)
         {
-            return new();
+            // A damaged file: the settings as they come.
         }
+        s ??= new();
+        s.Sane();
+        return s;
     }
 
     /// <summary>
@@ -113,6 +129,8 @@ public sealed class Settings
         if (!Enum.IsDefined(Colors)) Colors = d.Colors;
         if (!Enum.IsDefined(Turrets)) Turrets = d.Turrets;
         if (!Enum.IsDefined(Fog)) Fog = d.Fog;
+        if (!Enum.IsDefined(Effects)) Effects = d.Effects;
+        Sync = FramePace.Read(VSync, Sync);
         WindowWidth = Math.Clamp(WindowWidth, 640, 7680);
         WindowHeight = Math.Clamp(WindowHeight, 360, 4320);
         // An older file has no UiScaleChosen: a scale other than 100 % was chosen (Sim.InterfaceScale.Read).

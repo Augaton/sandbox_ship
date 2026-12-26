@@ -2,7 +2,8 @@
 // hull from a sun that stays at the top left of the screen while the hull turns and rolls under
 // it, reading which way each pixel faces from the page's relief (Sim/Relief.cs), and chars it as
 // it is damaged, with embers at the edge of the burns. In a few flat steps, on the sprite's own
-// pixels. Shared, so that the renderer still draws a run of ships at once.
+// pixels, whose edges are softened over the screen's if the player wants (Settings.SmoothHulls):
+// blurred nowhere, but no stairs along a hull at an angle, nor pixels lost once zoomed out. Shared, so that the renderer still draws a run of ships at once.
 using Godot;
 using SandboxShip.Sim;
 
@@ -21,11 +22,15 @@ public static class Plating
         uniform sampler2D relief : filter_nearest, repeat_disable;
         uniform float span = 1.0;
         uniform vec3 sun = vec3(-0.55, -0.62, 0.56);
+        uniform bool smooth_edges = false;
+        uniform sampler2D page : filter_linear, repeat_disable;
         instance uniform float roll = 0.0;
         instance uniform float burn = 0.0;
         instance uniform float seed = 0.0;
         varying flat vec3 light;
+        varying flat vec4 tint;
         void vertex() {
+            tint = COLOR;
             // The sun in the sprite's own frame: turned back by its heading, then by its roll.
             vec2 across = normalize(MODEL_MATRIX[0].xy), down = normalize(MODEL_MATRIX[1].xy);
             vec3 s = vec3(dot(across, sun.xy), dot(down, sun.xy), sun.z);
@@ -33,6 +38,13 @@ public static class Plating
             light = vec3(s.x * c - s.z * n, s.y, s.z * c + s.x * n);
         }
         void fragment() {
+            if (smooth_edges) {
+                // Read between two pixels only over the width of a screen's pixel, flat within each.
+                vec2 at = UV / TEXTURE_PIXEL_SIZE - 0.5, x = dFdx(at), y = dFdy(at);
+                vec2 wide = clamp(sqrt(x * x + y * y), 0.001, 1.0);
+                vec2 first = floor(at), past = clamp((at - first - 0.5) / wide + 0.5, 0.0, 1.0);
+                COLOR = tint * texture(page, (first + 0.5 + past) * TEXTURE_PIXEL_SIZE);
+            }
             vec4 r = texture(relief, vec2(UV.x, UV.y * span));
             vec2 slope = r.rg * 2.0 - 1.0;
             vec3 facing = vec3(slope, sqrt(max(0.0, 1.0 - dot(slope, slope))));
@@ -54,7 +66,7 @@ public static class Plating
         }
         """;
 
-    static readonly StringName ReliefParam = "relief", SpanParam = "span", RollParam = "roll", BurnParam = "burn", SeedParam = "seed";
+    static readonly StringName ReliefParam = "relief", SpanParam = "span", PageParam = "page", SmoothParam = "smooth_edges", RollParam = "roll", BurnParam = "burn", SeedParam = "seed";
     static Shader? shader;
     static readonly Dictionary<Texture2D, ShaderMaterial> materials = [];
     /// <summary>When each pixel of a hull's sprite burns (Relief's alpha), row by row, and the sprite's width.</summary>
@@ -69,7 +81,15 @@ public static class Plating
         var m = new ShaderMaterial { Shader = shader ??= new Shader { Code = Code } };
         m.SetShaderParameter(ReliefParam, ImageTexture.CreateFromImage(relief));
         m.SetShaderParameter(SpanParam, page.GetHeight() / (float)relief.GetHeight());
+        m.SetShaderParameter(PageParam, page);
+        m.SetShaderParameter(SmoothParam, Core.Settings.Current.SmoothHulls);
         materials[page] = m;
+    }
+
+    /// <summary>Settings.SmoothHulls changed.</summary>
+    public static void Smooth()
+    {
+        foreach (var m in materials.Values) m.SetShaderParameter(SmoothParam, Core.Settings.Current.SmoothHulls);
     }
 
     /// <summary>The material of the sprites of a texture page; none for a texture that is not one.</summary>

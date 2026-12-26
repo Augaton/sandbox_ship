@@ -28,10 +28,17 @@ public struct Fume
 
 public partial class Fumes : Node2D
 {
+    /// <summary>What the player's setting allows (Settings.Effects), against the usual: how much at once, and how long smoke stays.</summary>
+    static (double Much, float Long) Allowed => Core.Settings.Current.Effects switch
+    {
+        Core.EffectsAmount.Light => (0.3, 0.65f),
+        Core.EffectsAmount.Rich => (2.5, 1.5f),
+        _ => (1, 1f),
+    };
     /// <summary>At most; beyond, the oldest go.</summary>
-    const int Max = 2400;
+    static int Max => (int)(2400 * Allowed.Much);
     /// <summary>Past this many, what is not essential (a trail, a jet) is left out.</summary>
-    const int Busy = 1500;
+    static int Busy => (int)(1500 * Allowed.Much);
 
     readonly List<Fume> fumes = [];
     readonly List<Fume> born = [];
@@ -59,7 +66,7 @@ public partial class Fumes : Node2D
         var s = (float)size / FxFrames.Cell;
         Add(new Fume
         {
-            Kind = FumeKind.Smoke, X = (float)x, Y = (float)y, Vx = (float)vx, Vy = (float)vy, Life = (float)life, Age = (float)-wait, Drag = 0.9f,
+            Kind = FumeKind.Smoke, X = (float)x, Y = (float)y, Vx = (float)vx, Vy = (float)vy, Life = (float)life * Allowed.Long, Age = (float)-wait, Drag = 0.9f,
             From = s * 0.62f, To = s * 1.15f, Color = color, Turn = Between(-0.35, 0.35), Spin = Between(-0.25, 0.25),
         });
     }
