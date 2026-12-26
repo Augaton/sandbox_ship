@@ -11765,3 +11765,115 @@ msgstr "Control: holding two thirds of the planets for {0} min wins too."
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "par élimination"
 msgstr "by elimination"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Qualité"
+msgstr "Quality"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Maximale"
+msgstr "Maximum"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Règle d'un coup tout ce qui suit."
+msgstr "Sets everything below at once."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Détail"
+msgstr "Detail"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Fumée, feu et débris"
+msgstr "Smoke, fire and debris"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Réduits"
+msgstr "Reduced"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Riches"
+msgstr "Rich"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Riches : pour une carte graphique dédiée."
+msgstr "Rich: for a dedicated graphics card."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Contours des vaisseaux"
+msgstr "Ship outlines"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Bruts"
+msgstr "Raw"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Lissés"
+msgstr "Smoothed"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Lissés : moins d'escaliers sur une coque de biais."
+msgstr "Smoothed: fewer jagged steps on a hull at an angle."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Matériel"
+msgstr "Hardware"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Carte graphique utilisée"
+msgstr "Graphics card in use"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Le moins de retard, mais l'image peut se déchirer."
+msgstr "The least delay, but the picture may tear."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Comme « Active », mais l'image se déchire au lieu de saccader quand le jeu ralentit."
+msgstr "Like \"On\", but the picture tears instead of stuttering when the game slows down."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Fast Sync (NVIDIA) ou Enhanced Sync (AMD) : peu de retard, sans déchirure. Utile au double des images de l'écran, donc sans limite."
+msgstr "Fast Sync (NVIDIA) or Enhanced Sync (AMD): little delay, no tearing. Useful at twice the screen's frames, so without a limit."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Pour un écran à fréquence variable, activée dans le pilote NVIDIA ou AMD. Le jeu reste juste sous la fréquence de l'écran."
+msgstr "For a variable refresh rate screen, turned on in the NVIDIA or AMD driver. The game stays just under the screen's refresh rate."
+
+#: Game/scripts/Ui/Options.cs
+msgid "{0} au plus, d'après l'écran."
+msgstr "{0} at most, from the screen."
+
+#: Game/scripts/Ui/Options.cs
+msgid "L'écran donne le rythme."
+msgstr "The screen sets the pace."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Coupée"
+msgstr "Off"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Active"
+msgstr "On"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Adaptative"
+msgstr "Adaptive"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Rapide"
+msgstr "Fast"
+
+#: Game/scripts/Ui/Options.cs
+msgid "G-SYNC / FreeSync"
+msgstr "G-SYNC / FreeSync"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Cette carte graphique ne la propose pas : « Active » la remplace."
+msgstr "This graphics card does not offer it: \"On\" is used instead."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Graphique"
+msgstr "Graphics"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Basse"
+msgstr "Low"

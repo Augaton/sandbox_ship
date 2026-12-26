@@ -279,8 +279,8 @@ public partial class BattleScreen
 
     // Wakes.
 
-    /// <summary>Past this many wakes on screen, each ship draws one only; and how many were, the frame before: ships, then craft.</summary>
-    const int ManyWakes = 60;
+    /// <summary>Past this many wakes on screen, each ship draws one only (Settings.Effects); and how many were, the frame before: ships, then craft.</summary>
+    static int ManyWakes => Settings.Current.Effects switch { EffectsAmount.Light => 0, EffectsAmount.Rich => 200, _ => 60 };
     readonly int[] wakesShown = new int[2];
 
     /// <summary>Seconds a wake lasts, and between two points of it.</summary>
@@ -422,7 +422,7 @@ public partial class BattleScreen
         var (vx, vy) = (drift.X * 0.6, drift.Y * 0.6);
         var (c, s) = (Math.Cos(angle), Math.Sin(angle));
         var n = Math.Clamp((int)(radius / 6 + keel / 9), 2, 30);
-        if (fumes.Crowded) n = Math.Max(2, n / 2);
+        if (fumes.Crowded || Settings.Current.Effects == EffectsAmount.Light) n = Math.Max(2, n / 2);
         var last = Math.Min(1.1, 0.12 + radius * 0.007 + keel * 0.004);
         for (var i = 0; i < n; i++)
         {

@@ -16,7 +16,7 @@ public partial class BattleScreen
         public required Node2D Root;
         public CanvasItem? Engine;
         public required Look Look;
-        /// <summary>Scale of the first layer, shared by the engine and destruction animations.</summary>
+        /// <summary>Scale of the first layer, shared by the engine's animation.</summary>
         public double Scale;
         /// <summary>Its motion and its damage (BattleScreen.Burn.cs).</summary>
         public readonly Condition Wear = new();
@@ -994,15 +994,6 @@ public partial class BattleScreen
         Blast(x, y, v?.Wear.Keel > 0 ? v.Wear.Girth : radius, v?.Wear.Velocity ?? default, v is null ? 0 : v.Rotation - Facing, v?.Wear.Keel ?? 0);
         if (v is not null) BreakUp(id, v, radius);
         if (radius >= Station.Radius) Shake(400, 0.006);
-        if (v?.Look.Destruction is not string anim) return;
-        var frames = Assets.Anim(anim, false);
-        var count = frames.GetFrameCount(DefaultAnim);
-        var (rotation, scale) = (v.Root.Rotation, v.Scale);
-        Add(fxList, count * 1000.0 / 12, (g, k) =>
-        {
-            var tex = frames.GetFrameTexture(DefaultAnim, Math.Min(count - 1, (int)(k * count)));
-            Draw.Sprite(g, tex, x, y, rotation, scale, Colors.White);
-        });
     }
 
     void Spark(double x, double y)

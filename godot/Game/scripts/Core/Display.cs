@@ -1,6 +1,7 @@
-// The display settings at work: the window's mode and size, the scale of what is drawn, the
-// vertical sync and the frame cap, applied at the start and whenever an option changes.
+// The display settings at work: the window's mode and size, the scale of what is drawn, how the
+// frames follow the screen and their cap, applied at the start and whenever an option changes.
 using Godot;
+using SandboxShip.Sim;
 
 namespace SandboxShip.Core;
 
@@ -10,7 +11,7 @@ public enum DisplayMode { Windowed, Fullscreen, Borderless }
 public static class Display
 {
     /// <summary>The frame caps offered; 0 for none.</summary>
-    public static readonly int[] FpsLimits = [30, 60, 120, 144, 0];
+    public static readonly int[] FpsLimits = [30, 60, 75, 120, 144, 165, 240, 0];
     /// <summary>The scales offered for what is drawn: the interface, and the view with it.</summary>
     public static IReadOnlyList<double> Scales => Sim.InterfaceScale.Offered;
     /// <summary>The framed window's sizes offered, those that fit on the screen.</summary>
@@ -78,23 +79,37 @@ public static class Display
     /// <summary>The scale the window's size calls for while the player has chosen none (Sim.InterfaceScale.Auto).</summary>
     public static double AutoScale() => Sim.InterfaceScale.Auto(Root.Size.X, Root.Size.Y);
 
-    /// <summary>The vertical sync, and the frame cap with it: the cap is for when the sync is off.</summary>
+    static DisplayServer.VSyncMode Mode => Settings.Current.Sync switch
+    {
+        FrameSync.Off => DisplayServer.VSyncMode.Disabled,
+        FrameSync.Adaptive => DisplayServer.VSyncMode.Adaptive,
+        FrameSync.Fast => DisplayServer.VSyncMode.Mailbox,
+        // A variable screen too: the cap keeps the frames under its rate, the sync catches one that is early.
+        _ => DisplayServer.VSyncMode.Enabled,
+    };
+
+    /// <summary>How the frames follow the screen, and the cap that goes with it.</summary>
     public static void Sync()
     {
         if (!Live) return;
-        DisplayServer.WindowSetVsyncMode(Settings.Current.VSync ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled);
+        DisplayServer.WindowSetVsyncMode(Mode);
         Fps();
     }
 
     /// <summary>
-    /// The cap chosen while the vertical sync is off; with it, none, the screen setting the pace.
-    /// Behind other windows, the lower of that and UnfocusedFps.
+    /// Whether the graphics card holds the sync asked for. One it does not have, the engine turns
+    /// into the plain vertical sync at the next frame drawn.
     /// </summary>
+    public static bool SyncHeld => !Live || DisplayServer.WindowGetVsyncMode() == Mode;
+
+    /// <summary>The frame cap of the sync chosen, on the screen the window is on (FramePace.Cap).</summary>
+    public static int Cap() => FramePace.Cap(Settings.Current.Sync ?? FrameSync.On, Settings.Current.MaxFps, DisplayServer.ScreenGetRefreshRate(DisplayServer.WindowGetCurrentScreen()));
+
+    /// <summary>The frame cap; behind other windows, the lower of it and UnfocusedFps.</summary>
     public static void Fps()
     {
         if (!Live) return;
-        var s = Settings.Current;
-        var cap = s.VSync ? 0 : Math.Max(0, s.MaxFps);
+        var cap = Cap();
         Engine.MaxFps = focused ? cap : cap == 0 ? UnfocusedFps : Math.Min(cap, UnfocusedFps);
     }
 

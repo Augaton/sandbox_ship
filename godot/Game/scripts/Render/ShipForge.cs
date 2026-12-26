@@ -1456,8 +1456,8 @@ public static partial class ShipForge
         return c;
     }
 
-    /// <summary>A forged ship: its hull, its engine flames (a strip), its destruction (a strip), frames as wide as the hull.</summary>
-    public sealed record Sprites(Image Hull, Image Engine, int EngineFrames, Image Destruction, int DestructionFrames);
+    /// <summary>A forged ship: its hull, its engine flames (a strip), frames as wide as the hull.</summary>
+    public sealed record Sprites(Image Hull, Image Engine, int EngineFrames);
 
     /// <summary>The classes the packs lack, drawn here for every faction.</summary>
     static readonly ShipClass[] Lacking =
@@ -1535,8 +1535,8 @@ public static partial class ShipForge
         };
         Bases(canvas, KitOf(faction, canvas), cls);
         var hull = Paint(canvas, faction, shade);
-        const int engineFrames = 6, deathFrames = 10;
-        return new Sprites(hull, Flames(canvas, faction, engineFrames), engineFrames, Wreck(hull, (int)cls * 7 + (int)faction, deathFrames), deathFrames);
+        const int engineFrames = 6;
+        return new Sprites(hull, Flames(canvas, faction, engineFrames), engineFrames);
     }
 
     /// <summary>Engine flames under each nozzle, flickering longer and shorter over the frames.</summary>
@@ -1567,92 +1567,5 @@ public static partial class ShipForge
             }
         }
         return img;
-    }
-
-    /// <summary>
-    /// The hull blowing apart: blasts go off one after another, the hull glows and falls away
-    /// around them, fireballs bloom from white to dark red and thin out, a few embers last.
-    /// </summary>
-    static Image Wreck(Image hull, int seed, int frames)
-    {
-        var (w, h) = (hull.GetWidth(), hull.GetHeight());
-        // Read and written as bytes: a call into the engine per pixel and frame costs more than all the rest.
-        var src = hull.GetData();
-        var outW = w * frames;
-        var data = new byte[outW * h * 4];
-        Color At(int x, int y)
-        {
-            var o = (y * w + x) * 4;
-            return new Color(src[o] / 255f, src[o + 1] / 255f, src[o + 2] / 255f, src[o + 3] / 255f);
-        }
-        void Put(int x, int y, Color c)
-        {
-            var o = (y * outW + x) * 4;
-            data[o] = (byte)Math.Clamp(Math.Round(c.R * 255), 0, 255);
-            data[o + 1] = (byte)Math.Clamp(Math.Round(c.G * 255), 0, 255);
-            data[o + 2] = (byte)Math.Clamp(Math.Round(c.B * 255), 0, 255);
-            data[o + 3] = (byte)Math.Clamp(Math.Round(c.A * 255), 0, 255);
-        }
-        var rand = new Random(seed);
-        var fire = new[] { new Color(1, 1, 0.92f), new Color(1, 0.88f, 0.4f), new Color(1, 0.6f, 0.2f), new Color(0.86f, 0.28f, 0.12f), new Color(0.45f, 0.12f, 0.1f) };
-        var hot = new Color(1, 0.55f, 0.2f);
-        var size = Math.Max(w, h);
-        var blasts = Enumerable.Range(0, 6 + w * h / 2500).Select(_ =>
-        {
-            int x, y;
-            do (x, y) = (rand.Next(w), rand.Next(h)); while (src[(y * w + x) * 4 + 3] == 0);
-            return (X: x, Y: y, Start: rand.NextDouble() * 0.45, R: size * (0.08 + rand.NextDouble() * 0.12));
-        }).ToList();
-        // When each hull pixel falls away: soon near a blast, late far from all of them.
-        var death = new double[w * h];
-        for (var y = 0; y < h; y++)
-        {
-            for (var x = 0; x < w; x++)
-            {
-                var first = double.MaxValue;
-                foreach (var b in blasts) first = Math.Min(first, b.Start + Math.Sqrt((x - b.X) * (x - b.X) + (y - b.Y) * (y - b.Y)) / size * 1.1);
-                death[y * w + x] = first + rand.NextDouble() * 0.12;
-            }
-        }
-        for (var i = 0; i < frames; i++)
-        {
-            var t = (double)(i + 1) / frames;
-            for (var y = 0; y < h; y++)
-            {
-                for (var x = 0; x < w; x++)
-                {
-                    if (src[(y * w + x) * 4 + 3] == 0) continue;
-                    var c = At(x, y);
-                    var d = death[y * w + x];
-                    if (t >= d)
-                    {
-                        // A few embers stay a while where the hull was.
-                        if (t - d < 0.2 && rand.NextDouble() < 0.06) Put(i * w + x, y, fire[4]);
-                        continue;
-                    }
-                    Put(i * w + x, y, t > d - 0.14 ? c.Lerp(hot, (float)((t - d + 0.14) / 0.14)) : c);
-                }
-            }
-            foreach (var b in blasts)
-            {
-                var age = (t - b.Start) / 0.5;
-                if (age < 0 || age > 1) continue;
-                var r = b.R * (0.45 + 0.75 * Math.Sqrt(age));
-                for (var y = (int)(b.Y - r * 1.3); y <= b.Y + r * 1.3; y++)
-                {
-                    for (var x = (int)(b.X - r * 1.3); x <= b.X + r * 1.3; x++)
-                    {
-                        if (x < 0 || y < 0 || x >= w || y >= h) continue;
-                        // A ragged edge, and a fireball that thins out as it ages.
-                        var a = Math.Atan2(y - b.Y, x - b.X);
-                        var reach = r * (1 + 0.22 * Math.Sin(a * 5 + b.X) + 0.12 * Math.Sin(a * 9 + b.Y));
-                        var d = Math.Sqrt((x - b.X) * (x - b.X) + (y - b.Y) * (y - b.Y)) / reach;
-                        if (d > 1 || rand.NextDouble() < age * age * 0.7) continue;
-                        Put(i * w + x, y, fire[Math.Clamp((int)(d * 2.2 + age * 2.6), 0, fire.Length - 1)]);
-                    }
-                }
-            }
-        }
-        return Image.CreateFromData(outW, h, false, Image.Format.Rgba8, data);
     }
 }

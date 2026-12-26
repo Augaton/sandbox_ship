@@ -9,7 +9,6 @@
      }
     ],
     "engine": "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-engine-pngs-klaed-scout-engine",
-    "destruction": "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-destruction-pngs-klaed-scout-destruction",
     "tint": false
    },
    "fighter": {
@@ -20,7 +19,6 @@
      }
     ],
     "engine": "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-engine-pngs-klaed-fighter-engine",
-    "destruction": "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-destruction-pngs-klaed-fighter-destruction",
     "tint": false
    },
    "bomber": {
@@ -31,7 +29,6 @@
      }
     ],
     "engine": "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-engine-pngs-klaed-bomber-engine",
-    "destruction": "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-destruction-pngs-klaed-bomber-destruction",
     "tint": false
    },
    "support": {
@@ -42,7 +39,6 @@
      }
     ],
     "engine": "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-engine-pngs-klaed-support-ship-engine",
-    "destruction": "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-destruction-pngs-klaed-support-ship-destruction",
     "tint": false
    },
    "torpedo": {
@@ -53,7 +49,6 @@
      }
     ],
     "engine": "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-engine-pngs-klaed-torpedo-ship-engine",
-    "destruction": "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-destruction-pngs-klaed-torpedo-ship-destruction",
     "tint": false
    },
    "frigate": {
@@ -64,7 +59,6 @@
      }
     ],
     "engine": "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-engine-pngs-klaed-frigate-engine",
-    "destruction": "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-destruction-pngs-klaed-frigate-destruction",
     "tint": false
    },
    "battlecruiser": {
@@ -75,7 +69,6 @@
      }
     ],
     "engine": "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-engine-pngs-klaed-battlecruiser-engine",
-    "destruction": "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-destruction-pngs-klaed-battlecruiser-destruction",
     "tint": false
    },
    "dreadnought": {
@@ -86,7 +79,6 @@
      }
     ],
     "engine": "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-engine-pngs-klaed-dreadnought-engine",
-    "destruction": "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-destruction-pngs-klaed-dreadnought-destruction",
     "tint": false
    },
    "titan": {
@@ -97,7 +89,6 @@
      }
     ],
     "engine": "gen-klaed-capital-engine",
-    "destruction": "gen-klaed-capital-destruction",
     "tint": false
    }
   },
@@ -110,7 +101,6 @@
      }
     ],
     "engine": "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-engine-effects-pngs-nairan-scout-engine",
-    "destruction": "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-destruction-pngs-nairan-scout-destruction",
     "tint": false
    },
    "fighter": {
@@ -121,7 +111,6 @@
      }
     ],
     "engine": "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-engine-effects-pngs-nairan-fighter-engine",
-    "destruction": "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-destruction-pngs-nairan-fighter-destruction",
     "tint": false
    },
    "bomber": {
@@ -132,7 +121,6 @@
      }
     ],
     "engine": "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-engine-effects-pngs-nairan-bomber-engine",
-    "destruction": "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-destruction-pngs-nairan-bomber-destruction",
     "tint": false
    },
    "support": {
@@ -143,7 +131,6 @@
      }
     ],
     "engine": "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-engine-effects-pngs-nairan-support-ship-engine",
-    "destruction": "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-destruction-pngs-nairan-support-ship-destruction",
     "tint": false
    },
    "torpedo": {
@@ -154,7 +141,6 @@
      }
     ],
     "engine": "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-engine-effects-pngs-nairan-torpedo-ship-engine",
-    "destruction": "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-destruction-pngs-nairan-torpedo-ship-destruction",
     "tint": false
    },
    "frigate": {
@@ -165,7 +151,6 @@
      }
     ],
     "engine": "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-engine-effects-pngs-nairan-frigate-engine",
-    "destruction": "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-destruction-pngs-nairan-frigate-destruction",
     "tint": false
    },
    "battlecruiser": {
@@ -176,7 +161,6 @@
      }
     ],
     "engine": "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-engine-effects-pngs-nairan-battlecruiser-engine",
-    "destruction": "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-destruction-pngs-nairan-battlecruiser-destruction",
     "tint": false
    },
    "dreadnought": {
@@ -187,7 +171,6 @@
      }
     ],
     "engine": "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-engine-effects-pngs-nairan-dreadnought-engine",
-    "destruction": "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-destruction-pngs-nairan-dreadnought-destruction",
     "tint": false
    },
    "titan": {
@@ -198,7 +181,6 @@
      }
     ],
     "engine": "gen-nairan-capital-engine",
-    "destruction": "gen-nairan-capital-destruction",
     "tint": false
    }
   },
@@ -211,7 +193,6 @@
      }
     ],
     "engine": "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-engine-effects-pngs-nautolan-ship-scout-engine-effect",
-    "destruction": "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-destruction-pngs-nautolan-ship-scout",
     "tint": false
    },
    "fighter": {
@@ -222,7 +203,6 @@
      }
     ],
     "engine": "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-engine-effects-pngs-nautolan-ship-fighter-engine-effect",
-    "destruction": "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-destruction-pngs-nautolan-ship-fighter",
     "tint": false
    },
    "bomber": {
@@ -233,7 +213,6 @@
      }
     ],
     "engine": "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-engine-effects-pngs-nautolan-ship-bomber-engine-effect",
-    "destruction": "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-destruction-pngs-nautolan-ship-bomber",
     "tint": false
    },
    "support": {
@@ -244,7 +223,6 @@
      }
     ],
     "engine": "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-engine-effects-pngs-nautolan-ship-support-engine-effect",
-    "destruction": "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-destruction-pngs-nautolan-ship-support",
     "tint": false
    },
    "torpedo": {
@@ -255,7 +233,6 @@
      }
     ],
     "engine": "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-engine-effects-pngs-nautolan-ship-torpedo-ship-engine-effect",
-    "destruction": "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-destruction-pngs-nautolan-ship-torpedo-ship",
     "tint": false
    },
    "frigate": {
@@ -266,7 +243,6 @@
      }
     ],
     "engine": "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-engine-effects-pngs-nautolan-ship-frigate-engine-effect",
-    "destruction": "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-destruction-pngs-nautolan-ship-frigate",
     "tint": false
    },
    "battlecruiser": {
@@ -277,7 +253,6 @@
      }
     ],
     "engine": "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-engine-effects-pngs-nautolan-ship-battlecruiser-engine-effect",
-    "destruction": "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-destruction-pngs-nautolan-ship-battlecruiser",
     "tint": false
    },
    "dreadnought": {
@@ -288,7 +263,6 @@
      }
     ],
     "engine": "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-engine-effects-pngs-nautolan-ship-dreadnought-engine-effect",
-    "destruction": "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-destruction-pngs-nautolan-ship-dreadnought",
     "tint": false
    },
    "titan": {
@@ -299,7 +273,6 @@
      }
     ],
     "engine": "gen-nautolan-capital-engine",
-    "destruction": "gen-nautolan-capital-destruction",
     "tint": false
    }
   }
@@ -313,7 +286,6 @@
     }
    ],
    "engine": null,
-   "destruction": null,
    "tint": false
   },
   "platform": {
@@ -328,7 +300,6 @@
     }
    ],
    "engine": null,
-   "destruction": null,
    "tint": false
   },
   "mine": {
@@ -343,7 +314,6 @@
     }
    ],
    "engine": null,
-   "destruction": null,
    "tint": false
   },
   "outpost": {
@@ -358,7 +328,6 @@
     }
    ],
    "engine": null,
-   "destruction": null,
    "tint": false
   },
   "repairDock": {
@@ -369,7 +338,6 @@
     }
    ],
    "engine": null,
-   "destruction": null,
    "tint": false
   },
   "ionCannon": {
@@ -384,7 +352,6 @@
     }
    ],
    "engine": null,
-   "destruction": null,
    "tint": false
   }
  },
@@ -397,7 +364,6 @@
     }
    ],
    "engine": null,
-   "destruction": null,
    "tint": false
   },
   "heavyTurret": {
@@ -408,7 +374,6 @@
     }
    ],
    "engine": null,
-   "destruction": null,
    "tint": false
   },
   "hangar": {
@@ -419,7 +384,6 @@
     }
    ],
    "engine": null,
-   "destruction": null,
    "tint": false
   },
   "shield": {
@@ -430,7 +394,6 @@
     }
    ],
    "engine": null,
-   "destruction": null,
    "tint": false
   },
   "shipyard": {
@@ -441,7 +404,6 @@
     }
    ],
    "engine": null,
-   "destruction": null,
    "tint": false
   },
   "engine": {
@@ -452,7 +414,6 @@
     }
    ],
    "engine": null,
-   "destruction": null,
    "tint": false
   }
  },
@@ -517,39 +478,33 @@
    "base": "gen-klaed-capital-base",
    "dreadnought": {
     "base": "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-base-pngs-klaed-dreadnought-base",
-    "engine": "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-engine-pngs-klaed-dreadnought-engine",
-    "destruction": "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-destruction-pngs-klaed-dreadnought-destruction"
+    "engine": "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-engine-pngs-klaed-dreadnought-engine"
    },
    "battlecruiser": {
     "base": "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-base-pngs-klaed-battlecruiser-base",
-    "engine": "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-engine-pngs-klaed-battlecruiser-engine",
-    "destruction": "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-destruction-pngs-klaed-battlecruiser-destruction"
+    "engine": "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-engine-pngs-klaed-battlecruiser-engine"
    }
   },
   "nairan": {
    "base": "gen-nairan-capital-base",
    "dreadnought": {
     "base": "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-designs-base-pngs-nairan-dreadnought-base",
-    "engine": "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-engine-effects-pngs-nairan-dreadnought-engine",
-    "destruction": "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-destruction-pngs-nairan-dreadnought-destruction"
+    "engine": "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-engine-effects-pngs-nairan-dreadnought-engine"
    },
    "battlecruiser": {
     "base": "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-designs-base-pngs-nairan-battlecruiser-base",
-    "engine": "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-engine-effects-pngs-nairan-battlecruiser-engine",
-    "destruction": "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-destruction-pngs-nairan-battlecruiser-destruction"
+    "engine": "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-engine-effects-pngs-nairan-battlecruiser-engine"
    }
   },
   "nautolan": {
    "base": "gen-nautolan-capital-base",
    "dreadnought": {
     "base": "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-designs-base-pngs-nautolan-ship-dreadnought-base",
-    "engine": "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-engine-effects-pngs-nautolan-ship-dreadnought-engine-effect",
-    "destruction": "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-destruction-pngs-nautolan-ship-dreadnought"
+    "engine": "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-engine-effects-pngs-nautolan-ship-dreadnought-engine-effect"
    },
    "battlecruiser": {
     "base": "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-designs-base-pngs-nautolan-ship-battlecruiser-base",
-    "engine": "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-engine-effects-pngs-nautolan-ship-battlecruiser-engine-effect",
-    "destruction": "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-destruction-pngs-nautolan-ship-battlecruiser"
+    "engine": "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-engine-effects-pngs-nautolan-ship-battlecruiser-engine-effect"
    }
   }
  },
@@ -652,54 +607,6 @@
    "frameW": 64,
    "frameH": 64,
    "frames": 1
-  },
-  "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-destruction-pngs-klaed-battlecruiser-destruction": {
-   "file": "sprites/foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-destruction-pngs-klaed-battlecruiser-destruction.png",
-   "frameW": 128,
-   "frameH": 128,
-   "frames": 14
-  },
-  "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-destruction-pngs-klaed-bomber-destruction": {
-   "file": "sprites/foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-destruction-pngs-klaed-bomber-destruction.png",
-   "frameW": 64,
-   "frameH": 64,
-   "frames": 8
-  },
-  "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-destruction-pngs-klaed-dreadnought-destruction": {
-   "file": "sprites/foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-destruction-pngs-klaed-dreadnought-destruction.png",
-   "frameW": 128,
-   "frameH": 128,
-   "frames": 12
-  },
-  "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-destruction-pngs-klaed-fighter-destruction": {
-   "file": "sprites/foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-destruction-pngs-klaed-fighter-destruction.png",
-   "frameW": 64,
-   "frameH": 64,
-   "frames": 9
-  },
-  "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-destruction-pngs-klaed-frigate-destruction": {
-   "file": "sprites/foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-destruction-pngs-klaed-frigate-destruction.png",
-   "frameW": 64,
-   "frameH": 64,
-   "frames": 9
-  },
-  "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-destruction-pngs-klaed-scout-destruction": {
-   "file": "sprites/foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-destruction-pngs-klaed-scout-destruction.png",
-   "frameW": 64,
-   "frameH": 64,
-   "frames": 10
-  },
-  "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-destruction-pngs-klaed-support-ship-destruction": {
-   "file": "sprites/foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-destruction-pngs-klaed-support-ship-destruction.png",
-   "frameW": 64,
-   "frameH": 64,
-   "frames": 10
-  },
-  "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-destruction-pngs-klaed-torpedo-ship-destruction": {
-   "file": "sprites/foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-destruction-pngs-klaed-torpedo-ship-destruction.png",
-   "frameW": 64,
-   "frameH": 64,
-   "frames": 10
   },
   "foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-engine-pngs-klaed-battlecruiser-engine": {
    "file": "sprites/foozle-2ds0012-void-fleetpack-1-foozle-2ds0012-void-enemyfleet-1-klaed-engine-pngs-klaed-battlecruiser-engine.png",
@@ -821,54 +728,6 @@
    "frameH": 64,
    "frames": 1
   },
-  "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-destruction-pngs-nairan-battlecruiser-destruction": {
-   "file": "sprites/foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-destruction-pngs-nairan-battlecruiser-destruction.png",
-   "frameW": 128,
-   "frameH": 128,
-   "frames": 18
-  },
-  "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-destruction-pngs-nairan-bomber-destruction": {
-   "file": "sprites/foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-destruction-pngs-nairan-bomber-destruction.png",
-   "frameW": 64,
-   "frameH": 64,
-   "frames": 16
-  },
-  "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-destruction-pngs-nairan-dreadnought-destruction": {
-   "file": "sprites/foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-destruction-pngs-nairan-dreadnought-destruction.png",
-   "frameW": 128,
-   "frameH": 128,
-   "frames": 18
-  },
-  "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-destruction-pngs-nairan-fighter-destruction": {
-   "file": "sprites/foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-destruction-pngs-nairan-fighter-destruction.png",
-   "frameW": 64,
-   "frameH": 64,
-   "frames": 18
-  },
-  "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-destruction-pngs-nairan-frigate-destruction": {
-   "file": "sprites/foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-destruction-pngs-nairan-frigate-destruction.png",
-   "frameW": 64,
-   "frameH": 64,
-   "frames": 16
-  },
-  "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-destruction-pngs-nairan-scout-destruction": {
-   "file": "sprites/foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-destruction-pngs-nairan-scout-destruction.png",
-   "frameW": 64,
-   "frameH": 64,
-   "frames": 16
-  },
-  "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-destruction-pngs-nairan-support-ship-destruction": {
-   "file": "sprites/foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-destruction-pngs-nairan-support-ship-destruction.png",
-   "frameW": 64,
-   "frameH": 64,
-   "frames": 16
-  },
-  "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-destruction-pngs-nairan-torpedo-ship-destruction": {
-   "file": "sprites/foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-destruction-pngs-nairan-torpedo-ship-destruction.png",
-   "frameW": 64,
-   "frameH": 64,
-   "frames": 16
-  },
   "foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-engine-effects-pngs-nairan-battlecruiser-engine": {
    "file": "sprites/foozle-2ds0013-void-fleetpack-2-foozle-2ds0013-void-enemyfleet-2-nairan-engine-effects-pngs-nairan-battlecruiser-engine.png",
    "frameW": 128,
@@ -982,54 +841,6 @@
    "frameW": 64,
    "frameH": 64,
    "frames": 1
-  },
-  "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-destruction-pngs-nautolan-ship-battlecruiser": {
-   "file": "sprites/foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-destruction-pngs-nautolan-ship-battlecruiser.png",
-   "frameW": 128,
-   "frameH": 128,
-   "frames": 13
-  },
-  "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-destruction-pngs-nautolan-ship-bomber": {
-   "file": "sprites/foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-destruction-pngs-nautolan-ship-bomber.png",
-   "frameW": 64,
-   "frameH": 64,
-   "frames": 10
-  },
-  "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-destruction-pngs-nautolan-ship-dreadnought": {
-   "file": "sprites/foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-destruction-pngs-nautolan-ship-dreadnought.png",
-   "frameW": 128,
-   "frameH": 128,
-   "frames": 12
-  },
-  "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-destruction-pngs-nautolan-ship-fighter": {
-   "file": "sprites/foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-destruction-pngs-nautolan-ship-fighter.png",
-   "frameW": 64,
-   "frameH": 64,
-   "frames": 9
-  },
-  "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-destruction-pngs-nautolan-ship-frigate": {
-   "file": "sprites/foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-destruction-pngs-nautolan-ship-frigate.png",
-   "frameW": 64,
-   "frameH": 64,
-   "frames": 9
-  },
-  "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-destruction-pngs-nautolan-ship-scout": {
-   "file": "sprites/foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-destruction-pngs-nautolan-ship-scout.png",
-   "frameW": 64,
-   "frameH": 64,
-   "frames": 9
-  },
-  "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-destruction-pngs-nautolan-ship-support": {
-   "file": "sprites/foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-destruction-pngs-nautolan-ship-support.png",
-   "frameW": 64,
-   "frameH": 64,
-   "frames": 8
-  },
-  "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-destruction-pngs-nautolan-ship-torpedo-ship": {
-   "file": "sprites/foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-destruction-pngs-nautolan-ship-torpedo-ship.png",
-   "frameW": 64,
-   "frameH": 64,
-   "frames": 8
   },
   "foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-engine-effects-pngs-nautolan-ship-battlecruiser-engine-effect": {
    "file": "sprites/foozle-2ds0014-void-fleetpack-3-foozle-2ds0014-void-enemyfleet-3-nautolan-engine-effects-pngs-nautolan-ship-battlecruiser-engine-effect.png",
@@ -1235,15 +1046,6 @@
    "frameH": 192,
    "frames": 12
   },
-  "gen-klaed-capital-destruction": {
-   "file": "",
-   "url": "",
-   "w": 2688,
-   "h": 192,
-   "frameW": 192,
-   "frameH": 192,
-   "frames": 14
-  },
   "gen-nairan-capital-base": {
    "file": "",
    "url": "",
@@ -1262,15 +1064,6 @@
    "frameH": 192,
    "frames": 8
   },
-  "gen-nairan-capital-destruction": {
-   "file": "",
-   "url": "",
-   "w": 3456,
-   "h": 192,
-   "frameW": 192,
-   "frameH": 192,
-   "frames": 18
-  },
   "gen-nautolan-capital-base": {
    "file": "",
    "url": "",
@@ -1288,15 +1081,6 @@
    "frameW": 192,
    "frameH": 192,
    "frames": 8
-  },
-  "gen-nautolan-capital-destruction": {
-   "file": "",
-   "url": "",
-   "w": 2496,
-   "h": 192,
-   "frameW": 192,
-   "frameH": 192,
-   "frames": 13
   }
  }
 }
