@@ -7201,8 +7201,8 @@ msgid "{0} min de paix"
 msgstr "{0} min of peace"
 
 #: Game/scripts/Ui/Menu.cs
-msgid "Vaisseaux des Errants, Rempart, Transporteur, Titan, Léviathan, Colosse, Artillerie, Corvette, Brouilleur et Croiseur furtif : dessinés par le jeu dans la manière de ces packs."
-msgstr "The Errants' ships, Bulwark, Carrier, Titan, Leviathan, Colossus, Artillery, Corvette, Jammer and Stealth cruiser: drawn by the game in the manner of these packs."
+msgid "Vaisseaux des Errants, Rempart, Transporteur, Titan, Léviathan, Colosse, Artillerie, Corvette, Brouilleur, Croiseur furtif et Éperonneur : dessinés par le jeu dans la manière de ces packs."
+msgstr "The Errants' ships, Bulwark, Carrier, Titan, Leviathan, Colossus, Artillery, Corvette, Jammer, Stealth cruiser and Rammer: drawn by the game in the manner of these packs."
 
 #: Game/scripts/Ui/Tutorial.cs
 msgid "Onglet « Vaisseaux » : commande une frégate. Une fois prête, elle attend en réserve, dans le panneau qui s'ouvre en bas, sous celui de la sélection."
@@ -11879,8 +11879,8 @@ msgid "Basse"
 msgstr "Low"
 
 #: Game/scripts/Ui/Hud.Dialogs.cs
-msgid "[b]Collisions.[/b] Deux vaisseaux ennemis qui se percutent s'abîment tous les deux, d'autant plus qu'ils sont lourds et rapides ; les alliés s'écartent sans dommage. Un vaisseau qui a perdu toutes ses tourelles fonce sur l'ennemi, moteurs à fond, et l'éperonne. Pour le garder, donne-lui un ordre de déplacement, ou la posture « Tenir » ou « Passive »."
-msgstr "[b]Collisions.[/b] Two enemy ships that run into each other are both damaged, the more so the heavier and faster they are; allies move aside unharmed. A ship that has lost all its turrets charges the enemy, engines at full power, and rams it. To keep it, give it a move order, or the “Hold” or “Passive” stance."
+msgid "[b]Collisions.[/b] Deux vaisseaux ennemis qui se percutent s'abîment tous les deux, d'autant plus qu'ils sont lourds et rapides ; les alliés s'écartent sans dommage. Un vaisseau qui a perdu toutes ses tourelles fonce sur l'ennemi, moteurs à fond, et l'éperonne. L'Éperonneur, sans arme, est fait pour cela : sa proue frappe plus fort et le protège, mais seulement de face. Pour le garder, donne-lui un ordre de déplacement, ou la posture « Tenir » ou « Passive »."
+msgstr "[b]Collisions.[/b] Two enemy ships that run into each other are both damaged, the more so the heavier and faster they are; allies move aside unharmed. A ship that has lost all its turrets charges the enemy, engines at full power, and rams it. The Rammer, unarmed, is made for that: its prow hits harder and shields it, but only bow first. To keep it, give it a move order, or the “Hold” or “Passive” stance."
 
 #: Game/scripts/Ui/Hud.Selection.cs
 msgid "Éperonne l'ennemi"
@@ -11889,6 +11889,14 @@ msgstr "Ramming the enemy"
 #: Game/scripts/Ui/Loading.cs
 msgid "Un vaisseau sans plus une tourelle éperonne l'ennemi, moteurs à fond : tiens-le à l'écart par un ordre de déplacement."
 msgstr "A ship with no turret left rams the enemy, engines at full power: keep it out with a move order."
+
+#: Game/scripts/Ui/Codex.cs
+msgid "Sans une seule arme : il fonce sur l'ennemi à pleine puissance et l'écrase de sa proue blindée, les grosses coques d'abord. Les appareils lui échappent, et la flotte adverse a le temps de tirer avant le choc."
+msgstr "Without a single weapon: it charges the enemy at full power and crushes it with its armored prow, big hulls first. Small craft slip past it, and the enemy fleet has time to fire before the impact."
+
+#: Sim/Data/Units.cs
+msgid "Éperonneur"
+msgstr "Rammer"
 
 #: Game/scripts/Ui/Menu.cs
 msgid "{0}, {1} joueurs"

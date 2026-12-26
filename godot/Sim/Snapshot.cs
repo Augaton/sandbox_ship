@@ -57,8 +57,9 @@ public static partial class Snapshot
     /// 21: no more fleet cap in a battle (the empire's, on the galaxy map, is not the battle's): neither the cap nor the viewer's arrival point.
     /// 22: a prerelease's (a skirmish's free port, withdrawn).
     /// 23: two hulls that hit each other (Collided), and a ship of the viewer's that rams, in its stance's byte.
+    /// 24: the rammer (a ship class).
     /// </summary>
-    public const ushort Version = 23;
+    public const ushort Version = 24;
     /// <summary>In a stance's byte: the ship is falling back to be repaired (Mending). The flags have no bit left, and few ships are.</summary>
     const byte MendingBit = 0x80;
     /// <summary>In a stance's byte too: the ship is out of guns and rams (Ramming).</summary>

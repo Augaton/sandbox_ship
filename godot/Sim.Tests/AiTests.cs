@@ -32,17 +32,19 @@ public class AiTests
         station.Level = 3;
         double Share(ShipClass cls)
         {
+            // The weights give 0.105 more frigates and 0.11 more torpedoes; this many draws leave chance 0.006 or so.
+            const int draws = 10_000;
             var n = 0;
-            for (var i = 0; i < 2000; i++) if (Ai.PickShip(w, f, station) == cls) n++;
-            return n / 2000.0;
+            for (var i = 0; i < draws; i++) if (Ai.PickShip(w, f, station) == cls) n++;
+            return n / (double)draws;
         }
         var frigates = Share(ShipClass.Frigate);
         var torpedoes = Share(ShipClass.Torpedo);
         f.AI!.Intel.Small = 10;
-        Expect.Greater(Share(ShipClass.Frigate), frigates + 0.1);
+        Expect.Greater(Share(ShipClass.Frigate), frigates + 0.08);
         f.AI!.Intel.Small = 0;
         f.AI!.Intel.Large = 3;
-        Expect.Greater(Share(ShipClass.Torpedo), torpedoes + 0.1);
+        Expect.Greater(Share(ShipClass.Torpedo), torpedoes + 0.08);
     }
 
     [Fact]

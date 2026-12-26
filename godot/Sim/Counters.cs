@@ -23,6 +23,13 @@ public static class Counters
     /// <summary>Share of their damage torpedoes, missiles and shells keep against a target with point defense.</summary>
     const double Intercepted = 0.6;
 
+    /// <summary>
+    /// What a ram's blows come to a second, one with the next, on a hull its own size: only what it does
+    /// better or worse against counts here; and the share of it against craft, which it never catches,
+    /// kept off zero for the logarithm.
+    /// </summary>
+    const double RamDps = 60, RamCraft = 0.4;
+
     /// <summary>What a class may face: its size, its shields' share of what it can take, whether it shoots projectiles down.</summary>
     readonly record struct Target(SizeClass Size, double ShieldShare, bool PointDefense);
 
@@ -68,7 +75,8 @@ public static class Counters
             if (launched == 0) continue;
             dealt += hangar.Cap / 2.0 * hangar.Squadrons.Sum(s => s.Size * Against(s.Cls, t)) / launched;
         }
-        return dealt;
+        // A ship made to ram has its hull for a weapon.
+        return Ships.Defs[cls].Prow > 0 ? RamDps * Math.Max(RamCraft, Combat.RamEffect(t.Size)) : dealt;
     }
 
     static double[,] Interactions()
@@ -80,6 +88,10 @@ public static class Counters
         {
             for (var t = 0; t < targets.Length; t++) log[a, t] = Math.Log(Math.Max(0.01, Against(Classes[a], targets[t])));
         }
+        // The averages are those of the classes with guns: one that only rams would shift every other matchup.
+        bool Averaged(int i) => i >= n || Ships.Defs[Classes[i]].Prow <= 0;
+        var guns = Enumerable.Range(0, n).Count(Averaged);
+        var foes = guns + 1;
         var rows = new double[n];
         var cols = new double[targets.Length];
         var all = 0.0;
@@ -87,9 +99,9 @@ public static class Counters
         {
             for (var t = 0; t < targets.Length; t++)
             {
-                rows[a] += log[a, t] / targets.Length;
-                cols[t] += log[a, t] / n;
-                all += log[a, t] / (n * targets.Length);
+                if (Averaged(t)) rows[a] += log[a, t] / foes;
+                if (Averaged(a)) cols[t] += log[a, t] / guns;
+                if (Averaged(a) && Averaged(t)) all += log[a, t] / (guns * foes);
             }
         }
         var s = new double[n, targets.Length];
