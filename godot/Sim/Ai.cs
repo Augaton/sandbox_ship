@@ -138,7 +138,7 @@ public static class Ai
         (e.Order is null || (e.Order.Type == OrderType.Move && e.Stance != Stance.Hold)) && !Modes.Kept(world, e);
 
     /// <summary>A ship at its price, a hero at its own: as a kill pays (Worlds.BountyOf) and a lance aims (AbilitySystem.Worth).</summary>
-    static double ShipValue(Entity e) => e.Hero is HeroId h ? Heroes.Defs[h].Cost : Ships.UnitValue(e.Cls);
+    internal static double ShipValue(Entity e) => e.Hero is HeroId h ? Heroes.Defs[h].Cost : Ships.UnitValue(e.Cls);
 
     /// <summary>What its foes field, from what the AI sees now; older sightings fade. Allies are no threat.</summary>
     static Intel UpdateIntel(World world, FactionState f)
@@ -641,8 +641,8 @@ public static class Ai
                 ai.GoalAt = world.Time;
             }
             if (ai.Goal is not { } goal) return;
-            // Outmatched with the yard busy and money to spare, it hires what it cannot wait to build.
-            if (defensive && goal.Kind == GoalKind.Ship && f.Queue.Count >= 2 && TryHire(world, f, goal.Cls))
+            // Outmatched, or its camp holding the free port, with the yard busy and money to spare, it hires what it cannot wait to build.
+            if ((defensive || FreePorts.Held(world, f.Id)) && goal.Kind == GoalKind.Ship && f.Queue.Count >= 2 && TryHire(world, f, goal.Cls))
             {
                 ai.Goal = null;
                 return;
@@ -729,7 +729,7 @@ public static class Ai
     }
 
     /// <summary>What the foes it sees around this spot are worth, as they stand now.</summary>
-    static double FoesAround(World world, FactionState f, IPoint at, double reach)
+    internal static double FoesAround(World world, FactionState f, IPoint at, double reach)
     {
         var spot = new Point(at.X, at.Y);
         var sum = 0.0;
@@ -853,7 +853,7 @@ public static class Ai
     {
         var ai = f.AI!;
         if (world.Time < ai.NextRaid) return false;
-        var light = ready.Where(e => e.Order is null && e.Stance != Stance.Hold && (e.Size == SizeClass.Small || (e.Size == SizeClass.Medium && Ships.Defs[e.Cls].Repair is null))).ToList();
+        var light = ready.Where(e => e.Order is null && e.Stance != Stance.Hold && !FreePorts.Posted(world, e) && (e.Size == SizeClass.Small || (e.Size == SizeClass.Medium && Ships.Defs[e.Cls].Repair is null))).ToList();
         if (light.Sum(ShipValue) < RaidMin) return false;
         Entity? prey = null;
         var boss = RaidBoss(world);
@@ -943,7 +943,8 @@ public static class Ai
             ai.LastThreat = world.Time;
             return outmatched;
         }
-        var idle = ready.Where(e => e.Order is null).ToList();
+        // Those posted at the free port stay there between waves (FreePorts.Think).
+        var idle = ready.Where(e => e.Order is null && !FreePorts.Posted(world, e)).ToList();
         // A raid dealt with, those who answered it come home (in the standard rules: a mode's
         // ships may have business out there).
         if (world.Mode.Kind == BattleMode.Standard)

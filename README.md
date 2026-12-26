@@ -28,11 +28,12 @@ seul contre l'IA ou jusqu'à six joueurs en réseau, par équipes.
   et durée, les trahisons le plus longtemps) ; on peut lui demander un soutien (et lui devoir un
   service), menacer et tenir sa menace, fixer à un allié un objectif commun, et les IA écrivent
   d'elles-mêmes, un message à la fois, avec son délai.
-- **Escarmouche**, et ses variantes : Survie (des vagues d'Errants), Contrôle de zone (des
-  balises à tenir), Assaut (une forteresse à prendre à temps), Régicide (chacun son vaisseau
-  amiral), Chasse au Colosse (le premier à abattre un Colosse neutre gagne), Convoi (escorter
-  un transporteur jusqu'à la station adverse, ou l'arrêter), Attrition (ni revenu ni
-  construction, des renforts gratuits chaque minute).
+- **Escarmouche**, avec au centre de la carte un port franc neutre à tenir (le camp qui le tient
+  recrute des mercenaires à moitié prix), et ses variantes : Survie (des vagues d'Errants),
+  Contrôle de zone (des balises à tenir), Assaut (une forteresse à prendre à temps), Régicide
+  (chacun son vaisseau amiral), Chasse au Colosse (le premier à abattre un Colosse neutre gagne),
+  Convoi (escorter un transporteur jusqu'à la station adverse, ou l'arrêter), Attrition (ni revenu
+  ni construction, des renforts gratuits chaque minute).
 - **Bac à sable** : IA coupée, crédits en abondance, on pose ce qu'on veut où on veut.
 - **Trois races** jouables, chacune avec son trait et trois héros : les Kla'ed (armes +22 %),
   les Nairan (boucliers +40 %), les Nautolan (coques qui se régénèrent). Les Errants, neutres,

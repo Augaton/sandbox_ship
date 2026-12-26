@@ -36,8 +36,8 @@ public sealed record BattleSave(BattleSaveInfo Info, World World, BattleView Vie
 
 public static class BattleSaves
 {
-    /// <summary>The layout below; the world's own is checked type by type (StateWire).</summary>
-    public const int FormatVersion = 1;
+    /// <summary>The layout below; the world's own is checked type by type (StateWire). 2: the options of replays 6 (the free port); 1 still reads, with those of replays 5.</summary>
+    public const int FormatVersion = 2;
     /// <summary>"SSBS", the file's first four bytes.</summary>
     const uint Magic = 0x53425353;
     public const string Extension = ".ssbattle";
@@ -116,14 +116,15 @@ public static class BattleSaves
     static BattleSaveInfo Head(BinaryReader r, out BattleView view)
     {
         if (r.BaseStream.Length < 8 || r.ReadUInt32() != Magic) throw new InvalidDataException(NotASave);
-        if (r.ReadInt32() != FormatVersion) throw new InvalidDataException(OtherVersion);
+        var format = r.ReadInt32();
+        if (format is not (1 or FormatVersion)) throw new InvalidDataException(OtherVersion);
         var version = r.ReadText(64);
         var savedAt = Replays.SaneTime(r.ReadInt64());
         var name = r.ReadText(MaxName * 4);
         var battle = r.ReadText(64);
         var player = r.ReadSide();
         var sandbox = r.ReadBoolean();
-        var options = Replays.ReadOptions(r, Replays.FormatVersion);
+        var options = Replays.ReadOptions(r, format == 1 ? 5 : Replays.FormatVersion);
         var seconds = r.ReadDouble();
         var (x, y, zoom) = (r.ReadDouble(), r.ReadDouble(), r.ReadDouble());
         var count = r.ReadVarint();
@@ -229,6 +230,7 @@ public static class BattleSaves
                 && (e.Order is null || Spot(e.Order)) && (e.Queue is null || e.Queue.TrueForAll(Spot)))
             && w.Projectiles.TrueForAll(p => OnMap(p.X, p.Y) && Finite(p.Vx) && Finite(p.Vy) && Finite(p.Speed) && (p.Blast == 0 || p.Blast is > 0 and <= 5000 && OnMap(p.Gx, p.Gy)))
             && w.Jumps.TrueForAll(j => OnMap(j.X, j.Y) && w.Factions.ContainsKey(j.Side))
+            && w.Mode.Beacons.TrueForAll(b => OnMap(b.X, b.Y) && b.Progress is >= 0 and <= 1)
             && w.Fields.TrueForAll(f => OnMap(f.X, f.Y) && f.Radius is > 0 and <= 5000)
             && w.Terrain.Count <= Terrains.MaxPieces && w.Terrain.TrueForAll(t => OnMap(t.X, t.Y) && OnMap(t.X2, t.Y2) && t.Radius is > 0 and <= 5000);
         if (!sane) throw new InvalidDataException(Damaged);

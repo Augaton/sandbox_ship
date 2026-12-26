@@ -61,7 +61,7 @@ sujet dans [plan/](plan/) :
 | [campagne.md](plan/campagne.md) | Carte, flottes, planètes, événements, nomades, diplomatie, fantômes, recherches antiques. |
 | [ia.md](plan/ia.md) | IA de bataille et de campagne, personnalités, niveaux de difficulté. |
 | [equilibrage.md](plan/equilibrage.md) | Prix, puissances, traits de race et modes, réglés sur des mesures entre IA. |
-| [modes.md](plan/modes.md) | Survie, contrôle de zone, assaut, régicide, chasse au Colosse, convoi, attrition ; raid. |
+| [modes.md](plan/modes.md) | Survie, contrôle de zone, assaut, régicide, chasse au Colosse, convoi, attrition ; raid, port franc. |
 | [reseau.md](plan/reseau.md) | Multijoueur, protocole, serveur en ligne, relais. |
 | [interface.md](plan/interface.md) | HUD, menus, écrans, codex, didacticiels, ergonomie, réglages graphiques, fonds. |
 | [sons.md](plan/sons.md) | Bruitages, morceaux, mixage. |

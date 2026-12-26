@@ -131,9 +131,25 @@ public static partial class Snapshot
         using var m = new BinaryReader(new MemoryStream(bytes));
         mode.Kind = m.ReadEnum<BattleMode>();
         Side? SideOrNone() => m.ReadVarint() is var id && id > 0 ? id - 1 <= Lobby.MaxSeats ? new Side(id - 1) : throw new InvalidDataException($"Camp inconnu : {id - 1}") : null;
+        void Beacons()
+        {
+            var n = Count(m);
+            if (mode.Beacons.Count != n) mode.Beacons = [.. Enumerable.Range(0, n).Select(_ => new Beacon(0, 0))];
+            foreach (var b in mode.Beacons)
+            {
+                b.X = Finite(m);
+                b.Y = Finite(m);
+                b.Holder = SideOrNone();
+                b.Claim = SideOrNone();
+                b.Progress = Share(m);
+                b.Contested = m.ReadBoolean();
+            }
+        }
         switch (mode.Kind)
         {
-            case BattleMode.Standard: break;
+            case BattleMode.Standard:
+                Beacons();
+                break;
             case BattleMode.Survival:
                 mode.Wave = m.ReadVarint();
                 mode.Cleared = m.ReadVarint();
@@ -150,17 +166,7 @@ public static partial class Snapshot
                 break;
             case BattleMode.Zones:
                 mode.ZoneTarget = m.ReadVarint();
-                var n = Count(m);
-                if (mode.Beacons.Count != n) mode.Beacons = [.. Enumerable.Range(0, n).Select(_ => new Beacon(0, 0))];
-                foreach (var b in mode.Beacons)
-                {
-                    b.X = Finite(m);
-                    b.Y = Finite(m);
-                    b.Holder = SideOrNone();
-                    b.Claim = SideOrNone();
-                    b.Progress = Share(m);
-                    b.Contested = m.ReadBoolean();
-                }
+                Beacons();
                 mode.Scores.Clear();
                 for (var i = Count(m); i > 0; i--) mode.Scores[m.ReadSide()] = m.ReadDouble();
                 break;

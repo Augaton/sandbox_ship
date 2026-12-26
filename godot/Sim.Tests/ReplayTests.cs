@@ -106,7 +106,34 @@ public class ReplayTests
         Assert.Equal(Replays.Digest(recorded), Replays.Digest(player.World));
     }
 
-    /// <summary>A replay's bytes as format 4 wrote them: without whether it was played as the sandbox, right after its tools.</summary>
+    /// <summary>A replay's bytes as format 5 wrote them, given how many its commands take, count included: without the free port, the options' last byte.</summary>
+    static byte[] Format5(byte[] bytes, int commands)
+    {
+        var old = bytes[..^(commands + 1)].Concat(bytes[^commands..]).ToArray();
+        BitConverter.GetBytes(5).CopyTo(old, 4);
+        return old;
+    }
+
+    [Fact]
+    public void A_replay_from_before_the_free_port_reads_without_any()
+    {
+        var o = Options(BattleMode.Standard, 3);
+        o.FreePort = true;
+        var w = Scenario.CreateSkirmish(o);
+        Assert.True(Replays.Record(w));
+        using var file = new MemoryStream();
+        Replays.Write(file, Replays.Of(w, Player, "test", 1)!);
+        Assert.True(Replays.Read(new MemoryStream(file.ToArray())).Options.FreePort);
+        // No command: their count alone, four bytes.
+        var old = Replays.Read(new MemoryStream(Format5(file.ToArray(), 4)));
+        Assert.False(old.Options.FreePort);
+        Assert.Equal((3, 0), (old.Options.Seed, old.CommandCount));
+    }
+
+    /// <summary>
+    /// A replay's bytes as format 4 wrote them: without whether it was played as the sandbox, right
+    /// after its tools; the free port's byte (format 6) is the caller's to drop.
+    /// </summary>
     static byte[] Format4(byte[] bytes)
     {
         // Magic, format, commands' version, the version "test", when, length, digest, player, winner, tools.
@@ -136,7 +163,7 @@ public class ReplayTests
             Assert.True(back.SandboxTools);
             Assert.Equal(played, back.Sandbox);
             // Format 4 wrote the tools alone: the sandbox is the battle whose seats were all off the AI.
-            var read = Replays.Read(new MemoryStream(Format4(bytes)));
+            var read = Replays.Read(new MemoryStream(Format4(Format5(bytes, 4))));
             Assert.Equal(played, read.Sandbox);
             Assert.Equal(back.CommandCount, read.CommandCount);
         }
@@ -208,11 +235,12 @@ public class ReplayTests
         }
         var fierce = Bytes(140);
         Assert.Equal(140, Replays.Read(new MemoryStream(fierce)).Options.WaveStrength);
-        // The same battle at the usual strength differs only by it, the options' last field: without
-        // it and under format 3, the file is one of the last version, whose waves were the usual.
+        // The same battle at the usual strength differs only by it, the options' last field but the
+        // free port's byte (format 6): without them and under format 3, the file is one of that
+        // version, whose waves were the usual.
         var usual = Bytes(100);
         var at = Enumerable.Range(0, usual.Length).First(i => usual[i] != fierce[i]);
-        var format3 = Format4(usual[..at].Concat(usual[(at + 4)..]).ToArray());
+        var format3 = Format4(usual[..at].Concat(usual[(at + 5)..]).ToArray());
         BitConverter.GetBytes(3).CopyTo(format3, 4);
         var old = Replays.Read(new MemoryStream(format3));
         Assert.Equal((100, BattleMode.Survival, 5), (old.Options.WaveStrength, old.Options.Mode, old.Options.Seed));

@@ -54,6 +54,8 @@ public sealed class SkirmishOptions
     public Difficulty Difficulty = Difficulty.Normal;
     /// <summary>A neutral colossus guards the far side of the map (not in the web version).</summary>
     public bool Raid;
+    /// <summary>A neutral station at the middle of the map, whose holder hires mercenaries cheap (FreePorts); in the standard rules only.</summary>
+    public bool FreePort;
     /// <summary>Nebulae, asteroid belts and gravity wells (Terrain.cs, not in the web version).</summary>
     public TerrainDensity Terrain = TerrainDensity.None;
 }
@@ -220,7 +222,9 @@ public static class Scenario
         for (var i = 0; i < slots.Count; i++) SpawnStation(world, slots[i].Side, spots[i].X, spots[i].Y, Modes.StartLevel(o, slots[i]));
         foreach (var s in spots) BackFields(world, s);
         var area = size.W * size.H / (6000 * 4000);
-        ScatterFields(world, (int)Js.Round((6 + Math.Floor(Rand(world) * 5)) * area), spots, 550);
+        // The free port keeps its surroundings clear too: it is fought over in the open.
+        var clear = o.FreePort && Modes.AllowsFreePort(o.Mode) ? [.. spots, new Point(size.W / 2, size.H / 2)] : spots;
+        ScatterFields(world, (int)Js.Round((6 + Math.Floor(Rand(world) * 5)) * area), clear, 550);
         GiveLabs(world);
         GiveGuards(world, o);
         if (raid) Raids.Place(world);

@@ -98,7 +98,7 @@ public partial class Main : Node
             case "battle" or "raid":
                 StartBattle(new BattleOptions
                 {
-                    Player = Faction.Klaed, Raid = true, Size = Dev.Size, Rules = Dev.Mode, Terrain = Dev.Terrain ?? TerrainDensity.None,
+                    Player = Faction.Klaed, Raid = true, FreePort = true, Size = Dev.Size, Rules = Dev.Mode, Terrain = Dev.Terrain ?? TerrainDensity.None,
                     // An assault or a convoy needs its two teams: the player defends.
                     Slots = Modes.TwoSided(Dev.Mode) ? [new Slot(Faction.Klaed, Faction.Klaed, 1), new Slot(Faction.Nairan, Faction.Nairan, 2, Difficulty.Normal)]
                         : BattleOptions.Versus(Faction.Klaed, [Faction.Nairan]),
@@ -306,7 +306,7 @@ public partial class Main : Node
         StartBattle(new BattleOptions
         {
             Player = me, Slots = o.Slots, Mode = lobby.Mode == LobbyMode.Sandbox ? GameMode.Sandbox : GameMode.Skirmish,
-            Seed = o.Seed, Map = o.Map, Size = o.Size, Raid = o.Raid, Terrain = o.Terrain, Fog = o.Fog, Rules = o.Mode, ZoneTarget = o.ZoneTarget, AssaultMinutes = o.AssaultMinutes,
+            Seed = o.Seed, Map = o.Map, Size = o.Size, Raid = o.Raid, FreePort = o.FreePort, Terrain = o.Terrain, Fog = o.Fog, Rules = o.Mode, ZoneTarget = o.ZoneTarget, AssaultMinutes = o.AssaultMinutes,
             Credits = o.Credits, WaveStrength = o.WaveStrength, Net = net,
         });
     }

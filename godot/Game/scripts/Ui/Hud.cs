@@ -323,7 +323,8 @@ public partial class Hud : CanvasLayer
         var ships = AddTab(Tab.Ships, "Vaisseaux");
         var shipList = Scrolled(ships);
         shipList.AddChild(HudKit.Check("Mercenaires", false, on => { hiring = on; Refresh(); },
-            $"Engager au lieu de construire : le vaisseau arrive tout de suite en réserve, pour {Structures.MercenaryPremium:0.#} fois le prix. Ni file, ni chantier naval."));
+            $"Engager au lieu de construire : le vaisseau arrive tout de suite en réserve, pour {Structures.MercenaryPremium:0.#} fois le prix. Ni file, ni chantier naval."
+            + (FreePorts.Of(World) is null ? "" : $" Tant que ton camp tient le Port franc, au centre : {FreePorts.Premium:0.##} fois le prix.")));
         var shipRow = Grid(shipList);
         foreach (var cls in ShipyardClasses)
         {

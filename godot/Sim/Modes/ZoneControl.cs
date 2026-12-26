@@ -71,6 +71,17 @@ public static class ZoneControl
 
     public static void Update(World world, double dt)
     {
+        Hold(world, dt);
+        var m = world.Mode;
+        foreach (var b in m.Beacons)
+        {
+            if (b.Holder is Side h && Standing(world, h)) m.Scores[h] = m.Scores.GetValueOrDefault(h) + PointsPerSecond * dt;
+        }
+    }
+
+    /// <summary>Who takes, holds and loses each beacon, from the ships around it; a skirmish's free port is one too (FreePorts).</summary>
+    public static void Hold(World world, double dt)
+    {
         Unmask(world);
         var m = world.Mode;
         for (var i = 0; i < m.Beacons.Count; i++)
@@ -106,10 +117,6 @@ public static class ZoneControl
                 b.Holder = b.Claim;
                 world.Events.Add(new BeaconTaken(i, b.Claim.Value));
             }
-        }
-        foreach (var b in m.Beacons)
-        {
-            if (b.Holder is Side h && Standing(world, h)) m.Scores[h] = m.Scores.GetValueOrDefault(h) + PointsPerSecond * dt;
         }
     }
 

@@ -980,6 +980,13 @@ public partial class Menu
             raid.TooltipText = raid.AccessibilityDescription = $"Un Colosse neutre garde un coin de la carte : {Raids.Bounty:0} crédits au premier qui l'abat.";
             checks.Add(raid);
         }
+        if (l.HasFreePort)
+        {
+            var port = Toggle("check:port", "Port franc : une station neutre à tenir au centre de la carte", l.FreePort, on => Set(s => s with { FreePort = on }));
+            port.TooltipText = port.AccessibilityDescription = "Le camp dont les vaisseaux la tiennent engage ses mercenaires à "
+                + $"{FreePorts.Premium:0.##} fois le prix d'un vaisseau construit, au lieu de {Structures.MercenaryPremium:0.##}.";
+            checks.Add(port);
+        }
         if (l.HasFog) checks.Add(Toggle("check:fog", "Brouillard de guerre", l.Fog, on => Set(s => s with { Fog = on })));
         // Over the network, a battle may be watched by those without a seat.
         if (Session.Current is { Room: not null } && l.Mode != LobbyMode.Campaign)
@@ -1128,6 +1135,7 @@ public partial class Menu
         if (l.Mode == LobbyMode.Campaign && !l.Resumed && !l.Control) more.Add("par élimination");
         if (l.Mode == LobbyMode.Campaign && !l.Resumed && l.FleetCap != FleetCap.Normal) more.Add(l.FleetCap == FleetCap.Low ? "flottes réduites" : "flottes élargies");
         if (l.HasRaid && l.Raid) more.Add("raid");
+        if (l.HasFreePort && l.FreePort) more.Add("port franc");
         if (l.HasFog && !l.Fog) more.Add("sans brouillard");
         if (l.HasTerrain && l.Terrain != TerrainDensity.Light) more.Add(l.Terrain == TerrainDensity.None ? "sans terrain" : "terrain dense");
         if (l.Mode == LobbyMode.Sandbox) more.Add("IA coupée");
@@ -1184,7 +1192,7 @@ public partial class Menu
     /// <summary>The color a slot shows, its side's when colors are adapted.</summary>
     static Color SlotColor(Slot s) => Palette.Hex(Palette.SideRgb(s.Side, s.Color ?? Worlds.DefaultColor(s.Side, s.Race)));
 
-    /// <summary>A battlefield: its asteroid fields and terrain, each slot's station at `label` and in its color, the raid's colossus in gold.</summary>
+    /// <summary>A battlefield: its asteroid fields and terrain, each slot's station at `label` and in its color, the raid's colossus and the free port in gold.</summary>
     static void DrawBattleMap(Control g, World world, IReadOnlyList<Slot> slots, Func<int, string> label)
     {
         Ground(g);
@@ -1205,6 +1213,8 @@ public partial class Menu
                 g.DrawColoredPolygon([at + new Vector2(0, -6), at + new Vector2(6, 0), at + new Vector2(0, 6), at + new Vector2(-6, 0)], Palette.Of(Faction.Errant));
             }
         }
+        // The free port: a gold ring.
+        if (FreePorts.Of(world) is { } port) g.DrawArc(new Vector2((float)(port.X * sx), (float)(port.Y * sy)), 6, 0, Mathf.Tau, 24, Palette.Of(Faction.Errant), 2, true);
         Edge(g);
     }
 

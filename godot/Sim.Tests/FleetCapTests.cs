@@ -283,7 +283,7 @@ public class FleetCapTests(ITestOutputHelper output)
         Assert.True(bytes.Length < 4000, $"{bytes.Length} octets");
         Assert.Throws<InvalidDataException>(() => Snapshot.Read(new BinaryReader(new MemoryStream(Write(Held(Reserves.MaxReserve + 1)))), new World()));
         // The version moved with the cap's leaving the battle.
-        Assert.Equal(21, Snapshot.Version);
+        Assert.Equal(22, Snapshot.Version);
     }
 
     /// <summary>

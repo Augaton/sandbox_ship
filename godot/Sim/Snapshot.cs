@@ -55,8 +55,9 @@ public static partial class Snapshot
     /// 19: the bombardment (an order of the viewer's ships) and a siege shell's burst (a kind of strike landing).
     /// 20: how long an entity stays jammed (its hull shows it).
     /// 21: no more fleet cap in a battle (the empire's, on the galaxy map, is not the battle's): neither the cap nor the viewer's arrival point.
+    /// 22: a skirmish's free port, in the state of the standard rules.
     /// </summary>
-    public const ushort Version = 21;
+    public const ushort Version = 22;
     /// <summary>In a stance's byte: the ship is falling back to be repaired (Mending). The flags have no bit left, and few ships are.</summary>
     const byte MendingBit = 0x80;
     const uint Magic = 0x504E5353;
@@ -237,6 +238,7 @@ public static partial class Snapshot
     /// <summary>
     /// u8 kind, then that mode's fields; the others keep their defaults on the replica (the
     /// escorts and worn hulls of regicide stay the host's: only its AI and its sudden death need them).
+    ///   standard  n beacons, as zones': the free port, or none
     ///   survival  n wave, n cleared, f64 next wave (infinite after the last one)
     ///   zones     n target; n beacons, each: f32 x, y, n holder + 1 (0: nobody), n claim + 1, f32 progress, u8 contested;
     ///             n scores, each: n side, f64 points
@@ -254,6 +256,9 @@ public static partial class Snapshot
             w.Write((byte)m.Kind);
             switch (m.Kind)
             {
+                case BattleMode.Standard:
+                    WriteBeacons(w, m);
+                    break;
                 case BattleMode.Survival:
                     w.Write7BitEncodedInt(m.Wave);
                     w.Write7BitEncodedInt(m.Cleared);
@@ -270,16 +275,7 @@ public static partial class Snapshot
                     break;
                 case BattleMode.Zones:
                     w.Write7BitEncodedInt(m.ZoneTarget);
-                    w.Write7BitEncodedInt(m.Beacons.Count);
-                    foreach (var b in m.Beacons)
-                    {
-                        w.Write((float)b.X);
-                        w.Write((float)b.Y);
-                        w.Write7BitEncodedInt(b.Holder is Side h ? h.Id + 1 : 0);
-                        w.Write7BitEncodedInt(b.Claim is Side c ? c.Id + 1 : 0);
-                        w.Write((float)b.Progress);
-                        w.Write(b.Contested);
-                    }
+                    WriteBeacons(w, m);
                     w.Write7BitEncodedInt(m.Scores.Count);
                     foreach (var (side, points) in m.Scores)
                     {
@@ -313,6 +309,20 @@ public static partial class Snapshot
             }
         }
         return ms.ToArray();
+    }
+
+    static void WriteBeacons(BinaryWriter w, ModeState m)
+    {
+        w.Write7BitEncodedInt(m.Beacons.Count);
+        foreach (var b in m.Beacons)
+        {
+            w.Write((float)b.X);
+            w.Write((float)b.Y);
+            w.Write7BitEncodedInt(b.Holder is Side h ? h.Id + 1 : 0);
+            w.Write7BitEncodedInt(b.Claim is Side c ? c.Id + 1 : 0);
+            w.Write((float)b.Progress);
+            w.Write(b.Contested);
+        }
     }
 
     static void WriteSides(World world, Side viewer, BinaryWriter w)
