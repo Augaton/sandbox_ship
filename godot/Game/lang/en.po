@@ -11889,3 +11889,15 @@ msgstr "Ramming the enemy"
 #: Game/scripts/Ui/Loading.cs
 msgid "Un vaisseau sans plus une tourelle éperonne l'ennemi, moteurs à fond : tiens-le à l'écart par un ordre de déplacement."
 msgstr "A ship with no turret left rams the enemy, engines at full power: keep it out with a move order."
+
+#: Game/scripts/Ui/Menu.cs
+msgid "{0}, {1} joueurs"
+msgstr "{0}, {1} players"
+
+#: Game/scripts/Ui/Menu.cs
+msgid "{0}, {1} camps"
+msgstr "{0}, {1} sides"
+
+#. Menu.cs, BattleWhat: ahead of "{0} à {1} camps", which would cut the mode's name in two
+msgid "Bac à sable, {0} camps"
+msgstr "Sandbox, {0} sides"
