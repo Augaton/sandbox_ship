@@ -152,8 +152,9 @@ public static class Protocol
     /// 39: commands 18 and galaxy snapshots 17 (no more bundle of terms, one ancient weapon; victory by control, its lobby setting).
     /// 40: a prerelease's (a skirmish's free port, withdrawn).
     /// 41: battle snapshots 23 (hulls that hit each other, a ship that rams).
+    /// 42: battle snapshots 24 (the rammer, a ship class).
     /// </summary>
-    public const int Version = 41;
+    public const int Version = 42;
     /// <summary>Where a host listens for players, unless told otherwise.</summary>
     public const int DefaultPort = 24680;
     /// <summary>Where hosts call out to the local network, and the join screen listens.</summary>

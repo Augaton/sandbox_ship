@@ -161,6 +161,8 @@ public static class Worlds
         ScaleDefenses(world, e);
         world.Entities.Add(e);
         if (def.Hardpoints is not null) AddHardpoints(world, e, def.Hardpoints);
+        // Made to ram: out of guns from the start, it looks for its prey as far as guns would.
+        if (def.Prow > 0) (e.Guns, e.Range) = (0, Movement.RamReach);
         return e;
     }
 

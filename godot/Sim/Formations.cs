@@ -44,7 +44,7 @@ public static class Formations
         if (def.Repair is not null) return Rank.Support;
         if (def.AreaRange > 0) return Rank.Artillery;
         if (s.Cls == ShipClass.Carrier) return Rank.Carrier;
-        return s.Size == SizeClass.Large ? Rank.Heavy : Rank.Line;
+        return s.Size == SizeClass.Large || def.Prow > 0 ? Rank.Heavy : Rank.Line;
     }
 
     sealed class Member(Entity ship, double f0, double l0)
