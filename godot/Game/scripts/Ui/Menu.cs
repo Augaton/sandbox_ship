@@ -48,7 +48,6 @@ public partial class Menu : Node
     /// <summary>How far left of its place the content is, sliding in; how much the panel's edge glows amber, fading.</summary>
     float shift, glow;
     Tween? sliding, appearing;
-    Control? preview;
     /// <summary>The buttons of the screen shown: the first one, and those a click rebuilds the screen from.</summary>
     Button? first;
     readonly Dictionary<string, Button> keyed = [];
@@ -131,6 +130,7 @@ public partial class Menu : Node
         {
             // A window resized: the panel keeps its strip of the fight, unless it is sliding.
             if (sliding is null || !sliding.IsRunning()) width = WidthOf(screen);
+            LobbyResized();
             Fit();
         };
 
@@ -179,6 +179,14 @@ public partial class Menu : Node
             ClosePopover(true);
             return;
         }
+        // Then the exchange of two starts, waiting for the second.
+        if (screen == Screen.Lobby && swapping)
+        {
+            GetViewport().SetInputAsHandled();
+            swapping = false;
+            Rebuild("act:swap");
+            return;
+        }
         if (screen == Screen.Home) return;
         GetViewport().SetInputAsHandled();
         Back();
@@ -187,6 +195,7 @@ public partial class Menu : Node
     public override void _Process(double delta)
     {
         NetTick();
+        FitSeats();
         // Who fights behind, as long as it keeps clear of the panel.
         // Its minimum size, not its place: a hidden control keeps the size it had.
         caption.Visible = root.Size.X + caption.OffsetRight - caption.GetCombinedMinimumSize().X >= width + 16;
@@ -342,6 +351,8 @@ public partial class Menu : Node
         if (animate && Depth(next) != Depth(screen)) Sfx.Play(Depth(next) > Depth(screen) ? Sound.Open : Sound.Close);
         var opening = screen == Screen.Home && next != Screen.Home;
         screen = next;
+        // A lobby opens on the player's own seat, its lists at their top.
+        (seatShown, swapping, lobbyAt) = (-1, false, default);
         Build();
         var to = WidthOf(next);
         sliding?.Kill();
@@ -404,11 +415,12 @@ public partial class Menu : Node
         }
         first = null;
         keyed.Clear();
-        preview = null;
+        (mapPlate, seatList, ruleList, chatRoom) = (null, null, null, null);
         homeHint = null;
         // The home screen spaces its parts its own way; every screen starts from these.
         body.AddThemeConstantOverride("separation", 22);
         footer.AddThemeConstantOverride("separation", 8);
+        Dress(screen == Screen.Lobby);
         switch (screen)
         {
             case Screen.Home: Home(); break;
@@ -489,17 +501,7 @@ public partial class Menu : Node
     void Titled(string title, string? note = null, string? parent = null)
     {
         var keep = first;
-        var trail = new HBoxContainer();
-        trail.AddThemeConstantOverride("separation", 6);
-        trail.AddChild(Link("Accueil", GoHome));
-        if (parent is not null)
-        {
-            trail.AddChild(UiTheme.Text("/", Palette.Muted, 13));
-            trail.AddChild(Link(parent, Back));
-        }
-        trail.AddChild(UiTheme.Text("/", Palette.Muted, 13));
-        trail.AddChild(UiTheme.Text(title, Palette.Muted, 13));
-        header.AddChild(trail);
+        header.AddChild(Trail(title, parent, 13));
         header.AddChild(Title(title));
         if (note is not null)
         {
@@ -508,6 +510,22 @@ public partial class Menu : Node
             header.AddChild(l);
         }
         first = keep;
+    }
+
+    /// <summary>The way from home to the screen shown, each step back a link.</summary>
+    HBoxContainer Trail(string title, string? parent, int size)
+    {
+        var trail = new HBoxContainer();
+        trail.AddThemeConstantOverride("separation", 6);
+        trail.AddChild(Link("Accueil", GoHome));
+        if (parent is not null)
+        {
+            trail.AddChild(UiTheme.Text("/", Palette.Muted, size));
+            trail.AddChild(Link(parent, Back));
+        }
+        trail.AddChild(UiTheme.Text("/", Palette.Muted, size));
+        trail.AddChild(UiTheme.Text(title, Palette.Muted, size));
+        return trail;
     }
 
     /// <summary>The footer of most screens: their keys on the left, "Retour" on the right.</summary>
@@ -1069,6 +1087,7 @@ public partial class Menu : Node
     {
         lastKey = key;
         var at = scroll.ScrollVertical;
+        lobbyAt = (seatList?.ScrollVertical ?? 0, ruleList?.ScrollVertical ?? 0);
         Build();
         Settle(keyed.GetValueOrDefault(key), at);
     }
@@ -1082,6 +1101,9 @@ public partial class Menu : Node
     {
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         if (!IsInstanceValid(this)) return;
+        // Before the focus: the lobby's lists then scroll to it if it is out of sight.
+        if (seatList is not null) seatList.ScrollVertical = lobbyAt.Seats;
+        if (ruleList is not null) ruleList.ScrollVertical = lobbyAt.Rules;
         if (focus is not null && IsInstanceValid(focus) && focus.IsInsideTree()) focus.GrabFocus(!viaKeys);
         scroll.ScrollVertical = scrollTo;
     }
@@ -1274,12 +1296,11 @@ public partial class Menu : Node
 
     /// <summary>
     /// Theme variations: the amber call to action; a chip, off and on; the home entries; a list's
-    /// entries and rows, off and lit; the race and color pickers, the color swatches; the keys'
+    /// entries and rows, off and lit; the keys'
     /// caps; the trail's links; the footer's keys.
     /// </summary>
     const string Primary = "MenuPrimary", Seg = "MenuSeg", On = "MenuOn", NavItem = "MenuNav", NavLead = "MenuNavLead",
-        Item = "MenuItem", ItemOn = "MenuItemOn", ListRow = "MenuRow", ListRowOn = "MenuRowOn", Picker = "MenuPick", Swatch = "MenuSwatch",
-        SwatchOn = "MenuSwatchOn", Option = "MenuOption", OptionOn = "MenuOptionOn", LinkText = "MenuLink", KeyChip = "MenuKey", Popover = "MenuPopover";
+        Item = "MenuItem", ItemOn = "MenuItemOn", ListRow = "MenuRow", ListRowOn = "MenuRowOn", LinkText = "MenuLink", KeyChip = "MenuKey", Popover = "MenuPopover";
 
     /// <summary>The keys' caps, as the controls screen draws them: at rest, waiting for a new key, sharing it with another command.</summary>
     public const string Cap = "MenuCap", CapWait = "MenuCapWait", CapClash = "MenuCapClash";
@@ -1468,24 +1489,6 @@ public partial class Menu : Node
         t.SetTypeVariation(ListRow, Item);
         t.SetTypeVariation(ListRowOn, ItemOn);
 
-        t.SetTypeVariation(Picker, "Button");
-        Styles(t, Picker, Flat(raised, Palette.Line, 6, 0), Flat(raised, accent with { A = 0.6f }, 6, 0), Flat(raised.Darkened(0.1f), accent, 6, 0),
-            Flat(raised with { A = 0.6f }, Palette.Line with { A = 0.6f }, 6, 0), Palette.Text, Palette.Text, Palette.Muted);
-        t.SetTypeVariation(Swatch, "Button");
-        Styles(t, Swatch, Flat(raised, Palette.Line, 6, 6), Flat(raised, accent with { A = 0.6f }, 6, 6), Flat(raised, accent, 6, 6),
-            Flat(raised with { A = 0.35f }, Palette.Line with { A = 0.35f }, 6, 6), Palette.Text, Palette.Text, muted);
-        t.SetTypeVariation(SwatchOn, "Button");
-        Styles(t, SwatchOn, Flat(raised, accent, 6, 6), Flat(raised, accent, 6, 6), Flat(raised, accent, 6, 6), Flat(raised, accent, 6, 6),
-            Palette.Text, Palette.Text, muted);
-
-        // A choice in a list open over the screen: lit under the pointer, and when it is the one chosen.
-        t.SetTypeVariation(Option, "Button");
-        Styles(t, Option, Flat(none, none, 8, 6, 0, 0, 0, 0), Flat(raised, none, 8, 6, 0, 0, 0, 0), Flat(raised.Darkened(0.1f), none, 8, 6, 0, 0, 0, 0),
-            Flat(none, none, 8, 6, 0, 0, 0, 0), Palette.Text, Palette.Text, muted);
-        t.SetTypeVariation(OptionOn, Option);
-        Styles(t, OptionOn, Flat(raised, none, 8, 6, 0, 0, 0, 0), Flat(raised, none, 8, 6, 0, 0, 0, 0), Flat(raised.Darkened(0.1f), none, 8, 6, 0, 0, 0, 0),
-            Flat(raised, none, 8, 6, 0, 0, 0, 0), Palette.Text, Palette.Text, muted);
-
         // The keys' caps: a thicker edge below, the key in bold amber.
         var capEdge = Palette.Hex(0x3a465c);
         t.SetTypeVariation(Cap, "Button");
@@ -1592,21 +1595,6 @@ public partial class Menu : Node
         };
     }
 
-    /// <summary>Chips side by side, one of which is on.</summary>
-    HFlowContainer Group<T>(string name, IEnumerable<(T Value, string Label)> items, T current, Action<T> set, Func<T, bool>? disabled = null) where T : struct
-    {
-        var flow = Flow(4);
-        foreach (var (value, label) in items)
-        {
-            var key = $"{name}:{value}";
-            var b = Btn(label, () => Pick(key, () => set(value)), value.Equals(current) ? On : Seg, key);
-            b.CustomMinimumSize = new Vector2(32, 34);
-            b.Disabled = disabled?.Invoke(value) ?? false;
-            flow.AddChild(b);
-        }
-        return flow;
-    }
-
     static HFlowContainer Flow(int gap = 8)
     {
         var flow = new HFlowContainer();
@@ -1682,7 +1670,7 @@ public partial class Menu : Node
         SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
     };
 
-    // A choice that opens over the screen (the lobby's race and color).
+    // A choice that opens over the screen (the lobby's list of modes).
 
     /// <summary>The choice open over the screen, with the shade that closes it on a click outside, and the button that opened it.</summary>
     Control? popover;
@@ -1696,7 +1684,8 @@ public partial class Menu : Node
     void OpenPopover(Button from, Control content, Control? focus, bool alignRight = false)
     {
         ClosePopover(false);
-        var shade = new Control { MouseFilter = Control.MouseFilterEnum.Stop };
+        // The screen's own look goes with what opens over it.
+        var shade = new Control { MouseFilter = Control.MouseFilterEnum.Stop, Theme = frame.Theme };
         shade.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         var panel = new PanelContainer { ThemeTypeVariation = Popover };
         // A click outside closes it; one on its buttons passes up to here too, and is theirs.
