@@ -189,8 +189,8 @@ public class BattleHostTests(ITestOutputHelper output)
         Assert.Equal([Eve], t.Host.Peers);
         Assert.InRange(t.Host.Snapshots - sent, 19, 21);
         // The AI plays it: it spends by itself, on a research first (every normal AI does since
-        // 2026-11-24) or on ships, once it has the credits for the one it picked.
-        t.Run(40);
+        // 2026-11-24) or on ships, once it has the credits for the one it picked and its first mine.
+        t.Run(90);
         Assert.True(nairan.Queue.Count > 0 || nairan.Stats.Built > 0 || nairan.Researching is not null);
     }
 

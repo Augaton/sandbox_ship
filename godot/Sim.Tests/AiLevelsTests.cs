@@ -585,7 +585,7 @@ public class AiLevelsTests
             var st = StationOf(w, Bot)!;
             for (var i = 0; i < 8; i++) SpawnShip(w, Bot, ShipClass.Frigate, st.X + 200 + i % 4 * 70, st.Y + i / 4 * 70);
             f.AI!.WaveValue = 1e9;
-            f.Credits = 3000;
+            f.Credits = 5000;
             f.AI.Big = new AIGoal(GoalKind.Hero, Hero: new HeroId(Faction.Klaed, HeroRole.Admiral));
             Run(w, 60, 1.0 / 30);
             return (w, f);
@@ -639,8 +639,9 @@ public class AiLevelsTests
         var thrifty = Plays(Personality.Economic, 4, 12);
         var balanced = Plays(Personality.Balanced, 4, 12);
         var aggressive = Plays(Personality.Aggressive, 4, 12);
-        // Its platforms first, dearer than they were, then their levels: a longer game.
-        var defensive = Plays(Personality.Defensive, 4, 22);
+        // Its platforms first, dearer than they were, then their levels: a longer game. Another seed: on the fourth, at the
+        // prices of 2026-12-26, it wins before it raises one; on four of six it does within twelve minutes.
+        var defensive = Plays(Personality.Defensive, 8, 16);
         Expect.Greater(thrifty.Mines, balanced.Mines);
         Expect.Less(aggressive.Mines, balanced.Mines + 0.5);
         // With no use for one more mine, no outpost.

@@ -19,7 +19,7 @@ public class PersonalityTests(ITestOutputHelper output)
         Assert.Equal((1, 0.25, 2, 0.15, 0.15, 0.2), (d.Platforms, d.PlatformOdds, d.Outposts, d.OutpostOdds, d.LabOdds, d.ResearchOdds));
         Assert.Equal((0.5, 8, 0.25, 1.0), (d.SaveShare, d.LanceFleet, d.LanceOdds, d.Edge));
         Assert.All(new[] { SizeClass.Small, SizeClass.Medium, SizeClass.Large }, s => Assert.Equal(1, d.Lean(s)));
-        Assert.Equal(4500, NewAI().WaveValue);
+        Assert.Equal(5600, NewAI().WaveValue);
         Assert.Equal(Personality.Balanced, NewAI().Personality);
         Assert.Equal(Personalities.All.Count, Personalities.Defs.Count);
     }
@@ -30,8 +30,8 @@ public class PersonalityTests(ITestOutputHelper output)
         var d = Personalities.Defs;
         Assert.All(Personalities.All.Where(p => p != Personality.Economic), p => Assert.True(d[p].Mines < d[Personality.Economic].Mines));
         Assert.All(Personalities.All.Where(p => p != Personality.Technological), p => Assert.True(d[p].ResearchOdds < d[Personality.Technological].ResearchOdds));
-        // The defensive AI's fifth mine, the aggressive one's research, the economic one's savings (2026-12-07).
-        Assert.Equal((5, 1.3, 0.3, 0.15, 0.9), (d[Personality.Defensive].Mines, d[Personality.Aggressive].WaveGrowth,
+        // The defensive AI's fifth mine, the aggressive one's research (2026-12-07), the economic one's savings (2026-12-26).
+        Assert.Equal((5, 1.3, 0.3, 0.15, 0.8), (d[Personality.Defensive].Mines, d[Personality.Aggressive].WaveGrowth,
             d[Personality.Aggressive].ResearchOdds, d[Personality.Economic].ResearchOdds, d[Personality.Economic].SaveShare));
     }
 
@@ -158,7 +158,7 @@ public class PersonalityTests(ITestOutputHelper output)
     /// 2026-12-02 left the first ten minutes as they were and moved the technological AI below the
     /// balanced one by the minute: 0.26 to 0.31 levels over three seeds, 0.28 to 0.29 over five).
     /// </summary>
-    const int ResearchWindow = 600;
+    const int ResearchWindow = 840;
 
     /// <summary>The Nairan AI with this personality against a passive Kla'ed player, for `minutes`.</summary>
     static Played Play(Personality personality, int seed, double minutes)
@@ -192,11 +192,18 @@ public class PersonalityTests(ITestOutputHelper output)
         return new Played(strike, own.Count(e => e.Type == "platform"), own.Count(e => e.Type == "outpost"), research, ships == 0 ? 0 : (double)large / ships);
     }
 
+    /// <summary>Twenty-one minutes of each personality on each seed, two games at a time.</summary>
+    static Dictionary<Personality, Played[]> Games(IEnumerable<Personality> personalities, params int[] seeds) =>
+        (from p in personalities from seed in seeds select (p, seed)).AsParallel().WithDegreeOfParallelism(2)
+            .Select(g => (g.p, g.seed, played: Play(g.p, g.seed, 21))).ToList()
+            .GroupBy(g => g.p).ToDictionary(g => g.Key, g => g.OrderBy(x => x.seed).Select(x => x.played).ToArray());
+
     [Fact]
     public void Each_personality_plays_the_way_it_says()
     {
-        // Three seeds each, a quarter of an hour against a player who does nothing (two left research to a single level either way).
-        var runs = Personalities.All.ToDictionary(p => p, p => new[] { Play(p, 4, 15), Play(p, 8, 15), Play(p, 12, 15) });
+        // Three seeds each, twenty-one minutes (fifteen before 2026-12-26: outposts wait for the second station level) against
+        // a player who does nothing (two left research to a single level either way).
+        var runs = Games(Personalities.All, 4, 8, 12);
         double Mean(Personality p, Func<Played, double> of) => runs[p].Average(of);
         foreach (var (p, r) in runs) output.WriteLine($"{p}: {string.Join(" | ", r.Select(x => x.ToString()))}");
         // The aggressive AI strikes first.
@@ -206,12 +213,16 @@ public class PersonalityTests(ITestOutputHelper output)
         foreach (var other in Personalities.All.Where(p => p != Personality.Defensive))
             Expect.Greater(Mean(Personality.Defensive, r => r.Platforms), Mean(other, r => r.Platforms));
         Expect.Less(Mean(Personality.Aggressive, r => r.Platforms), Mean(Personality.Balanced, r => r.Platforms) + 0.01);
-        // The thrifty one expands the most.
-        Expect.Greater(Mean(Personality.Economic, r => r.Outposts), Mean(Personality.Balanced, r => r.Outposts));
-        Expect.Greater(Mean(Personality.Economic, r => r.Outposts), Mean(Personality.Aggressive, r => r.Outposts));
+        // The thrifty one expands the most. Six seeds: few outposts stand by then, and three seeds came to a tie at the prices
+        // of 2026-12-26 (over ten, 4 to 40: 1.2 outposts against 0.5 for the balanced AI and none for the aggressive one).
+        var more = Games([Personality.Economic, Personality.Balanced, Personality.Aggressive], 16, 20, 24);
+        double Outposts(Personality p) => runs[p].Concat(more[p]).Average(r => r.Outposts);
+        output.WriteLine($"outposts: {Outposts(Personality.Economic):0.00}, {Outposts(Personality.Balanced):0.00}, {Outposts(Personality.Aggressive):0.00}");
+        Expect.Greater(Outposts(Personality.Economic), Outposts(Personality.Balanced));
+        Expect.Greater(Outposts(Personality.Economic), Outposts(Personality.Aggressive));
         // The technological one researches the most, and leans the most to large hulls: its
         // wave has done for a player who does nothing before many get built. Research is counted
-        // by the minute over the first ten (ResearchWindow): every normal AI researches first thing,
+        // by the minute over the first fourteen, ten before 2026-12-26 (ResearchWindow): every normal AI researches first thing,
         // and over the whole quarter of an hour the defensive one, which never strikes, ended with
         // more levels than the technological one (5 to 4.67 over three seeds). A tie with one other
         // is allowed, not with the field. One level more or less in the window moves a seed's count by a

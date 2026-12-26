@@ -138,6 +138,14 @@ public class GalaxyTests
         var before = f.Credits;
         CancelBuild(g, orin, 2);
         Assert.Equal(before + Station.Levels[1].UpgradeCost, f.Credits);
+        // With the station itself still queued, the price shown and the credits asked for are the second level's too: the AI
+        // took the first's for enough, and tried again for ever.
+        var next = GalaxyBuild.Of(GalaxyBuildKind.Station);
+        Assert.Equal(Station.Levels[1].UpgradeCost, BuildPrice(g, g.Planets[orin], next));
+        Assert.Equal(Station.Levels[1].UpgradeTime, BuildTime(g, g.Planets[orin], next));
+        f.Credits = Station.Levels[1].UpgradeCost - 1;
+        Assert.Equal(Result.Fail("Crédits insuffisants"), CanBuild(g, Faction.Klaed, orin, next));
+        f.Credits = 100000;
         RunGalaxy(g, Buildables.Defs[BuildableType.Mine].BuildTime + GalaxyRules.StationTime + 1);
         Assert.Equal((1, 1), (g.Planets[orin].Mines, g.Planets[orin].Station));
         Assert.True(EnqueueBuild(g, Faction.Klaed, orin, GalaxyBuild.Ship(ShipClass.Frigate)).Ok);
