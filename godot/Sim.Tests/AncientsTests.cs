@@ -608,7 +608,7 @@ public class AncientsTests
         Assert.Throws<InvalidDataException>(() => Commands.ReadGalaxyCommand(new BinaryReader(new MemoryStream([34, 200, 1]))));
         // A planet number far past any galaxy.
         Assert.Throws<InvalidDataException>(() => Commands.ReadGalaxyCommand(new BinaryReader(new MemoryStream([30, 0xff, 0xff, 0xff, 0x7f]))));
-        Assert.Equal(39, Net.Protocol.Version);
+        Assert.Equal(40, Net.Protocol.Version);
     }
 
     // Snapshots and saves.

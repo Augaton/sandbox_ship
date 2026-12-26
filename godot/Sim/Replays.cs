@@ -51,9 +51,9 @@ public static class Replays
     /// <summary>
     /// Layout of the file below: a replay of another layout is not read. Bumped with any change, as
     /// Commands.WireVersion with the commands'. 2: the terrain. 3: each seat's personality. 4: the
-    /// waves' strength. 5: whether it was played as the sandbox, beside its tools.
+    /// waves' strength. 5: whether it was played as the sandbox, beside its tools. 6: the free port.
     /// </summary>
-    public const int FormatVersion = 5;
+    public const int FormatVersion = 6;
     /// <summary>"SSRP", the file's first four bytes.</summary>
     const uint Magic = 0x50525353;
 
@@ -153,10 +153,10 @@ public static class Replays
         if (r.ReadUInt32() != Magic) throw new InvalidDataException("Ce fichier n'est pas une rediffusion.");
         var format = r.ReadInt32();
         var wire = r.ReadInt32();
-        // Formats 1 to 4 still read: their battles had no terrain (1), their AIs all played Balanced
+        // Formats 1 to 5 still read: their battles had no free port; their battles had no terrain (1), their AIs all played Balanced
         // (1, 2), their waves the usual strength (1 to 3), their mode only their tools (1 to 4: see
         // PlayedAsSandbox). So do commands 1: those of 2 but the new tags; and 3 to 7, whose battle commands are those of 8 but the new tags.
-        if (format is not (1 or 2 or 3 or 4 or FormatVersion) || wire is not (1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or Commands.WireVersion)) throw new InvalidDataException("Rediffusion d'une autre version du jeu, illisible par celle-ci.");
+        if (format is not (1 or 2 or 3 or 4 or 5 or FormatVersion) || wire is not (1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or Commands.WireVersion)) throw new InvalidDataException("Rediffusion d'une autre version du jeu, illisible par celle-ci.");
         var version = r.ReadText();
         var savedAt = r.ReadInt64();
         var length = r.ReadInt64();
@@ -220,6 +220,7 @@ public static class Replays
         w.Write(o.Raid);
         w.Write((byte)o.Terrain);
         w.Write(o.WaveStrength);
+        w.Write(o.FreePort);
     }
 
     /// <summary>The latest time a file may say it was written: the first day of the year 9999.</summary>
@@ -263,6 +264,7 @@ public static class Replays
         o.Raid = r.ReadBoolean();
         if (format >= 2) o.Terrain = Named<TerrainDensity>(r.ReadByte());
         if (format >= 4) o.WaveStrength = r.ReadInt32();
+        if (format >= 6) o.FreePort = r.ReadBoolean();
         // A battle that can be made, as a lobby makes them: a replay is a file from anyone, and
         // CreateSkirmish throws on the rest (two seats on a side, a zone score of nothing...).
         if (!double.IsFinite(o.Credits) || o.Credits < 0 || Scenario.SlotsOf(o).Exists(s => !Seat(s.Side.Id)) || !Scenario.Check(o).Ok)

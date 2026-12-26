@@ -89,7 +89,7 @@ public partial class BattleScreen : Node
             // In the sandbox, nobody plays by itself: the others only do what the player spawns.
             Slots = [.. o.Slots.Select(s => sandbox ? s with { AI = null } : s)],
             Credits = sandbox ? 50000 : o.Credits, Seed = o.Seed ?? 1,
-            Map = o.Map, Size = o.Size, Fog = o.Fog && !sandbox, Raid = o.Raid, Terrain = o.Terrain,
+            Map = o.Map, Size = o.Size, Fog = o.Fog && !sandbox, Raid = o.Raid, FreePort = o.FreePort, Terrain = o.Terrain,
             Mode = o.Rules, ZoneTarget = o.ZoneTarget, AssaultMinutes = o.AssaultMinutes, WaveStrength = o.WaveStrength,
         }));
         // The sandbox's tools are open in a game played alone, outside the campaign; a replay and a save have them as recorded.

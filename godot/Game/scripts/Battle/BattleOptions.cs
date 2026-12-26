@@ -25,6 +25,8 @@ public sealed record BattleOptions
     public Difficulty Difficulty { get; init; } = Difficulty.Normal;
     /// <summary>A neutral colossus guards the far side of the map, with a bounty on it.</summary>
     public bool Raid { get; init; }
+    /// <summary>A neutral station to hold at the middle of the map, in the standard rules (Sim/Modes/FreePorts.cs).</summary>
+    public bool FreePort { get; init; }
     /// <summary>The battle's terrain (Sim/Terrain.cs): none, light or dense.</summary>
     public TerrainDensity Terrain { get; init; }
     /// <summary>Fog of war in a skirmish; the sandbox goes without.</summary>
@@ -59,7 +61,7 @@ public sealed record BattleOptions
         return new BattleOptions
         {
             Player = s.Info.Player, Slots = o.Slots, Mode = s.Info.Sandbox ? GameMode.Sandbox : GameMode.Skirmish, Seed = o.Seed, Map = o.Map, Size = o.Size,
-            Raid = o.Raid, Terrain = o.Terrain, Fog = o.Fog, Rules = o.Mode, ZoneTarget = o.ZoneTarget, AssaultMinutes = o.AssaultMinutes, Credits = o.Credits,
+            Raid = o.Raid, FreePort = o.FreePort, Terrain = o.Terrain, Fog = o.Fog, Rules = o.Mode, ZoneTarget = o.ZoneTarget, AssaultMinutes = o.AssaultMinutes, Credits = o.Credits,
             WaveStrength = o.WaveStrength, Resume = s, BattleId = s.Info.Battle,
         };
     }
@@ -68,7 +70,7 @@ public sealed record BattleOptions
     public static BattleOptions Watch(Replay r) => new()
     {
         Player = r.Player, Slots = r.Options.Slots, Mode = r.Sandbox ? GameMode.Sandbox : GameMode.Skirmish, Seed = r.Options.Seed,
-        Map = r.Options.Map, Size = r.Options.Size, Raid = r.Options.Raid, Terrain = r.Options.Terrain, Fog = r.Options.Fog, Rules = r.Options.Mode,
+        Map = r.Options.Map, Size = r.Options.Size, Raid = r.Options.Raid, FreePort = r.Options.FreePort, Terrain = r.Options.Terrain, Fog = r.Options.Fog, Rules = r.Options.Mode,
         ZoneTarget = r.Options.ZoneTarget, AssaultMinutes = r.Options.AssaultMinutes, Credits = r.Options.Credits,
         WaveStrength = r.Options.WaveStrength, Replay = r,
     };

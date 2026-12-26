@@ -1,12 +1,12 @@
 // Battle modes beyond the standard one (not in the web version): what each keeps track of,
 // what it tells the view, and the hooks the simulation calls. Each mode's rules are in a file
-// of their own; in the standard mode every hook does nothing.
+// of their own; in the standard mode they only see to the free port, if there is one (FreePorts.cs).
 using SandboxShip.Sim.Data;
 using static SandboxShip.Sim.Worlds;
 
 namespace SandboxShip.Sim;
 
-/// <summary>A beacon of the zone control mode: who holds it, and who is taking it.</summary>
+/// <summary>A beacon of the zone control mode, or a skirmish's free port (FreePorts): who holds it, and who is taking it.</summary>
 public sealed class Beacon(double x, double y) : IPoint
 {
     public double X { get; set; } = x;
@@ -39,6 +39,7 @@ public sealed class ModeState
     public HashSet<int> BossIds = [];
     /// <summary>Zones: the score that wins.</summary>
     public int ZoneTarget;
+    /// <summary>Zones: the three beacons. Standard rules: the free port, alone, if there is one (FreePorts.Of).</summary>
     public List<Beacon> Beacons = [];
     /// <summary>Zones: points of each side; a team's score is the sum of its sides'.</summary>
     public Dictionary<Side, double> Scores = [];
@@ -67,9 +68,9 @@ public sealed class ModeState
 public sealed record WaveIncoming(int Wave, double X, double Y, ShipClass? Boss) : SimEvent;
 /// <summary>Survival: no Errant left, up to wave `Wave`, beaten `Ahead` seconds before the next one was due.</summary>
 public sealed record WaveCleared(int Wave, int Ahead = 0) : SimEvent;
-/// <summary>Zones: beacon number `Beacon` is `Side`'s now.</summary>
+/// <summary>Zones: beacon number `Beacon` is `Side`'s now; standard rules: the free port.</summary>
 public sealed record BeaconTaken(int Beacon, Side Side) : SimEvent;
-/// <summary>Zones: `Side` lost beacon number `Beacon`, which is nobody's now.</summary>
+/// <summary>Zones: `Side` lost beacon number `Beacon`, which is nobody's now; standard rules: the free port.</summary>
 public sealed record BeaconLost(int Beacon, Side Side) : SimEvent;
 /// <summary>Regicide: `Side`'s flagship fell at (X, Y); everything of that side blows up with it.</summary>
 public sealed record FlagshipLost(Side Side, double X, double Y) : SimEvent;
@@ -83,6 +84,9 @@ public static class Modes
     /// the attackers' way, or among the waves. The colossus hunt has its own, so it is not a toggle there.
     /// </summary>
     public static bool AllowsRaid(BattleMode mode) => mode is BattleMode.Standard or BattleMode.Regicide;
+
+    /// <summary>The free port at the middle of the map (FreePorts) only in the standard rules: the other modes have their own business there, or no mercenaries to pay.</summary>
+    public static bool AllowsFreePort(BattleMode mode) => mode == BattleMode.Standard;
 
     /// <summary>The mode that always has a colossus, where the raid puts it, as its prey: the colossus hunt.</summary>
     public static bool Quarry(BattleMode mode) => mode == BattleMode.ColossusHunt;
@@ -116,6 +120,7 @@ public static class Modes
         world.Mode.Kind = o.Mode;
         switch (o.Mode)
         {
+            case BattleMode.Standard: if (o.FreePort) FreePorts.Setup(world); break;
             case BattleMode.Survival: Survival.Setup(world); break;
             case BattleMode.Zones: ZoneControl.Setup(world, o.ZoneTarget); break;
             case BattleMode.Assault: Assault.Setup(world, o.AssaultMinutes); break;
@@ -132,6 +137,7 @@ public static class Modes
         if (world.Winner is not null) return;
         switch (world.Mode.Kind)
         {
+            case BattleMode.Standard: FreePorts.Update(world, dt); break;
             case BattleMode.Survival: Survival.Update(world, dt); break;
             case BattleMode.Zones: ZoneControl.Update(world, dt); break;
             case BattleMode.Assault: Assault.Update(world, dt); break;
@@ -218,6 +224,7 @@ public static class Modes
     {
         switch (world.Mode.Kind)
         {
+            case BattleMode.Standard: FreePorts.Think(world, f); break;
             case BattleMode.Survival: Survival.Think(world, f); break;
             case BattleMode.Zones: ZoneControl.Think(world, f); break;
             case BattleMode.Assault: Assault.Think(world, f); break;

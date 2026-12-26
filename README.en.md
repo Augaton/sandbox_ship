@@ -27,8 +27,9 @@ The screenshots show the game in French; it plays in English too (Options, Langu
   the answer the AI would give; its trust explained, a reputation everyone sees, the history of
   your accords. The AIs speak in their personality's words, ask for help and league against the
   side that dominates.
-- **Skirmish**, and its variants: Survival (waves of Errants), Zone control (beacons to hold),
-  Assault (a fortress to take in time), Regicide (each side has its flagship).
+- **Skirmish**, with a neutral free port to hold at the centre of the map (the side holding it hires
+  mercenaries at half price), and its variants: Survival (waves of Errants), Zone control (beacons
+  to hold), Assault (a fortress to take in time), Regicide (each side has its flagship).
 - **Sandbox**: AI off, plenty of credits, place what you want where you want.
 - **Three playable races**, each with its trait and three heroes: the Kla'ed (weapons +15%), the
   Nairan (shields +40%), the Nautolan (regenerating hulls). The Errants, neutral, guard the raid

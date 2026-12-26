@@ -70,3 +70,27 @@ Survie, contrôle de zone, assaut, régicide, chasse au Colosse, convoi, attriti
   - Ouvert : en attrition, les panneaux de construction et de recherche restent affichés, grisés faute de crédits ; les
     cacher touche `Hud.cs`. Aucun succès propre aux nouveaux modes (« Stratège complet » est calculé sur les statistiques :
     y ajouter des modes changerait ce que les joueurs ont déjà).
+- Port franc (2026-12-26, à la demande de l'utilisateur : « sur les escarmouche, ajouter le batiment au centre comme sur
+  empire at war ? » ; branche `port-franc`, depuis `dev` d5079ff) : une station neutre au centre exact de la carte, d'après
+  les docks marchands d'Empire at War. Escarmouche standard seule, case du salon cochée par défaut (`LobbySettings.FreePort`,
+  `SkirmishOptions.FreePort`) ; ni autres modes, ni bac à sable, ni batailles de campagne.
+  - Règle (`Sim/Modes/FreePorts.cs`) : c'est une balise du contrôle de zone (`ZoneControl.Hold`, partagé : rayon 320, 12 s,
+    gelée si deux camps y sont), un lieu et non une entité : rien ne lui tire dessus ni ne la heurte. Tant qu'un camp la
+    tient, toute l'équipe engage ses mercenaires à 1,25 fois le prix au lieu de 2,5 (`Structures.HireCost`). Aucune structure
+    à moins de 175 de son centre, aucun champ d'astéroïdes ni terrain dessous.
+  - IA (Normale et Difficile) : `FreePorts.Think` y envoie ses vaisseaux inactifs les plus proches, au moins 500 crédits de
+    valeur et 1,2 fois les ennemis vus autour, jamais plus de la moitié de ce qui attend, et plus rien après son assaut
+    final. Ceux qui y sont restent en garde (`Posted`), hors des rappels et des raids. Le port tenu et son chantier
+    occupé, elle engage des mercenaires.
+  - Écran : la station des Errants de niveau 3 sous l'anneau de capture, un bandeau en haut (à qui il est, prix des
+    mercenaires), les annonces de prise et de perte, un anneau doré sur l'aperçu du salon.
+  - Formats : protocole 40, instantanés de bataille 22, rejeux 6 et sauvegardes de bataille 2 (les plus anciens se lisent
+    encore, sans port). Les serveurs dédiés sont à mettre à jour avec le jeu.
+  - Mesures (IA contre IA, Normale, 1 contre 1, sans terrain ni raid, 48 parties par cas ; banc hors du dépôt,
+    `sandbox_ship_banc/port-franc`) : sans port, Kla'ed, Nairan et Nautolan à 50 % chacun, médiane 35,1 min ; avec, 41, 53
+    et 56 %, médiane 35,3 min, aucun nul. À 32 parties par race, ces écarts restent dans le bruit. Port toujours pris, 8,2
+    prises par partie, tenu 75 % du temps ; le premier à le prendre gagne 50 % des parties, celui qui le tient le plus
+    longtemps 60 %. Le banc interdisait les structures à 110 du centre et non à 175.
+  - Tests : `FreePortTests` (dont réplique réseau, rejeu et sauvegarde), et la lecture des anciens rejeux dans `ReplayTests`.
+  - Non mesuré : l'IA Difficile, les parties à plus de deux camps, le terrain dense. Aucune partie jouée à la main ni en
+    réseau réel.

@@ -309,13 +309,13 @@ public static class Structures
         return Result.OK;
     }
 
-    /// <summary>What a mercenary costs, against building the same ship: they come ready, from nowhere.</summary>
+    /// <summary>What a mercenary costs, against building the same ship: they come ready, from nowhere. Less for the camp that holds the free port (FreePorts.Premium).</summary>
     public const double MercenaryPremium = 2.5;
 
     /// <summary>Whether a class may be hired: what a shipyard builds, bar the one-of-a-kind ships.</summary>
     public static bool Hirable(ShipClass cls) => Ships.Defs[cls] is { FromHangar: false, Limit: null };
 
-    public static double HireCost(World world, Side side, ShipClass cls) => Js.Round(ShipCost(world, side, cls) * MercenaryPremium);
+    public static double HireCost(World world, Side side, ShipClass cls) => Js.Round(ShipCost(world, side, cls) * FreePorts.PremiumOf(world, side));
 
     /// <summary>Whether the side can hire this class now: a station of the right level, and the credits. No yard, no queue.</summary>
     public static Result CanHireShip(World world, Side side, ShipClass cls)
@@ -768,6 +768,7 @@ public static class Structures
         {
             if (e.Kind != EntityKind.Ship && Dist(e, spot) < e.Radius + def.Radius + 10) return At(Result.Fail("Emplacement occupé"), x, y);
         }
+        if (FreePorts.Of(world) is { } port && Dist(port, spot) < FreePorts.Radius + def.Radius) return At(Result.Fail("Emplacement occupé"), x, y);
         if (world.Terrain.Count > 0 && !Terrains.Clear(world, x, y, def.Radius)) return At(Result.Fail("Terrain impraticable"), x, y);
         return At(Result.OK, x, y);
     }

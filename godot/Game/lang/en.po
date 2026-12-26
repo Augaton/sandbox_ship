@@ -11765,3 +11765,79 @@ msgstr "Control: holding two thirds of the planets for {0} min wins too."
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "par élimination"
 msgstr "by elimination"
+
+#: Game/scripts/Battle/BattleScreen.Modes.cs
+msgid "Port franc"
+msgstr "Free port"
+
+#: Game/scripts/Battle/BattleScreen.Modes.cs
+msgid "Les {0} ont pris le Port franc : leurs mercenaires leur coûtent moitié moins"
+msgstr "The {0} have taken the free port: their mercenaries cost them half as much"
+
+#: Game/scripts/Battle/BattleScreen.Modes.cs
+msgid "Port franc perdu : tes mercenaires reprennent leur prix fort"
+msgstr "Free port lost: your mercenaries are back to full price"
+
+#: Game/scripts/Battle/BattleScreen.Modes.cs
+msgid "Port franc repris aux {0}"
+msgstr "Free port taken back from the {0}"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "Détruis les stations ennemies : le dernier camp à en garder une gagne. Au centre, tiens le Port franc avec tes vaisseaux : tes mercenaires coûtent moitié moins."
+msgstr "Destroy the enemy stations: the last side to keep one wins. At the center, hold the free port with your ships: your mercenaries cost half as much."
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "à toi"
+msgstr "yours"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "à ton allié"
+msgstr "your ally's"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "aux {0}"
+msgstr "held by the {0}"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "disputé"
+msgstr "contested"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "{0}, attaqué"
+msgstr "{0}, under attack"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "en prise {0}"
+msgstr "being taken {0}"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "mercenaires : {0} fois le prix"
+msgstr "mercenaries: {0} times the price"
+
+#: Game/scripts/Ui/Hud.cs
+msgid " Tant que ton camp tient le Port franc, au centre : {0} fois le prix."
+msgstr " While your side holds the free port, at the center: {0} times the price."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Port franc : une station neutre à tenir au centre de la carte"
+msgstr "Free port: a neutral station to hold at the center of the map"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Le camp dont les vaisseaux la tiennent engage ses mercenaires à {0} fois le prix d'un vaisseau construit, au lieu de {1}."
+msgstr "The side whose ships hold it hires its mercenaries at {0} times the price of a ship built, instead of {1}."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "port franc"
+msgstr "free port"
+
+#: Game/scripts/Battle/BattleScreen.Modes.cs
+msgid "Port franc pris : tes mercenaires coûtent moitié moins"
+msgstr "Free port taken: your mercenaries cost half as much"
+
+#: Game/scripts/Battle/BattleScreen.Modes.cs
+msgid "Port franc pris par un allié : tes mercenaires coûtent moitié moins"
+msgstr "Free port taken by an ally: your mercenaries cost half as much"
+
+#: Game/scripts/Ui/Hud.Modes.cs
+msgid "à prendre"
+msgstr "unclaimed"

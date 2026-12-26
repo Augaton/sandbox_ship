@@ -1,6 +1,7 @@
 // The battle HUD's mode panel (not in the web version), at the top center: the wave and its
 // countdown in survival, each camp's score and the beacons in zone control, the clock and the
-// player's role in an assault, the flagships still flying in regicide. Also each mode's line
+// player's role in an assault, the flagships still flying in regicide, who holds a skirmish's
+// free port. Also each mode's line
 // on the end screen.
 using Godot;
 using SandboxShip.Battle;
@@ -32,7 +33,7 @@ public partial class Hud
 
     void BuildModes()
     {
-        if (World.Mode.Kind == BattleMode.Standard) return;
+        if (World.Mode.Kind == BattleMode.Standard && FreePorts.Of(World) is null) return;
         modePanel = Ignore(Plate(14, 6));
         modePanel.AnchorLeft = modePanel.AnchorRight = 0.5f;
         modePanel.GrowHorizontal = Control.GrowDirection.Both;
@@ -143,6 +144,8 @@ public partial class Hud
                 : ("Convoi : tu escortes", $"Mène le transporteur devant la station ennemie avant la fin du temps, dans {Names.Duration(m.Deadline - World.Time)}. Il n'avance qu'avec tes vaisseaux autour de lui, et s'arrête dès qu'un ennemi l'approche."),
             BattleMode.Attrition => ("Attrition", "Ni revenu ni construction : des renforts gratuits arrivent chaque minute, de plus en plus lourds. Détruis les stations ennemies : le dernier camp à en garder une gagne."),
             BattleMode.ColossusHunt => ("Chasse au Colosse", "Abats le Colosse neutre, loin des stations, avant les autres camps : il ne se répare jamais, et le coup fatal fait la victoire. Détruire toutes les stations ennemies gagne aussi."),
+            _ when FreePorts.Of(World) is not null => ("Escarmouche", "Détruis les stations ennemies : le dernier camp à en garder une gagne. "
+                + "Au centre, tiens le Port franc avec tes vaisseaux : tes mercenaires coûtent moitié moins."),
             _ => ("Escarmouche", "Détruis les stations ennemies : le dernier camp à en garder une gagne."),
         };
     }
@@ -156,6 +159,9 @@ public partial class Hud
         var parts = new List<Part>();
         switch (m.Kind)
         {
+            case BattleMode.Standard when FreePorts.Of(World) is { } port:
+                parts.Add(PortPart(port));
+                break;
             case BattleMode.Survival:
                 parts.AddRange(SurvivalParts(now));
                 break;
@@ -218,6 +224,22 @@ public partial class Hud
                 break;
         }
         return parts;
+    }
+
+    /// <summary>The free port: whose it is, how far along its capture is, and what it brings while it is the player's camp's.</summary>
+    Part PortPart(Beacon port)
+    {
+        string Of(Side s) => s == Player ? "à toi" : Worlds.Allies(World, s, Player) ? "à ton allié" : $"aux {Factions.Defs[Worlds.RaceOf(World, s)].Name}";
+        var (state, color) = port switch
+        {
+            { Contested: true } => ("disputé", Palette.Danger),
+            { Holder: Side h } when port.Progress < 1 => ($"{Of(h)}, attaqué", Palette.Danger),
+            { Holder: Side h } => (Of(h), Worlds.Allies(World, h, Player) ? Palette.Ok : Palette.Of(World, h)),
+            { Claim: Side c } => ($"en prise {Percent(port.Progress)}", Palette.Of(World, c)),
+            _ => ("à prendre", Palette.Text),
+        };
+        return SpansPart(14, ("Port franc", Palette.Accent, true), (state, color, true),
+            ($"mercenaires : {FreePorts.PremiumOf(World, Player):0.##} fois le prix", Palette.Muted, false));
     }
 
     /// <summary>A camp's emblems, its score as a bar in its color, and the score.</summary>
