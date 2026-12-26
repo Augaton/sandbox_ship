@@ -28,12 +28,11 @@ seul contre l'IA ou jusqu'à six joueurs en réseau, par équipes.
   et durée, les trahisons le plus longtemps) ; on peut lui demander un soutien (et lui devoir un
   service), menacer et tenir sa menace, fixer à un allié un objectif commun, et les IA écrivent
   d'elles-mêmes, un message à la fois, avec son délai.
-- **Escarmouche**, avec au centre de la carte un port franc neutre à tenir (le camp qui le tient
-  recrute des mercenaires à moitié prix), et ses variantes : Survie (des vagues d'Errants),
-  Contrôle de zone (des balises à tenir), Assaut (une forteresse à prendre à temps), Régicide
-  (chacun son vaisseau amiral), Chasse au Colosse (le premier à abattre un Colosse neutre gagne),
-  Convoi (escorter un transporteur jusqu'à la station adverse, ou l'arrêter), Attrition (ni revenu
-  ni construction, des renforts gratuits chaque minute).
+- **Escarmouche**, et ses variantes : Survie (des vagues d'Errants), Contrôle de zone (des
+  balises à tenir), Assaut (une forteresse à prendre à temps), Régicide (chacun son vaisseau
+  amiral), Chasse au Colosse (le premier à abattre un Colosse neutre gagne), Convoi (escorter
+  un transporteur jusqu'à la station adverse, ou l'arrêter), Attrition (ni revenu ni
+  construction, des renforts gratuits chaque minute).
 - **Bac à sable** : IA coupée, crédits en abondance, on pose ce qu'on veut où on veut.
 - **Trois races** jouables, chacune avec son trait et trois héros : les Kla'ed (armes +22 %),
   les Nairan (boucliers +40 %), les Nautolan (coques qui se régénèrent). Les Errants, neutres,
@@ -41,8 +40,9 @@ seul contre l'IA ou jusqu'à six joueurs en réseau, par équipes.
 - **Treize classes de vaisseaux**, de l'éclaireur au Colosse. Les gros ont des pièces
   destructibles : tourelles, réacteurs, générateurs de bouclier, hangars. Balles, lasers,
   torpilles, rayons, faisceaux continus, rafales à recharge, essaims de missiles et canons à
-  ions ; la flak abat les missiles en vol. En fin de partie, la Lance stellaire frappe n'importe
-  où sur la carte.
+  ions ; la flak abat les missiles en vol. Les coques ennemies qui se percutent
+  s'abîment, et un vaisseau sans plus une tourelle éperonne. En fin de partie, la Lance
+  stellaire frappe n'importe où sur la carte.
 - **Une IA en trois niveaux** qui diffèrent par leur jeu, pas seulement par leur revenu : la
   Facile réagit tard et ne défend que sa station, la Normale défend tout ce qu'elle tient, la
   Difficile concentre ses tirs, pille les mines et rappelle une vague qui perd. Des vaisseaux qui

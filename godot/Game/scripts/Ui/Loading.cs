@@ -32,6 +32,7 @@ public partial class Loading : CanvasLayer
         "Un croiseur furtif ne se voit que de près, ou quand il vient de tirer.",
         "Le brouilleur réduit la portée des ennemis de sa zone, plateformes comprises, et fige leurs boucliers.",
         "Améliorée au niveau 4, une plateforme devient un bastion à quatre tourelles.",
+        "Un vaisseau sans plus une tourelle éperonne l'ennemi, moteurs à fond : tiens-le à l'écart par un ordre de déplacement.",
     ];
 
     Control root = null!;

@@ -236,10 +236,13 @@ public static class Combat
         // which sides are foes (by side id, 1 foe, -1 not, 0 not asked yet).
         var seen = world.Fog ? world.Visible.GetValueOrDefault(e.Side) : null;
         Span<sbyte> foes = stackalloc sbyte[8];
+        // Out of guns, it looks for something to ram (Movement.Prey): craft fly over it.
+        var rams = e.Guns == 0;
         foreach (var t in near.Near(e.X, e.Y, range, SpatialGrid.Others(e.Side)))
         {
             if (t.Side == e.Side) continue;
             var d = Reach(e, t);
+            if (rams && t.Size == SizeClass.Small) continue;
             // A pod is shot in passing, within reach, never chased: fleeing home, it would drag its hunters under its station's guns.
             if (d >= range || (d >= e.Range && t.Pod)) continue;
             var beat = best is null ? 0 : bestScore / edge;

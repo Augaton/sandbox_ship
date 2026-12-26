@@ -150,9 +150,10 @@ public static class Protocol
     /// 38: commands 17 (no new one: a fleet a raid holds refuses SendFleet, Train and Dig, which an older host answers otherwise), galaxy snapshots 16 (a fleet a raid holds,
     /// and the time before it is carried off; the FleetHeld event; the nomads level in the chart).
     /// 39: commands 18 and galaxy snapshots 17 (no more bundle of terms, one ancient weapon; victory by control, its lobby setting).
-    /// 40: battle snapshots 22 (a skirmish's free port), its lobby setting.
+    /// 40: a prerelease's (a skirmish's free port, withdrawn).
+    /// 41: battle snapshots 23 (hulls that hit each other, a ship that rams).
     /// </summary>
-    public const int Version = 40;
+    public const int Version = 41;
     /// <summary>Where a host listens for players, unless told otherwise.</summary>
     public const int DefaultPort = 24680;
     /// <summary>Where hosts call out to the local network, and the join screen listens.</summary>
@@ -355,7 +356,6 @@ public static class Protocol
                 w.Write((byte)v.FleetCap);
                 w.Write((byte)v.Nomads);
                 w.Write(v.Control);
-                w.Write(v.FreePort);
                 break;
             default: throw new ArgumentException($"Demande sans format : {q.GetType().Name}");
         }
@@ -372,7 +372,7 @@ public static class Protocol
         7 => new LobbyRequest.Remove(r.ReadVarint()),
         8 => new LobbyRequest.Settings(new LobbySettings(r.ReadEnum<MapKind>(), r.ReadEnum<MapSize>(), r.ReadVarint(), r.ReadBoolean(),
             r.ReadBoolean(), r.ReadVarint(), r.ReadVarint(), r.ReadBoolean(), r.ReadBoolean(), r.ReadEnum<TerrainDensity>(), r.ReadVarint(), r.ReadVarint(), r.ReadVarint(),
-            r.ReadEnum<FleetCap>(), r.ReadEnum<NomadLevel>(), r.ReadBoolean(), r.ReadBoolean())),
+            r.ReadEnum<FleetCap>(), r.ReadEnum<NomadLevel>(), r.ReadBoolean())),
         9 => new LobbyRequest.SetPersonality(r.ReadVarint(), r.ReadEnumOrNone<Personality>()),
         var tag => throw new InvalidDataException($"Demande inconnue : {tag}"),
     };

@@ -27,9 +27,8 @@ The screenshots show the game in French; it plays in English too (Options, Langu
   the answer the AI would give; its trust explained, a reputation everyone sees, the history of
   your accords. The AIs speak in their personality's words, ask for help and league against the
   side that dominates.
-- **Skirmish**, with a neutral free port to hold at the centre of the map (the side holding it hires
-  mercenaries at half price), and its variants: Survival (waves of Errants), Zone control (beacons
-  to hold), Assault (a fortress to take in time), Regicide (each side has its flagship).
+- **Skirmish**, and its variants: Survival (waves of Errants), Zone control (beacons to hold),
+  Assault (a fortress to take in time), Regicide (each side has its flagship).
 - **Sandbox**: AI off, plenty of credits, place what you want where you want.
 - **Three playable races**, each with its trait and three heroes: the Kla'ed (weapons +15%), the
   Nairan (shields +40%), the Nautolan (regenerating hulls). The Errants, neutral, guard the raid
@@ -37,7 +36,8 @@ The screenshots show the game in French; it plays in English too (Options, Langu
 - **Thirteen ship classes**, from the scout to the Colossus. The big ones have destructible
   parts: turrets, engines, shield generators, hangars. Bullets, lasers, torpedoes, rays,
   continuous beams, bursts that reload, missile swarms and ion cannons; flak shoots missiles down
-  in flight. In the endgame, the Star lance strikes anywhere on the map.
+  in flight. Enemy hulls that collide damage each other, and a ship with no turret left rams.
+  In the endgame, the Star lance strikes anywhere on the map.
 - **An AI in three levels** that differ in how they play, not only in what they earn: the Easy
   one reacts late and defends only its station, the Normal one defends everything it holds, the
   Hard one focuses its fire, raids mines and calls back a losing wave. Ships that pick their
