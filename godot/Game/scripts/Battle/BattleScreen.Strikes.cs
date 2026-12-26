@@ -567,6 +567,7 @@ public partial class BattleScreen
         }
         Shake(900, LanceShake * 0.016, true);
         if (Zoom < LodSimple) return;
+        LightUp(new Vector2((float)x, (float)y), default, (float)r, 1.2);
         var ps = LanceCellAt(Zoom);
         var now = Seconds;
         for (int i = 0, n = (int)Js.Round(LanceDebris * 240); i < n; i++)
@@ -591,11 +592,7 @@ public partial class BattleScreen
         {
             var (px, py) = InDisc(random, x, y, r * 0.85);
             var v = Between(14, 26);
-            Fling(new Speck
-            {
-                Kind = SpeckKind.Smoke, X = px, Y = py, Vx = Up.X * v, Vy = Up.Y * v, R = Between(12, 24), Life = Between(2, 3.2), Ps = ps, Seed = random.NextDouble() * 100,
-                C = C8(70, 64, 66), T0 = now + Between(0.6, 2),
-            });
+            Smoke(px, py, Up.X * v, Up.Y * v, Between(12, 24), Between(2, 3.2), C8(70, 64, 66), Between(0.6, 2));
         }
     }
 
@@ -654,11 +651,7 @@ public partial class BattleScreen
             for (var i = 0; i < 2; i++)
             {
                 var v = Between(20, 40);
-                Fling(new Speck
-                {
-                    Kind = SpeckKind.Smoke, X = bow.X, Y = bow.Y, Vx = -uy * side * v - ux * 15, Vy = ux * side * v - uy * 15, R = Between(5, 9) * (0.5 + BeamRecoil),
-                    Life = Between(0.8, 1.4), Ps = 1.5, Seed = random.NextDouble() * 100,
-                });
+                Smoke(bow.X, bow.Y, -uy * side * v - ux * 15, ux * side * v - uy * 15, Between(5, 9) * (0.5 + BeamRecoil), Between(0.8, 1.4));
             }
         }
         Shake(300, 0.002 + 0.005 * BeamRecoil, true);
@@ -713,11 +706,7 @@ public partial class BattleScreen
         foreach (var port in Ports)
         {
             var at = p.At(port);
-            Fling(new Speck
-            {
-                Kind = SpeckKind.Smoke, X = at.X, Y = at.Y, Vx = Up.X * 14 + Between(-5, 5), Vy = Up.Y * 14 + Between(-5, 5), R = Between(3, 5), Life = Between(1, 1.6),
-                Ps = ps, Seed = random.NextDouble() * 100, T0 = Seconds + 0.1,
-            });
+            Smoke(at.X, at.Y, Up.X * 14 + Between(-5, 5), Up.Y * 14 + Between(-5, 5), Between(3, 5), Between(1, 1.6), wait: 0.1);
         }
     }
 
@@ -821,12 +810,12 @@ public partial class BattleScreen
     {
         Play(Sound.Explosion, x, y, 0.35);
         if (Zoom < LodSimple) return;
-        var now = Seconds;
+        LightUp(new Vector2((float)x, (float)y), default, (float)r, 0.6);
         Fling(new Speck { Kind = SpeckKind.Blast, X = x, Y = y, R = r, W = 0.4, Life = 0.2, A = OrbitalFlash });
         for (var i = 0; i < 3; i++)
         {
             var (fx, fy) = InDisc(random, x, y, r * 0.55);
-            Fling(new Speck { Kind = SpeckKind.Fire, X = fx, Y = fy, Vx = Between(-12, 12), Vy = Between(-12, 12), R = Between(9, 16), Life = Between(0.6, 1.2), Ps = 2, Seed = random.NextDouble() * 100 });
+            fumes.Fire(fx, fy, Between(-12, 12), Between(-12, 12), Between(9, 16) * 2.8, Between(0.6, 1.2));
         }
         for (int i = 0, n = (int)Js.Round(OrbitalDebris * 10); i < n; i++)
         {
@@ -838,7 +827,7 @@ public partial class BattleScreen
         for (int i = 0, n = (int)Js.Round(1 + OrbitalDebris * 2); i < n; i++)
         {
             var (sx, sy) = InDisc(random, x, y, r * 0.8);
-            Fling(new Speck { Kind = SpeckKind.Smoke, X = sx, Y = sy, Vx = Between(-10, 10), Vy = Between(-10, 10), R = Between(8, 14), Life = Between(1.6, 2.8), Ps = 2.5, Seed = random.NextDouble() * 100, T0 = now + Between(0.2, 0.6) });
+            Smoke(sx, sy, Between(-10, 10), Between(-10, 10), Between(8, 14), Between(1.6, 2.8), wait: Between(0.2, 0.6));
         }
         Shake(180, OrbitalShake * 0.004, true);
     }
