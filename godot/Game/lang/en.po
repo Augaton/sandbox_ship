@@ -11897,3 +11897,15 @@ msgstr "Without a single weapon: it charges the enemy at full power and crushes 
 #: Sim/Data/Units.cs
 msgid "Éperonneur"
 msgstr "Rammer"
+
+#: Game/scripts/Ui/Menu.cs
+msgid "{0}, {1} joueurs"
+msgstr "{0}, {1} players"
+
+#: Game/scripts/Ui/Menu.cs
+msgid "{0}, {1} camps"
+msgstr "{0}, {1} sides"
+
+#. Menu.cs, BattleWhat: ahead of "{0} à {1} camps", which would cut the mode's name in two
+msgid "Bac à sable, {0} camps"
+msgstr "Sandbox, {0} sides"

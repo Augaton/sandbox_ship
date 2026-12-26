@@ -591,25 +591,24 @@ public partial class Menu : Node
         tagline.CustomMinimumSize = new Vector2(0, 0);
         column.AddChild(Spaced(tagline, 12, tight ? 24 : 34));
 
+        var nav = new VBoxContainer();
+        nav.AddThemeConstantOverride("separation", 14);
+
         // "Continuer" takes up the most recent save, a campaign's or a battle's.
         var saved = latest is not null || battle is not null;
         if (battle?.Info is { } info && (latest is null || battle.SavedAt > latest.Info.SavedAt))
         {
-            var race = info.Options.Slots.FirstOrDefault(s => s.Side == info.Player)?.Race ?? Faction.Klaed;
-            column.AddChild(Spaced(ContinueCard("Continuer la bataille", ReplayStore.Title(info.Options, info.Sandbox), When(info.SavedAt),
-                Ship(race, 48), () => LoadBattle(battle.Path)), 0, 22));
+            nav.AddChild(Continue("Continuer la bataille", BattleWhat(info), When(info.SavedAt), () => LoadBattle(battle.Path)));
         }
         else if (latest is not null)
         {
-            column.AddChild(Spaced(ContinueCard("Continuer la campagne", SaveWhat(latest), When(latest.Info.SavedAt),
-                new Spin(Assets.Planet, 48, 12), () => Main.Instance.StartCampaign(new MenuChoice { Load = latest.Path })), 0, 22));
+            nav.AddChild(Continue("Continuer la campagne", SaveWhat(latest), When(latest.Info.SavedAt),
+                () => Main.Instance.StartCampaign(new MenuChoice { Load = latest.Path })));
         }
 
         // Three groups: playing, learning about it, the game itself. The tutorial is with the
         // modes, the replays in the profile, the keys in the options; the tutorial shows here too
         // until a first battle is played.
-        var nav = new VBoxContainer();
-        nav.AddThemeConstantOverride("separation", 14);
         var play = Group(nav);
         play.AddChild(Nav("Nouvelle partie", () => OpenModes(false), "Campagne, batailles, didacticiels et bac à sable.", !saved, "new"));
         if (saved) play.AddChild(Nav("Charger une partie", () => Open(Screen.Load, "load"), "Toutes tes sauvegardes, de campagne et de bataille.", key: "load"));
@@ -667,45 +666,37 @@ public partial class Menu : Node
     }
 
     /// <summary>
-    /// The card that takes the last game up: its picture, what it says to do in amber, what the
-    /// save is and when it was made.
+    /// The entry that takes the last game up, first of the column and drawn as the others: what it
+    /// does in amber, then what the save is and when it was made.
     /// </summary>
-    Control ContinueCard(string cta, string what, string when, Control icon, Action act)
+    Control Continue(string cta, string what, string when, Action act)
     {
-        var card = new MarginContainer { CustomMinimumSize = new Vector2(340, 0), SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin };
-        var button = Btn("", act, Card, "continue");
-        button.AccessibilityName = $"{cta} : {what}, {when}";
-        button.MouseEntered += () => Hint("Reprendre la dernière partie là où tu l'as laissée.");
-        button.FocusEntered += () => Hint("Reprendre la dernière partie là où tu l'as laissée.");
-        button.MouseExited += () =>
+        const int Pad = 14, Lean = 6;
+        MarginContainer text = null!;
+        var entry = Rich("continue", NavItem, act, $"{cta} : {what}, {when}", col =>
         {
-            if (!button.HasFocus()) Hint("");
-        };
-        card.AddChild(button);
-        var lined = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        lined.AddThemeConstantOverride("separation", 0);
-        lined.AddChild(new ColorRect { Color = Palette.Accent, CustomMinimumSize = new Vector2(3, 0), MouseFilter = Control.MouseFilterEnum.Ignore });
-        var pad = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        pad.AddThemeConstantOverride("margin_left", 14);
-        pad.AddThemeConstantOverride("margin_right", 14);
-        pad.AddThemeConstantOverride("margin_top", 10);
-        pad.AddThemeConstantOverride("margin_bottom", 10);
-        var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        row.AddThemeConstantOverride("separation", 14);
-        icon.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-        row.AddChild(icon);
-        var lines = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        lines.AddThemeConstantOverride("separation", 0);
-        var title = UiTheme.Text(cta, Palette.Accent, 17);
-        title.AddThemeFontOverride("font", Bold);
-        lines.AddChild(title);
-        lines.AddChild(Small(what, Palette.Text));
-        lines.AddChild(Small(when));
-        row.AddChild(lines);
-        pad.AddChild(row);
-        lined.AddChild(pad);
-        card.AddChild(lined);
-        return card;
+            text = (MarginContainer)col.GetParent();
+            col.AddThemeConstantOverride("separation", 2);
+            var title = UiTheme.Text(cta, Palette.Accent, 18);
+            title.AddThemeFontOverride("font", Bold);
+            col.AddChild(title);
+            col.AddChild(Small(what, Palette.Text));
+            col.AddChild(Small(when));
+        }, padX: Pad);
+        entry.CustomMinimumSize = new Vector2(300, 0);
+        entry.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+        var button = keyed["continue"];
+        Hinted(button, "Reprendre la dernière partie là où tu l'as laissée.");
+        // Under the pointer the text moves as the other entries' does, and keeps its width: its lines never break anew.
+        button.MouseEntered += () => Shift(Lean);
+        button.MouseExited += () => Shift(0);
+        return entry;
+
+        void Shift(int by)
+        {
+            text.AddThemeConstantOverride("margin_left", Pad + 3 + by);
+            text.AddThemeConstantOverride("margin_right", Pad - by);
+        }
     }
 
     /// <summary>A link of the footer or of the trail: quiet text, amber under the pointer.</summary>
@@ -744,6 +735,17 @@ public partial class Menu : Node
     {
         var what = $"{Factions.Defs[s.Info.Race].Name}, {s.Info.Planets} planète{(s.Info.Planets > 1 ? "s" : "")}";
         return string.IsNullOrWhiteSpace(s.Info.Name) ? what : $"« {s.Info.Name.Trim()} », {what}";
+    }
+
+    /// <summary>What a battle save holds, short enough for the home column: past two sides, how many rather than who.</summary>
+    static string BattleWhat(BattleSaveInfo i)
+    {
+        var slots = i.Options.Slots;
+        if (slots.Count <= 2) return ReplayStore.Title(i.Options, i.Sandbox);
+        var mode = ReplayStore.Mode(i.Options, i.Sandbox);
+        if (i.Options.Mode == BattleMode.Survival) return $"{mode}, {slots.Count} joueurs";
+        return slots.All(s => s.Team == 0) ? $"{mode}, {slots.Count} camps"
+            : $"{mode} : {string.Join(" contre ", slots.GroupBy(s => s.Team == 0 ? -1 - s.Side.Id : s.Team).Select(g => g.Count()))}";
     }
 
     // The saves.
@@ -1271,11 +1273,11 @@ public partial class Menu : Node
     // Building blocks, after the mockup's classes.
 
     /// <summary>
-    /// Theme variations: the amber call to action; a chip, off and on; the home entries; the
-    /// card that takes the last game up; a list's entries and rows, off and lit; the race and
-    /// color pickers, the color swatches; the keys' caps; the trail's links; the footer's keys.
+    /// Theme variations: the amber call to action; a chip, off and on; the home entries; a list's
+    /// entries and rows, off and lit; the race and color pickers, the color swatches; the keys'
+    /// caps; the trail's links; the footer's keys.
     /// </summary>
-    const string Primary = "MenuPrimary", Seg = "MenuSeg", On = "MenuOn", NavItem = "MenuNav", NavLead = "MenuNavLead", Card = "MenuCard",
+    const string Primary = "MenuPrimary", Seg = "MenuSeg", On = "MenuOn", NavItem = "MenuNav", NavLead = "MenuNavLead",
         Item = "MenuItem", ItemOn = "MenuItemOn", ListRow = "MenuRow", ListRowOn = "MenuRowOn", Picker = "MenuPick", Swatch = "MenuSwatch",
         SwatchOn = "MenuSwatchOn", Option = "MenuOption", OptionOn = "MenuOptionOn", LinkText = "MenuLink", KeyChip = "MenuKey", Popover = "MenuPopover";
 
@@ -1456,10 +1458,6 @@ public partial class Menu : Node
         }
         t.SetFont("font", NavLead, Bold);
 
-        t.SetTypeVariation(Card, "Button");
-        Styles(t, Card, Flat(raised with { A = 0.8f }, Palette.Line), Flat(raised with { A = 0.9f }, accent), Flat(raised, accent),
-            Flat(raised with { A = 0.4f }, Palette.Line), Palette.Text, Palette.Text, muted);
-
         // A list's entries (the modes, the options' pages) and rows (the saves, the games): lit with a bar on the left.
         t.SetTypeVariation(Item, "Button");
         Styles(t, Item, Flat(none, none, 12, 0, 3, 0, 0, 0), Flat(raised with { A = 0.6f }, none, 12, 0, 3, 0, 0, 0), Flat(raised, none, 12, 0, 3, 0, 0, 0),
@@ -1579,13 +1577,19 @@ public partial class Menu : Node
         b.CustomMinimumSize = new Vector2(300, 44);
         b.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
         b.Alignment = HorizontalAlignment.Left;
+        Hinted(b, hint);
+        return b;
+    }
+
+    /// <summary>Says `hint` under the home column while the entry is pointed at or focused.</summary>
+    void Hinted(Button b, string hint)
+    {
         b.MouseEntered += () => Hint(hint);
         b.FocusEntered += () => Hint(hint);
         b.MouseExited += () =>
         {
             if (!b.HasFocus()) Hint("");
         };
-        return b;
     }
 
     /// <summary>Chips side by side, one of which is on.</summary>
