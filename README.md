@@ -37,12 +37,12 @@ seul contre l'IA ou jusqu'à six joueurs en réseau, par équipes.
 - **Trois races** jouables, chacune avec son trait et trois héros : les Kla'ed (armes +22 %),
   les Nairan (boucliers +40 %), les Nautolan (coques qui se régénèrent). Les Errants, neutres,
   gardent les sites de raid.
-- **Treize classes de vaisseaux**, de l'éclaireur au Colosse. Les gros ont des pièces
+- **Dix-huit classes de vaisseaux**, de l'éclaireur au Colosse. Les gros ont des pièces
   destructibles : tourelles, réacteurs, générateurs de bouclier, hangars. Balles, lasers,
   torpilles, rayons, faisceaux continus, rafales à recharge, essaims de missiles et canons à
   ions ; la flak abat les missiles en vol. Les coques ennemies qui se percutent
-  s'abîment, et un vaisseau sans plus une tourelle éperonne. En fin de partie, la Lance
-  stellaire frappe n'importe où sur la carte.
+  s'abîment, et un vaisseau sans plus une tourelle éperonne ; l'Éperonneur, sans arme, n'est
+  fait que pour cela. En fin de partie, la Lance stellaire frappe n'importe où sur la carte.
 - **Une IA en trois niveaux** qui diffèrent par leur jeu, pas seulement par leur revenu : la
   Facile réagit tard et ne défend que sa station, la Normale défend tout ce qu'elle tient, la
   Difficile concentre ses tirs, pille les mines et rappelle une vague qui perd. Des vaisseaux qui

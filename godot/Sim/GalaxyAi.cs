@@ -40,7 +40,7 @@ public static partial class GalaxyAi
     {
         [ShipClass.Scout] = 1, [ShipClass.Bomber] = 1, [ShipClass.Support] = 1, [ShipClass.Frigate] = 4, [ShipClass.Torpedo] = 2,
         [ShipClass.Battlecruiser] = 3, [ShipClass.Bulwark] = 1, [ShipClass.Carrier] = 1, [ShipClass.Dreadnought] = 2,
-        [ShipClass.Titan] = 1, [ShipClass.Leviathan] = 1, [ShipClass.Stealth] = 4,
+        [ShipClass.Titan] = 1, [ShipClass.Leviathan] = 1, [ShipClass.Stealth] = 4, [ShipClass.Rammer] = 1,
     };
 
     /// <summary>

@@ -6,8 +6,8 @@ HUD, menus, écrans, codex, didacticiels, ergonomie, réglages graphiques, fonds
   verte ou rouge avec la raison, suffit.
 - HUD : les choix pas encore débloqués sont masqués ; le prix reste affiché, en rouge s'il
   manque des crédits.
-- Rempart, Transporteur, Titan, Léviathan, Colosse, Artillerie, Corvette, Brouilleur et Croiseur
-  furtif ont des sprites originaux, dessinés au démarrage par `Render/ShipForge.cs` dans la manière
+- Rempart, Transporteur, Titan, Léviathan, Colosse, Artillerie, Corvette, Brouilleur, Croiseur
+  furtif et Éperonneur ont des sprites originaux, dessinés au démarrage par `Render/ShipForge.cs` dans la manière
   des packs (relief éclairé ramené à leurs palettes), avec leurs réacteurs, leur destruction et un
   socle sous chaque tourelle.
 - Files de production : la barre de progression de l'élément en cours s'affiche de nouveau (elle

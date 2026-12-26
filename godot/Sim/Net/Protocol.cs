@@ -152,7 +152,8 @@ public static class Protocol
     /// 39: commands 18 and galaxy snapshots 17 (no more bundle of terms, one ancient weapon; victory by control, its lobby setting).
     /// 40: a prerelease's (a skirmish's free port, withdrawn).
     /// 41: battle snapshots 23 (hulls that hit each other, a ship that rams).
-    /// 43: the lobby's Swap request (two seats exchange their starting places); 42 is taken by the work on collisions.
+    /// 42: battle snapshots 24 (the rammer, a ship class).
+    /// 43: the lobby's Swap request (two seats exchange their starting places).
     /// </summary>
     public const int Version = 43;
     /// <summary>Where a host listens for players, unless told otherwise.</summary>

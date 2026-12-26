@@ -34,6 +34,8 @@ public enum ShipClass
     EscapePod,
     // Not in the web version: the ancients' sentinel, one to a camp, built in a campaign after its study (Ancients.cs).
     Sentinel,
+    // Not in the web version: no gun, an armored prow, it charges what it is sent at (Movement.Ram, Collisions.cs).
+    Rammer,
 }
 
 /// <summary>What sets a faction apart. Multipliers apply to everything it fields.</summary>
@@ -105,7 +107,10 @@ public sealed record ShipDef(
     // middle); 0 for a round one. Not in the web version.
     double Beam = 0,
     // Built only in a campaign, once its study is done (GalaxyAncients.cs): never in a battle's yards, never hired.
-    bool Antique = false)
+    bool Antique = false,
+    // A ship made to ram (Movement.Ram), with no gun: what its blows do bow first is multiplied by
+    // this, what they cost it divided by it (Collisions.Hit); 0 for every other ship.
+    double Prow = 0)
 {
     public bool Unique => Limit is not null;
 
@@ -562,6 +567,12 @@ public static class Ships
                 new(HardpointRole.Engine, -122, 50),
             ],
             Ability: AbilityId.ShieldDome, Extra: [AbilityId.Overcharge], Limit: 1, Antique: true),
+        // No gun at all: a wedge of armor before a bank of engines. It charges at twice its speed and crushes what
+        // it hits, big hulls first; craft fly over it. Its shield is there to get it as far as the blow.
+        [ShipClass.Rammer] = new(ShipClass.Rammer, "Éperonneur", SizeClass.Medium,
+            Hull: 1000, Shield: 300, ShieldRegen: 4, Speed: 95, Accel: 90, TurnRate: 1.3, Radius: 28,
+            FromHangar: false, Cost: 1000, BuildTime: 24, MinStationLevel: 2,
+            Weapons: [], Ability: AbilityId.Overcharge, Prow: 1.4),
     });
 
     /// <summary>Every class but the escape pod: what the codex, the gallery and the sandbox list, what fights.</summary>

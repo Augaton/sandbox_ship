@@ -30,11 +30,11 @@ public static class Attrition
     static ShipClass[] Roster(int wave) => wave switch
     {
         < 3 => [ShipClass.Scout, ShipClass.Corvette, ShipClass.Frigate, ShipClass.Bomber, ShipClass.Support],
-        < 6 => [ShipClass.Corvette, ShipClass.Frigate, ShipClass.Bomber, ShipClass.Support, ShipClass.Torpedo, ShipClass.Battlecruiser, ShipClass.Artillery],
+        < 6 => [ShipClass.Corvette, ShipClass.Frigate, ShipClass.Bomber, ShipClass.Support, ShipClass.Torpedo, ShipClass.Battlecruiser, ShipClass.Artillery, ShipClass.Rammer],
         < 10 => [ShipClass.Frigate, ShipClass.Bomber, ShipClass.Support, ShipClass.Torpedo, ShipClass.Battlecruiser, ShipClass.Artillery,
-            ShipClass.Bulwark, ShipClass.Carrier, ShipClass.Jammer, ShipClass.Stealth],
+            ShipClass.Bulwark, ShipClass.Carrier, ShipClass.Jammer, ShipClass.Stealth, ShipClass.Rammer],
         _ => [ShipClass.Frigate, ShipClass.Support, ShipClass.Torpedo, ShipClass.Battlecruiser, ShipClass.Artillery,
-            ShipClass.Bulwark, ShipClass.Carrier, ShipClass.Jammer, ShipClass.Stealth, ShipClass.Dreadnought],
+            ShipClass.Bulwark, ShipClass.Carrier, ShipClass.Jammer, ShipClass.Stealth, ShipClass.Rammer, ShipClass.Dreadnought],
     };
 
     /// <summary>
