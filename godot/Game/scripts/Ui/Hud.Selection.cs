@@ -191,8 +191,8 @@ public partial class Hud
         }
     });
 
-    /// <summary>What an own ship is doing, in its panel and its tip: falling back to be repaired comes first, whatever its order.</summary>
-    static string Doing(Entity e) => e.Mending ? "Repli pour réparation" : e.Order is { } o ? OrderName(o.Type) : e.TargetId is not null ? "Au combat" : "Inactif";
+    /// <summary>What an own ship is doing, in its panel and its tip: ramming, or falling back to be repaired, comes first, whatever its order.</summary>
+    static string Doing(Entity e) => e.Ramming ? "Éperonne l'ennemi" : e.Mending ? "Repli pour réparation" : e.Order is { } o ? OrderName(o.Type) : e.TargetId is not null ? "Au combat" : "Inactif";
 
     /// <summary>Several ships selected: how many are on their way, fighting, falling back and idle. Each its own label, none when zero.</summary>
     Part States(List<Entity> ents) => new("states", () =>

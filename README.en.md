@@ -36,7 +36,8 @@ The screenshots show the game in French; it plays in English too (Options, Langu
 - **Thirteen ship classes**, from the scout to the Colossus. The big ones have destructible
   parts: turrets, engines, shield generators, hangars. Bullets, lasers, torpedoes, rays,
   continuous beams, bursts that reload, missile swarms and ion cannons; flak shoots missiles down
-  in flight. In the endgame, the Star lance strikes anywhere on the map.
+  in flight. Enemy hulls that collide damage each other, and a ship with no turret left rams.
+  In the endgame, the Star lance strikes anywhere on the map.
 - **An AI in three levels** that differ in how they play, not only in what they earn: the Easy
   one reacts late and defends only its station, the Normal one defends everything it holds, the
   Hard one focuses its fire, raids mines and calls back a losing wave. Ships that pick their

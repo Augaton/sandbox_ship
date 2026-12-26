@@ -150,8 +150,10 @@ public static class Protocol
     /// 38: commands 17 (no new one: a fleet a raid holds refuses SendFleet, Train and Dig, which an older host answers otherwise), galaxy snapshots 16 (a fleet a raid holds,
     /// and the time before it is carried off; the FleetHeld event; the nomads level in the chart).
     /// 39: commands 18 and galaxy snapshots 17 (no more bundle of terms, one ancient weapon; victory by control, its lobby setting).
+    /// 40: a prerelease's (a skirmish's free port, withdrawn).
+    /// 41: battle snapshots 23 (hulls that hit each other, a ship that rams).
     /// </summary>
-    public const int Version = 39;
+    public const int Version = 41;
     /// <summary>Where a host listens for players, unless told otherwise.</summary>
     public const int DefaultPort = 24680;
     /// <summary>Where hosts call out to the local network, and the join screen listens.</summary>

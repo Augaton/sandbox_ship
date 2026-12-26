@@ -1104,6 +1104,7 @@ public partial class BattleScreen
             if (sel && e.Order is not null) DrawPlan(g, e, z, green, red, amber);
             if ((e.Rank > 0 || e.Pod) && e.Kind == EntityKind.Ship) RankMark(g, e, z);
             if (e.Mending && e.Side == player) MendMark(g, e, z);
+            if (e.Ramming && e.Side == player) RamMark(g, e, z);
             // Bars for what is selected or under the cursor, less on the screen; the option shows them all.
             // A pod always shows its bars: its few points of hull are all its crew has.
             if (!sel && pointed?.Id != e.Id && e.Build >= 1 && !Settings.Current.AlwaysBars && !e.Pod) continue;
@@ -1295,6 +1296,21 @@ public partial class BattleScreen
         var color = Palette.Hex(0xa8f5c0);
         Draw.Line(g, x - half, y, x + half, y, color, thick);
         Draw.Line(g, x, y - half, x, y + half, color, thick);
+    }
+
+    /// <summary>A ship out of turrets that rams (Movement.Ram): two orange chevrons where the cross of one falling back would be.</summary>
+    static void RamMark(CanvasItem g, Entity e, double z)
+    {
+        var w = Math.Max(28 / z, e.Radius * 1.6);
+        var x = e.X - w / 2 - (Palette.Marked ? 24 : 11) / z;
+        var y = e.Y - Above(e) - 6 / z;
+        var (half, thick) = (5.5 / z, 3 / z);
+        var color = Palette.Hex(0xff9d4a);
+        foreach (var left in new[] { x - half, x })
+        {
+            Draw.Line(g, left, y - half, left + half, y, color, thick);
+            Draw.Line(g, left + half, y, left, y + half, color, thick);
+        }
     }
 
     /// <summary>Hull bar (green to red), shield bar above it, construction progress below.</summary>
