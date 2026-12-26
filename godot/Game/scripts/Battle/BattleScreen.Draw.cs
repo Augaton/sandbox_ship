@@ -310,7 +310,7 @@ public partial class BattleScreen
         worksLayer.QueueRedraw();
         heatLayer.QueueRedraw();
         abilityLights.QueueRedraw();
-        abilitySmoke.QueueRedraw();
+        abilityDebris.QueueRedraw();
         strikeGround.QueueRedraw();
         structPaint.QueueRedraw();
         transientsFx.QueueRedraw();
@@ -1026,7 +1026,7 @@ public partial class BattleScreen
     /// <summary>Zones, blows charging up and effects running, so that every ability shows what it does.</summary>
     /// <summary>
     /// Beams holding on their targets: a glow in the side's color around a white core, both
-    /// throbbing, and a bright spot on the near side of the target, where the beam meets it.
+    /// throbbing, and the metal melting where the beam meets the target, throwing sparks back.
     /// </summary>
     void DrawBeams(CanvasItem g, double z, double now)
     {
@@ -1040,8 +1040,7 @@ public partial class BattleScreen
             var color = Palette.Of(World, b.Side);
             Draw.Line(g, from.X, from.Y, ex, ey, color with { A = 0.3f * throb }, Math.Max(2 / z, 4.5 * throb));
             Draw.Line(g, from.X, from.Y, ex, ey, new Color(1, 1, 1, 0.8f * throb), Math.Max(1 / z, 1.4));
-            Draw.Disc(g, ex, ey, 3 + 3 * throb, color with { A = 0.7f }, z);
-            Draw.Disc(g, ex, ey, 1.5 + 1.5 * throb, new Color(1, 1, 1, 0.9f), z);
+            BeamEnd(g, new Vector2((float)ex, (float)ey), to, color, Math.Atan2(from.Y - ky, from.X - kx), z);
         }
     }
 

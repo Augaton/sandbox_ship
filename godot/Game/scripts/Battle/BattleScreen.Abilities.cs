@@ -9,9 +9,9 @@
 //
 // What lies on a hull is placed in its sprite's pixels, from its distance field (Assets.Field):
 // its edge, its inside, its tubes and wingtips (HullGeo), so that it turns, rolls and stays on
-// the pixel grid with its ship. Lights are added in one layer (abilityLights), smoke laid in
-// another (abilitySmoke); the film, the rust, the veins and the paint are sprites of the field
-// under the ship's view, drawn by their shaders.
+// the pixel grid with its ship. Lights are added in one layer (abilityLights), cold debris laid
+// in another (abilityDebris), smoke goes among the battle's (Fumes); the film, the rust, the veins
+// and the paint are sprites of the field under the ship's view, drawn by their shaders.
 using Godot;
 using SandboxShip.Core;
 using SandboxShip.Render;
@@ -199,7 +199,7 @@ public partial class BattleScreen
     static readonly StringName AmountParam = "amount", SeedParam = "seed", ProgressParam = "progress", FreshParam = "fresh", WaveParam = "wave", RadiusParam = "radius",
         GrainParam = "grain", SpreadParam = "spread", SpeedParam = "speed", RimParam = "rim", CellsParam = "cells", OriginParam = "origin";
 
-    DrawCanvas abilityLights = null!, abilitySmoke = null!;
+    DrawCanvas abilityLights = null!, abilityDebris = null!;
 
     static double Smooth(double a, double b, double x)
     {
@@ -417,10 +417,10 @@ public partial class BattleScreen
     readonly Dictionary<int, double> grafted = [];
     readonly List<(int From, int To, int I, double Amp, double Since)> filaments = [];
 
-    enum SpeckKind : byte { Flash, Muzzle, Smoke, Spark, ColdSpark, Pop, Arc, Spore, Weld, Wave, Streak, Tail, Debris, Ember, Shell, Blast, Fire, Cross, Pin, Jet, Sap }
+    enum SpeckKind : byte { Flash, Muzzle, Spark, ColdSpark, Pop, Arc, Spore, Weld, Wave, Streak, Tail, Debris, Ember, Shell, Blast, Cross, Pin, Jet, Sap }
 
     /// <summary>
-    /// A bit of light or smoke: where and when it started, how long it lives, and what its kind needs.
+    /// A bit of light or debris: where and when it started, how long it lives, and what its kind needs.
     /// A struct, kept by value in the list: a battle flings dozens a frame (a weld one spark each).
     /// </summary>
     struct Speck
@@ -443,6 +443,12 @@ public partial class BattleScreen
         specks.Add(s);
     }
 
+    /// <summary>A puff of an ability's smoke, `r` its radius at first, among the battle's (Fumes); `tone` its color, a grey without.</summary>
+    void Smoke(double x, double y, double vx, double vy, double r, double life, Color tone = default, double wait = 0)
+    {
+        if (!fumes.Crowded) fumes.Puff(x, y, vx, vy, r * 4, life, tone.A > 0 ? new Color(tone.R * 1.5f, tone.G * 1.5f, tone.B * 1.5f, 0.85f) : SmokeTint, wait);
+    }
+
     /// <summary>A replay jumping back: ids start again, nothing stays on another ship.</summary>
     void ClearAbilityFx()
     {
@@ -459,7 +465,7 @@ public partial class BattleScreen
 
     void BuildAbilityLayers()
     {
-        abilitySmoke = Layer(Depth.Fx - 0.2, "abilitySmoke", PaintAbilitySmoke);
+        abilityDebris = Layer(Depth.Fx - 0.2, "abilityDebris", PaintAbilityDebris);
         abilityLights = Layer(Depth.Fx - 0.1, "abilityLights", DrawAbilityLights);
         abilityLights.Material = new ShaderMaterial { Shader = new Shader { Code = LightsShader } };
     }
@@ -493,7 +499,7 @@ public partial class BattleScreen
         {
             if (t.Kind != EntityKind.Ship || t == caster || t.Hull <= 0 || !Worlds.Allies(World, t.Side, caster.Side) || Worlds.Hypot(t.X - caster.X, t.Y - caster.Y) > reach) continue;
             if (!views.TryGetValue(t.Id, out var v) || FxOf(v).Geo is not { } g || !CanSee(t)) continue;
-            for (var i = 0; i < Welds; i++)
+            for (var i = 0; i < Math.Max(2, Welds * WeldSize(t)); i++)
             {
                 var w = Between(0.35, 0.7);
                 Fling(new Speck { Kind = SpeckKind.Weld, Owner = t.Id, Pt = g.Inside[random.Next(g.Inside.Length)], T0 = now + random.NextDouble() * WeldTime, W = w, Life = w + 1.3 });
@@ -501,21 +507,19 @@ public partial class BattleScreen
         }
     }
 
+    /// <summary>How large the welds of a ship are, 1 from a frigate up: whole, their light hides a craft.</summary>
+    static double WeldSize(Entity e) => Math.Min(1, e.Radius * e.Radius / (18 * 18));
+
     /// <summary>A craft taking off while its carrier's catapults run: a streak down the deck, a puff, a flash, its engine lit.</summary>
     void LaunchShown(Entity craft, Entity carrier)
     {
         if (Zoom < LodSimple || !OnScreen(craft.X, craft.Y) || !CanSee(craft)) return;
-        var ps = views.TryGetValue(carrier.Id, out var cv) ? cv.Scale : 1;
         Fling(new Speck { Kind = SpeckKind.Streak, X = craft.X, Y = craft.Y, A = craft.Angle, R = 80, Life = 0.25, G = DeckStreak * DeckGlow });
         var (c, s) = (Math.Cos(carrier.Angle), Math.Sin(carrier.Angle));
         for (var i = 0; i < 3; i++)
         {
             var back = Between(10, 25);
-            Fling(new Speck
-            {
-                Kind = SpeckKind.Smoke, X = craft.X, Y = craft.Y, Vx = -c * back + Between(-6, 6), Vy = -s * back + Between(-6, 6),
-                R = Between(2, 3.5) * DeckStreak, Life = Between(0.4, 0.7), Ps = ps, Seed = random.NextDouble() * 100,
-            });
+            Smoke(craft.X, craft.Y, -c * back + Between(-6, 6), -s * back + Between(-6, 6), Between(2, 3.5) * DeckStreak, Between(0.4, 0.7));
         }
         Fling(new Speck { Kind = SpeckKind.Pop, X = craft.X, Y = craft.Y, C = C8(255, 214, 150), Life = 0.12, G = DeckGlow });
         Fling(new Speck { Kind = SpeckKind.Tail, Owner = craft.Id, C = EngineTint(craft.Race), Life = 1.2 });
@@ -566,11 +570,7 @@ public partial class BattleScreen
                 var (ox, oy) = (side * 16 * c - 6 * s, side * 16 * s + 6 * c);
                 for (var i = 0; i < 2; i++)
                 {
-                    Fling(new Speck
-                    {
-                        Kind = SpeckKind.Smoke, X = at.X, Y = at.Y, Vx = ox + Between(-5, 5), Vy = oy + Between(-5, 5),
-                        R = Between(2.5, 4) * (0.5 + SalvoSmoke), Life = Between(0.7, 1.2), Ps = ps, Seed = random.NextDouble() * 100,
-                    });
+                    Smoke(at.X, at.Y, ox + Between(-5, 5), oy + Between(-5, 5), Between(2.5, 4) * (0.5 + SalvoSmoke), Between(0.7, 1.2));
                 }
             }
             return true;
@@ -578,11 +578,7 @@ public partial class BattleScreen
         var smoke = f.Id == AbilityId.Barrage ? BarrageSmoke : BroadsideSmoke;
         for (var i = 0; i < (volley ? 5 : 2); i++)
         {
-            Fling(new Speck
-            {
-                Kind = SpeckKind.Smoke, X = p.X, Y = p.Y, Vx = Math.Cos(a) * 16 + Between(-8, 8), Vy = Math.Sin(a) * 16 + Between(-8, 8),
-                R = Between(2.5, 4.5) * (0.5 + smoke) * (volley ? 1.5 : 1), Life = Between(0.9, 1.8), Ps = ps, Seed = random.NextDouble() * 100,
-            });
+            Smoke(p.X, p.Y, Math.Cos(a) * 16 + Between(-8, 8), Math.Sin(a) * 16 + Between(-8, 8), Between(2.5, 4.5) * (0.5 + smoke) * (volley ? 1.5 : 1), Between(0.9, 1.8));
         }
         return true;
     }
@@ -1114,11 +1110,11 @@ public partial class BattleScreen
     // Drawing.
 
     /// <summary>A signal light: a hard square core and a halo, never smaller on screen than a few pixels.</summary>
-    static void Strobe(CanvasItem g, Vector2 p, Color c, double a, double core, double halo, double z)
+    static void Strobe(CanvasItem g, Vector2 p, Color c, double a, double core, double halo, double z, double least = 13)
     {
         if (a <= 0.01) return;
         var r = Math.Max(core, 1.3 / z);
-        var h = Math.Max(halo, 13 / z);
+        var h = Math.Max(halo, least / z);
         Draw.Glow(g, p.X, p.Y, h, Alpha(c, a * 0.6), z);
         Draw.Glow(g, p.X, p.Y, h * 0.4, Alpha(c, a * 0.9), z);
         Draw.Rect(g, p.X - r, p.Y - r, r * 2, r * 2, Alpha(c.Lerp(Colors.White, 0.7f), a));
@@ -1181,7 +1177,7 @@ public partial class BattleScreen
         PaintSpecks(g, z, t, false);
     }
 
-    void PaintAbilitySmoke(CanvasItem g) => PaintSpecks(g, Zoom, Seconds, true);
+    void PaintAbilityDebris(CanvasItem g) => PaintSpecks(g, Zoom, Seconds, true);
 
     /// <summary>What a running ability lights on its own hull.</summary>
     void HullLights(CanvasItem g, Entity e, View v, HullGeo geo, Plate p, double z, double t)
@@ -1371,15 +1367,15 @@ public partial class BattleScreen
         }
     }
 
-    /// <summary>The bits in flight: lights added (smoke = false) or smoke laid (smoke = true).</summary>
-    void PaintSpecks(CanvasItem g, double z, double t, bool smoke)
+    /// <summary>The bits in flight: lights added, or cold debris laid (`cold`).</summary>
+    void PaintSpecks(CanvasItem g, double z, double t, bool cold)
     {
         var n = specks.Count;
         for (var i = 0; i < n; i++)
         {
             var q = specks[i];
-            // Fire and debris go in both passes: their cold cells are laid, their hot ones added.
-            if (q.Kind is not (SpeckKind.Fire or SpeckKind.Debris) && (q.Kind == SpeckKind.Smoke) != smoke) continue;
+            // Debris go in both passes: the cold ones are laid, the hot ones added.
+            if (cold && q.Kind != SpeckKind.Debris) continue;
             var age = t - q.T0;
             if (age < 0) continue;
             var k = Math.Min(1, age / q.Life);
@@ -1406,20 +1402,14 @@ public partial class BattleScreen
                 case SpeckKind.Muzzle:
                     Muzzle(g, q, k, e, z);
                     break;
-                case SpeckKind.Smoke:
-                    Puff(g, q, age, k);
-                    break;
                 case SpeckKind.Debris:
                 {
                     var f = (1 - Math.Exp(-q.W * age)) / q.W;
                     var (x, y, s) = (q.X + q.Vx * f, q.Y + q.Vy * f, Math.Max(q.Ps, 0.8 / z));
                     var hot = q.N > 0 && k < 0.6;
-                    if (hot == !smoke) Draw.Rect(g, x - s / 2, y - s / 2, s, s, hot ? Alpha(HeatColor(1 - k / 0.6), e) : C8(74, 76, 86, Math.Min(1, e * 1.6)));
+                    if (hot != cold) Draw.Rect(g, x - s / 2, y - s / 2, s, s, hot ? Alpha(HeatColor(1 - k / 0.6), e) : C8(74, 76, 86, Math.Min(1, e * 1.6)));
                     break;
                 }
-                case SpeckKind.Fire:
-                    Fireball(g, q, age, k, e, smoke);
-                    break;
                 case SpeckKind.Ember:
                 {
                     var (x, y, s) = (q.X + q.Vx * age, q.Y + q.Vy * age, Math.Max(q.Ps, 1 / z));
@@ -1538,57 +1528,17 @@ public partial class BattleScreen
         }
     }
 
-    /// <summary>Smoke as a puff of pixels that drifts, grows and thins out.</summary>
-    static void Puff(CanvasItem g, Speck q, double age, double k)
-    {
-        var drag = 1 - k * 0.5;
-        var (x, y, ps) = (q.X + q.Vx * age * drag, q.Y + q.Vy * age * drag, Math.Max(0.5, q.Ps));
-        var n = Math.Clamp((int)Js.Round(q.R * (1 + 1.5 * k) / ps), 1, 8);
-        var (gx, gy) = (Js.Round(x / ps), Js.Round(y / ps));
-        for (var j = -n; j <= n; j++)
-        {
-            for (var i = -n; i <= n; i++)
-            {
-                var d = Math.Sqrt(i * i + j * j) / (n + 0.5);
-                if (d > 1 || Fr(q.Seed + i * 7.13 + j * 3.71) < k * 1.05 + d * 0.55 - 0.2) continue;
-                var c = (92 + 46 * (1 - d) - 30 * k) / 255;
-                var tone = new Color((float)c, (float)c, (float)(c + 8 / 255.0));
-                // A color of its own (the ash of a star lance), lit and dulled as the grey is.
-                if (q.C.A > 0) tone = q.C * (float)(1 + 0.5 * (1 - d) - 0.3 * k);
-                Draw.Rect(g, (gx + i - 0.5) * ps, (gy + j - 0.5) * ps, ps, ps, tone with { A = (float)(0.6 * (1 - k * 0.5)) });
-            }
-        }
-    }
-
-    /// <summary>A fireball of pixels: white and yellow at its heart, red at its edge, burning out into smoke.</summary>
-    static void Fireball(CanvasItem g, Speck q, double age, double k, double e, bool smoke)
-    {
-        var (x, y, ps) = (q.X + q.Vx * age, q.Y + q.Vy * age, q.Ps);
-        var n = Math.Max(1, (int)Js.Round(q.R * (0.6 + 0.8 * k) / ps));
-        var (gx, gy) = (Js.Round(x / ps), Js.Round(y / ps));
-        for (var j = -n; j <= n; j++)
-        {
-            for (var i = -n; i <= n; i++)
-            {
-                var d = Math.Sqrt(i * i + j * j) / (n + 0.5);
-                if (d > 1 || Fr(q.Seed + i * 7.13 + j * 3.71) < k * 1.1 + d * 0.5 - 0.35) continue;
-                var h = Math.Clamp(1.15 - k * 1.3 - d * 0.55 + 0.15 * Fr(q.Seed + i * 1.7 + j * 2.3), 0, 1);
-                if (h < 0.18 != smoke) continue;
-                Draw.Rect(g, (gx + i - 0.5) * ps, (gy + j - 0.5) * ps, ps, ps, smoke ? C8(70, 70, 78, 0.55 * e) : Alpha(HeatColor(h), 0.9));
-            }
-        }
-    }
-
     /// <summary>A weld on a mended ship: an arc flickering and throwing sparks, then the seam glowing as it cools.</summary>
     void Weld(CanvasItem g, Speck q, double age, double z)
     {
         if (World.Entities.Get(q.Owner) is not { } e || !views.TryGetValue(e.Id, out var v) || !v.Shown || v.Fx?.Geo is not { } geo || !CanSee(e)) return;
         var p = PlateOf(e, v, geo);
         var at = p.At(q.Pt);
+        var size = WeldSize(e);
         if (age < q.W)
         {
-            Strobe(g, at, C8(190, 220, 255), WeldGlow * (0.5 + 0.4 * random.NextDouble()), p.Pixel * 0.6, 11, z);
-            if (random.NextDouble() < 0.85)
+            Strobe(g, at, C8(190, 220, 255), WeldGlow * (0.5 + 0.4 * random.NextDouble()), p.Pixel * 0.6, 11 * size, z, 13 * size);
+            if (random.NextDouble() < 0.85 * size)
             {
                 var a = random.NextDouble() * Math.Tau;
                 var speed = Between(30, 110);
@@ -1599,7 +1549,7 @@ public partial class BattleScreen
         var h = 1 - (age - q.W) / 1.3;
         if (h <= 0) return;
         var c = HeatColor(h * 0.8);
-        Draw.Glow(g, at.X, at.Y, Math.Max(7, 9 / z), Alpha(c, 0.45 * h * WeldGlow), z);
+        Draw.Glow(g, at.X, at.Y, Math.Max(7, 9 / z) * size, Alpha(c, 0.45 * h * WeldGlow), z);
         Pixels(g, p, Math.Floor(q.Pt.X) - 1, Math.Floor(q.Pt.Y), 3, 1, Alpha(c, h * 1.3));
     }
 

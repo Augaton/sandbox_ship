@@ -241,7 +241,7 @@ public partial class BattleScreen
     }
 
     void Dust(double x, double y, double vx, double vy, double r, double life) =>
-        Fling(new Speck { Kind = SpeckKind.Smoke, X = x, Y = y, Vx = vx, Vy = vy, R = r, Life = life, Ps = 1.5, Seed = random.NextDouble() * 100, C = C8(150, 140, 120) });
+        Smoke(x, y, vx, vy, r, life, C8(150, 140, 120));
 
     /// <summary>
     /// A summoned thing gone at the end of its time rather than shot down: a turret folded away in a
