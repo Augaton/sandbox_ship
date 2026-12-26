@@ -406,7 +406,7 @@ public class AbilitiesTests
     public void Two_titans_at_most_counting_those_in_the_queue()
     {
         var w = NewWorld();
-        SpawnStation(w, Faction.Klaed, 700, 2000, 3);
+        SpawnStation(w, Faction.Klaed, 700, 2000, 4);
         w.Factions[Faction.Klaed].Credits = 100000;
         Assert.True(Structures.EnqueueShip(w, Faction.Klaed, ShipClass.Titan).Ok);
         Assert.True(Structures.EnqueueShip(w, Faction.Klaed, ShipClass.Titan).Ok);

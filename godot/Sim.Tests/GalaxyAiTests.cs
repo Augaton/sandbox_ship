@@ -38,8 +38,8 @@ public class GalaxyAiTests
     public void Weighs_a_fleet_by_the_power_of_its_hulls_not_by_their_price_alone()
     {
         var titan = Battle.FleetValue(new() { [ShipClass.Titan] = 1 });
-        // As many credits in Frigates, a class whose power is 1.
-        var frigates = Battle.FleetValue(Frigates(1)) * (Ships.UnitValue(ShipClass.Titan) / Ships.UnitValue(ShipClass.Frigate));
+        // As many credits in Frigates, a class whose power is 1, at what the Titan is worth in a fight: it is priced above it, to be rare.
+        var frigates = Battle.FleetValue(Frigates(1)) * (Ships.FightValue(ShipClass.Titan) / Ships.UnitValue(ShipClass.Frigate));
         Expect.Close(Ships.PowerOf(ShipClass.Titan), titan / frigates, 6);
         var admiral = Heroes.Of(Faction.Nairan).First(h => h.Id.Role == HeroRole.Admiral);
         Expect.Close(admiral.Cost * Ships.PowerOf(ShipClass.Dreadnought), Battle.FleetValue([], [admiral.Id]), 6);
@@ -191,7 +191,7 @@ public class GalaxyAiTests
             calyx.Income = 8;
             calyx.Special = null;
             foreach (var p in g.Planets.Where(p => p.Owner == Faction.Nairan && p != nadir && p != calyx)) p.Mines = p.MineSlots;
-            g.Factions[Faction.Nairan].Credits = 500;
+            g.Factions[Faction.Nairan].Credits = Buildables.Defs[BuildableType.Mine].Cost;
             RunGalaxy(g, 0.2);
             Assert.Equal(wise, nadir.Buildings.Exists(q => q.Kind == GalaxyBuildKind.Mine));
             Assert.Equal(!wise, calyx.Buildings.Exists(q => q.Kind == GalaxyBuildKind.Mine));
@@ -341,7 +341,7 @@ public class GalaxyAiTests
             foreach (var p in g.Planets.Where(p => p.Owner == Faction.Nairan)) p.Mines = p.MineSlots;
             var fleet = AddShipsAt(g, Faction.Nairan, sorel.Id, Frigates(10))!;
             Assert.False(Supplied(g, fleet));
-            g.Factions[Faction.Nairan].Credits = 2000;
+            g.Factions[Faction.Nairan].Credits = GalaxyRules.StationCost + 500;
             RunGalaxy(g, 0.2);
             Assert.Equal(raises, sorel.Buildings.Exists(q => q.Kind == GalaxyBuildKind.Station));
         }
@@ -557,7 +557,7 @@ public class GalaxyAiTests
         g.Planets[Id("Ostra")].Station = 3;
         foreach (var p in g.Planets.Where(p => p.Owner == Faction.Nairan)) p.Mines = p.MineSlots;
         // Enough for two stations, which come before it, and the lab.
-        g.Factions[Faction.Nairan].Credits = 5000;
+        g.Factions[Faction.Nairan].Credits = GalaxyRules.StationCost * 2 + GalaxyRules.LabCost + 1200;
         Expect.Greater(Station.Levels[3].UpgradeCost, IncomeOf(g, Faction.Nairan) * 120);
         RunGalaxy(g, 6);
         Assert.Contains(g.Planets, p => p.Owner == Faction.Nairan && (p.Lab > 0 || p.Buildings.Exists(q => q.Kind == GalaxyBuildKind.Lab)));

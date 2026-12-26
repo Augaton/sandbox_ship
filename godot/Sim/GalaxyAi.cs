@@ -354,9 +354,6 @@ public static partial class GalaxyAi
         return raising || !own.Exists(p => p.Lab > 0) ? null : new Wish(site.Id, GalaxyBuild.Of(GalaxyBuildKind.Station));
     }
 
-    /// <summary>A station level takes this much of what a lance would of its income: the fleet that holds the planet comes first.</summary>
-    const double RaiseShare = 0.5;
-
     /// <summary>What a wish costs right now.</summary>
     static double PriceOf(Galaxy g, Side side, Wish wish) => wish.Tech is TechId t
         ? Techs.Defs[t].Costs[ResearchQueue.PlannedLevel(g.Factions[side], t)]
@@ -375,8 +372,7 @@ public static partial class GalaxyAi
         var wishes = Wishes(g, side, hops, out var danger);
         if (Project(g, side) is { } project)
         {
-            var share = Math.Min(0.6, Personalities.Defs[ai.Personality].SaveShare) * (project.Build!.Value.Kind == GalaxyBuildKind.Station ? RaiseShare : 1);
-            ai.Fund += IncomeOf(g, side) * interval * share;
+            ai.Fund += IncomeOf(g, side) * interval * Math.Min(0.6, Personalities.Defs[ai.Personality].SaveShare);
             var price = PriceOf(g, side, project);
             if ((ai.Fund >= price || f.Credits >= price * 1.5) && EnqueueBuild(g, side, project.Planet, project.Build!.Value).Ok)
             {

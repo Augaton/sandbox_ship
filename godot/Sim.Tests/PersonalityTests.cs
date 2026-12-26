@@ -13,8 +13,9 @@ public class PersonalityTests(ITestOutputHelper output)
     [Fact]
     public void Balanced_plays_as_the_AI_always_did()
     {
+        // All in at 2 500 s since 2026-12-26 (1 800 before): station levels take longer to pay for.
         var d = Personalities.Defs[Personality.Balanced];
-        Assert.Equal((1.0, 1.2, 1800.0, 0.0), (d.Wave, d.WaveGrowth, d.AllInTime, d.Counter));
+        Assert.Equal((1.0, 1.2, 2500.0, 0.0), (d.Wave, d.WaveGrowth, d.AllInTime, d.Counter));
         Assert.Equal((1, 0.25, 2, 0.15, 0.15, 0.2), (d.Platforms, d.PlatformOdds, d.Outposts, d.OutpostOdds, d.LabOdds, d.ResearchOdds));
         Assert.Equal((0.5, 8, 0.25, 1.0), (d.SaveShare, d.LanceFleet, d.LanceOdds, d.Edge));
         Assert.All(new[] { SizeClass.Small, SizeClass.Medium, SizeClass.Large }, s => Assert.Equal(1, d.Lean(s)));
@@ -117,7 +118,7 @@ public class PersonalityTests(ITestOutputHelper output)
         var w = Scenario.CreateSkirmish(new SkirmishOptions { Slots = slots, Seed = 3 });
         Assert.Null(w.Factions[Faction.Klaed].AI);
         Assert.Equal(Personality.Aggressive, w.Factions[Faction.Nairan].AI!.Personality);
-        Assert.Equal(4500 * Personalities.Defs[Personality.Aggressive].Wave, w.Factions[Faction.Nairan].AI!.WaveValue, 6);
+        Assert.Equal(5600 * Personalities.Defs[Personality.Aggressive].Wave, w.Factions[Faction.Nairan].AI!.WaveValue, 6);
         Assert.Equal(Personality.Technological, w.Factions[Faction.Nautolan].AI!.Personality);
         var g = Galaxies.CreateGalaxy(slots, 3, GalaxyGen.GenerateLayout(3, 3, MapSize.Small));
         Assert.Equal(Personality.Aggressive, g.Factions[Faction.Nairan].AI!.Personality);

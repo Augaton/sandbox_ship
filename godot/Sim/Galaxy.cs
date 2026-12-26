@@ -909,7 +909,8 @@ public static partial class Galaxies
     {
         var fleets = planet.Owner is Side owner ? FleetsAt(g, planet.Id, owner) : [];
         var levels = Station.Levels.Take(planet.Station).Sum(l => l.Hull + l.Shield);
-        return levels / 2 + planet.Platforms * PlatformValue(planet.PlatformTier) + planet.IonCannon * Buildables.Defs[BuildableType.IonCannon].Cost
+        // Five credits for eight points of hull and shield: a half until 2026-12-26, when every ship rose by a quarter.
+        return levels * 0.625 + planet.Platforms * PlatformValue(planet.PlatformTier) + planet.IonCannon * Buildables.Defs[BuildableType.IonCannon].Cost
             + fleets.Sum(FleetStrength);
     }
 

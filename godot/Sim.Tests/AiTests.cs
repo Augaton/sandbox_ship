@@ -62,9 +62,9 @@ public class AiTests
     public void Builds_an_economy_and_a_fleet()
     {
         var w = Skirmish(7);
-        // Nine minutes, not three as in the web version: upgrades cost far more here, and the AI
-        // gets there in 6 to 8 minutes.
-        Run(w, 540, 1.0 / 30);
+        // Thirteen minutes, not three as in the web version: upgrades cost far more here, and the AI
+        // gets there in 10 to 12 minutes (6 to 8 before 2026-12-26).
+        Run(w, 780, 1.0 / 30);
         var own = w.Entities.Where(e => e.Side == Faction.Nairan).ToList();
         Assert.True(own.Count(e => e.Type == "mine") >= 2);
         Expect.Greater(w.Entities.Get(w.Factions[Faction.Nairan].StationId)!.Level, 1);
@@ -84,7 +84,8 @@ public class AiTests
     {
         var w = Skirmish(3);
         w.Factions[Faction.Klaed].AI = NewAI();
-        Run(w, 600, 1.0 / 30);
+        // The first waves meet at 9 to 12 minutes (7 to 9 before 2026-12-26).
+        Run(w, 780, 1.0 / 30);
         foreach (var e in w.Entities)
         {
             Assert.True(double.IsFinite(e.X) && double.IsFinite(e.Y) && double.IsFinite(e.Hull));
