@@ -305,3 +305,38 @@ Prix, puissances, traits de race et modes, réglés sur des mesures entre IA. En
     crédits, 2 à 360, dont la 3 (24 batailles, puis 4) : autre tirage, même fréquence.
   - Banc, mode d'emploi et résultats : `~/Documents/perso/sandbox_ship_banc/bombardier`. Pas mesuré : les Zones, l'Attrition, une
     campagne jusqu'au bout.
+- Croiseur et Transporteur en flotte mixte (2026-12-25, demande « mesure le Croiseur et le Transporteur en flotte mixte et règle-les » ;
+  branche `croiseur-transporteur`). **Croiseur 2 000 → 1 800 crédits, Transporteur 3 600 → 3 200.** Rien d'autre ne change en eux.
+  - **Avant.** Au même banc que le Bombardier (un quart du budget, 0 vaut la flotte de base) : Croiseur −0,33 et 11 % de victoires,
+    Transporteur −0,29 et 23 %. Le Bombardier à 360 crédits y est pour une part, comme noté plus haut.
+  - **Cause, pour le Croiseur.** Dans la flotte mélangée, 1 000 crédits de Croiseur font 1 507 dégâts, contre 2 320 pour la Frégate, sans
+    être nettement plus solides. Le Transporteur fait 2 718 dégâts par ses appareils et encaisse peu : il coûte trop cher, c'est tout.
+  - **Croiseur, essais.** Coque et bouclier ×1,4 : −0,28 ; dégâts ×1,4 : −0,23 ; les deux ×1,3 : −0,22. Le prix agit mieux
+    (48 batailles par ligne, graines 311 à 318) :
+
+    | Prix | Mélange | Légère | Lourde | Ensemble | Victoires |
+    | --- | --- | --- | --- | --- | --- |
+    | 2 000 | −0,33 | −0,49 | −0,16 | −0,33 | 11 % |
+    | **1 800** | −0,02 | −0,47 | −0,14 | **−0,21** | 29 % |
+    | 1 700 | +0,04 | −0,52 | +0,05 | −0,14 | 39 % |
+    | 1 600 | +0,01 | −0,45 | +0,18 | −0,09 | 44 % |
+    | 1 500 | +0,21 | −0,47 | +0,32 | +0,02 | 60 % |
+
+    Les voisins décident : il est dans deux flottes de base sur trois. À 1 700, la Frégate tombe de +0,02 à −0,20, le Rempart de −0,31
+    à −0,46, l'Éclaireur de −0,19 à −0,36, la Corvette de −0,13 à −0,26.
+  - **Transporteur, essais, Croiseur à 1 800.** À 3 600 il tomberait à −0,38. À 3 400, −0,18 et −0,19 selon les graines ; 3 300, −0,19 ;
+    **3 200, −0,05 les deux fois** ; 3 000, −0,04. À 48 000 crédits de flotte, 3 200 donne +0,07. Lancer plus souvent (14 s au lieu de
+    17,5) aide aussi, mais moins, et remplit l'écran d'appareils.
+  - **Confirmé sur des graines neuves** (371 à 376), prix d'avant contre prix retenus : Croiseur −0,34 → −0,25, Transporteur
+    −0,31 → −0,11. Aucune autre classe ne perd plus de 0,10 (Frégate −0,02 → −0,12, Cuirassé −0,35 → −0,43, Éclaireur −0,21 → −0,29,
+    Rempart −0,30 → −0,38). Au siège : Croiseur +0,13 → +0,19, Transporteur +0,26 → +0,32, la flotte de base à +0,30.
+  - **Le reste ne bouge pas**, mêmes graines des deux côtés. Survie : vague 17,3 → 17,0 (± 0,4). Convoi : défense 27 → 25 sur 48.
+    Escarmouches (300 parties) : Kla'ed 47 → 48, Nairan 52 → 53, Nautolan 51 → 49 % (± 4,2). Régicide (240 parties) : 55 → 49,
+    44 → 44, 51 → 57 % (± 5,1). Campagne, 60 parties entre deux IA sur 21 min : 13,4 → 13,6 batailles, 149 → 144 vaisseaux ;
+    un seul Transporteur en flotte sur les 60, avant comme après.
+  - **Assaut**, 360 parties : défense 55 → 59 % (+3,3 ± 3,3), Kla'ed 62 → 65, Nairan 42 → 38, Nautolan 45 → 46 % (± 4,1). Sur les 120
+    premières, les Nairan perdaient 19 points (± 7) ; sur 240 parties neuves ils en gagnent 4 (± 5) : c'était le hasard du tirage.
+  - **À surveiller** : le Cuirassé (−0,43, 6 % de victoires) est maintenant le plus faible des vaisseaux de ligne mesurés. Une flotte de
+    Transporteurs seuls bat toujours les flottes mélangée et lourde (+0,74 et +0,67) et perd toujours contre la légère (−0,58), son contre.
+  - Banc, mode d'emploi et résultats : `~/Documents/perso/sandbox_ship_banc/grosses`. Pas mesuré : les Zones, l'Attrition, une
+    campagne jusqu'au bout.

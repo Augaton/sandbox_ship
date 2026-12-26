@@ -117,9 +117,9 @@ Ce que font les vaisseaux, les pièces, les capacités, les structures et le ter
   Boucliers et Blindage montent au niveau 5, Hangars restent à 3, les autres vont à 4 ; les
   niveaux 4 et 5 demandent une station niveau 4.
 - Économie : les gros vaisseaux coûtent bien plus cher et se construisent plus lentement (croiseur
-  2 000 cr / 34 s, Rempart 2 600 / 40 s, 2 000 depuis le 2026-12-25, Transporteur 3 600 / 50 s, cuirassé 4 800 / 60 s, Titan
-  14 000 / 120 s, Léviathan 32 000 / 200 s) ; les petits gardaient leur prix et restaient la réponse
-  économique plus longtemps (prix des petits et puissance des gros revus le 2026-12-24 : entrée « Prix et puissances »).
+  2 000 cr / 34 s, Rempart 2 600 / 40 s, Transporteur 3 600 / 50 s, cuirassé 4 800 / 60 s, Titan
+  14 000 / 120 s, Léviathan 32 000 / 200 s ; depuis le 2026-12-25, croiseur 1 800, Rempart 2 000, Transporteur 3 200) ;
+  les petits gardaient leur prix et restaient la réponse économique plus longtemps (prix des petits et puissance des gros revus le 2026-12-24 : entrée « Prix et puissances »).
 - Fin de partie : la Lance stellaire (station niveau 4, 30 000 cr, une par faction) charge 4 min
   une fois construite, puis frappe n'importe où sur la carte après 5 s d'alerte visible de tous :
   9 000 dégâts dans un grand rayon. Sa charge se voit autour d'elle et en haut de l'écran ; la
