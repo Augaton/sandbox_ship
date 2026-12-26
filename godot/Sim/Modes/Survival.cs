@@ -130,8 +130,14 @@ public static class Survival
     /// <summary>
     /// What a ship takes of a wave's budget. A bomber counts more than its price: a wave goes for the station, its best
     /// target. Counted at the price of 2026-12-25 (360 for three, 480 before), AIs lost 1.2 waves sooner (108 games).
+    /// A dreadnought keeps the weight it had at 4 800 credits: counted at 3 600 more of them would come, in waves tuned for fewer.
     /// </summary>
-    public static double Weight(ShipClass cls) => cls == ShipClass.Bomber ? 160 : Ships.Weight(cls);
+    public static double Weight(ShipClass cls) => cls switch
+    {
+        ShipClass.Bomber => 160,
+        ShipClass.Dreadnought => 4800 * Ships.PowerOf(cls),
+        _ => Ships.Weight(cls),
+    };
 
     /// <summary>
     /// A wave's ships, drawn at random from its roster until its budget is spent or its cap is
