@@ -481,7 +481,11 @@ public static class Movement
     static void Ram(World world, Entity e, Motion def, Entity t, double dt)
     {
         FullPower(world, e, def);
-        var ahead = Math.Min(RamLead, Dist(e, t) / Math.Max(1, Paced.Speed)) * t.Speed;
+        // Where it will be once they meet: sooner if it comes on than if it flees. Two rams bow to bow, each
+        // reckoning on its own speed alone, would aim at where they stand themselves, and veer off.
+        var (dx, dy, d) = (t.X - e.X, t.Y - e.Y, Math.Max(1, Dist(e, t)));
+        var closing = Paced.Speed - (Math.Cos(t.Angle) * dx + Math.Sin(t.Angle) * dy) / d * t.Speed;
+        var ahead = Math.Min(RamLead, d / Math.Max(1, closing)) * t.Speed;
         SteerTo(world, e, Paced, t.X + Math.Cos(t.Angle) * ahead, t.Y + Math.Sin(t.Angle) * ahead, dt, double.NegativeInfinity);
     }
 

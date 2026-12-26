@@ -319,6 +319,20 @@ public class CollisionTests
     }
 
     [Fact]
+    public void Two_rammers_bow_to_bow_do_not_veer_off()
+    {
+        var w = NewWorld();
+        var a = SpawnShip(w, Faction.Klaed, ShipClass.Rammer, 2700, 3000, 0);
+        var b = SpawnShip(w, Faction.Nairan, ShipClass.Rammer, 3300, 3000, Math.PI);
+        IssueAttack(w, [a.Id], b.Id);
+        IssueAttack(w, [b.Id], a.Id);
+        for (var i = 0; i < 5 * 60 && !w.Events.Any(e => e is Collided); i++) StepWorld(w);
+        var hit = w.Events.OfType<Collided>().First();
+        Assert.InRange(hit.X, 2980, 3020);
+        Assert.InRange(hit.Y, 2995, 3005);
+    }
+
+    [Fact]
     public void Flown_by_hand_a_rammer_charges_while_it_fires()
     {
         var w = NewWorld();
