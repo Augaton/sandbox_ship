@@ -86,6 +86,8 @@ public static class Assets
         var forged = new ShipForge.Sprites?[jobs.Length];
         // Stations, parts and buildings too, in the same batch.
         var works = StructureWorks();
+        // The battle's fire and smoke too (Sim/FxFrames.cs).
+        var fire = Task.Run(FxFrames.Sheet);
         var built = new ShipForge.Built?[works.Count];
         var total = jobs.Length + works.Count;
         var done = 0;
@@ -151,6 +153,7 @@ public static class Assets
         }
         await forging;
         tree.Root.TreeExiting -= StopForge;
+        SpriteBatch.Load(await fire);
         // Textures are made here, on the main thread; they replace the packs' looks of those classes.
         for (var i = 0; i < jobs.Length; i++) Forged(jobs[i].F, jobs[i].C, forged[i]);
         foreach (var f in Enum.GetValues<Faction>())
@@ -173,7 +176,11 @@ public static class Assets
         foreach (var ((f, _), look) in ships) if (f != Faction.Errant) Icon(look, f);
         // Drawn in each race's own colors: none of these takes a side's.
         foreach (var look in stations.Values.Concat(buildings.Values).Concat(lances.Values)) Icon(look, Faction.Errant);
+        await Reliefs(NextFrame);
         Pack();
+        reliefs.Clear();
+        // The pixels and the reliefs are of no more use: .NET would keep their room reserved (as Music does after its render).
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
         foreach (var img in pixels.Values) img.Dispose();
         pixels.Clear();
         Progress = 1;
@@ -494,6 +501,48 @@ public static class Assets
         }
     }
 
+    /// <summary>The relief of the sprites of hulls, parts and buildings (Sim/Relief.cs), kept until Pack lays them on their page.</summary>
+    static readonly Dictionary<string, byte[]> reliefs = [];
+
+    /// <summary>
+    /// The relief of every sprite of one frame that ships, parts and structures are drawn with, but
+    /// not their flames; worked out on the other cores. The forge draws its hulls lit from the sun,
+    /// the packs draw theirs lit from above.
+    /// </summary>
+    static async Task Reliefs(Func<Task> nextFrame)
+    {
+        var sprites = new List<(string Key, byte[] Rgba, int W, int H)>();
+        var seen = new HashSet<string>();
+        foreach (var look in ships.Values.Concat(parts.Values).Concat(hardpoints.Values).Concat(stations.Values).Concat(buildings.Values).Concat(lances.Values).Concat(structures.Values))
+        {
+            foreach (var key in look.Layers.Select(l => l.Key).Append(look.Gun?.Key))
+            {
+                if (key is null || !strips.TryGetValue(key, out var st) || st.Frames != 1 || !pixels.TryGetValue(key, out var img) || !seen.Add(key)) continue;
+                if (img.GetFormat() != Image.Format.Rgba8) img.Convert(Image.Format.Rgba8);
+                sprites.Add((key, img.GetData(), img.GetWidth(), img.GetHeight()));
+            }
+        }
+        var built = new byte[sprites.Count][];
+        var work = Task.Run(() => Parallel.For(0, sprites.Count, i => built[i] = Relief.Build(sprites[i].Rgba, sprites[i].W, sprites[i].H, sprites[i].Key.StartsWith("gen-", StringComparison.Ordinal), i)));
+        while (!work.IsCompleted) await nextFrame();
+        await work;
+        for (var i = 0; i < sprites.Count; i++)
+        {
+            reliefs[sprites[i].Key] = built[i];
+            Plating.KeepBurn(sprites[i].Key, built[i], sprites[i].W);
+        }
+    }
+
+    /// <summary>The material a sprite of a battle is drawn with, lit and charred (Plating): its page's.</summary>
+    public static Material? Plate(string key) => strips.TryGetValue(key, out var s) ? Plating.Of(s.Texture) : null;
+
+    /// <summary>The texture a sprite's first frame is in, and its corner there, in pixels.</summary>
+    public static (Texture2D Page, Vector2 Corner)? PageOf(string key) => strips.TryGetValue(key, out var s) ? (s.Texture, new Vector2(s.X, s.Y)) : null;
+
+    /// <summary>A frame's size, in pixels.</summary>
+    public static int? FrameHeight(string key) => strips.TryGetValue(key, out var s) ? s.FrameH : null;
+    public static int? FrameWidth(string key) => strips.TryGetValue(key, out var s) ? s.FrameW : null;
+
     /// <summary>
     /// Longest side of the opaque part of a sprite's first frame, in texture pixels. Pack
     /// sprites leave a lot of empty room around the ship, so sizes are matched on this. Worked
@@ -629,7 +678,8 @@ public static class Assets
         }
         foreach (var (key, _) in projectiles.Values) Want(key);
         // Shelves, the tallest sprites first: each strip a block of rows of frames. A sprite of one
-        // frame was drawn whole, whatever frame size it declares: it goes whole.
+        // frame was drawn whole, whatever frame size it declares: it goes whole. Those with a relief
+        // before the others, on shelves of their own: the relief's texture stops after them.
         var blocks = keys.Select(k =>
         {
             var st = strips[k];
@@ -637,13 +687,16 @@ public static class Assets
             var columns = Math.Min(st.Frames, (PageSize - 2 * PagePadding) / st.FrameW);
             var rows = (st.Frames + columns - 1) / columns;
             return (Key: k, Strip: st, Columns: columns, W: columns * st.FrameW + 2 * PagePadding, H: rows * st.FrameH + 2 * PagePadding);
-        }).Where(b => b.H <= PageSize).OrderByDescending(b => b.H).ThenBy(b => b.Key, StringComparer.Ordinal).ToList();
+        }).Where(b => b.H <= PageSize).OrderByDescending(b => reliefs.ContainsKey(b.Key)).ThenByDescending(b => b.H).ThenBy(b => b.Key, StringComparer.Ordinal).ToList();
         var pages = new List<List<(string Key, Strip Strip, int Columns, int X, int Y)>>();
         var heights = new List<int>();
         int x = 0, y = 0, shelf = 0;
+        var raised = true;
         foreach (var b in blocks)
         {
-            if (x + b.W > PageSize)
+            var ends = raised && !reliefs.ContainsKey(b.Key);
+            raised &= !ends;
+            if (x + b.W > PageSize || ends)
             {
                 (x, y) = (0, y + shelf);
                 shelf = 0;
@@ -671,6 +724,7 @@ public static class Assets
                     page.BlitRect(img, new Rect2I(i * st.FrameW, 0, st.FrameW, st.FrameH), new Vector2I(px + i % columns * st.FrameW, py + i / columns * st.FrameH));
             }
             var texture = ImageTexture.CreateFromImage(page);
+            CoverPage(texture, pages[p].Where(b => reliefs.ContainsKey(b.Key)).Select(b => (reliefs[b.Key], b.Strip.FrameW, b.Strip.FrameH, b.X, b.Y)).ToList());
             foreach (var (key, st, columns, px, py) in pages[p])
             {
                 strips[key] = st with { Texture = texture, X = px, Y = py, Columns = columns };
@@ -685,6 +739,18 @@ public static class Assets
         foreach (var t in replaced) t.Dispose();
         if (Core.Dev.Measure || Core.Dev.Start == "stress")
             GD.Print($"atlas: {blocks.Count} sprites of {keys.Count}, {blocks.Sum(b => (double)b.W * b.H) / 1e6:F1} Mpx, in {pages.Count} pages of {PageSize} x {string.Join(", ", heights)}; {replaced.Count} textures let go");
+    }
+
+    /// <summary>The reliefs of a page's sprites laid out as they are on it, down to the last one and a row of flat below.</summary>
+    static void CoverPage(Texture2D page, List<(byte[] Relief, int W, int H, int X, int Y)> sprites)
+    {
+        var rows = sprites.Count == 0 ? 1 : sprites.Max(s => s.Y + s.H) + 1;
+        var bytes = new byte[PageSize * rows * 4];
+        for (var i = 0; i < bytes.Length; i += 4) Relief.Flat.CopyTo(bytes, i);
+        foreach (var (relief, w, h, x, y) in sprites)
+            for (var row = 0; row < h; row++) Array.Copy(relief, row * w * 4, bytes, ((y + row) * PageSize + x) * 4, w * 4);
+        using var img = Image.CreateFromData(PageSize, rows, false, Image.Format.Rgba8, bytes);
+        Plating.Cover(page, img);
     }
 
     static void Add(string key, Image img, int frameW, int frameH, int frames)
@@ -758,12 +824,7 @@ public static class Assets
         Add("ph-spark", Radial(8, (0, white), (1, clear)), 8, 8, 1);
         // The terrain's clouds (Battle/BattleScreen.Terrain.cs), tinted and drawn smoothed.
         Add("ph-cloud", Radial(96, (0, white), (0.45, new Color(1, 1, 1, 0.55f)), (1, clear)), 96, 96, 1);
-        Add("ph-smoke", Radial(32, (0, new Color(70 / 255f, 70 / 255f, 76 / 255f, 0.95f)), (0.5, new Color(90 / 255f, 90 / 255f, 96 / 255f, 0.6f)), (1, new Color(90 / 255f, 90 / 255f, 96 / 255f, 0))), 32, 32, 1);
         Add("ph-boom", Radial(64, (0, new Color(1, 1, 230 / 255f, 1)), (0.35, new Color(1, 190 / 255f, 90 / 255f, 0.9f)), (1, new Color(1, 80 / 255f, 20 / 255f, 0))), 64, 64, 1);
-        var debris = Image.CreateEmpty(6, 4, false, Image.Format.Rgba8);
-        debris.Fill(new Color(0xb8b2a7ff));
-        debris.FillRect(new Rect2I(0, 0, 2, 2), new Color(0xffb35cff));
-        Add("ph-debris", debris, 6, 4, 1);
         Add("ph-shot-bullet", Shot(3, 6), 3, 6, 1);
         Add("ph-shot-laser", Shot(2, 14), 2, 14, 1);
         Add("ph-shot-torpedo", Shot(5, 10), 5, 10, 1);

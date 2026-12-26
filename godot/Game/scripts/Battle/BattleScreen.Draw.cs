@@ -18,8 +18,8 @@ public partial class BattleScreen
         public required Look Look;
         /// <summary>Scale of the first layer, shared by the engine and destruction animations.</summary>
         public double Scale;
-        /// <summary>Milliseconds before the next puff of smoke, once badly damaged.</summary>
-        public double Smoke;
+        /// <summary>Its motion and its damage (BattleScreen.Burn.cs).</summary>
+        public readonly Condition Wear = new();
         /// <summary>Level it was drawn at: a platform looks its level.</summary>
         public int Level;
         /// <summary>A part of a ship (not of a station): hidden from afar, turning with its ship.</summary>
@@ -68,6 +68,8 @@ public partial class BattleScreen
         public int Seen;
         public float Rotation = float.NaN;
         public bool Shown = true;
+        /// <summary>Seconds since its motor's last puff (BattleScreen.Burn.cs).</summary>
+        public double SmokeOwed;
     }
 
     /// <summary>When each ship of the reserve came out of hyperspace, by id: it races in to its point (BattleScreen.Reserve.cs).</summary>
@@ -149,7 +151,6 @@ public partial class BattleScreen
     readonly ShapeBatch shapes = new();
     readonly Stack<AnimatedSprite2D> shotPool = [];
     DrawCanvas overlay = null!, lod = null!, fx = null!, trails = null!, craftTrails = null!, jumps = null!, riftLayer = null!, heatLayer = null!, worksLayer = null!, transientsFx = null!, transientsTop = null!, lamps = null!, partLamps = null!;
-    Puffs debris = null!, smoke = null!;
     readonly List<Transient> fxList = [], topList = [];
     int callouts;
     /// <summary>
@@ -238,18 +239,7 @@ public partial class BattleScreen
         transientsTop = Layer(Depth.Overlay, "transients", g => PaintTransients(g, topList));
         overlay = Layer(Depth.Overlay, "overlay", DrawOverlay);
         BuildModeView();
-        debris = new Puffs
-        {
-            Texture = Assets.Frame("ph-debris"), LifeMin = 0.5, LifeMax = 1.4, SpeedMin = 60, SpeedMax = 320, ScaleStart = 1.1, ScaleEnd = 0.3, Spin = true,
-            ZIndex = Depth.Z(Depth.Fx),
-        };
-        smoke = new Puffs
-        {
-            Texture = Assets.Frame("ph-smoke"), LifeMin = 1.6, LifeMax = 1.6, SpeedMin = 8, SpeedMax = 34, ScaleStart = 0.8, ScaleEnd = 2.4, AlphaStart = 0.7,
-            ZIndex = Depth.Z(Depth.Fx - 1),
-        };
-        worldRoot.AddChild(debris);
-        worldRoot.AddChild(smoke);
+        BuildBurnLayers();
         // A dark veil over the whole map, with holes where the player's units see: the holes are
         // drawn white into a small mask, which the veil's shader turns into clear spots.
         fogCell = Settings.Current.Fog == FogQuality.Light ? LightFogCell : FogCell;
@@ -376,6 +366,7 @@ public partial class BattleScreen
             s = a;
         }
         else s = new Sprite2D { Texture = Assets.Frame(key) };
+        s.Material = Assets.Plate(key);
         ((Node2D)s).Scale = new Vector2((float)scale, (float)scale);
         if (tint is Color c) s.Modulate = c;
         return s;
@@ -403,7 +394,7 @@ public partial class BattleScreen
             foreach (var l in look.Layers)
                 shadow.AddChild(new Sprite2D
                 {
-                    Texture = Assets.Frame(l.Key), Position = new Vector2((float)(l.X * e.Radius), (float)(l.Y * e.Radius)),
+                    Texture = Assets.Frame(l.Key), Material = Assets.Plate(l.Key), Position = new Vector2((float)(l.X * e.Radius), (float)(l.Y * e.Radius)),
                     Scale = Vector2.One * (float)LayerScale(e, l.Key, l.Size),
                 });
             root.AddChild(shadow);
@@ -428,6 +419,7 @@ public partial class BattleScreen
             Gun = gun, Spin = look.Spin, Shadow = shadow,
         };
         view.Hull.AddRange(hull);
+        view.Wear.Seed = (float)(e.Id * 0.618034 % 1);
         if (e.Kind == EntityKind.Ship)
         {
             // Craft fly high and bank hard; warships ride low, and the biggest barely lean.
@@ -690,7 +682,7 @@ public partial class BattleScreen
                 alpha *= shape.Alpha;
                 grow *= shape.Grow;
             }
-            var roll = v.MaxRoll > 0 ? (float)(1 - v.MaxRoll * Math.Min(1, Math.Abs(v.Turn) / v.MaxTurn)) : 1f;
+            var roll = v.MaxRoll > 0 ? Lean(e, v, delta) : 1f;
             if (grow != v.Grow || stretch != v.Stretch || Math.Abs(roll - v.Roll) > 0.004f)
             {
                 (v.Grow, v.Roll, v.Stretch) = (grow, roll, stretch);
@@ -709,18 +701,9 @@ public partial class BattleScreen
                 v.EngineOn = engineOn;
                 v.Engine.Visible = engineOn;
             }
-            if (!simple && seen && e.Kind != EntityKind.Hardpoint && e.Build >= 1 && e.Hull < e.MaxHull * Smoking)
-            {
-                v.Smoke -= delta * 1000;
-                if (v.Smoke <= 0)
-                {
-                    v.Smoke = 160;
-                    // Anywhere about its middle, or along a long hull's keel.
-                    var sr = e.Girth * 0.5;
-                    var along = e.Beam > 0 ? (random.NextDouble() - 0.5) * 2 * (e.Radius - e.Beam) : 0;
-                    smoke.Emit(e.X + Math.Cos(e.Angle) * along + (random.NextDouble() - 0.5) * sr, e.Y + Math.Sin(e.Angle) * along + (random.NextDouble() - 0.5) * sr, e.Radius > 30 ? 2 : 1);
-                }
-            }
+            if (simple) continue;
+            if (e.Kind == EntityKind.Ship) SyncMotion(e, v, seen, engineOn);
+            if (e.Kind != EntityKind.Hardpoint) SyncDamage(e, v, seen);
         }
         // Every entity has its view now: more views than entities means some lost theirs.
         if (views.Count <= World.Entities.Count) return;
@@ -859,6 +842,7 @@ public partial class BattleScreen
                 }
                 if (!shown) continue;
                 shot.Img.Position = at;
+                if (p.Kind is WeaponKind.Torpedo or WeaponKind.Missile) TrailShot(p, shot);
                 // Only homing shots turn: the others keep the heading they were fired with.
                 var rotation = (float)(Math.Atan2(p.Vy, p.Vx) + Facing);
                 if (rotation != shot.Rotation)
@@ -1006,29 +990,19 @@ public partial class BattleScreen
 
     void Explode(int id, double x, double y, double radius)
     {
-        DebrisAt(x, y, radius);
-        if (views.TryGetValue(id, out var v) && v.Look.Destruction is string anim)
-        {
-            var frames = Assets.Anim(anim, false);
-            var count = frames.GetFrameCount(DefaultAnim);
-            var (rotation, scale) = (v.Root.Rotation, v.Scale);
-            Add(fxList, count * 1000.0 / 12, (g, k) =>
-            {
-                var tex = frames.GetFrameTexture(DefaultAnim, Math.Min(count - 1, (int)(k * count)));
-                Draw.Sprite(g, tex, x, y, rotation, scale, Colors.White);
-            });
-            return;
-        }
-        Boom(x, y, radius * 2.5 / 64, 1.8, 450 + radius * 4);
+        var v = views.GetValueOrDefault(id);
+        Blast(x, y, v?.Wear.Keel > 0 ? v.Wear.Girth : radius, v?.Wear.Velocity ?? default, v is null ? 0 : v.Rotation - Facing, v?.Wear.Keel ?? 0);
+        if (v is not null) BreakUp(id, v, radius);
         if (radius >= Station.Radius) Shake(400, 0.006);
-    }
-
-    /// <summary>Fragments and a flash: on top of the destruction animation, so that a kill reads at a glance.</summary>
-    void DebrisAt(double x, double y, double radius)
-    {
-        if (Zoom < LodSimple || !OnScreen(x, y)) return;
-        debris.Emit(x, y, (int)Js.Round(Math.Min(24, Math.Max(4, radius / 3))));
-        Boom(x, y, radius * 1.6 / 64, 1.3, 260, 0.8f);
+        if (v?.Look.Destruction is not string anim) return;
+        var frames = Assets.Anim(anim, false);
+        var count = frames.GetFrameCount(DefaultAnim);
+        var (rotation, scale) = (v.Root.Rotation, v.Scale);
+        Add(fxList, count * 1000.0 / 12, (g, k) =>
+        {
+            var tex = frames.GetFrameTexture(DefaultAnim, Math.Min(count - 1, (int)(k * count)));
+            Draw.Sprite(g, tex, x, y, rotation, scale, Colors.White);
+        });
     }
 
     void Spark(double x, double y)
@@ -1089,29 +1063,6 @@ public partial class BattleScreen
         // strikes and charges in BattleScreen.Strikes.cs; an admiral's command only while the admiral
         // is selected (see the overlay).
         DrawBeams(g, z, now);
-    }
-
-    /// <summary>Engine trails behind moving ships, under the ships themselves.</summary>
-    /// <summary>The engine trails of the ships, or of the craft: theirs fly with them, over the ships.</summary>
-    void DrawTrails(CanvasItem g, bool craft)
-    {
-        var z = Zoom;
-        if (z < LodSimple) return;
-        var rect = ViewRect();
-        foreach (var e in World.Entities)
-        {
-            if (e.Kind != EntityKind.Ship || (e.Size == SizeClass.Small) != craft || e.Speed < 20 || !rect.HasPoint(new Vector2((float)e.X, (float)e.Y)) || !CanSee(e)) continue;
-            var c = Math.Cos(e.Angle);
-            var n = Math.Sin(e.Angle);
-            // From astern: a long hull's stern lies well beyond its girth.
-            var stern = e.Beam > 0 ? e.Radius * 1.15 : e.Radius * 0.7;
-            var sx = e.X - c * stern;
-            var sy = e.Y - n * stern;
-            var len = e.Speed * 0.45;
-            var w = Math.Max(1.5 / z, e.Beam > 0 ? e.Beam * 0.5 : e.Radius * 0.22);
-            Draw.Line(g, sx, sy, sx - c * len * 0.5, sy - n * len * 0.5, Palette.Hex(0x9fd4ff, 0.3f), w);
-            Draw.Line(g, sx - c * len * 0.5, sy - n * len * 0.5, sx - c * len, sy - n * len, Palette.Hex(0x9fd4ff, 0.12f), w * 0.6);
-        }
     }
 
     void DrawOverlay(CanvasItem g)
