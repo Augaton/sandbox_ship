@@ -1,7 +1,7 @@
 // --input="FRAME:ACTION;...": a run that plays what a player would do, through the same input as a player's (the pointer moves
 // onto a button, then presses and releases it), to check a screen by using it. A click takes a frame after the pointer moved.
 // FRAME counts from the first screen shown (Main.Started), like --frames, so a slow load shifts nothing. Actions: key:NAME,
-// click:TEXT or X,Y, rclick:TEXT or X,Y (right button), drag:X1,Y1>X2,Y2 (press, move over a few frames, release), move:X,Y (the pointer only,
+// click:TEXT or X,Y, dclick:X,Y (a double click), rclick:TEXT or X,Y (right button), drag:X1,Y1>X2,Y2 (press, move over a few frames, release), move:X,Y (the pointer only,
 // to show what hovering shows), snap:NAME.
 using Godot;
 
@@ -56,6 +56,15 @@ public static class DevInput
                     Input.ParseInputEvent(new InputEventMouseMotion { Position = target, GlobalPosition = target });
                     queued.Enqueue(Press(MouseButton.Right, target, true));
                     queued.Enqueue(Press(MouseButton.Right, target, false));
+                    break;
+                case "dclick" when Point(arg) is Vector2 twice:
+                    Input.ParseInputEvent(new InputEventMouseMotion { Position = twice, GlobalPosition = twice });
+                    queued.Enqueue(Press(MouseButton.Left, twice, true));
+                    queued.Enqueue(Press(MouseButton.Left, twice, false));
+                    var second = Press(MouseButton.Left, twice, true);
+                    second.DoubleClick = true;
+                    queued.Enqueue(second);
+                    queued.Enqueue(Press(MouseButton.Left, twice, false));
                     break;
                 case "click":
                     var point = arg.Split(',') is [var x, var y] && float.TryParse(x, out var fx) && float.TryParse(y, out var fy) ? new Vector2(fx, fy) : ButtonCenter(viewport, arg);

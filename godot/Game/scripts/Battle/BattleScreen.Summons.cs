@@ -301,7 +301,7 @@ public partial class BattleScreen
     // A flagship's crown.
 
     /// <summary>The far crown, one texel to a pixel on screen, within a dark rim.</summary>
-    static readonly string[] BigCrownPixels = ["#...#...#", "##.###.##", "#########", "#########", "#########"];
+    internal static readonly string[] BigCrownPixels = ["#...#...#", "##.###.##", "#########", "#########", "#########"];
 
     /// <summary>
     /// The crown painted on a flagship's stern plating, in its side's color, clear of its parts and

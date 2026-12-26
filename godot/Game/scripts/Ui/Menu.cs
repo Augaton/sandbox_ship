@@ -1,6 +1,7 @@
 // Main menu: a column on the left over a fight that plays behind it, then every other screen in a
 // wide panel that slides out from it, leaving a strip of the fight on its right: the new game's
-// modes and lobby (Menu.Lobby.cs), the saves, the options with the keys, the credits. Started as a
+// lobby (Menu.Lobby.cs), the saves, the options with the keys, the credits. The new game's modes
+// (Menu.Modes.cs) take the whole window. Started as a
 // port of src/ui/menu.ts; the layout and the backdrop fight are this version's, the screens follow
 // the mockup of 2026-12-04 (a trail over each title, two panes, the keys of a screen in its footer).
 using System.Globalization;
@@ -64,6 +65,8 @@ public partial class Menu : Node
     ColorRect curtain = null!;
     HBoxContainer caption = null!;
     bool nextRound;
+    /// <summary>The scenes behind the choice of a mode: over the fight on that screen alone.</summary>
+    ModeStage stage = null!;
 
     public override void _Ready()
     {
@@ -94,6 +97,8 @@ public partial class Menu : Node
         caption.OffsetTop = caption.OffsetBottom = -20;
         root.AddChild(caption);
         Caption();
+        stage = new ModeStage { Visible = false };
+        root.AddChild(stage);
 
         // Anchored to the screen's height: whatever its content asks for a moment, it comes back to it.
         frame = new MarginContainer();
@@ -132,6 +137,11 @@ public partial class Menu : Node
             // A window resized: the panel keeps its strip of the fight, unless it is sliding.
             if (sliding is null || !sliding.IsRunning()) width = WidthOf(screen);
             Fit();
+            // The modes are laid out for the window's size.
+            Callable.From(() =>
+            {
+                if (screen == Screen.Modes) Rebuild(peek ?? "");
+            }).CallDeferred();
         };
 
         foreach (var l in Remembered()) lobbies[l.Mode] = l;
@@ -191,6 +201,8 @@ public partial class Menu : Node
         // Its minimum size, not its place: a hidden control keeps the size it had.
         caption.Visible = root.Size.X + caption.OffsetRight - caption.GetCombinedMinimumSize().X >= width + 16;
         if (demo is null) return;
+        // Hidden by the modes' stage, the fight waits.
+        demo.ProcessMode = stage.Covers ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit;
         demo.DemoInset = width;
         if (demo.DemoOver && !nextRound) CrossRound();
     }
@@ -280,11 +292,11 @@ public partial class Menu : Node
 
     // Screens.
 
-    /// <summary>The panel follows its width; the veil, and the fight's framing, with it.</summary>
+    /// <summary>The panel follows its width, the modes the window's; the veil, and the fight's framing, with it.</summary>
     void Fit()
     {
         frame.OffsetLeft = shift;
-        frame.OffsetRight = width + shift;
+        frame.OffsetRight = (screen == Screen.Modes ? root.Size.X : width) + shift;
         veil.QueueRedraw();
     }
 
@@ -345,7 +357,9 @@ public partial class Menu : Node
         Build();
         var to = WidthOf(next);
         sliding?.Kill();
-        if (animate && !Settings.Current.ReduceMotion)
+        var moving = animate && !Settings.Current.ReduceMotion;
+        stage.Raise(next == Screen.Modes, moving ? Slide : 0);
+        if (moving)
         {
             sliding = CreateTween().SetParallel().SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
             sliding.TweenMethod(Callable.From<float>(SetWidth), width, to, Slide);
