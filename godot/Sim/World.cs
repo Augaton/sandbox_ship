@@ -495,7 +495,7 @@ public sealed record Destroyed(int Id, EntityKind Kind, string EntityType, Side 
 public sealed record Hit(double X, double Y, WeaponKind Kind, int TargetId, Side Side, int? ShieldId) : SimEvent;
 /// <summary>Point defense of side `Side` shot a torpedo or a missile down at (X, Y) (not in the web version).</summary>
 public sealed record Intercepted(double X, double Y, Side Side) : SimEvent;
-/// <summary>The hulls of A and B, two foes, met at (X, Y), each taking `Damage` (Collisions.cs, not in the web version).</summary>
+/// <summary>The hulls of A and B, two foes, met at (X, Y); `Damage` is what the one hurt the most took (Collisions.cs, not in the web version).</summary>
 public sealed record Collided(double X, double Y, int A, int B, double Damage) : SimEvent;
 public sealed record Built(int Id) : SimEvent;
 /// <summary>A ship left the shipyard (not in the web version: the view greets big ones).</summary>

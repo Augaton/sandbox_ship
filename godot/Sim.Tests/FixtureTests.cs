@@ -15,7 +15,7 @@ public class FixtureTests
     /// </summary>
     static readonly HashSet<ShipClass> NewShips =
         [ShipClass.Bulwark, ShipClass.Carrier, ShipClass.Leviathan, ShipClass.Colossus, ShipClass.Artillery, ShipClass.Corvette, ShipClass.Jammer, ShipClass.Stealth,
-        ShipClass.EscapePod, ShipClass.Sentinel];
+        ShipClass.EscapePod, ShipClass.Sentinel, ShipClass.Rammer];
     static readonly HashSet<AbilityId> NewAbilities = [AbilityId.Taunt, AbilityId.Launch, AbilityId.StarLance, AbilityId.Jam, AbilityId.SiegeShield];
     static IEnumerable<ShipClass> WebShips => Ships.All.Where(c => !NewShips.Contains(c));
     static IEnumerable<AbilityId> WebAbilities => Enum.GetValues<AbilityId>().Where(a => !NewAbilities.Contains(a));

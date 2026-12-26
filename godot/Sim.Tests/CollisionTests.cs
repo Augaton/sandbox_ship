@@ -1,5 +1,6 @@
 // Hulls that meet (not in the web version): big ones stop at the bow they are drawn with, go
-// around each other, and foes that hit hurt each other; a ship out of turrets rams.
+// around each other, and foes that hit hurt each other; a ship out of turrets rams, and one class
+// does nothing else.
 using SandboxShip.Sim.Data;
 using Xunit;
 using static SandboxShip.Sim.Movement;
@@ -258,6 +259,115 @@ public class CollisionTests
         foreach (var part in ChildrenOf(w, carrier.Id)) if (part.Hangar is not null) part.Hull = 0;
         Run(w, 1);
         Assert.True(carrier.Ramming);
+    }
+
+    [Fact]
+    public void A_rammer_has_no_gun_and_charges_from_the_start()
+    {
+        var w = NewWorld();
+        var ram = SpawnShip(w, Faction.Klaed, ShipClass.Rammer, 3000, 3000, 0);
+        var foe = SpawnShip(w, Faction.Nairan, ShipClass.Battlecruiser, 3500, 3000, Math.PI / 2);
+        foe.Stance = Stance.Hold;
+        Silence(w);
+        Assert.Empty(ram.Weapons);
+        Assert.Equal(0, ram.Guns);
+        Run(w, 0.6);
+        var fastest = 0.0;
+        for (var i = 0; i < 10 * 60 && !w.Events.Any(e => e is Collided); i++)
+        {
+            StepWorld(w);
+            Assert.True(ram.Ramming);
+            fastest = Math.Max(fastest, ram.Speed);
+        }
+        Expect.Greater(fastest, CruiseSpeed(w, ram) * 1.8);
+        Assert.Single(w.Events.OfType<Collided>());
+    }
+
+    [Theory]
+    // Bow first, its prow gives more than it takes; struck on its flank, it is a hull like another.
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_rammers_prow_only_counts_bow_first(bool bowFirst)
+    {
+        var w = NewWorld();
+        var ram = SpawnShip(w, Faction.Klaed, ShipClass.Rammer, 3000, 3000, bowFirst ? 0 : Math.PI / 2);
+        var foe = SpawnShip(w, Faction.Nairan, ShipClass.Battlecruiser, 3066, 3000, bowFirst ? Math.PI / 2 : Math.PI);
+        if (bowFirst) ram.Speed = 190;
+        else foe.Speed = 190;
+        var (wasRam, wasFoe) = (Left(ram), Left(foe));
+        for (var i = 0; i < 5; i++) Movement.Separate(Step(w, ram, foe));
+        var (taken, given) = (wasRam - Left(ram), wasFoe - Left(foe));
+        Expect.Greater(taken, 50);
+        var prow = Ships.Defs[ShipClass.Rammer].Prow;
+        Expect.Close(given / taken, bowFirst ? prow * prow : 1, 3);
+        // What is told is what the one hurt the most took.
+        Expect.Close(w.Events.OfType<Collided>().Max(c => c.Damage), Math.Max(given, taken), 3);
+    }
+
+    [Theory]
+    // A ram hits harder by its race and rank, as guns do, and takes no more for it; a ship that only bumps has no bonus.
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Damage_bonuses_count_in_a_ram(bool ramming)
+    {
+        (double Given, double Taken) Blow(int rank)
+        {
+            var w = NewWorld();
+            var ram = SpawnShip(w, Faction.Klaed, ShipClass.Frigate, 3000, 3000, 0);
+            var foe = SpawnShip(w, Faction.Nairan, ShipClass.Battlecruiser, 3066, 3000, Math.PI / 2);
+            (ram.Speed, ram.Ramming, ram.Rank) = (190, ramming, rank);
+            var (wasRam, wasFoe) = (Left(ram), Left(foe));
+            for (var i = 0; i < 5; i++) Movement.Separate(Step(w, ram, foe));
+            return (wasFoe - Left(foe), wasRam - Left(ram));
+        }
+        var (green, veteran) = (Blow(0), Blow(3));
+        Expect.Greater(green.Taken, 10);
+        Expect.Close(green.Given / green.Taken, ramming ? Factions.Trait(Faction.Klaed).Damage : 1, 3);
+        Expect.Close(veteran.Given / green.Given, ramming ? 1 + 3 * Veterans.DamagePerRank : 1, 3);
+        Expect.Close(veteran.Taken, green.Taken, 3);
+    }
+
+    [Fact]
+    public void A_rammer_goes_for_the_big_hull_and_lets_craft_be()
+    {
+        var w = NewWorld();
+        var ram = SpawnShip(w, Faction.Klaed, ShipClass.Rammer, 3000, 3000, 0);
+        SpawnShip(w, Faction.Nairan, ShipClass.Fighter, 3100, 3000);
+        SpawnShip(w, Faction.Nairan, ShipClass.Frigate, 3000, 3300);
+        var big = SpawnShip(w, Faction.Nairan, ShipClass.Dreadnought, 3300, 3000);
+        foreach (var e in w.Entities) if (e.Side == Faction.Nairan) e.Stance = Stance.Hold;
+        Silence(w);
+        Run(w, 0.6);
+        Assert.Equal(big, AbilitySystem.OwnerOf(w, w.Entities.Get(ram.TargetId)!));
+    }
+
+    [Fact]
+    public void Two_rammers_bow_to_bow_do_not_veer_off()
+    {
+        var w = NewWorld();
+        var a = SpawnShip(w, Faction.Klaed, ShipClass.Rammer, 2700, 3000, 0);
+        var b = SpawnShip(w, Faction.Nairan, ShipClass.Rammer, 3300, 3000, Math.PI);
+        IssueAttack(w, [a.Id], b.Id);
+        IssueAttack(w, [b.Id], a.Id);
+        for (var i = 0; i < 5 * 60 && !w.Events.Any(e => e is Collided); i++) StepWorld(w);
+        var hit = w.Events.OfType<Collided>().First();
+        Assert.InRange(hit.X, 2980, 3020);
+        Assert.InRange(hit.Y, 2995, 3005);
+    }
+
+    [Fact]
+    public void Flown_by_hand_a_rammer_charges_while_it_fires()
+    {
+        var w = NewWorld();
+        var ram = SpawnShip(w, Faction.Klaed, ShipClass.Rammer, 1000, 3000, 0);
+        ram.Pilot = new Pilot { Thrust = 1 };
+        Run(w, 4);
+        Assert.False(ram.Ramming);
+        Expect.Close(ram.Speed, CruiseSpeed(w, ram), 6);
+        ram.Pilot.Firing = true;
+        Run(w, 4);
+        Assert.True(ram.Ramming);
+        Expect.Close(ram.Speed, CruiseSpeed(w, ram) * RamBoost, 6);
     }
 
     [Fact]
