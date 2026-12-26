@@ -138,7 +138,7 @@ public class GalaxyTests
         var before = f.Credits;
         CancelBuild(g, orin, 2);
         Assert.Equal(before + Station.Levels[1].UpgradeCost, f.Credits);
-        RunGalaxy(g, 20 + GalaxyRules.StationTime + 1);
+        RunGalaxy(g, Buildables.Defs[BuildableType.Mine].BuildTime + GalaxyRules.StationTime + 1);
         Assert.Equal((1, 1), (g.Planets[orin].Mines, g.Planets[orin].Station));
         Assert.True(EnqueueBuild(g, Faction.Klaed, orin, GalaxyBuild.Ship(ShipClass.Frigate)).Ok);
         RunGalaxy(g, Ships.Defs[ShipClass.Frigate].BuildTime + 1);

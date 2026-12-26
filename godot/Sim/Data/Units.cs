@@ -269,33 +269,33 @@ public static class Ships
     {
         [ShipClass.Scout] = new(ShipClass.Scout, "Éclaireur", SizeClass.Small,
             Hull: 60, Shield: 20, ShieldRegen: 2, Speed: 230, Accel: 300, TurnRate: 4, Radius: 10,
-            FromHangar: false, Cost: 390, BuildTime: 10, MinStationLevel: 1,
+            FromHangar: false, Cost: 490, BuildTime: 10, MinStationLevel: 1,
             Weapons: [new(WeaponKind.Bullet, 220, 4, 0.4, 650)],
             Ability: AbilityId.Sprint, Squad: 3),
         // Hangars launch them, and here (not in the web version) the shipyard builds them too.
         [ShipClass.Fighter] = new(ShipClass.Fighter, "Chasseur", SizeClass.Small,
             Hull: 40, Shield: 0, ShieldRegen: 0, Speed: 260, Accel: 360, TurnRate: 5, Radius: 9,
-            FromHangar: false, Cost: 290, BuildTime: 10, MinStationLevel: 1, Squad: 4,
+            FromHangar: false, Cost: 360, BuildTime: 10, MinStationLevel: 1, Squad: 4,
             Weapons: [new(WeaponKind.Bullet, 200, 3, 0.3, 700, Mult: new SizeMult(Small: 1.5, Medium: 0.5, Large: 0.3, Structure: 0.2))]),
         // Cheap because it dies fast, about three torpedoes after it comes in reach: at 480 credits a mixed fleet lost
         // by bringing them, against big hulls too, and a sturdier hull did not help (plan/equilibrage.md, 2026-12-25).
         [ShipClass.Bomber] = new(ShipClass.Bomber, "Bombardier", SizeClass.Small,
             Hull: 70, Shield: 0, ShieldRegen: 0, Speed: 190, Accel: 260, TurnRate: 3.5, Radius: 12,
-            FromHangar: false, Cost: 360, BuildTime: 15, MinStationLevel: 1,
+            FromHangar: false, Cost: 450, BuildTime: 15, MinStationLevel: 1,
             Weapons: [Weapons.Torpedo with { Range = 260, Damage = 30, Cooldown = 3, Mult = new SizeMult(Small: 0.2, Large: 1.5, Structure: 1.8) }],
             Squad: 3),
         [ShipClass.Support] = new(ShipClass.Support, "Soutien", SizeClass.Medium,
             Hull: 220, Shield: 80, ShieldRegen: 4, Speed: 120, Accel: 120, TurnRate: 2, Radius: 18,
-            FromHangar: false, Cost: 400, BuildTime: 12, MinStationLevel: 1,
+            FromHangar: false, Cost: 500, BuildTime: 12, MinStationLevel: 1,
             Weapons: [Weapons.Flak with { Damage = 3 }],
             Repair: new(220, 10), Ability: AbilityId.Repair),
         [ShipClass.Torpedo] = new(ShipClass.Torpedo, "Torpilleur", SizeClass.Medium,
             Hull: 300, Shield: 100, ShieldRegen: 4, Speed: 110, Accel: 110, TurnRate: 1.8, Radius: 18,
-            FromHangar: false, Cost: 330, BuildTime: 14, MinStationLevel: 2,
+            FromHangar: false, Cost: 410, BuildTime: 14, MinStationLevel: 2,
             Weapons: [Weapons.Torpedo], Ability: AbilityId.Salvo),
         [ShipClass.Frigate] = new(ShipClass.Frigate, "Frégate", SizeClass.Medium,
             Hull: 600, Shield: 250, ShieldRegen: 3, Speed: 90, Accel: 80, TurnRate: 1.2, Radius: 26,
-            FromHangar: false, Cost: 690, BuildTime: 16, MinStationLevel: 1,
+            FromHangar: false, Cost: 860, BuildTime: 16, MinStationLevel: 1,
             Weapons: [Weapons.Flak],
             Hardpoints: [
                 // A beam in this version, a laser in the web one.
@@ -307,7 +307,7 @@ public static class Ships
         // it pushes the frigate and the bulwark out of a mixed fleet (plan/equilibrage.md, 2026-12-25).
         [ShipClass.Battlecruiser] = new(ShipClass.Battlecruiser, "Croiseur", SizeClass.Large,
             Hull: 1100, Shield: 600, ShieldRegen: 5, Speed: 65, Accel: 50, TurnRate: 0.7, Radius: 40,
-            FromHangar: false, Cost: 1800, BuildTime: 34, MinStationLevel: 2,
+            FromHangar: false, Cost: 2250, BuildTime: 34, MinStationLevel: 2,
             Weapons: [],
             Hardpoints: [
                 // A railgun on the bow, lasers and rocket launchers down the hull, flak aft: more, smaller turrets than the web version's three.
@@ -325,14 +325,14 @@ public static class Ships
         // A tank: tougher than a dreadnought for less than half its price, one light gun, and it draws the enemy's fire.
         [ShipClass.Bulwark] = new(ShipClass.Bulwark, "Rempart", SizeClass.Large,
             Hull: 4800, Shield: 2700, ShieldRegen: 12, Speed: 55, Accel: 40, TurnRate: 0.6, Radius: 50,
-            FromHangar: false, Cost: 2000, BuildTime: 40, MinStationLevel: 2,
+            FromHangar: false, Cost: 2500, BuildTime: 40, MinStationLevel: 2,
             Weapons: [Weapons.Flak],
             Ability: AbilityId.Taunt),
         // A carrier: next to no guns, but two big hangars that keep launching. Its price followed the battlecruiser's down,
         // 3 600 to 3 200 (plan/equilibrage.md, 2026-12-25).
         [ShipClass.Carrier] = new(ShipClass.Carrier, "Transporteur", SizeClass.Large,
             Hull: 1600, Shield: 700, ShieldRegen: 6, Speed: 50, Accel: 40, TurnRate: 0.55, Radius: 52,
-            FromHangar: false, Cost: 3200, BuildTime: 50, MinStationLevel: 2,
+            FromHangar: false, Cost: 4000, BuildTime: 50, MinStationLevel: 2,
             Weapons: [],
             // Flak on the flight deck's bow, the hangars' mouths at the bows of the two hangar hulls,
             // the shield generator on the island.
@@ -346,11 +346,11 @@ public static class Ships
             ],
             Ability: AbilityId.Launch),
         // A fifth bigger than in the web version (radius 56), its parts moved and grown with it. 3 600 credits rather than
-        // 4 800: the price of two battlecruisers, a third more hull and less fire than they have. Its damage was left alone,
+        // 4 800, then 4 500 when every ship rose by a quarter: the price of two battlecruisers, a third more hull and less fire than they have. Its damage was left alone,
         // the admirals and the survival boss are made from it (plan/equilibrage.md, 2026-12-26).
         [ShipClass.Dreadnought] = new(ShipClass.Dreadnought, "Cuirassé", SizeClass.Large,
             Hull: 2800, Shield: 1500, ShieldRegen: 8, Speed: 45, Accel: 35, TurnRate: 0.45, Radius: 68,
-            FromHangar: false, Cost: 3600, BuildTime: 60, MinStationLevel: 3,
+            FromHangar: false, Cost: 4500, BuildTime: 60, MinStationLevel: 3,
             Weapons: [],
             Hardpoints: [
                 // The heavy ray on the bow; a railgun, rockets, torpedo tubes and ion cannons down the flanks, flak aft.
@@ -372,7 +372,7 @@ public static class Ships
             Ability: AbilityId.Broadside, Extra: [AbilityId.Overcharge]),
         [ShipClass.Titan] = new(ShipClass.Titan, "Titan", SizeClass.Large,
             Hull: 6000, Shield: 3500, ShieldRegen: 12, Speed: 32, Accel: 25, TurnRate: 0.3, Radius: 152,
-            FromHangar: false, Cost: 14000, BuildTime: 120, MinStationLevel: 3,
+            FromHangar: false, Cost: 28000, BuildTime: 240, MinStationLevel: 4,
             // Flak in the hull: fewer parts on screen, the hull's drawing shows through.
             Weapons: [Weapons.Flak, Weapons.Flak],
             // Long and narrow in this version (a capsule, radius 84 and round in the web one).
@@ -408,7 +408,7 @@ public static class Ships
         // spinal battery forward, broadsides down both flanks, slow to get going and slower to turn.
         [ShipClass.Leviathan] = new(ShipClass.Leviathan, "Léviathan", SizeClass.Large,
             Hull: 12000, Shield: 7000, ShieldRegen: 20, Speed: 19, Accel: 11, TurnRate: 0.11, Radius: 208,
-            FromHangar: false, Cost: 32000, BuildTime: 200, MinStationLevel: 4,
+            FromHangar: false, Cost: 55000, BuildTime: 360, MinStationLevel: 5,
             Weapons: [Weapons.Flak, Weapons.Flak, Weapons.Flak],
             Hardpoints: [
                 // The spinal battery down the keel with railguns between its rays; torpedo tubes, rocket launchers, lasers, burst cannons and swarm missiles along both flank hulls; flak at both ends, against craft.
@@ -457,7 +457,7 @@ public static class Ships
         // are the way in: with them gone, its shields are gone.
         [ShipClass.Colossus] = new(ShipClass.Colossus, "Colosse", SizeClass.Large,
             Hull: 30000, Shield: 16000, ShieldRegen: 25, Speed: 16, Accel: 12, TurnRate: 0.15, Radius: 248,
-            FromHangar: false, Cost: 60000, BuildTime: 300, MinStationLevel: 4,
+            FromHangar: false, Cost: 100000, BuildTime: 540, MinStationLevel: 5,
             Weapons: [Weapons.Flak, Weapons.Flak, Weapons.Flak, Weapons.Flak],
             // A trimaran: a keel between two outer hulls, hangars by the keel, its four shield
             // generators fore and aft (the raid boss's way in).
@@ -505,23 +505,23 @@ public static class Ships
         // Outranges every defense but the ion cannon, at the price of being helpless up close.
         [ShipClass.Artillery] = new(ShipClass.Artillery, "Artillerie", SizeClass.Medium,
             Hull: 500, Shield: 150, ShieldRegen: 3, Speed: 60, Accel: 50, TurnRate: 0.9, Radius: 26,
-            FromHangar: false, Cost: 1100, BuildTime: 28, MinStationLevel: 2,
+            FromHangar: false, Cost: 1380, BuildTime: 28, MinStationLevel: 2,
             Weapons: [SiegeShell], Ability: AbilityId.Barrage),
         // Two to an order, quick, flak and point defense: the fleet's screen against craft, torpedoes and shells.
         [ShipClass.Corvette] = new(ShipClass.Corvette, "Corvette", SizeClass.Small,
             Hull: 220, Shield: 80, ShieldRegen: 3, Speed: 190, Accel: 220, TurnRate: 3, Radius: 14,
-            FromHangar: false, Cost: 680, BuildTime: 14, MinStationLevel: 1,
+            FromHangar: false, Cost: 850, BuildTime: 14, MinStationLevel: 1,
             Weapons: [Weapons.Flak with { Range = 300, Damage = 5 }, Weapons.Flak with { Range = 300, Damage = 5 }],
             Ability: AbilityId.Salvo, Squad: 2),
         // Hardly armed: its jamming cuts the enemy's reach and stops its shields recharging.
         [ShipClass.Jammer] = new(ShipClass.Jammer, "Brouilleur", SizeClass.Medium,
             Hull: 320, Shield: 180, ShieldRegen: 4, Speed: 115, Accel: 110, TurnRate: 1.8, Radius: 20,
-            FromHangar: false, Cost: 900, BuildTime: 22, MinStationLevel: 2,
+            FromHangar: false, Cost: 1130, BuildTime: 22, MinStationLevel: 2,
             Weapons: [Weapons.Ion with { Range = 400, Damage = 10 }], Ability: AbilityId.Jam),
         // Unseen by the enemy beyond a short reach until it fires (Vision.cs); it hunts mines and outposts.
         [ShipClass.Stealth] = new(ShipClass.Stealth, "Croiseur furtif", SizeClass.Medium,
             Hull: 550, Shield: 250, ShieldRegen: 4, Speed: 140, Accel: 120, TurnRate: 1.4, Radius: 24,
-            FromHangar: false, Cost: 1300, BuildTime: 26, MinStationLevel: 2,
+            FromHangar: false, Cost: 1630, BuildTime: 26, MinStationLevel: 2,
             Weapons: [Weapons.Burst with { Range = 360, Damage = 12, Mult = new SizeMult(Small: 0.5, Medium: 1.2, Structure: 1.6) }],
             Ability: AbilityId.Cloak),
         // An elite's crew getting out of its wreck (Rescues.cs): quick, unarmed, never built. No warship:
@@ -536,7 +536,7 @@ public static class Ships
         // fleet's, one to a camp.
         [ShipClass.Sentinel] = new(ShipClass.Sentinel, "Sentinelle ancienne", SizeClass.Large,
             Hull: 9000, Shield: 6000, ShieldRegen: 18, Speed: 28, Accel: 18, TurnRate: 0.28, Radius: 130,
-            FromHangar: false, Cost: 24000, BuildTime: 150, MinStationLevel: Ancients.SentinelStation,
+            FromHangar: false, Cost: 42000, BuildTime: 300, MinStationLevel: Ancients.SentinelStation,
             Weapons: [Weapons.Flak, Weapons.Flak],
             Hardpoints: [
                 // Three ancient rays, beams and lasers on the plates, ion cannons and flak: the ancients' own, no rails, rockets or torpedoes.
@@ -577,7 +577,22 @@ public static class Ships
     /// What a single ship weighs in a fight, for the budget of a wave (survival, attrition) and the strength
     /// of a fleet (Battle.FleetValue): its price times its power, since a class made stronger at the same price is worth that much more in a fight.
     /// </summary>
-    public static double Weight(ShipClass cls) => UnitValue(cls) * PowerOf(cls);
+    public static double Weight(ShipClass cls) => FightValue(cls) * PowerOf(cls);
+
+    /// <summary>The price of a single ship for its strength alone: its own, but for the four biggest, priced above it (<see cref="FightPrice"/>).</summary>
+    public static double FightValue(ShipClass cls) => FightPrice.GetValueOrDefault(cls, UnitValue(cls));
+
+    /// <summary>
+    /// What the ships priced to be rare would cost for their strength alone: their prices of before 2026-12-26 and the quarter every
+    /// ship took that day. Weighed at what they cost, the AI would take a Titan for two, and the waves would hold half as many.
+    /// </summary>
+    static readonly IReadOnlyDictionary<ShipClass, double> FightPrice = new Dictionary<ShipClass, double>
+    {
+        [ShipClass.Titan] = 17500,
+        [ShipClass.Leviathan] = 40000,
+        [ShipClass.Colossus] = 75000,
+        [ShipClass.Sentinel] = 30000,
+    };
 
     /// <summary>Display name of an order: "3× Éclaireur" for a squadron.</summary>
     public static string OrderName(ShipClass cls) =>

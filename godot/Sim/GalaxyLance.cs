@@ -14,9 +14,10 @@ public static partial class Galaxies
     public const double LanceRecharge = 240;
     /// <summary>
     /// Price and build time of a lance in the campaign, apart from the battle's: at 30 000 and
-    /// three minutes, with a charge of five, 40 campaigns between AIs saw 2 shots; as they are, 6.
+    /// three minutes, with a charge of five, 40 campaigns between AIs saw 2 shots; at 20 000 and two
+    /// minutes, 6. Back to 30 000 with the rest of the endgame on 2026-12-26, the battle's going to 50 000.
     /// </summary>
-    public const double LanceCost = 20000, LanceBuildTime = 120;
+    public const double LanceCost = 30000, LanceBuildTime = 180;
     /// <summary>How many lanes away it reaches.</summary>
     public const int LanceReach = 3;
 

@@ -11,10 +11,10 @@ public static class Ai
     /// <summary>Mines a station's level calls for at most, whatever a thriftier personality goes on to work.</summary>
     const int MaxMines = 4;
     /// <summary>Biggest wave the AI waits for, in ship value (9000 in the web version: games are longer here).</summary>
-    const double MaxWave = 12000;
+    const double MaxWave = 15000;
     /// <summary>Seconds after which the AI attacks with what it has.</summary>
-    const double PressureTime = 1200;
-    // Past its personality's AllInTime (1800 s for Balanced) the AI goes all in (not in the web
+    const double PressureTime = 1700;
+    // Past its personality's AllInTime (2500 s for Balanced) the AI goes all in (not in the web
     // version): once its army is worth a wave, every warship goes, home fleet included, and none
     // is called back home. Its ships' own good sense (focus fire, falling back to mend, keeping
     // their distance) made a home fleet under its station's guns too much for the small waves it
@@ -32,7 +32,7 @@ public static class Ai
     const double EdgeShare = 0.5;
 
     static double EdgeWave(World world, FactionState f) =>
-        world.Mode.Kind == BattleMode.Assault && f.Team == Assault.Attackers ? 1500 : Math.Max(1500, f.AI!.WaveValue * EdgeShare);
+        world.Mode.Kind == BattleMode.Assault && f.Team == Assault.Attackers ? 1900 : Math.Max(1900, f.AI!.WaveValue * EdgeShare);
     /// <summary>Refused for want of a ship on the spot: the AI sends one.</summary>
     const string Unheld = "Un vaisseau doit tenir la position";
     const string NoCredits = "Crédits insuffisants";
@@ -57,7 +57,7 @@ public static class Ai
     /// <summary>Seconds it leaves a kind of goal alone after failing to reach it, and the longest it waits on one (not a ship: those wait for the yard).</summary>
     const double GiveUpFor = 20, GoalPatience = 120;
     /// <summary>A research or a structure this dear goes on the savings rather than hold up the shipyard.</summary>
-    const double DearGoal = 1500;
+    const double DearGoal = 1900;
     /// <summary>Share of its income, what goes to the next station level apart, put aside for a dear purchase.</summary>
     const double BigShare = 0.5;
     /// <summary>A foe this close to one of its structures is a threat: the station's own radius, for all of them.</summary>
@@ -65,7 +65,7 @@ public static class Ai
     /// <summary>Far from its station, a threat is answered only by this share of what stands with it: a colossus guarding its corner eats no home fleet.</summary>
     const double AnswerShare = 0.6;
     /// <summary>Hard: what a raid is worth at most, what it takes at least, how often one leaves, how close it goes to a station's guns.</summary>
-    const double RaidValue = 1500, RaidMin = 500, RaidEvery = 45, GunReach = 800;
+    const double RaidValue = 1900, RaidMin = 630, RaidEvery = 45, GunReach = 800;
     /// <summary>Hard: a look around for raids, every so often; how far a wave's fight is reckoned; how much stronger the foe must be for the wave to come home, and how long before the next.</summary>
     const double ScoutEvery = 25, FightReach = 900, LosingOdds = 1.6, WaveRest = 45;
     /// <summary>Below this share of the army it saw of the enemy, the AI is outmatched: it digs in and holds back.</summary>
@@ -138,7 +138,7 @@ public static class Ai
         (e.Order is null || (e.Order.Type == OrderType.Move && e.Stance != Stance.Hold)) && !Modes.Kept(world, e);
 
     /// <summary>A ship at its price, a hero at its own: as a kill pays (Worlds.BountyOf) and a lance aims (AbilitySystem.Worth).</summary>
-    static double ShipValue(Entity e) => e.Hero is HeroId h ? Heroes.Defs[h].Cost : Ships.UnitValue(e.Cls);
+    static double ShipValue(Entity e) => e.Hero is HeroId h ? Heroes.Defs[h].Cost : Ships.FightValue(e.Cls);
 
     /// <summary>What its foes field, from what the AI sees now; older sightings fade. Allies are no threat.</summary>
     static Intel UpdateIntel(World world, FactionState f)

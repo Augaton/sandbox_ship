@@ -47,9 +47,11 @@ public class CampaignBalanceTests(ITestOutputHelper output)
         // The ancient researches over all the runs: probes, digs (taken, lost), studies, institutes, shots; campaigns with a shot and those where
         // the first to shoot won; campaigns where a Sentinel flew.
         long probes = 0, digs = 0, lost = 0, studies = 0, shots = 0, shotGames = 0, firstWon = 0, sentinelGames = 0, instituteGames = 0;
+        var pace = new Pace();
         Parallel.For(0, runs.Count, i =>
         {
             var (size, players, seed) = runs[i];
+            var tracks = new Dictionary<Side, Pace.Track>();
             Faction[] enemies = players == 2 ? [Faction.Nairan] : [Faction.Nairan, Faction.Nautolan];
             var g = CreateGalaxy(Faction.Klaed, enemies, true, seed, GalaxyGen.GenerateLayout(seed, players, size), setup: BenchSetup);
             g.Player = (Faction)99;
@@ -108,6 +110,9 @@ public class CampaignBalanceTests(ITestOutputHelper output)
                 g.Events.Clear();
                 foreach (var side in g.Factions.Keys)
                 {
+                    if (!tracks.TryGetValue(side, out var track)) tracks[side] = track = new();
+                    foreach (var p in g.Planets) if (p.Owner == side) track.Station(p.Station, g.Time);
+                    foreach (var f in g.Fleets.Values.Where(f => f.Side == side)) foreach (var (cls, _) in f.Ships) track.Ship(cls, g.Time);
                     points = Math.Max(points, FleetPoints(g, side));
                     ships = Math.Max(ships, g.Fleets.Values.Where(f => f.Side == side).Sum(f => Battle.CountShips(f.Ships)));
                 }
@@ -122,6 +127,7 @@ public class CampaignBalanceTests(ITestOutputHelper output)
                 }
             }
             results[i] = (g.Winner is Side won ? RaceOf(g, won) : null, g.Time, truces, incidents, points, ships, biggest, crafts > 0 ? small / crafts : 0);
+            foreach (var track in tracks.Values) pace.Add(track);
             if (firstShooter is not null)
             {
                 Interlocked.Increment(ref shotGames);
@@ -147,6 +153,7 @@ public class CampaignBalanceTests(ITestOutputHelper output)
             + $"{spotted} repérés par un tirage, {swept} par un balayage ({sweeps} balayages, {found} trouvés), {recalled} rappels d'autonomie");
         output.WriteLine($"antiques : {probes} sondes, {digs} fouilles, {lost} flottes perdues, {studies} études, {shots} tirs ; {instituteGames} campagnes avec un institut, "
             + $"{shotGames} avec un tir (le premier tireur a gagné dans {firstWon}), {sentinelGames} avec une Sentinelle");
+        pace.Write(output);
         output.WriteLine($"--- terminées : {lengths.Count} / {runs.Count} ---");
         output.WriteLine($"plus grosse flotte : médiane {results.Select(r => r.Biggest).Order().ElementAt(runs.Count / 2)}, au plus {results.Max(r => r.Biggest)} ; "
             + $"vaisseaux d'un empire : médiane {results.Select(r => r.Ships).Order().ElementAt(runs.Count / 2)}, au plus {results.Max(r => r.Ships)} ; "

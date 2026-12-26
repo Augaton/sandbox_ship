@@ -1973,8 +1973,8 @@ msgid "Chaque vaisseau abattu rapporte 20 % de sa valeur à celui qui l'achève.
 msgstr "Every ship destroyed earns 20% of its value to whoever finishes it off."
 
 #: Game/scripts/Ui/Loading.cs
-msgid "Le Colosse des Errants garde un coin de la carte : 8 000 crédits et un niveau de recherche à qui l'abat."
-msgstr "The Errants' Colossus guards a corner of the map: 8,000 credits and a research level to whoever brings it down."
+msgid "Le Colosse des Errants garde un coin de la carte : 10 000 crédits et un niveau de recherche à qui l'abat."
+msgstr "The Errants' Colossus guards a corner of the map: 10,000 credits and a research level to whoever brings it down."
 
 #: Game/scripts/Ui/Loading.cs
 msgid "Le Rempart provoque les ennemis proches : ils le visent au lieu de tes vaisseaux fragiles."
@@ -10879,8 +10879,8 @@ msgid "Sentinelle ancienne"
 msgstr "Ancient Sentinel"
 
 #: Sim/Data/Ancients.cs
-msgid "Débloque un vaisseau unique, très puissant, à construire dans un chantier de niveau 3."
-msgstr "Unlocks a unique, very powerful ship, built in a level 3 yard."
+msgid "Débloque un vaisseau unique, très puissant, à construire dans un chantier de niveau 4."
+msgstr "Unlocks a unique, very powerful ship, built in a level 4 yard."
 
 #: Sim/Data/Ancients.cs
 msgid "Alliages anciens"

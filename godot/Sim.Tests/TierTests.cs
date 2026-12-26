@@ -125,14 +125,15 @@ public class TierTests
     }
 
     [Fact]
-    public void One_leviathan_at_most_from_a_level_4_station()
+    public void One_leviathan_at_most_from_a_level_5_station()
     {
         var w = Open();
-        var station = SpawnStation(w, Faction.Klaed, 700, 2000, 3);
-        Assert.Equal(Result.Fail("Station niveau 4 requise"), Structures.CanBuildShip(w, Faction.Klaed, ShipClass.Leviathan));
+        w.Factions[Faction.Klaed].Credits = 200000;
+        var station = SpawnStation(w, Faction.Klaed, 700, 2000, 4);
+        Assert.Equal(Result.Fail("Station niveau 5 requise"), Structures.CanBuildShip(w, Faction.Klaed, ShipClass.Leviathan));
         Assert.True(Structures.EnqueueUpgrade(w, Faction.Klaed).Ok);
-        Run(w, Station.Levels[3].UpgradeTime + 0.5);
-        Assert.Equal(4, station.Level);
+        Run(w, Station.Levels[4].UpgradeTime + 0.5);
+        Assert.Equal(5, station.Level);
         Assert.True(Structures.EnqueueShip(w, Faction.Klaed, ShipClass.Leviathan).Ok);
         Assert.Equal(Result.Fail("Un seul Léviathan à la fois"), Structures.CanBuildShip(w, Faction.Klaed, ShipClass.Leviathan));
     }

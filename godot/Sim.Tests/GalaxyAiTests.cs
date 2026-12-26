@@ -550,7 +550,7 @@ public class GalaxyAiTests
     [Fact]
     public void A_station_level_far_beyond_its_income_does_not_keep_the_AI_from_a_lab()
     {
-        // Its capital wants level 4 (18 000 credits, past two minutes of its income); a lab costs 800.
+        // Its capital wants level 4, past two minutes of its income; a lab costs far less.
         var g = Versus("Calyx", "Tarsis");
         var ai = g.Factions[Faction.Nairan].AI!;
         ai.Personality = Personality.Economic;
@@ -558,7 +558,7 @@ public class GalaxyAiTests
         foreach (var p in g.Planets.Where(p => p.Owner == Faction.Nairan)) p.Mines = p.MineSlots;
         // Enough for two stations, which come before it, and the lab.
         g.Factions[Faction.Nairan].Credits = 5000;
-        Expect.Greater(18000, IncomeOf(g, Faction.Nairan) * 120);
+        Expect.Greater(Station.Levels[3].UpgradeCost, IncomeOf(g, Faction.Nairan) * 120);
         RunGalaxy(g, 6);
         Assert.Contains(g.Planets, p => p.Owner == Faction.Nairan && (p.Lab > 0 || p.Buildings.Exists(q => q.Kind == GalaxyBuildKind.Lab)));
     }
@@ -690,8 +690,8 @@ public class GalaxyAiTests
         }
         foreach (var f in g.Fleets.Values.Where(f => f.Side == Faction.Klaed).ToList()) g.Fleets.Remove(f.Id);
         g.Factions[Faction.Nairan].Credits = 0;
-        Expect.Less(9000, IncomeOf(g, Faction.Nairan) * 120);
-        Expect.Greater(9000, IncomeOf(g, Faction.Nairan) * 40);
+        Expect.Less(Station.Levels[2].UpgradeCost, IncomeOf(g, Faction.Nairan) * 120);
+        Expect.Greater(Station.Levels[2].UpgradeCost, IncomeOf(g, Faction.Nairan) * 40);
         RunGalaxy(g, 180);
         Assert.Contains(g.Planets, p => p.Owner == Faction.Nairan && p.Lab > 0);
         var nairan = g.Factions[Faction.Nairan];

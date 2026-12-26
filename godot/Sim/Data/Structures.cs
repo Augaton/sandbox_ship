@@ -98,28 +98,28 @@ public static class Station
         ]),
         // Upgrades cost far more than in the web version, for longer games where each level is
         // an event, and every level is sturdier so that a station holds while its owner saves up.
-        // Level 4 (not in the web version) unlocks the leviathan.
-        new(Income: 8, Hull: 6500, Shield: 2200, ShieldRegen: 7, UpgradeCost: 4000, UpgradeTime: 60, Hardpoints:
+        // Dearer again by half and more on 2026-12-26, for each level to last. Level 4 (not in the web version) unlocks the titan.
+        new(Income: 8, Hull: 6500, Shield: 2200, ShieldRegen: 7, UpgradeCost: 6000, UpgradeTime: 90, Hardpoints:
         [
             new(HardpointRole.Turret, -75, -70),
             new(HardpointRole.Turret, -75, 70),
             new(HardpointRole.Hangar, 105, 0),
         ]),
-        new(Income: 10, Hull: 9000, Shield: 3000, ShieldRegen: 10, UpgradeCost: 9000, UpgradeTime: 90, Hardpoints:
+        new(Income: 10, Hull: 9000, Shield: 3000, ShieldRegen: 10, UpgradeCost: 14000, UpgradeTime: 150, Hardpoints:
         [
             new(HardpointRole.HeavyTurret, 0, -150),
             new(HardpointRole.HeavyTurret, 0, 150),
         ]),
-        new(Income: 14, Hull: 13000, Shield: 4200, ShieldRegen: 14, UpgradeCost: 18000, UpgradeTime: 120, Hardpoints:
+        new(Income: 14, Hull: 13000, Shield: 4200, ShieldRegen: 14, UpgradeCost: 30000, UpgradeTime: 210, Hardpoints:
         [
             new(HardpointRole.HeavyTurret, -150, 0),
             new(HardpointRole.HeavyTurret, 150, 0),
             new(HardpointRole.Shield, 70, 0),
         ]),
-        // Level 5, the citadel (not in the web version): the star lance and the last research
-        // level wait for it, so that the endgame does not all come on one day, and its siege
-        // shield (Ability) holds the base a while.
-        new(Income: 18, Hull: 18000, Shield: 6000, ShieldRegen: 18, UpgradeCost: 30000, UpgradeTime: 150, Hardpoints:
+        // Level 5, the citadel (not in the web version): the leviathan, the colossus, the star
+        // lance and the last research level wait for it, each at a price that keeps them apart,
+        // and its siege shield (Ability) holds the base a while.
+        new(Income: 18, Hull: 18000, Shield: 6000, ShieldRegen: 18, UpgradeCost: 50000, UpgradeTime: 270, Hardpoints:
         [
             new(HardpointRole.HeavyTurret, 106, -106),
             new(HardpointRole.HeavyTurret, -106, 106),
@@ -164,16 +164,16 @@ public static class Buildables
         // Built to last (not in the web version: 900 hull for 400 cr, 2 000 at its last level):
         // a defense holds while its owner gathers a fleet, and costs what a few ships would.
         [BuildableType.Platform] = new(BuildableType.Platform, "Plateforme de défense", Hull: 2000, Shield: 500, ShieldRegen: 6, Radius: 22,
-            Cost: 600, BuildTime: 20, MinStationLevel: 1,
+            Cost: 750, BuildTime: 25, MinStationLevel: 1,
             Weapons: [Weapons.Laser with { Range = 450, Damage = 14 }, Weapons.Flak],
             NearMines: true,
             Tiers:
             [
-                new(900, 25, 3500, 900, [Weapons.Laser with { Range = 470, Damage = 20 }, Weapons.Flak]),
-                new(1500, 35, 6000, 1500, [Weapons.Laser with { Range = 500, Damage = 24 }, Weapons.Laser with { Range = 500, Damage = 24 }, Weapons.Flak]),
+                new(1350, 40, 3500, 900, [Weapons.Laser with { Range = 470, Damage = 20 }, Weapons.Flak]),
+                new(2250, 55, 6000, 1500, [Weapons.Laser with { Range = 500, Damage = 24 }, Weapons.Laser with { Range = 500, Damage = 24 }, Weapons.Flak]),
                 // The bastion: a great deck carrying four turrets of its own, destructible and
                 // rebuilt like the station's, two heavy ones fore and aft, two light ones abeam.
-                new(3000, 50, 10000, 2500, [Weapons.Laser with { Range = 520, Damage = 26 }, Weapons.Laser with { Range = 520, Damage = 26 }, Weapons.Flak],
+                new(4500, 75, 10000, 2500, [Weapons.Laser with { Range = 520, Damage = 26 }, Weapons.Laser with { Range = 520, Damage = 26 }, Weapons.Flak],
                     MinStationLevel: 3, Radius: 34, Hardpoints:
                     [
                         new(HardpointRole.HeavyTurret, 38, 0),
@@ -185,40 +185,40 @@ public static class Buildables
         // Levels 2 and 3 (not in the web version): money spent where it stands rather than on new
         // ground, and a mine worth defending, and hunting.
         [BuildableType.Mine] = new(BuildableType.Mine, "Mine d'astéroïdes", Hull: 700, Shield: 0, ShieldRegen: 0, Radius: 26,
-            Cost: 500, BuildTime: 20, MinStationLevel: 1, Weapons: [], Income: 8,
+            Cost: 650, BuildTime: 30, MinStationLevel: 1, Weapons: [], Income: 8,
             Tiers:
             [
-                new(600, 25, 1100, 0, Income: 11),
-                new(1000, 35, 1500, 0, [Weapons.Flak], MinStationLevel: 2, Income: 14),
+                new(900, 40, 1100, 0, Income: 11),
+                new(1500, 55, 1500, 0, [Weapons.Flak], MinStationLevel: 2, Income: 14),
             ]),
         [BuildableType.Outpost] = new(BuildableType.Outpost, "Avant-poste", Hull: 1000, Shield: 300, ShieldRegen: 5, Radius: 30,
-            Cost: 700, BuildTime: 25, MinStationLevel: 1, Weapons: [Weapons.Flak], Zone: 450,
+            Cost: 900, BuildTime: 30, MinStationLevel: 1, Weapons: [Weapons.Flak], Zone: 450,
             Tiers:
             [
-                new(500, 20, 1500, 450, [Weapons.Flak, Weapons.Laser with { Range = 450, Damage = 14 }], Zone: 600),
-                new(800, 30, 2200, 650, [Weapons.Flak, Weapons.Laser with { Range = 480, Damage = 18 }, Weapons.Laser with { Range = 480, Damage = 18 }], Zone: 750),
+                new(750, 30, 1500, 450, [Weapons.Flak, Weapons.Laser with { Range = 450, Damage = 14 }], Zone: 600),
+                new(1200, 45, 2200, 650, [Weapons.Flak, Weapons.Laser with { Range = 480, Damage = 18 }, Weapons.Laser with { Range = 480, Damage = 18 }], Zone: 750),
             ]),
         [BuildableType.RepairDock] = new(BuildableType.RepairDock, "Dock de réparation", Hull: 900, Shield: 200, ShieldRegen: 5, Radius: 30,
-            Cost: 600, BuildTime: 20, MinStationLevel: 1, Weapons: [], Repair: new(280, 15), NearMines: true,
-            Tiers: [new(700, 25, 1300, 300, Repair: new(380, 22))]),
+            Cost: 750, BuildTime: 25, MinStationLevel: 1, Weapons: [], Repair: new(280, 15), NearMines: true,
+            Tiers: [new(1050, 40, 1300, 300, Repair: new(380, 22))]),
         [BuildableType.IonCannon] = new(BuildableType.IonCannon, "Canon ionique", Hull: 1400, Shield: 400, ShieldRegen: 8, Radius: 26,
-            Cost: 1500, BuildTime: 35, MinStationLevel: 3,
+            Cost: 1900, BuildTime: 45, MinStationLevel: 3,
             // Its bolts tear down shields, three times their damage: at 18 damage a second on hulls
             // and nothing else, it was a dear and weaker platform of a longer reach.
             Weapons: [IonBolt],
             // A little farther, never as far as artillery (950): siege guns stay the answer to defenses.
-            Tiers: [new(2000, 45, 1900, 550, [IonBolt with { Range = 940, Cooldown = 4 }], MinStationLevel: 4)]),
+            Tiers: [new(3000, 70, 1900, 550, [IonBolt with { Range = 940, Cooldown = 4 }], MinStationLevel: 4)]),
         // Research goes on only while one stands; a skirmish gives one beside each station.
         [BuildableType.Lab] = new(BuildableType.Lab, "Laboratoire", Hull: 1200, Shield: 400, ShieldRegen: 5, Radius: 34,
-            Cost: 800, BuildTime: 30, MinStationLevel: 1, Weapons: [],
+            Cost: 1000, BuildTime: 40, MinStationLevel: 1, Weapons: [],
             Tiers:
             [
-                new(1200, 40, 1600, 550, MinStationLevel: 2, Research: 1.2),
-                new(2500, 60, 2200, 750, MinStationLevel: 3, Research: 1.35),
+                new(1800, 60, 1600, 550, MinStationLevel: 2, Research: 1.2),
+                new(3750, 90, 2200, 750, MinStationLevel: 3, Research: 1.35),
             ]),
         // The endgame weapon (not in the web version): one per faction, at the price of a fleet,
         // striking anywhere on the map every four minutes. Bring it down to stop it.
         [BuildableType.StarLance] = new(BuildableType.StarLance, "Lance stellaire", Hull: 8000, Shield: 3000, ShieldRegen: 15, Radius: 52,
-            Cost: 30000, BuildTime: 180, MinStationLevel: Station.SiegeLevel, Weapons: [], Ability: AbilityId.StarLance),
+            Cost: 50000, BuildTime: 300, MinStationLevel: Station.SiegeLevel, Weapons: [], Ability: AbilityId.StarLance),
     };
 }
