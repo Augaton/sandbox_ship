@@ -229,6 +229,7 @@ public static class BattleSaves
                 && OnMap(e.X, e.Y) && e.Radius is > 0 and <= 2000 && Finite(e.Angle) && Finite(e.Speed) && Finite(e.Hull) && Finite(e.MaxHull) && Finite(e.Shield) && Timers(e)
                 && (e.Order is null || Spot(e.Order)) && (e.Queue is null || e.Queue.TrueForAll(Spot)))
             && w.Projectiles.TrueForAll(p => OnMap(p.X, p.Y) && Finite(p.Vx) && Finite(p.Vy) && Finite(p.Speed) && (p.Blast == 0 || p.Blast is > 0 and <= 5000 && OnMap(p.Gx, p.Gy)))
+            && w.Strikes.TrueForAll(s => s.Heading is not double aim || Finite(aim))
             && w.Jumps.TrueForAll(j => OnMap(j.X, j.Y) && w.Factions.ContainsKey(j.Side))
             && w.Mode.Beacons.TrueForAll(b => OnMap(b.X, b.Y) && b.Progress is >= 0 and <= 1)
             && w.Fields.TrueForAll(f => OnMap(f.X, f.Y) && f.Radius is > 0 and <= 5000)

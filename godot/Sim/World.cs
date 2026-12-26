@@ -157,6 +157,11 @@ public sealed class Strike
     public SizeMult Mult = SizeMult.None;
     /// <summary>Seconds before it lands, out of Total.</summary>
     public double Delay, Total;
+    /// <summary>
+    /// A spinal beam's: the way its ship (By) must point for it to fire, its line going with the ship's
+    /// keel until then (AbilitySystem.Carry). Null for a blow that stays where it was aimed.
+    /// </summary>
+    public double? Heading;
 }
 
 /// <summary>Controls of a ship flown by hand.</summary>
