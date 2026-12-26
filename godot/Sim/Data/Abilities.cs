@@ -46,6 +46,8 @@ public static class Abilities
     public const double JamReach = 0.6;
     /// <summary>Delay before the spinal beam fires, and before an orbital strike lands.</summary>
     public const double SpinalCharge = 2, OrbitalDelay = 2.5;
+    /// <summary>Seconds a ship holds its heading once its spinal beam fires: as long as the beam shows.</summary>
+    public const double SpinalHold = 0.8;
     /// <summary>The star lance's blow: seconds of warning, seen by all, then its damage over its whole radius.</summary>
     public const double StarLanceDelay = 5, StarLanceDamage = 9000;
     /// <summary>
@@ -63,7 +65,7 @@ public static class Abilities
         [AbilityId.Barrage] = new(AbilityId.Barrage, "Tir de barrage", "Dégâts +50 % pendant 8 s.", 40, 8, AbilityTarget.Self, Red),
         [AbilityId.Broadside] = new(AbilityId.Broadside, "Bordée", "Toutes les tourelles rechargées, dégâts ×2 pendant 5 s.", 45, 5, AbilityTarget.Self, Red),
         [AbilityId.Spinal] = new(AbilityId.Spinal, "Rayon spinal",
-            "Charge 2 s, puis un rayon de 1200 de long frappe tout ce qui est sur sa ligne (900 dégâts).", 50, 0, AbilityTarget.Point, Gold, Range: 1200),
+            "Le vaisseau s'arrête et tourne sa proue vers le point visé. Après 2 s de charge au moins, un rayon de 1200 de long part de la proue et frappe tout ce qui est sur sa ligne (900 dégâts).", 50, 0, AbilityTarget.Point, Gold, Range: 1200),
         [AbilityId.Taunt] = new(AbilityId.Taunt, "Provocation",
             "Les ennemis à 650 ou moins le prennent pour cible pendant 8 s (sauf ordre d'attaque explicite).", 30, 8, AbilityTarget.Self, Red, Radius: 650),
         [AbilityId.Launch] = new(AbilityId.Launch, "Catapultes",

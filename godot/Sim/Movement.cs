@@ -479,6 +479,18 @@ public static class Movement
     {
         var def = EffectiveDef(world, e);
         e.Ramming = false;
+        if (AbilitySystem.IsActive(world, e, AbilityId.Spinal))
+        {
+            // It stops and brings its bow on the aim of its spinal beam (its pilot does, flown by hand),
+            // then holds it there while the beam leaves: a hull turning under its own beam looked wrong.
+            var aim = AbilitySystem.SpinalAim(world, e);
+            if (e.Pilot is null || aim is null)
+            {
+                Brake(e, def, dt);
+                if (aim is double bow) TurnTowards(e, def, bow, dt);
+                return;
+            }
+        }
         if (e.Pilot is not null)
         {
             Fly(e, def, dt);

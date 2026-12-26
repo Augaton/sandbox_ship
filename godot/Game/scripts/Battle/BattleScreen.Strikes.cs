@@ -359,8 +359,9 @@ public partial class BattleScreen
 
     sealed class SpinalFx
     {
-        /// <summary>-1 on a replica: a strike's caller is not sent.</summary>
-        public int Titan;
+        /// <summary>The ship it leaves, -1 while unknown: a replica is not told a strike's caller (SpinalOf finds it).</summary>
+        public int Titan = -1;
+        public int? By;
         public Side Side;
         public double X, Y, X2, Y2, Since, Fired = -1, SeenAt;
         public List<int> Hit = [];
@@ -371,7 +372,8 @@ public partial class BattleScreen
 
     readonly Dictionary<(double, double, int?), OrbitalFx> orbitals = [];
     readonly Dictionary<(double, double, int?), LanceFx> lanceStrikes = [];
-    readonly Dictionary<(double, double, int?), SpinalFx> spinals = [];
+    /// <summary>A list: a beam's line moves with its ship, it is no key.</summary>
+    readonly List<SpinalFx> spinals = [];
     /// <summary>When each star lance last fired, by id, and the sparks its lens owes.</summary>
     readonly Dictionary<int, double> lanceFired = [], lensOwed = [];
     /// <summary>A lance's shot going up into the sky: its foot, when, how long, how wide and its cells.</summary>
@@ -396,7 +398,7 @@ public partial class BattleScreen
     void ClearStrikeFx()
     {
         foreach (var l in lanceStrikes.Values) l.Zone?.QueueFree();
-        foreach (var s in spinals.Values) s.Beam?.QueueFree();
+        foreach (var s in spinals) s.Beam?.QueueFree();
         orbitals.Clear();
         lanceStrikes.Clear();
         spinals.Clear();
@@ -594,13 +596,41 @@ public partial class BattleScreen
         }
     }
 
+    /// <summary>How far a beam's start may be from where it was last seen, or from its ship's center, on a replica.</summary>
+    const double SpinalStray = 60;
+
+    /// <summary>What is shown of a spinal beam, its line brought to where the strike has it now.</summary>
+    SpinalFx SpinalOf(Strike s)
+    {
+        var b = spinals.Find(q => q.Side == s.Side && q.By == s.By && (s.By is not null || Worlds.Hypot(q.X - s.X, q.Y - s.Y) < SpinalStray));
+        if (b is null) spinals.Add(b = new SpinalFx { By = s.By, Side = s.Side });
+        // Fired, it stays where it struck.
+        if (b.Fired < 0) (b.X, b.Y, b.X2, b.Y2) = (s.X, s.Y, s.X2, s.Y2);
+        if (b.Titan < 0)
+        {
+            var ship = World.Entities.Get(s.By) ?? World.Entities.FirstOrDefault(e => e.Kind == EntityKind.Ship && e.Side == s.Side
+                && e.Abilities.Exists(a => a.Id == AbilityId.Spinal) && Worlds.Hypot(e.X - s.X, e.Y - s.Y) < SpinalStray);
+            b.Titan = ship?.Id ?? -1;
+        }
+        return b;
+    }
+
+    /// <summary>
+    /// The way a beam runs: out of its ship's bow while it charges, one with the hull as it is drawn (a
+    /// replica gets the strike by jerks); once fired, or its ship unseen, as the strike has it.
+    /// </summary>
+    Vector2 SpinalWay(SpinalFx b)
+    {
+        if (b.Fired < 0 && World.Entities.Get(b.Titan) is { } ship && CanSee(ship)) return Vector2.Right.Rotated((float)ship.Angle);
+        return new Vector2((float)(b.X2 - b.X), (float)(b.Y2 - b.Y)).Normalized();
+    }
+
     /// <summary>The spinal beam fires: flashes on the hulls it crosses, smoke thrown out of the bow, a recoil, a short shake.</summary>
     void SpinalFired(Strike s)
     {
-        var key = (s.X, s.Y, s.By);
-        if (!spinals.TryGetValue(key, out var b)) spinals[key] = b = new SpinalFx { Titan = s.By ?? -1, Side = s.Side, X = s.X, Y = s.Y, X2 = s.X2, Y2 = s.Y2, SeenAt = Seconds };
+        var b = SpinalOf(s);
         if (b.Fired >= 0) return;
-        b.Fired = Seconds;
+        (b.Fired, b.SeenAt) = (Seconds, Seconds);
         b.Since = Abilities.SpinalCharge;
         var (dx, dy) = (s.X2 - s.X, s.Y2 - s.Y);
         var len = Math.Max(1, Math.Sqrt(dx * dx + dy * dy));
@@ -719,8 +749,7 @@ public partial class BattleScreen
                 }
                 case StrikeKind.Beam:
                 {
-                    var key = (s.X, s.Y, s.By);
-                    if (!spinals.TryGetValue(key, out var b)) spinals[key] = b = new SpinalFx { Titan = s.By ?? -1, Side = s.Side, X = s.X, Y = s.Y, X2 = s.X2, Y2 = s.Y2, SeenAt = now };
+                    var b = SpinalOf(s);
                     (b.Since, b.SeenAt) = (since, now);
                     break;
                 }
@@ -868,14 +897,15 @@ public partial class BattleScreen
 
     void SyncSpinals(double now, double delta, Rect2 rect)
     {
-        foreach (var (key, b) in spinals)
+        for (var i = spinals.Count - 1; i >= 0; i--)
         {
+            var b = spinals[i];
             var titan = World.Entities.Get(b.Titan);
             var view = titan is not null ? views.GetValueOrDefault(titan.Id) : null;
             var t = b.Fired >= 0 ? now - b.Fired : -1;
             var over = (b.Fired < 0 && now - b.SeenAt > StrikeGrace) || t > 0.8 + 2 * BeamScars;
-            var ang = Math.Atan2(b.Y2 - b.Y, b.X2 - b.X);
-            var (ux, uy) = (Math.Cos(ang), Math.Sin(ang));
+            var dir = SpinalWay(b);
+            var (ux, uy) = ((double)dir.X, (double)dir.Y);
             // On the titan: the trail up its spine during the charge, the bow hot at its end and cooling after the shot.
             if (view is not null && titan is not null && FxOf(view) is { Geo: { } g } fx)
             {
@@ -912,7 +942,7 @@ public partial class BattleScreen
             if (over)
             {
                 b.Beam?.QueueFree();
-                spinals.Remove(key);
+                spinals.RemoveAt(i);
                 continue;
             }
             // Sparks from the hulls it crosses while it holds.
@@ -938,7 +968,7 @@ public partial class BattleScreen
             // The beam itself.
             var bow = titan is not null && CanSee(titan) && Bow(titan) is { } at ? at : new Vector2((float)b.X, (float)b.Y);
             var end = new Vector2((float)b.X2, (float)b.Y2);
-            var len = Math.Max(1, (end - bow).Dot(new Vector2((float)ux, (float)uy)));
+            var len = Math.Max(1, (end - bow).Dot(dir));
             var seen = rect.Grow(80).Intersects(new Rect2(bow, Vector2.Zero).Expand(end));
             if (w <= 0 || !seen)
             {
@@ -958,10 +988,9 @@ public partial class BattleScreen
                 var race = titan is not null ? Palette.Of(World, titan.Side) : Palette.Hex(0xe8a13a);
                 made.SetShaderParameter(RaceParam, new Vector3(race.R, race.G, race.B));
             }
-            var dir = new Vector2((float)ux, (float)uy);
             b.Beam.Visible = true;
             b.Beam.Position = bow + dir * (float)(n * ps / 2);
-            b.Beam.Rotation = (float)ang;
+            b.Beam.Rotation = dir.Angle();
             b.Beam.Scale = new Vector2((float)(n * ps / 4), (float)(mm * ps / 4));
             var mat = b.Material!;
             mat.SetShaderParameter(NParam, n);
@@ -1088,12 +1117,11 @@ public partial class BattleScreen
                 Silhouette(g, e, v, new Color(1, 1, 1, (float)a));
             }
         }
-        foreach (var b in spinals.Values)
+        foreach (var b in spinals)
         {
             // The warning shows to all, from where the beam was aimed when its titan is unknown or unseen.
             var titan = World.Entities.Get(b.Titan) is { } t0 && CanSee(t0) ? t0 : null;
-            var ang = Math.Atan2(b.Y2 - b.Y, b.X2 - b.X);
-            var dir = new Vector2((float)Math.Cos(ang), (float)Math.Sin(ang));
+            var dir = SpinalWay(b);
             var bow = titan is not null && Bow(titan) is { } at ? at : new Vector2((float)b.X, (float)b.Y);
             var len = Math.Max(1, (new Vector2((float)b.X2, (float)b.Y2) - bow).Dot(dir));
             var pale = Palette.Of(World, b.Side).Lerp(Colors.White, 0.5f);

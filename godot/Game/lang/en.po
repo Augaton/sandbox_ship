@@ -2773,8 +2773,8 @@ msgid "Rayon spinal"
 msgstr "Spinal ray"
 
 #: Sim/Data/Abilities.cs
-msgid "Charge 2 s, puis un rayon de 1200 de long frappe tout ce qui est sur sa ligne (900 dégâts)."
-msgstr "Charges 2 s, then a ray 1200 long hits everything in its line (900 damage)."
+msgid "Le vaisseau s'arrête et tourne sa proue vers le point visé. Après 2 s de charge au moins, un rayon de 1200 de long part de la proue et frappe tout ce qui est sur sa ligne (900 dégâts)."
+msgstr "The ship stops and turns its bow to the point aimed at. After charging for at least 2 s, a ray 1200 long leaves the bow and hits everything in its line (900 damage)."
 
 #: Sim/Data/Abilities.cs
 msgid "Les ennemis à 650 ou moins le prennent pour cible pendant 8 s (sauf ordre d'attaque explicite)."
