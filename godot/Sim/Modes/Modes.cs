@@ -212,6 +212,9 @@ public static class Modes
             && ((m.Flagships.TryGetValue(e.Side, out var id) && id == e.Id) || (m.Escorts.TryGetValue(e.Side, out var escort) && escort.Contains(e.Id)));
     }
 
+    /// <summary>A ship whose loss loses the battle (a flagship, the convoy's transport): out of guns, it is not thrown at a foe unless told to.</summary>
+    public static bool Precious(World world, Entity e) => world.Mode.Flagships.ContainsValue(e.Id) || e.Id == world.Mode.Convoy;
+
     /// <summary>A ship or structure down, before it leaves the world: what the mode counts of it.</summary>
     public static void Downed(World world, Entity e)
     {

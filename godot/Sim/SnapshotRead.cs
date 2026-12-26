@@ -607,9 +607,10 @@ public static partial class Snapshot
         {
             var stance = r.ReadByte();
             e.Mending = (stance & MendingBit) != 0;
-            e.Stance = Wire.Known<Stance>(stance & ~MendingBit);
+            e.Ramming = (stance & RammingBit) != 0;
+            e.Stance = Wire.Known<Stance>(stance & ~(MendingBit | RammingBit));
         }
-        else (e.Stance, e.Mending) = (Stance.Defensive, false);
+        else (e.Stance, e.Mending, e.Ramming) = (Stance.Defensive, false, false);
         if ((has & Has.Plan) != 0) ReadPlan(r, e);
         else e.Queue?.Clear();
     }
@@ -762,6 +763,7 @@ public static partial class Snapshot
         Tag.BeaconLost => new BeaconLost(r.ReadVarint(), r.ReadSide()),
         Tag.FlagshipLost => new FlagshipLost(r.ReadSide(), r.ReadSingle(), r.ReadSingle()),
         Tag.ClockWarning => new ClockWarning(r.ReadSingle()),
+        Tag.Collided => new Collided(Finite(r), Finite(r), r.ReadVarint(), r.ReadVarint(), Amount(r)),
         Tag.Intercepted => new Intercepted(r.ReadSingle(), r.ReadSingle(), r.ReadSide()),
         Tag.Promoted => new Promoted(r.ReadVarint(), r.ReadSide(), r.ReadByte() is var rank && rank is >= 1 and <= Veterans.MaxRank ? rank : throw new InvalidDataException($"Rang {rank}")),
         Tag.CrewNews => new CrewNews(r.ReadVarint(), r.ReadSide(), Crew(r), r.ReadEnum<CrewFate>()),

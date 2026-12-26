@@ -108,8 +108,8 @@ public sealed class SpatialGrid
         for (var k = 0; k < list.Count; k++)
         {
             var e = list[k];
-            // Far enough to reach: a long hull's keel ends short of its radius, by its beam (Worlds.Gap).
-            var reach = Math.Max(e.Radius, e.Beam);
+            // Far enough to reach: a long hull as far as its bow, past where its keel ends for the guns (Worlds.Gap).
+            var reach = Math.Max(e.Bow, e.Beam);
             x0 = Math.Min(x0, e.X - reach);
             y0 = Math.Min(y0, e.Y - reach);
             x1 = Math.Max(x1, e.X + reach);
@@ -133,17 +133,17 @@ public sealed class SpatialGrid
         public Query Near(double x, double y, double r, int sideMask) => new(grid, x, y, r, pass, sideMask, null);
 
         /// <summary>
-        /// As Near around `e` within its radius, less the cells none of whose entities comes within
+        /// As Near around `e` as far as its bow, less the cells none of whose entities comes within
         /// their reach and e's of where e stands as the query reaches the cell, along either axis:
         /// e may be pushed on the way (separation). The pass moves entities: Moved keeps the boxes true.
         /// </summary>
-        public Query Around(Entity e) => new(grid, e.X, e.Y, e.Radius, pass, -1, e);
+        public Query Around(Entity e) => new(grid, e.X, e.Y, e.Bow, pass, -1, e);
 
         /// <summary>An entity of `cell` has moved: the cell's box, if already worked out in this pass, takes in where it now is.</summary>
         public void Moved(int cell, Entity e)
         {
             if (stamps![cell] != pass) return;
-            var reach = Math.Max(e.Radius, e.Beam);
+            var reach = Math.Max(e.Bow, e.Beam);
             var (x0, y0, x1, y1) = (e.X - reach, e.Y - reach, e.X + reach, e.Y + reach);
             // As in Box: a place that is not a number leaves the cell never left out.
             if (double.IsNaN(x0 + y0 + x1 + y1)) (x0, y0, x1, y1) = (double.NegativeInfinity, double.NegativeInfinity, double.PositiveInfinity, double.PositiveInfinity);
@@ -237,8 +237,8 @@ public sealed class SpatialGrid
             var (l, t, r, b) = (left, top, right, bottom);
             if (around is { } e)
             {
-                // As far as it pushes or is pushed: its radius, or a long hull's beam where that is wider.
-                var reach = Math.Max(e.Radius, e.Beam) + Margin;
+                // As far as it pushes or is pushed: its bow, or a long hull's beam where that is wider.
+                var reach = Math.Max(e.Bow, e.Beam) + Margin;
                 (l, t, r, b) = (e.X - reach, e.Y - reach, e.X + reach, e.Y + reach);
             }
             // Not a number on either side: never left out (every comparison would say no).

@@ -677,6 +677,8 @@ public static class Ai
         foreach (var e in world.Entities)
         {
             if (e.Side != f.Id || e.Kind != EntityKind.Ship || e.Launched || e.Size == SizeClass.Small || e.Pilot is not null) continue;
+            // Its turrets do not come back: out of guns, a ship is worth more as a ram than mended.
+            if (e.Guns == 0 && !Modes.Precious(world, e)) continue;
             var limit = e.Order?.Type == OrderType.AttackMove ? waveLimit : 0.3;
             if (e.Retreating && e.Hull >= e.MaxHull * 0.85)
             {

@@ -238,11 +238,16 @@ public static class Worlds
                 parent.MaxEngines++;
             }
             if (slot.Role == HardpointRole.Shield) parent.ShieldGens = (parent.ShieldGens ?? 0) + 1;
+            if (Arms(e, parent)) parent.Guns = (parent.Guns ?? 0) + 1;
             Structures.ArmStationPart(world, e);
             // A ship engages from as far as its longest-reaching turret.
             if (parent.Kind == EntityKind.Ship) parent.Range = Math.Max(parent.Range, e.Range);
         }
     }
+
+    /// <summary>Whether a part is one its ship fights with (Entity.Guns): a turret, and a carrier's hangar, whose craft are its weapon.</summary>
+    static bool Arms(Entity part, Entity ship) =>
+        ship.Kind == EntityKind.Ship && (part.Weapons.Count > 0 || (part.Hangar is not null && ship.Cls == ShipClass.Carrier));
 
     static void PlaceOnParent(Entity e, Entity p)
     {
@@ -413,6 +418,7 @@ public static class Worlds
             if (parent?.Kind == EntityKind.Structure) parent.Rebuild.Add(new Rebuild(Ids.Role(e.Type), e.Ox, e.Oy));
             if (parent is not null && e.Type == "engine" && parent.Engines > 0) parent.Engines--;
             if (parent is not null && e.Type == "shield" && parent.ShieldGens > 0) parent.ShieldGens--;
+            if (parent is not null && parent.Guns > 0 && Arms(e, parent)) parent.Guns--;
             dead.AddRange(ChildrenOf(world, e.Id));
             if (e.Type == "station" && world.Factions.TryGetValue(e.Side, out var sf) && sf.StationId == e.Id)
             {

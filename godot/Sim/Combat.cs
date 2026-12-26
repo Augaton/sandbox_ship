@@ -240,6 +240,8 @@ public static class Combat
         {
             if (t.Side == e.Side) continue;
             var d = Reach(e, t);
+            // Out of guns, it looks for something to ram (Movement.Prey): craft fly over it.
+            if (e.Guns == 0 && t.Size == SizeClass.Small) continue;
             // A pod is shot in passing, within reach, never chased: fleeing home, it would drag its hunters under its station's guns.
             if (d >= range || (d >= e.Range && t.Pod)) continue;
             var beat = best is null ? 0 : bestScore / edge;

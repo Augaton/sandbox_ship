@@ -1,7 +1,8 @@
 // Steering, piloting, separation and orders. Port of src/sim/movement.ts, plus rules of this
 // version only: ships ordered together move as one fleet (MoveGroup), launched craft escort
 // their carrier and go for what it fights, and ships keep out of reach of what they outrange,
-// get out of the way of blows coming down, and fall back to be repaired.
+// get out of the way of blows coming down, and fall back to be repaired; big hulls go around each
+// other, and a ship out of guns rams.
 using SandboxShip.Sim.Data;
 using static SandboxShip.Sim.Worlds;
 
@@ -40,6 +41,9 @@ public static class Movement
     /// <summary>Separation's cell of each heavy, in the order they were added: per thread, as above.</summary>
     [ThreadStatic] static List<int>? heavyCells;
     static List<int> HeavyCells => heavyCells ??= [];
+    /// <summary>The big ships, gathered once for the ships' steering (Skirt): per thread, as above, and empty outside of it.</summary>
+    [ThreadStatic] static List<Entity>? bigHulls;
+    static List<Entity> BigHulls => bigHulls ??= [];
 
     /// <summary>A fleet member this much further from its place than the leader is a straggler: it catches up at full speed.</summary>
     const double Straggler = 150;
@@ -76,6 +80,7 @@ public static class Movement
         }
         // Around the terrain in the way, if any; the way left is still the one to the point.
         var way = world.Terrain.Count > 0 ? Terrains.Around(world, e, x, y) : new Point(x, y);
+        if (def.Size == SizeClass.Large) way = Skirt(world, e, way);
         var diff = TurnTowards(e, def, Math.Atan2(way.Y - e.Y, way.X - e.X), dt);
         var align = Math.Cos(diff);
         // Fastest speed from which the ship can still stop over the remaining distance.
@@ -84,6 +89,46 @@ public static class Movement
         var dv = def.Accel * dt;
         e.Speed += Math.Max(-dv, Math.Min(dv, target - e.Speed));
         return false;
+    }
+
+    /// <summary>Room a big hull leaves between itself and another it goes around, and how many seconds ahead it looks for one.</summary>
+    const double SkirtRoom = 20, Lookout = 5;
+
+    /// <summary>
+    /// Where a big ship heading for `way` steers instead to go around the first big hull across its
+    /// path: abeam of it, on the side it already passes on, or to starboard when they meet bow to
+    /// bow, so that both turn away from each other. Not what it goes to, nor its own fleet, which
+    /// keeps its places; a ram minds no foe.
+    /// </summary>
+    static Point Skirt(World world, Entity e, Point way)
+    {
+        var (dx, dy) = (way.X - e.X, way.Y - e.Y);
+        var len = Hypot(dx, dy);
+        if (len < 1) return way;
+        var (ux, uy) = (dx / len, dy / len);
+        var speed = Math.Max(e.Speed, 10);
+        var firstAt = len;
+        foreach (var o in BigHulls)
+        {
+            if (o == e) continue;
+            var (rx, ry) = (o.X - e.X, o.Y - e.Y);
+            var along = rx * ux + ry * uy;
+            if (along <= 0 || along >= firstAt || along + o.Bow > len) continue;
+            var (c, s) = (Math.Cos(o.Angle), Math.Sin(o.Angle));
+            // Closing in on it, and soon there.
+            var gain = speed - o.Speed * (c * ux + s * uy);
+            if (gain <= 0 || along - e.Bow - o.Bow > gain * Lookout) continue;
+            // How far off the path it lies (to starboard above 0), and how much of the path it takes, by the way it lies across.
+            var side = ry * ux - rx * uy;
+            var room = o.Girth + (o.Beam > 0 ? (o.Bow - o.Beam) * Math.Abs(s * ux - c * uy) : 0) + e.Girth + SkirtRoom;
+            if (Math.Abs(side) >= room) continue;
+            if (o.Order?.Group is { } fleet && fleet == e.Order?.Group) continue;
+            if (e.Ramming && Foes(world, e.Side, o.Side)) continue;
+            firstAt = along;
+            var to = side > room * 0.2 ? -room : room;
+            way = new Point(o.X - uy * to, o.Y + ux * to);
+        }
+        return way;
     }
 
     public static void Brake(Entity e, Motion def, double dt) => e.Speed = Math.Max(0, e.Speed - def.Accel * dt);
@@ -385,9 +430,54 @@ public static class Movement
         if (Ships.Defs[e.Cls].Repair is null || !Attend(world, e, def, dt)) Engage(world, e, def, t, dt);
     }
 
+    /// <summary>
+    /// The foe a ship out of guns goes for, to ram it: the one it was ordered to attack, else the
+    /// one it picked, near its post if it keeps one; the whole ship or structure, for a part. None
+    /// for a ship told to move, holding its place or passive, nor for one its side cannot lose
+    /// (Modes.Precious), but on an order to attack. Craft fly over it: it never catches them.
+    /// </summary>
+    static Entity? Prey(World world, Entity e)
+    {
+        if (e.Guns != 0) return null;
+        var o = e.Order;
+        Entity? t;
+        if (o?.Type == OrderType.Attack)
+        {
+            t = world.Entities.Get(o.TargetId);
+            if (t is null || !Foes(world, e.Side, t.Side) || !Vision.IsVisible(world, e.Side, t)) return null;
+        }
+        else
+        {
+            if (o?.Type is OrderType.Move or OrderType.Bombard || e.Stance is Stance.Hold or Stance.Passive || Modes.Precious(world, e)) return null;
+            t = HostileTarget(world, e);
+            if (t is null || (o is null && e.Stance != Stance.Aggressive && Dist(t, new Point(e.GuardX, e.GuardY)) >= Leash)) return null;
+        }
+        t = AbilitySystem.OwnerOf(world, t);
+        return t.Size == SizeClass.Small ? null : t;
+    }
+
+    /// <summary>A ram's engines at full power: twice its speed and its thrust, as the afterburner's, which adds nothing to it.</summary>
+    public const double RamBoost = 2;
+
+    /// <summary>How many seconds ahead a ram aims, at most, at where its prey will be.</summary>
+    const double RamLead = 4;
+
+    /// <summary>Charges `t`, bow first, without ever braking: what it does once there is Collisions.Hit.</summary>
+    static void Ram(World world, Entity e, Motion def, Entity t, double dt)
+    {
+        var boost = AbilitySystem.IsActive(world, e, AbilityId.Sprint) ? 1 : RamBoost;
+        Paced.Speed = def.Speed * boost;
+        Paced.Accel = def.Accel * boost;
+        Paced.TurnRate = def.TurnRate;
+        Paced.Size = def.Size;
+        var ahead = Math.Min(RamLead, Dist(e, t) / Math.Max(1, Paced.Speed)) * t.Speed;
+        SteerTo(world, e, Paced, t.X + Math.Cos(t.Angle) * ahead, t.Y + Math.Sin(t.Angle) * ahead, dt, double.NegativeInfinity);
+    }
+
     static void UpdateShip(World world, Entity e, double dt)
     {
         var def = EffectiveDef(world, e);
+        e.Ramming = false;
         if (e.Pilot is not null)
         {
             Fly(e, def, dt);
@@ -397,6 +487,13 @@ public static class Movement
         var arrive = Math.Max(6, e.Radius * 0.3) + (o?.Slack ?? 0);
         // Holding the line: no stepping aside, no falling back, no chase.
         var hold = e.Stance == Stance.Hold;
+        // Nothing left to fight with but its hull: before dodging or falling back, neither gives it its turrets back.
+        if (Prey(world, e) is { } prey)
+        {
+            (e.Ramming, e.Mending) = (true, false);
+            Ram(world, e, def, prey, dt);
+            return;
+        }
         // Out of a blow coming down first, unless the player said where to go.
         if (o?.Type != OrderType.Move && !hold && Dodge(world, e) is { } way)
         {
@@ -562,6 +659,9 @@ public static class Movement
 
     public static void UpdateShips(World world, double dt)
     {
+        var big = BigHulls;
+        big.Clear();
+        foreach (var e in world.Entities) if (e.Kind == EntityKind.Ship && e.Size == SizeClass.Large) big.Add(e);
         foreach (var e in world.Entities)
         {
             if (e.Kind != EntityKind.Ship) continue;
@@ -569,6 +669,7 @@ public static class Movement
             e.X += Math.Cos(e.Angle) * e.Speed * dt;
             e.Y += Math.Sin(e.Angle) * e.Speed * dt;
         }
+        big.Clear();
     }
 
     /// <summary>Ships thrown aside (Entity.KnockX/Y) drift with it, and it dies out within a second or so.</summary>
@@ -588,7 +689,8 @@ public static class Movement
     /// <summary>
     /// Pushes overlapping ships apart and out of structures; heavier ships move less. Small craft
     /// fly above the others (the view gives them their height): they overlap any ship and are
-    /// only pushed out of structures.
+    /// only pushed out of structures. Foes that touch hit each other, and a ram what it runs into
+    /// (Collisions.Hit).
     /// </summary>
     public static void Separate(World world)
     {
@@ -604,12 +706,19 @@ public static class Movement
         heavies.Clear();
         structures.Clear();
         cellOf.Clear();
+        var bow = 0.0;
         foreach (var e in world.Entities)
         {
-            if (Heavy(e)) heavies.Add(e);
+            if (Heavy(e))
+            {
+                heavies.Add(e);
+                bow = Math.Max(bow, e.Bow);
+            }
             if (e.Kind == EntityKind.Structure) structures.Add(e);
         }
-        heavies.MaxRadius = structures.MaxRadius = world.Grid.MaxRadius;
+        structures.MaxRadius = world.Grid.MaxRadius;
+        // As far as the longest bow reaches.
+        heavies.MaxRadius = Math.Max(world.Grid.MaxRadius, bow);
         // The cell each heavy went to, in the same order: its cell's box follows it as it is pushed,
         // so that a ship's query skips the cells that hold nothing within reach of it as it stands.
         foreach (var e in world.Entities)
@@ -634,6 +743,7 @@ public static class Movement
                     var b = q.Current;
                     if (b.Kind == EntityKind.Structure)
                     {
+                        if (a.Ramming) Breach(world, a, b);
                         PushOut(a, b);
                         continue;
                     }
@@ -643,19 +753,25 @@ public static class Movement
                     var dx = b.X - a.X;
                     var dy = b.Y - a.Y;
                     var longHull = a.Beam > 0 || b.Beam > 0;
-                    var bound = longHull ? a.Radius + b.Radius : min;
+                    var bound = longHull ? a.Bow + b.Bow : min;
                     if (Math.Abs(dx) >= bound || Math.Abs(dy) >= bound) continue;
+                    var (ax, ay, bx, by) = (a.X, a.Y, b.X, b.Y);
                     if (longHull)
                     {
                         // A long hull: apart from the nearest points of the two keels, by their girths.
-                        var (ax, ay) = Worlds.Keel(a, b.X, b.Y);
-                        var (bx, by) = Worlds.Keel(b, ax, ay);
-                        (ax, ay) = Worlds.Keel(a, bx, by);
+                        (ax, ay, bx, by) = Collisions.Nearest(a, b);
                         (dx, dy) = (bx - ax, by - ay);
                         min = (a.Girth + b.Girth) * 0.9;
                     }
                     var d = Hypot(dx, dy);
                     if (d >= min) continue;
+                    if (longHull && d < 1e-3)
+                    {
+                        // Keels across each other: no side to push to but the way from one middle to the other.
+                        (dx, dy) = (b.X - a.X, b.Y - a.Y);
+                        d = Hypot(dx, dy);
+                        if (d > 0) (dx, dy, d) = (dx / d, dy / d, 1);
+                    }
                     if (d == 0)
                     {
                         dx = Math.Cos(a.Id);
@@ -666,6 +782,13 @@ public static class Movement
                     var ma = a.Radius * a.Radius;
                     var mb = b.Radius * b.Radius;
                     var wa = mb / (ma + mb);
+                    if (Foes(world, a.Side, b.Side))
+                        Collisions.Hit(world, a, b, (ax * b.Girth + bx * a.Girth) / (a.Girth + b.Girth), (ay * b.Girth + by * a.Girth) / (a.Girth + b.Girth), dx / d, dy / d);
+                    if (longHull)
+                    {
+                        Collisions.Swing(a, ax, ay, -dx * push * wa, -dy * push * wa);
+                        Collisions.Swing(b, bx, by, dx * push * (1 - wa), dy * push * (1 - wa));
+                    }
                     a.X -= dx * push * wa;
                     a.Y -= dy * push * wa;
                     b.X += dx * push * (1 - wa);
@@ -685,12 +808,23 @@ public static class Movement
     /// <summary>What pushes in separation: structures and every ship but small craft.</summary>
     static bool Heavy(Entity e) => e.Kind == EntityKind.Structure || (e.Kind == EntityKind.Ship && e.Size != SizeClass.Small);
 
+    /// <summary>A ram against a foe's structure, if it touches it: the blow, before it is pushed out.</summary>
+    static void Breach(World world, Entity a, Entity s)
+    {
+        if (!Foes(world, a.Side, s.Side)) return;
+        var (kx, ky) = Collisions.Keel(a, s.X, s.Y);
+        var (dx, dy) = (s.X - kx, s.Y - ky);
+        var d = Hypot(dx, dy);
+        if (d >= a.Girth + s.Radius || d == 0) return;
+        Collisions.Hit(world, a, s, kx + dx / d * a.Girth, ky + dy / d * a.Girth, dx / d, dy / d);
+    }
+
     static void PushOut(Entity a, Entity s)
     {
         if (a.Beam > 0)
         {
             // A long hull: its keel's nearest point kept its beam off the structure.
-            var (kx, ky) = Worlds.Keel(a, s.X, s.Y);
+            var (kx, ky) = Collisions.Keel(a, s.X, s.Y);
             var (ox, oy) = (kx - s.X, ky - s.Y);
             var (gap, room) = (Hypot(ox, oy), a.Beam + s.Radius);
             if (gap >= room || gap == 0) return;
@@ -906,7 +1040,7 @@ public static class Movement
         var py = Math.Max(0, Math.Min(world.Height, y));
         foreach (var st in structures)
         {
-            var min = st.Radius + s.Radius + 4;
+            var min = st.Radius + s.Bow + 4;
             var dx = px - st.X;
             var dy = py - st.Y;
             var d = Hypot(dx, dy);

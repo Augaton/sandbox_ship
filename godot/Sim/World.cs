@@ -225,6 +225,13 @@ public sealed class Entity : IPoint
     public int MaxEngines;
     /// <summary>Shield generators still standing; null when the shields need none.</summary>
     public int? ShieldGens;
+    /// <summary>
+    /// What it fights with, still standing: its armed turrets, a carrier's hangars with them; null for
+    /// a ship whose guns are its own, which never runs out of them. At 0 it rams (Movement.Prey).
+    /// </summary>
+    public int? Guns;
+    /// <summary>Out of guns, it charges a foe this step, its engines at full power (Movement.Ram).</summary>
+    public bool Ramming;
     /// <summary>Set while the player flies this ship by hand.</summary>
     public Pilot? Pilot;
     /// <summary>Its abilities, its class's own first; big ships have several (not in the web version).</summary>
@@ -285,6 +292,12 @@ public sealed class Entity : IPoint
 
     /// <summary>Half its width: its beam for a long hull, else its radius.</summary>
     public double Girth => Beam > 0 ? Beam : Radius;
+
+    /// <summary>
+    /// How far its hull runs from its middle, as another meets it: a long hull's bow, where it is
+    /// drawn (a sprite is 2.5 radii long); its radius for anything round.
+    /// </summary>
+    public double Bow => Beam > 0 ? Radius * 1.25 : Radius;
 
     /// <summary>An escape pod (Rescues.cs): no warship, left out of whatever counts ships.</summary>
     public bool Pod => Kind == EntityKind.Ship && Cls == ShipClass.EscapePod;
@@ -477,6 +490,8 @@ public sealed record Destroyed(int Id, EntityKind Kind, string EntityType, Side 
 public sealed record Hit(double X, double Y, WeaponKind Kind, int TargetId, Side Side, int? ShieldId) : SimEvent;
 /// <summary>Point defense of side `Side` shot a torpedo or a missile down at (X, Y) (not in the web version).</summary>
 public sealed record Intercepted(double X, double Y, Side Side) : SimEvent;
+/// <summary>The hulls of A and B, two foes, met at (X, Y), each taking `Damage` (Collisions.cs, not in the web version).</summary>
+public sealed record Collided(double X, double Y, int A, int B, double Damage) : SimEvent;
 public sealed record Built(int Id) : SimEvent;
 /// <summary>A ship left the shipyard (not in the web version: the view greets big ones).</summary>
 public sealed record Delivered(int Id) : SimEvent;

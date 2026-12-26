@@ -56,10 +56,13 @@ public static partial class Snapshot
     /// 20: how long an entity stays jammed (its hull shows it).
     /// 21: no more fleet cap in a battle (the empire's, on the galaxy map, is not the battle's): neither the cap nor the viewer's arrival point.
     /// 22: a skirmish's free port, in the state of the standard rules.
+    /// 23: two hulls that hit each other (Collided), and a ship of the viewer's that rams, in its stance's byte.
     /// </summary>
-    public const ushort Version = 22;
+    public const ushort Version = 23;
     /// <summary>In a stance's byte: the ship is falling back to be repaired (Mending). The flags have no bit left, and few ships are.</summary>
     const byte MendingBit = 0x80;
+    /// <summary>In a stance's byte too: the ship is out of guns and rams (Ramming).</summary>
+    const byte RammingBit = 0x40;
     const uint Magic = 0x504E5353;
 
     /// <summary>Room around the team's sight within which shots and blows still show: they fly in from the dark.</summary>
@@ -102,6 +105,7 @@ public static partial class Snapshot
     {
         Destroyed = 1, Hit, Built, Delivered, Researched, AbilityUsed, StrikeLanded, Rebuilt, Victory, RaidWon, LanceOnline,
         WaveIncoming, WaveCleared, BeaconTaken, BeaconLost, FlagshipLost, ClockWarning, Intercepted, Promoted, CrewNews,
+        Collided,
     }
 
     /// <summary>
@@ -604,7 +608,7 @@ public static partial class Snapshot
             | (e.Income > 0 ? Has.Income : 0) | (e.Engines is not null ? Has.Engines : 0) | (e.ShieldGens is not null ? Has.ShieldGens : 0)
             | (e.Launched ? Has.Launched : 0)
             | (own && e.Pilot is not null ? Has.Pilot : 0) | (own && e.Order is not null ? Has.Order : 0) | (own ? Has.Range : 0)
-            | (e.Rank > 0 || own && e.Xp > 0 ? Has.Rank : 0) | (own && (e.Stance != Stance.Defensive || e.Mending) ? Has.Stance : 0)
+            | (e.Rank > 0 || own && e.Xp > 0 ? Has.Rank : 0) | (own && (e.Stance != Stance.Defensive || e.Mending || e.Ramming) ? Has.Stance : 0)
             | (own && (e.Order?.Route is not null || e.Queue is { Count: > 0 }) ? Has.Plan : 0);
         w.Write((ushort)has);
         if ((has & Has.Weapons) != 0) w.Write7BitEncodedInt(e.Weapons.Count);
@@ -659,7 +663,7 @@ public static partial class Snapshot
             if (own) w.Write((float)e.Xp);
             if (e.Rank >= Veterans.MaxRank) w.Write((byte)e.Doctrine);
         }
-        if ((has & Has.Stance) != 0) w.Write((byte)((byte)e.Stance | (e.Mending ? MendingBit : 0)));
+        if ((has & Has.Stance) != 0) w.Write((byte)((byte)e.Stance | (e.Mending ? MendingBit : 0) | (e.Ramming ? RammingBit : 0)));
         if ((has & Has.Plan) != 0)
         {
             var route = e.Order?.Route ?? [];
@@ -817,6 +821,7 @@ public static partial class Snapshot
         Destroyed d => Allies(world, d.Side, viewer) || sight.Sees(d.X, d.Y),
         Hit h => Allies(world, h.Side, viewer) || sight.Sees(h.X, h.Y),
         Intercepted i => Allies(world, i.Side, viewer) || sight.Sees(i.X, i.Y),
+        Collided c => shown.Contains(c.A) || shown.Contains(c.B) || sight.Sees(c.X, c.Y),
         Built b => shown.Contains(b.Id) || world.Entities.Get(b.Id) is { Type: "starLance" },
         LanceOnline => true,
         Delivered d => shown.Contains(d.Id),
@@ -956,6 +961,14 @@ public static partial class Snapshot
             case ClockWarning cw:
                 w.Write((byte)Tag.ClockWarning);
                 w.Write((float)cw.Left);
+                break;
+            case Collided c:
+                w.Write((byte)Tag.Collided);
+                w.Write((float)c.X);
+                w.Write((float)c.Y);
+                w.Write7BitEncodedInt(c.A);
+                w.Write7BitEncodedInt(c.B);
+                w.Write((float)c.Damage);
                 break;
             case Intercepted i:
                 w.Write((byte)Tag.Intercepted);

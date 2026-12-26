@@ -151,8 +151,9 @@ public static class Protocol
     /// and the time before it is carried off; the FleetHeld event; the nomads level in the chart).
     /// 39: commands 18 and galaxy snapshots 17 (no more bundle of terms, one ancient weapon; victory by control, its lobby setting).
     /// 40: battle snapshots 22 (a skirmish's free port), its lobby setting.
+    /// 41: battle snapshots 23 (hulls that hit each other, a ship that rams).
     /// </summary>
-    public const int Version = 40;
+    public const int Version = 41;
     /// <summary>Where a host listens for players, unless told otherwise.</summary>
     public const int DefaultPort = 24680;
     /// <summary>Where hosts call out to the local network, and the join screen listens.</summary>
