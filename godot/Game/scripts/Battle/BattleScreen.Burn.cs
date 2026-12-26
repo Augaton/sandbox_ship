@@ -80,6 +80,7 @@ public partial class BattleScreen
     {
         fumes.Clear();
         wrecks.Clear();
+        blazes.Clear();
         foreach (var v in views.Values) v.Wear.Wake.Clear();
     }
 
@@ -96,6 +97,7 @@ public partial class BattleScreen
         fumes.View = ViewRect();
         fumes.Visible = Zoom >= LodSimple;
         fumes.Step(flow);
+        SyncBlazes();
         for (var i = wrecks.Count - 1; i >= 0; i--)
         {
             var w = wrecks[i];
@@ -331,6 +333,7 @@ public partial class BattleScreen
             var age = (float)Math.Clamp((flown - next.Time) / life, 0, 1);
             var tint = Glow(hot, next.Power, age, lit);
             var run = 0f;
+            var newer = next.At * 2 - wake[^1].At;
             // Its colors and its streaks worked out once a point, for all of its nozzles.
             for (var i = wake.Length - 1; i >= 0; i--)
             {
@@ -339,21 +342,41 @@ public partial class BattleScreen
                 if (len < 0.5f) continue;
                 var older = i == 0 ? 1 : (float)Math.Clamp((flown - p.Time) / life, 0, 1);
                 var fading = Glow(hot, p.Power, older, lit);
-                // The streaks lie still where they were left: read along the way flown, a piece at a time.
-                var along = Math.Min(len / (float)v.Scale, FxFrames.Width * 0.5f);
-                if (run + along > FxFrames.Width) run = 0;
-                var streaks = new Rect2(run, FxFrames.WakeRow * FxFrames.Cell, along, FxFrames.Cell);
-                foreach (var (x, width) in drawn)
+                // In a bend, the curve through its points rather than the line from one to the next.
+                var from = i == 0 ? p.At * 2 - next.At : wake[i - 1].At;
+                var pieces = many ? 1 : Bends(newer, next.At, p.At, from);
+                var (a, sideA, ageA, tintA) = (next.At, next.Side, age, tint);
+                for (var k = 1; k <= pieces; k++)
                 {
-                    var (wa, wb) = (width * (0.5f + 0.45f * age), width * (0.5f + 0.45f * older));
-                    wakes.Quad(next.At + next.Side * (x - wa), p.At + p.Side * (x - wb), p.At + p.Side * (x + wb), next.At + next.Side * (x + wa), streaks, tint, fading);
+                    var t = k / (float)pieces;
+                    var (b, sideB, ageB, tintB) = k == pieces ? (p.At, p.Side, older, fading)
+                        : (next.At.CubicInterpolate(p.At, newer, from, t), next.Side.Lerp(p.Side, t).Normalized(), age + (older - age) * t, tint.Lerp(fading, t));
+                    // The streaks lie still where they were left: read along the way flown, a piece at a time.
+                    var along = Math.Min(a.DistanceTo(b) / (float)v.Scale, FxFrames.Width * 0.5f);
+                    if (run + along > FxFrames.Width) run = 0;
+                    var streaks = new Rect2(run, FxFrames.WakeRow * FxFrames.Cell, along, FxFrames.Cell);
+                    foreach (var (x, width) in drawn)
+                    {
+                        var (wa, wb) = (width * (0.5f + 0.45f * ageA), width * (0.5f + 0.45f * ageB));
+                        wakes.Quad(a + sideA * (x - wa), b + sideB * (x - wb), b + sideB * (x + wb), a + sideA * (x + wa), streaks, tintA, tintB);
+                    }
+                    run += along;
+                    (a, sideA, ageA, tintA) = (b, sideB, ageB, tintB);
                 }
-                run += along;
+                newer = next.At;
                 (next, age, tint) = (p, older, fading);
             }
         }
         wakesShown[craft ? 1 : 0] = shown;
         wakes.Flush(g);
+    }
+
+    /// <summary>How many pieces a wake is drawn in between two of its points, `a` and `b`: one, but where it turns there.</summary>
+    static int Bends(Vector2 before, Vector2 a, Vector2 b, Vector2 after)
+    {
+        var way = b - a;
+        var turn = Math.Max(Math.Abs((a - before).AngleTo(way)), Math.Abs(way.AngleTo(after - b)));
+        return Math.Clamp((int)MathF.Ceiling(turn / 0.16f), 1, 4);
     }
 
     /// <summary>A wake's color `age` (0 to 1) into its life, left by an engine at `power`.</summary>
@@ -413,6 +436,31 @@ public partial class BattleScreen
     }
 
     /// <summary>
+    /// Where a beam bites: the target's own pixels, white at the middle, in the beam's color around
+    /// it, those at the edge coming and going; sparks thrown back towards the ship that fires.
+    /// </summary>
+    void BeamEnd(CanvasItem g, Vector2 at, Entity target, Color color, double back, double z)
+    {
+        var known = views.TryGetValue(target.Id, out var v);
+        var (s, c) = MathF.SinCos(known ? v!.Rotation : 0);
+        var ps = (float)Math.Max(known ? v!.Scale : 1, 1.2 / z);
+        var (ux, uy) = (new Vector2(c, s) * ps, new Vector2(-s, c) * ps);
+        for (var j = -2; j <= 2; j++)
+        {
+            for (var i = -2; i <= 2; i++)
+            {
+                var d = i * i + j * j;
+                if (d > 5 || (d > 1 && random.NextDouble() < 0.2 + 0.13 * d)) continue;
+                var p = at + ux * (i - 0.5f) + uy * (j - 0.5f);
+                Draw.Quad(g, p, p + ux, p + ux + uy, p + uy, d == 0 ? Colors.White : d == 1 ? color.Lerp(Colors.White, 0.6f) : color with { A = 0.85f });
+            }
+        }
+        if (fumes.Crowded || Zoom < LodSimple || random.NextDouble() > flow * 16) return;
+        var (vx, vy) = known ? (v!.Wear.Velocity.X, v.Wear.Velocity.Y) : (0, 0);
+        fumes.Sparks(at.X, at.Y, back, 1, 1, 130, 0.45, target.Shield > 0 ? ShieldSpark : SparkTint, vx, vy);
+    }
+
+    /// <summary>
     /// A blast `radius` across: a first fireball, then others about it, one after the other along
     /// the keel of a long hull, each leaving its smoke; sparks, and shards that trail smoke too.
     /// </summary>
@@ -437,6 +485,7 @@ public partial class BattleScreen
             if (i % 3 == 0) fumes.Sparks(px, py, a, Math.PI, 5, 110 + radius * 2.4, 0.9, SparkTint, vx, vy, wait);
         }
         Fling(new Speck { Kind = SpeckKind.Pop, X = x, Y = y, C = C8(255, 206, 140), Life = 0.3, G = 0.8, R = radius * 1.6 });
+        LightUp(new Vector2((float)x, (float)y), drift * 0.6f, (float)(radius + keel), last + 0.5);
         if (!shards) return;
         var pieces = Math.Clamp((int)(radius / 3), 3, 20);
         for (var i = 0; i < pieces; i++)
@@ -451,6 +500,50 @@ public partial class BattleScreen
                 Life = fumes.Between(1, 2.6), Turn = fumes.Between(0, Math.Tau), Spin = fumes.Between(-7, 7), From = scale, To = scale, Trail = radius >= 16 && i % 3 == 0 ? 0.07f : 0,
             });
         }
+    }
+
+    // The light of the blasts on the hulls about them (Plating).
+
+    /// <summary>A blast lighting the hulls about it: how far it reaches, in world units.</summary>
+    readonly record struct Blaze(Vector2 At, Vector2 Drift, float Reach, double Born, double Life);
+
+    readonly List<Blaze> blazes = [];
+    readonly Vector4[] blazeLights = new Vector4[Plating.Blazes];
+    /// <summary>Whether the hulls may still be lit: at first too, their material being shared with the battle before.</summary>
+    bool blazing = true;
+
+    void LightUp(Vector2 at, Vector2 drift, float size, double life)
+    {
+        if (Settings.Current.Effects == EffectsAmount.Light) return;
+        var blaze = new Blaze(at, drift, Math.Clamp(60 + size * 5, 80, 520), flown, life);
+        if (blazes.Count < Plating.Blazes)
+        {
+            blazes.Add(blaze);
+            return;
+        }
+        // The widest ones only, once there are too many.
+        var least = 0;
+        for (var i = 1; i < blazes.Count; i++) if (blazes[i].Reach < blazes[least].Reach) least = i;
+        if (blazes[least].Reach <= blaze.Reach) blazes[least] = blaze;
+    }
+
+    /// <summary>Where the blasts are by now, and how bright: at their full at once, then flickering out.</summary>
+    void SyncBlazes()
+    {
+        blazes.RemoveAll(b => flown - b.Born >= b.Life);
+        if (blazes.Count == 0 && !blazing) return;
+        blazing = blazes.Count > 0;
+        Array.Clear(blazeLights);
+        for (var i = 0; i < blazes.Count; i++)
+        {
+            var b = blazes[i];
+            var age = flown - b.Born;
+            var left = 1 - age / b.Life;
+            var flicker = 0.85 + 0.15 * Math.Sin(age * 47 + b.Reach);
+            var at = b.At + b.Drift * (float)age;
+            blazeLights[i] = new Vector4(at.X, at.Y, b.Reach, (float)(left * flicker));
+        }
+        Plating.Light(blazeLights);
     }
 
     /// <summary>
