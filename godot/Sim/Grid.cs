@@ -99,6 +99,9 @@ public sealed class SpatialGrid
         return new Bounded(this, pass);
     }
 
+    /// <summary>How far an entity reaches from its middle: a long hull as far as its bow, or its beam where that is wider.</summary>
+    static double Reach(Entity e) => e.Beam is > 0 and var beam ? Math.Max(e.Bow, beam) : e.Radius;
+
     /// <summary>Cell `i`'s box and sides, for the pass under way.</summary>
     static void Box(int i, List<Entity> list)
     {
@@ -108,8 +111,7 @@ public sealed class SpatialGrid
         for (var k = 0; k < list.Count; k++)
         {
             var e = list[k];
-            // Far enough to reach: a long hull as far as its bow, past where its keel ends for the guns (Worlds.Gap).
-            var reach = Math.Max(e.Bow, e.Beam);
+            var reach = Reach(e);
             x0 = Math.Min(x0, e.X - reach);
             y0 = Math.Min(y0, e.Y - reach);
             x1 = Math.Max(x1, e.X + reach);
@@ -143,7 +145,7 @@ public sealed class SpatialGrid
         public void Moved(int cell, Entity e)
         {
             if (stamps![cell] != pass) return;
-            var reach = Math.Max(e.Bow, e.Beam);
+            var reach = Reach(e);
             var (x0, y0, x1, y1) = (e.X - reach, e.Y - reach, e.X + reach, e.Y + reach);
             // As in Box: a place that is not a number leaves the cell never left out.
             if (double.IsNaN(x0 + y0 + x1 + y1)) (x0, y0, x1, y1) = (double.NegativeInfinity, double.NegativeInfinity, double.PositiveInfinity, double.PositiveInfinity);
@@ -238,7 +240,7 @@ public sealed class SpatialGrid
             if (around is { } e)
             {
                 // As far as it pushes or is pushed: its bow, or a long hull's beam where that is wider.
-                var reach = Math.Max(e.Bow, e.Beam) + Margin;
+                var reach = Reach(e) + Margin;
                 (l, t, r, b) = (e.X - reach, e.Y - reach, e.X + reach, e.Y + reach);
             }
             // Not a number on either side: never left out (every comparison would say no).

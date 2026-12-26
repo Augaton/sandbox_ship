@@ -41,9 +41,9 @@ public static class Movement
     /// <summary>Separation's cell of each heavy, in the order they were added: per thread, as above.</summary>
     [ThreadStatic] static List<int>? heavyCells;
     static List<int> HeavyCells => heavyCells ??= [];
-    /// <summary>The big ships, gathered once for the ships' steering (Skirt): per thread, as above, and empty outside of it.</summary>
-    [ThreadStatic] static List<Entity>? bigHulls;
-    static List<Entity> BigHulls => bigHulls ??= [];
+    /// <summary>The big ships and where they stood, gathered once for the ships' steering (Skirt): per thread, as above, and empty outside of it.</summary>
+    [ThreadStatic] static List<(double X, double Y, Entity Ship)>? bigHulls;
+    static List<(double X, double Y, Entity Ship)> BigHulls => bigHulls ??= [];
 
     /// <summary>A fleet member this much further from its place than the leader is a straggler: it catches up at full speed.</summary>
     const double Straggler = 150;
@@ -108,25 +108,26 @@ public static class Movement
         var (ux, uy) = (dx / len, dy / len);
         var speed = Math.Max(e.Speed, 10);
         var firstAt = len;
-        foreach (var o in BigHulls)
+        foreach (var (ox, oy, o) in BigHulls)
         {
-            if (o == e) continue;
-            var (rx, ry) = (o.X - e.X, o.Y - e.Y);
+            var (rx, ry) = (ox - e.X, oy - e.Y);
             var along = rx * ux + ry * uy;
-            if (along <= 0 || along >= firstAt || along + o.Bow > len) continue;
+            if (along <= 0 || along >= firstAt || o == e || along + o.Bow > len) continue;
+            // How far off the path it lies, to starboard above 0. Too far whichever way it lies or goes: most of them, at a glance.
+            var side = ry * ux - rx * uy;
+            if (Math.Abs(side) >= o.Bow + e.Girth + SkirtRoom || along - e.Bow - o.Bow > (speed + Math.Abs(o.Speed)) * Lookout) continue;
             var (c, s) = (Math.Cos(o.Angle), Math.Sin(o.Angle));
             // Closing in on it, and soon there.
             var gain = speed - o.Speed * (c * ux + s * uy);
             if (gain <= 0 || along - e.Bow - o.Bow > gain * Lookout) continue;
-            // How far off the path it lies (to starboard above 0), and how much of the path it takes, by the way it lies across.
-            var side = ry * ux - rx * uy;
+            // How much of the path it takes, by the way it lies across.
             var room = o.Girth + (o.Beam > 0 ? (o.Bow - o.Beam) * Math.Abs(s * ux - c * uy) : 0) + e.Girth + SkirtRoom;
             if (Math.Abs(side) >= room) continue;
             if (o.Order?.Group is { } fleet && fleet == e.Order?.Group) continue;
             if (e.Ramming && Foes(world, e.Side, o.Side)) continue;
             firstAt = along;
             var to = side > room * 0.2 ? -room : room;
-            way = new Point(o.X - uy * to, o.Y + ux * to);
+            way = new Point(ox - uy * to, oy + ux * to);
         }
         return way;
     }
@@ -661,7 +662,7 @@ public static class Movement
     {
         var big = BigHulls;
         big.Clear();
-        foreach (var e in world.Entities) if (e.Kind == EntityKind.Ship && e.Size == SizeClass.Large) big.Add(e);
+        foreach (var e in world.Entities) if (e.Kind == EntityKind.Ship && e.Size == SizeClass.Large) big.Add((e.X, e.Y, e));
         foreach (var e in world.Entities)
         {
             if (e.Kind != EntityKind.Ship) continue;
