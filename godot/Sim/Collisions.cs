@@ -76,7 +76,8 @@ public static class Collisions
 
     /// <summary>
     /// Two foes whose hulls touch at (x, y), (nx, ny) the way from a to b: they lose the speed they
-    /// closed in at, the lighter thrown aside the more, and hurt each other alike.
+    /// closed in at, the lighter thrown aside the more, and hurt each other alike, but for an armored
+    /// prow and for what a ram's side, race and rank add to its damage.
     /// </summary>
     public static void Hit(World world, Entity a, Entity b, double x, double y, double nx, double ny)
     {
@@ -92,18 +93,22 @@ public static class Collisions
         if (!fixedB) Push(b, nx, ny, closing * shared / mb);
         var speed = a.Ramming || b.Ramming ? closing : closing - Rub;
         if (speed <= 0) return;
-        // An armored prow gives more than it takes.
+        // An armored prow gives more than it takes; what makes a ram's blows harder leaves those it takes alone.
         var edge = Prow(a, nx, ny) / Prow(b, -nx, -ny);
+        var (toB, toA) = (edge * Bonus(world, a), Bonus(world, b) / edge);
         // Neither gives more than is left of it, nor more than it takes to break the other.
-        var blow = Math.Min(Crush * shared * speed, Math.Min((Left(a) + 1) * edge, (Left(b) + 1) / edge));
-        AbilitySystem.Hurt(world, b, blow * edge, a.Side, by: a);
-        AbilitySystem.Hurt(world, a, blow / edge, b.Side, by: b);
-        if (speed >= Jolt || world.StepCount % GrindBeat == 0) world.Events.Add(new Collided(x, y, a.Id, b.Id, blow * Math.Max(edge, 1 / edge)));
+        var blow = Math.Min(Crush * shared * speed, Math.Min((Left(a) + 1) / toA, (Left(b) + 1) / toB));
+        AbilitySystem.Hurt(world, b, blow * toB, a.Side, by: a);
+        AbilitySystem.Hurt(world, a, blow * toA, b.Side, by: b);
+        if (speed >= Jolt || world.StepCount % GrindBeat == 0) world.Events.Add(new Collided(x, y, a.Id, b.Id, blow * Math.Max(toA, toB)));
     }
 
     /// <summary>What a blow along (nx, ny) from `e` is multiplied by: its prow if it is made to ram and meets it bow first, else 1.</summary>
     static double Prow(Entity e, double nx, double ny) =>
         e.Kind == EntityKind.Ship && Ships.Defs[e.Cls].Prow is > 0 and var prow && Math.Cos(e.Angle) * nx + Math.Sin(e.Angle) * ny > BowFirst ? prow : 1;
+
+    /// <summary>A ram's hull is its weapon: it hits as much harder as its guns would (Combat.DamageMult). One that only bumps has no such bonus.</summary>
+    static double Bonus(World world, Entity e) => e.Ramming ? Combat.DamageMult(world, e) : 1;
 
     static double Left(Entity e) => Math.Max(0, e.Hull) + e.Shield;
 

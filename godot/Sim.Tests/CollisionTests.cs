@@ -304,6 +304,29 @@ public class CollisionTests
         Expect.Close(w.Events.OfType<Collided>().Max(c => c.Damage), Math.Max(given, taken), 3);
     }
 
+    [Theory]
+    // A ram hits harder by its race and rank, as guns do, and takes no more for it; a ship that only bumps has no bonus.
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Damage_bonuses_count_in_a_ram(bool ramming)
+    {
+        (double Given, double Taken) Blow(int rank)
+        {
+            var w = NewWorld();
+            var ram = SpawnShip(w, Faction.Klaed, ShipClass.Frigate, 3000, 3000, 0);
+            var foe = SpawnShip(w, Faction.Nairan, ShipClass.Battlecruiser, 3066, 3000, Math.PI / 2);
+            (ram.Speed, ram.Ramming, ram.Rank) = (190, ramming, rank);
+            var (wasRam, wasFoe) = (Left(ram), Left(foe));
+            for (var i = 0; i < 5; i++) Movement.Separate(Step(w, ram, foe));
+            return (wasFoe - Left(foe), wasRam - Left(ram));
+        }
+        var (green, veteran) = (Blow(0), Blow(3));
+        Expect.Greater(green.Taken, 10);
+        Expect.Close(green.Given / green.Taken, ramming ? Factions.Trait(Faction.Klaed).Damage : 1, 3);
+        Expect.Close(veteran.Given / green.Given, ramming ? 1 + 3 * Veterans.DamagePerRank : 1, 3);
+        Expect.Close(veteran.Taken, green.Taken, 3);
+    }
+
     [Fact]
     public void A_rammer_goes_for_the_big_hull_and_lets_craft_be()
     {

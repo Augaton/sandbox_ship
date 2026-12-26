@@ -304,7 +304,7 @@ public static class Combat
         }
     }
 
-    /// <summary>Race trait, weapons research and damage abilities.</summary>
+    /// <summary>Race trait, weapons research and damage abilities: for what its guns do, and its hull when it rams (Collisions.Hit).</summary>
     public static double DamageMult(World world, Entity e)
     {
         var m = Factions.Trait(e.Race).Damage * (1 + Techs.WeaponsBonus * ResearchLevel(world, e.Side, TechId.Weapons));
