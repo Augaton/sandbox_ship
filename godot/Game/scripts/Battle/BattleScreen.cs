@@ -624,6 +624,7 @@ public partial class BattleScreen : Node
         ConsumeEvents();
         StressProbe.Stop("events", t);
         t = StressProbe.Start();
+        StartFlow(delta);
         SyncViews(delta);
         SyncShields();
         SyncAbilities(delta);
@@ -632,6 +633,7 @@ public partial class BattleScreen : Node
         StressProbe.Stop("views", t);
         t = StressProbe.Start();
         SyncShots();
+        SyncFumes();
         StressProbe.Stop("shots", t);
         TickRifts();
         RedrawLayers();
@@ -925,6 +927,7 @@ public partial class BattleScreen : Node
             rifts.Clear();
             ClearShields();
             ClearAbilityFx();
+            ClearBurnFx();
             ClearStrikeFx();
             ClearSummonFx();
         }
@@ -962,13 +965,13 @@ public partial class BattleScreen : Node
                     else if (!GaveUp && d.Side == Opts.Player && d.Kind != EntityKind.Hardpoint && d.EntityType != Ids.Of(ShipClass.EscapePod) && !OnScreen(d.X, d.Y)) Alert($"Perte : {Names.TypeName(d.EntityType)}", d.X, d.Y);
                     break;
                 case Hit h:
-                    Spark(h.X, h.Y);
+                    Impact(h.X, h.Y, h.TargetId, h.ShieldId is not null);
                     if (h.ShieldId is int sid) ShieldHit(sid, h.X, h.Y, h.Kind);
                     Play(h.ShieldId is not null ? Sound.Shield : Sound.Hit, h.X, h.Y, 0.6);
                     if (h.Side == Opts.Player) UnderFire(h.TargetId, h.X, h.Y);
                     break;
                 case Intercepted i:
-                    Spark(i.X, i.Y);
+                    Blast(i.X, i.Y, 5, shards: false);
                     Play(Sound.Intercept, i.X, i.Y, 0.5);
                     break;
                 case RaidWon rw:

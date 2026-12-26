@@ -498,7 +498,7 @@ public partial class BattleScreen
                 return;
             case StrikeKind.Shell:
                 // A siege shell's burst; its side sees it in the fog too, its blast ringed above the veil.
-                Boom(s.X, s.Y, s.Radius * 1.6 / 64, 1.4, 500);
+                Blast(s.X, s.Y, s.Radius * 0.55, shards: false);
                 Ripple(s.X, s.Y, s.Radius, Palette.Hex(0xe8a13a));
                 if (Worlds.Allies(World, s.Side, Opts.Player) && !InSight(s.X, s.Y))
                 {

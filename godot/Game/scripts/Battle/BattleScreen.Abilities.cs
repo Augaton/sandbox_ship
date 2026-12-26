@@ -778,7 +778,7 @@ public partial class BattleScreen
         if (on != fx.Cloaked)
         {
             fx.Cloaked = on;
-            foreach (var s in v.Hull) s.Material = on ? fx.Cloak : null;
+            foreach (var s in v.Hull) s.Material = on ? fx.Cloak : Assets.Plate(v.Look.Layers[0].Key);
         }
         if (on) fx.Cloak!.SetShaderParameter(WaveParam, (float)(CloakWave * amp));
     }
