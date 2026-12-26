@@ -340,3 +340,39 @@ Prix, puissances, traits de race et modes, réglés sur des mesures entre IA. En
     Transporteurs seuls bat toujours les flottes mélangée et lourde (+0,74 et +0,67) et perd toujours contre la légère (−0,58), son contre.
   - Banc, mode d'emploi et résultats : `~/Documents/perso/sandbox_ship_banc/grosses`. Pas mesuré : les Zones, l'Attrition, une
     campagne jusqu'au bout.
+- Cuirassé en flotte mixte (2026-12-26, demande « mesure le Cuirassé en flotte mixte et règle-le » ; branche `cuirasse`).
+  **4 800 → 3 600 crédits.** Rien d'autre ne change en lui ; l'amiral, qui vole en Cuirassé, garde ses 8 000 crédits et ses chiffres.
+  - **Mesure.** Même banc que les deux entrées précédentes (0 vaut la flotte de base), à un détail près : le budget suit le prix, pour
+    que le quart de la flotte vaille exactement un, deux ou trois Cuirassés. À 24 000 crédits fixes il n'en entrait qu'un, puis deux d'un coup.
+  - **Avant.** −0,45 et 1 % de victoires. Une flotte de Cuirassés seuls ne gagnait jamais, même contre la flotte lourde.
+  - **Cause.** Dans la flotte mélangée, 1 000 crédits de Cuirassé font 1 100 à 1 150 dégâts, contre 1 870 à 1 890 pour la Frégate et
+    1 730 à 2 150 pour le Croiseur, et n'encaissent que 15 % de plus. Il coûtait 2,7 Croiseurs, pour 1,7 fois leur feu.
+  - **Essais.** Dégâts ×1,3 : −0,33, ×1,6 : −0,20 ; tourelle lourde ×2 : −0,35 ; coque et boucliers ×1,3 : −0,34 ; les deux ×1,2 : −0,33.
+    Prix de 4 400 : −0,44 ; 4 000 : −0,38. Puis, sur d'autres graines (108 batailles par ligne) :
+
+    | Réglage | Mélange | Légère | Lourde | Ensemble | Victoires |
+    | --- | --- | --- | --- | --- | --- |
+    | 4 800 | −0,37 | −0,47 | −0,52 | −0,45 | 1 % |
+    | 3 800 | −0,04 | −0,46 | −0,30 | −0,27 | 19 % |
+    | **3 600** | −0,11 | −0,43 | +0,03 | **−0,17** | 29 % |
+    | 3 400 | +0,18 | −0,45 | +0,09 | −0,06 | 48 % |
+    | 4 200, dégâts ×1,3 | −0,14 | −0,47 | −0,21 | −0,27 | 19 % |
+    | 4 000, dégâts ×1,2 | −0,05 | −0,44 | −0,13 | −0,21 | 27 % |
+
+    3 600 le met au rang du Croiseur (−0,17), pour le prix de deux : un tiers de coque et de boucliers en plus, moins de feu. Les
+    dégâts restent ce qu'ils sont, parce que les amiraux des trois races et le boss de la Survie en dépendent.
+  - **Confirmé sur des graines neuves** (531 à 533, budgets de 24 000 à 48 000) : −0,40 → −0,16, 4 → 31 % de victoires. Flotte de
+    Cuirassés seuls : 0 → 60 %. Au siège, +0,15 quand la flotte de base fait +0,14 ; avant, +0,11 contre +0,28.
+  - **Voisins.** Seules les batailles contre la flotte lourde changent. Le Bombardier y perd : −0,10 → −0,29, 39 → 14 % de victoires
+    contre elle, −0,22 → −0,29 dans l'ensemble (144 batailles neuves ; à 3 800, le même recul). Le Torpilleur reste son contre (+0,47). Les
+    autres classes bougent de 0,10 au plus.
+  - **Survie.** Au nouveau prix, plus de Cuirassés entraient dans les vagues : 17,0 → 16,0 (± 0,4, 108 parties). Ils y gardent leur
+    ancien poids (`Survival.Weight`), comme le Bombardier : 16,4 → 16,3 (± 0,3, 216 parties).
+  - **Le reste ne bouge pas au-delà du bruit**, mêmes graines des deux côtés. Assaut, 360 parties : défense 59 → 60 % (± 2,9), Kla'ed 65 → 59,
+    Nairan 38 → 45, Nautolan 46 → 46 % (± 3,6). Escarmouches, 300 parties : 48 → 48, 53 → 50, 49 → 52 % (± 2,5). Régicide, 240 parties :
+    49 → 48, 44 → 40, 57 → 62 % (± 3,4). Convoi et campagne (60 parties de 21 min) : les mêmes parties, personne n'y construit de
+    Cuirassé. L'Attrition n'est pas mesurée : les deux camps y reçoivent les mêmes renforts gratuits.
+  - **À surveiller** : en Régicide, les réglages du Croiseur, du Transporteur et du Cuirassé cumulés donnent 51 → 62 % aux Nautolan (+11 ± 5
+    sur 240 parties) ; à confirmer sur des graines neuves avant de toucher à quoi que ce soit. Le Rempart (−0,41, 4 %) est maintenant le
+    plus faible des vaisseaux de ligne. L'amiral vaut 2,2 Cuirassés au lieu de 1,7.
+  - Banc, mode d'emploi et résultats : `~/Documents/perso/sandbox_ship_banc/cuirasse`. Pas mesuré : les Zones, une campagne jusqu'au bout.

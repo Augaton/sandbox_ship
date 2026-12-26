@@ -345,10 +345,12 @@ public static class Ships
                 new(HardpointRole.Engine, -55, 28),
             ],
             Ability: AbilityId.Launch),
-        // A fifth bigger than in the web version (radius 56), its parts moved and grown with it.
+        // A fifth bigger than in the web version (radius 56), its parts moved and grown with it. 3 600 credits rather than
+        // 4 800: the price of two battlecruisers, a third more hull and less fire than they have. Its damage was left alone,
+        // the admirals and the survival boss are made from it (plan/equilibrage.md, 2026-12-26).
         [ShipClass.Dreadnought] = new(ShipClass.Dreadnought, "Cuirassé", SizeClass.Large,
             Hull: 2800, Shield: 1500, ShieldRegen: 8, Speed: 45, Accel: 35, TurnRate: 0.45, Radius: 68,
-            FromHangar: false, Cost: 4800, BuildTime: 60, MinStationLevel: 3,
+            FromHangar: false, Cost: 3600, BuildTime: 60, MinStationLevel: 3,
             Weapons: [],
             Hardpoints: [
                 // The heavy ray on the bow; a railgun, rockets, torpedo tubes and ion cannons down the flanks, flak aft.

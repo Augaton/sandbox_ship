@@ -1,7 +1,7 @@
 // The prices and powers found by the automatic search of 2026-12-24 (PLAN.md, « Prix et puissances ») : what the table says, what
 // the four capital classes are made of once their power is applied, and that the hangars of the ships that derive from the
 // Carrier's did not follow its own. The Bomber's, the Battlecruiser's and the Carrier's prices were set again the next day,
-// in mixed fleets.
+// in mixed fleets, and the Dreadnought's the day after.
 using SandboxShip.Sim.Data;
 using Xunit;
 
@@ -18,6 +18,7 @@ public class PowerTests
     [InlineData(ShipClass.Frigate, 690)]
     [InlineData(ShipClass.Battlecruiser, 1800)]
     [InlineData(ShipClass.Carrier, 3200)]
+    [InlineData(ShipClass.Dreadnought, 3600)]
     public void Prices_are_the_ones_the_search_found(ShipClass cls, double cost) => Assert.Equal(cost, Ships.Defs[cls].Cost);
 
     [Theory]
