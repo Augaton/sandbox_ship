@@ -693,3 +693,9 @@ HUD, menus, écrans, codex, didacticiels, ergonomie, réglages graphiques, fonds
 - Un style par camp (2026-12-27, demande « donner un style chacun pour chaque camps »). Dessin seulement.
   - Kla'ed (`Hammer`) : fer brut un peu rouillé, plaques rivetées, tuyaux apparents, grilles de fournaise et cheminées, tuyères carrées. Nairan (`Dagger`) : titane clair, coques lisses et effilées, lignes de lumière bleue, verrières, tuyères plates. Nautolan (`Ray`) : carapace sombre en plaques qui se chevauchent, vertèbres, cornes, veines et yeux verts, tuyères organiques.
   - Chaque camp a sa façon de faire la coque, la passerelle, les tourelles fixes, les flancs, les ailes, les tubes lance-torpilles, les antennes du brouilleur, l'éperon et le bouclier du rempart. Les matières (taches, usure, coulures, brillance) sont dans `Livery`. Les aciers des stations et des tourelles suivent.
+- Panneau de sélection en bataille (2026-12-27, demande « améliorer les compétences et les menus en jeu »).
+  - Compétences en tuiles à icône (`Glyphs`, `HudTile`) : recharge en secondes et en balayage, nombre de vaisseaux prêts, mention « manuel ». Alt + 1 à 9 les lance ; clic droit : automatique ou à la main ; survol : description au-dessus des tuiles et portée sur le champ de bataille (12 cercles au plus).
+  - Compétences, postures et ordres restent en bas du panneau, hors du défilement. Boutons Attaque et Stop ajoutés aux ordres. Jauges de coque et de bouclier, pour un vaisseau comme pour toute la sélection. Vaisseaux de la sélection en icônes.
+  - Le détail a son conteneur à part : `Sync` recrée tout ce qui suit une partie changée, donc le mettre avec les tuiles les recréerait à chaque survol.
+  - Le panneau s'arrête sous l'encart d'objectif quand les deux se croisent (1280 × 720).
+  - Vu à l'écran en 1280 × 720, 1280 × 800 (anglais) et 1600 × 900. Pas vérifié : fluidité sur une vraie carte graphique.

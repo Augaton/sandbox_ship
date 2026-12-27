@@ -36,8 +36,9 @@ public static class DevInput
             switch (kind)
             {
                 case "key":
-                    var key = Enum.Parse<Key>(arg, true);
-                    foreach (var pressed in new[] { true, false }) Input.ParseInputEvent(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = pressed });
+                    var alt = arg.StartsWith("Alt+", StringComparison.OrdinalIgnoreCase);
+                    var key = Enum.Parse<Key>(alt ? arg[4..] : arg, true);
+                    foreach (var pressed in new[] { true, false }) Input.ParseInputEvent(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = pressed, AltPressed = alt });
                     break;
                 case "drag" when arg.Split('>') is [var from, var to] && Point(from) is Vector2 start && Point(to) is Vector2 end:
                     queued.Enqueue(new InputEventMouseMotion { Position = start, GlobalPosition = start });

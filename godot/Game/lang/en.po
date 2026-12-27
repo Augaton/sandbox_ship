@@ -12742,3 +12742,119 @@ msgstr "Only for the {0}"
 #: Game/scripts/Ui/Codex.cs
 msgid "Réservé aux {0} : les autres races ne l'ont qu'en mercenaire"
 msgstr "Only for the {0}: other races get it only as a mercenary"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Clic : où aller, en engageant tout ce qui croise la route"
+msgstr "Click: where to go, engaging anything that crosses the way"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Arrête les vaisseaux sélectionnés et oublie leurs ordres"
+msgstr "Stops the selected ships and drops their orders"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Bombarder"
+msgstr "Shell"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Piloter"
+msgstr "Fly"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Coques"
+msgstr "Hulls"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Puis clic où viser : le vaisseau le plus proche tire. Maj + clic : encore un autre ; Ctrl + clic : tous ensemble."
+msgstr "Then click where to aim: the nearest ship fires. Shift + click: one more; Ctrl + click: all together."
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Puis clic sur un ennemi : le vaisseau le plus proche s'en charge. Maj + clic : encore un autre ; Ctrl + clic : tous ensemble."
+msgstr "Then click an enemy: the nearest ship sees to it. Shift + click: one more; Ctrl + click: all together."
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Tous les vaisseaux sélectionnés s'en servent."
+msgstr "Every selected ship uses it."
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Le vaisseau le mieux placé s'en sert. Maj : tous ensemble."
+msgstr "The best placed ship uses it. Shift: all together."
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Coche d'abord « Automatique »"
+msgstr "Tick “Automatic” first"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "{0} : automatique"
+msgstr "{0}: automatic"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "{0} : à la main"
+msgstr "{0}: by hand"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "prêts : {0} sur {1}"
+msgstr "ready: {0} of {1}"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Tes vaisseaux utilisent leurs capacités seuls quand c'est utile. Clic droit sur une capacité : la garder à la main"
+msgstr "Your ships use their abilities by themselves when it helps. Right-click an ability to keep it by hand"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "{0} (Alt + {1})\n{2}\n{3}\n{4}"
+msgstr "{0} (Alt + {1})\n{2}\n{3}\n{4}"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Automatique ; clic droit : la garder à la main."
+msgstr "Automatic; right-click: keep it by hand."
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "À la main ; clic droit : la laisser automatique."
+msgstr "By hand; right-click: let it go by itself."
+
+#: Sim/Data/Abilities.cs
+msgid "Leurres"
+msgstr "Flares"
+
+#: Sim/Data/Abilities.cs
+msgid "Détruit en vol les torpilles, missiles et obus ennemis à 380 ou moins."
+msgstr "Destroys enemy torpedoes, missiles and shells in flight within 380."
+
+#: Sim/Data/Abilities.cs
+msgid "Tir de saturation"
+msgstr "Saturation fire"
+
+#: Sim/Data/Abilities.cs
+msgid "Six obus à 40 % de puissance s'abattent l'un après l'autre dans la zone visée. La défense antimissile peut les arrêter."
+msgstr "Six shells at 40% power fall one after the other on the target area. Point defense can stop them."
+
+#: Sim/Data/Abilities.cs
+msgid "Charge blindée"
+msgstr "Armored charge"
+
+#: Sim/Data/Abilities.cs
+msgid "Pendant 6 s, il encaisse 30 % de dégâts en moins et ses chocs font 25 % de dégâts en plus."
+msgstr "For 6 s, it takes 30% less damage and its impacts deal 25% more."
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "clique pour viser"
+msgstr "click to aim"
+
+#. HudTile.cs
+msgid "manuel"
+msgstr "manual"
+
+#: Game/scripts/Ui/Controls.cs
+msgid "Alt + 1 à 9"
+msgstr "Alt + 1 to 9"
+
+#: Game/scripts/Ui/Controls.cs
+msgid "Une seule capacité, par son numéro dans le panneau de sélection : le vaisseau le mieux placé s'en sert (Maj : tous)"
+msgstr "A single ability, by its number in the selection panel: the best placed ship uses it (Shift: all)"
+
+#: Game/scripts/Ui/Controls.cs
+msgid "Clic droit sur une capacité"
+msgstr "Right-click an ability"
+
+#: Game/scripts/Ui/Controls.cs
+msgid "La garder à la main, ou la laisser automatique"
+msgstr "Keep it by hand, or let it go by itself"

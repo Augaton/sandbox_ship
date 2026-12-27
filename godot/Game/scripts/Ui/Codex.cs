@@ -347,7 +347,10 @@ public partial class Codex : VBoxContainer
     static Control AbilityLine(AbilityId id)
     {
         var col = Column(0);
-        col.AddChild(Text(Abilities.Defs[id].Name, Palette.Accent, 15));
+        var head = Row(8);
+        head.AddChild(new GlyphIcon(Glyphs.Of(id), Palette.Hex(Abilities.Defs[id].Color), 20));
+        head.AddChild(Text(Abilities.Defs[id].Name, Palette.Accent, 15));
+        col.AddChild(head);
         col.AddChild(Para(Abilities.Defs[id].Description, Palette.Muted));
         return col;
     }

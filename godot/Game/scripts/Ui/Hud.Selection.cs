@@ -4,6 +4,7 @@
 using Godot;
 using SandboxShip.Battle;
 using SandboxShip.Core;
+using SandboxShip.Render;
 using SandboxShip.Sim;
 using SandboxShip.Sim.Data;
 using static SandboxShip.Ui.HudKit;
@@ -13,7 +14,7 @@ namespace SandboxShip.Ui;
 public partial class Hud
 {
     /// <summary>The selected own ships' state for one ability: how many are ready, how long it still runs, the shortest wait.</summary>
-    sealed record AbilityGroup(AbilityId Id, int Ready, double Active, double Wait);
+    sealed record AbilityGroup(AbilityId Id, int Count, int Ready, double Active, double Wait);
 
     /// <summary>The panel's command buttons (classes of a mixed selection, stances, orders): a line of four fits its width.</summary>
     const int CommandFont = 15, CommandHeight = 30;
@@ -40,7 +41,7 @@ public partial class Hud
         }
         else if (ents.Count == 1)
         {
-            parts = Describe(ents[0], AbilityParts(ents));
+            parts = Describe(ents[0]);
         }
         else
         {
@@ -52,10 +53,14 @@ public partial class Hud
                 if (i >= 0) counts[i] = counts[i] with { N = counts[i].N + 1, E = e.Rank > counts[i].E.Rank ? e : counts[i].E };
                 else counts.Add((e.Type, 1, e));
             }
-            parts = [Title($"{ents.Count} unités"), Chips(counts), .. DoctrineParts(ents), .. GroupUpgrade(ents), .. AbilityParts(ents), States(ents)];
+            parts = [Title($"{ents.Count} unités"), Chips(counts), .. FleetGauges(ents), .. DoctrineParts(ents), .. GroupUpgrade(ents), States(ents)];
         }
-        parts.AddRange(OrderParts(ents));
+        var groups = AbilityGroups(ents);
         Sync(selection, parts);
+        Sync(detail, AbilityDetail(groups));
+        detail.Visible = detail.GetChildCount() > 0;
+        Sync(commands, [.. AbilityTiles(groups), .. OrderParts(ents)]);
+        commands.Visible = commands.GetChildCount() > 0;
     }
 
     /// <summary>One of the panel's command buttons: smaller text, sharing its line with the others.</summary>
@@ -84,7 +89,6 @@ public partial class Hud
         var bombard = reach > 0;
         return
         [
-            GapPart(6),
             new Part("stances", () =>
             {
                 var flow = Flow(4);
@@ -102,35 +106,56 @@ public partial class Hud
                     Outline(n.GetChild<Button>(i), ships.All(e => e.Stance == s) ? Palette.Accent : ships.Any(e => e.Stance == s) ? Palette.Muted : null);
                 }
             }),
-            GapPart(4),
             new Part($"orders{(bombard ? ":bombard" : "")}{(pilot ? ":pilot" : "")}", () =>
             {
-                var flow = Flow(4);
-                flow.AddChild(CommandButton("", c.ArmPatrol, "Clic : où patrouiller ; Maj + clics : plusieurs points"));
-                flow.AddChild(CommandButton("", c.ArmGuard, "Clic sur un allié à garder ou escorter"));
-                if (bombard) flow.AddChild(CommandButton("", c.ArmBombard,
-                    $"Clic : où pilonner, même dans le brouillard, jusqu'à {N(reach)} (plus loin, elle s'approche) ; plus c'est loin, moins c'est précis. Ennemis seulement"));
-                if (pilot) flow.AddChild(CommandButton("", c.TogglePilot, $"Piloter le vaisseau sélectionné : {Bindings.Movement()} ou flèches, clic gauche pour tirer"));
+                var flow = Flow(HudTile.Gap);
+                void Tile(OrderGlyph glyph, Action act) => flow.AddChild(new HudTile(Glyphs.Of(glyph), Palette.Text, act));
+                Tile(OrderGlyph.Attack, c.ArmAttackMove);
+                Tile(OrderGlyph.Patrol, c.ArmPatrol);
+                Tile(OrderGlyph.Guard, c.ArmGuard);
+                Tile(OrderGlyph.Stop, c.StopSelection);
+                if (bombard) Tile(OrderGlyph.Bombard, c.ArmBombard);
+                if (pilot) Tile(OrderGlyph.Pilot, c.TogglePilot);
                 return flow;
             }, n =>
             {
-                var (patrol, guard) = (n.GetChild<Button>(0), n.GetChild<Button>(1));
-                patrol.Text = $"Patrouille ({Bindings.Label(Bindings.Patrol)})";
-                guard.Text = $"Garder ({Bindings.Label(Bindings.Guard)})";
-                Outline(patrol, c.Mode is PatrolMode ? Palette.Accent : null);
-                Outline(guard, c.Mode is GuardMode ? Palette.Accent : null);
-                if (bombard)
+                var i = 0;
+                void Tell(string name, string key, bool armed, string tip)
                 {
-                    var shell = n.GetChild<Button>(2);
-                    shell.Text = $"Bombarder une zone ({Bindings.Label(Bindings.Bombard)})";
-                    Outline(shell, c.Mode is BombardMode ? Palette.Accent : null);
+                    var tile = n.GetChild<HudTile>(i++);
+                    var label = Bindings.Label(key);
+                    tile.Set(new HudTile.Look(label, name, "", 0, 0, 0, armed));
+                    var text = $"{Lang.T(name)} ({label})\n{Lang.T(tip)}";
+                    if (tile.TooltipText != text) tile.TooltipText = text;
                 }
-                if (!pilot) return;
-                var fly = n.GetChild<Button>(bombard ? 3 : 2);
-                fly.Text = $"Piloter ({Bindings.Label(Bindings.Pilot)})";
-                Outline(fly, c.PilotId is not null ? Palette.Accent : null);
+                Tell("Attaque", Bindings.AttackMove, c.Mode is AttackMoveMode, "Clic : où aller, en engageant tout ce qui croise la route");
+                Tell("Patrouille", Bindings.Patrol, c.Mode is PatrolMode, "Clic : où patrouiller ; Maj + clics : plusieurs points");
+                Tell("Garder", Bindings.Guard, c.Mode is GuardMode, "Clic sur un allié à garder ou escorter");
+                Tell("Stop", Bindings.Stop, false, "Arrête les vaisseaux sélectionnés et oublie leurs ordres");
+                if (bombard) Tell("Bombarder", Bindings.Bombard, c.Mode is BombardMode, $"Clic : où pilonner, même dans le brouillard, jusqu'à {N(reach)} (plus loin, elle s'approche) ; plus c'est loin, moins c'est précis. Ennemis seulement");
+                if (pilot) Tell("Piloter", Bindings.Pilot, c.PilotId is not null, $"Piloter le vaisseau sélectionné : {Bindings.Movement()} ou flèches, clic gauche pour tirer");
             }),
         ];
+    }
+
+    static Color HullColor(double share) => share > 0.6 ? Palette.Ok : share > 0.3 ? Palette.Accent : Palette.Danger;
+
+    static List<Part> FleetGauges(List<Entity> ents)
+    {
+        double hull = 0, maxHull = 0, shield = 0, maxShield = 0;
+        foreach (var e in ents)
+        {
+            hull += Math.Max(0, e.Hull);
+            maxHull += e.MaxHull;
+            shield += e.Shield;
+            maxShield += e.MaxShield;
+        }
+        if (maxHull <= 0) return [];
+        var parts = new List<Part> { GapPart(6) };
+        if (maxShield > 0) parts.Add(GaugePart("Boucliers", Math.Floor(shield), Js.Round(maxShield), Palette.Shield));
+        parts.Add(GaugePart("Coques", Math.Ceiling(hull), Js.Round(maxHull), HullColor(hull / maxHull)));
+        parts.Add(GapPart(2));
+        return parts;
     }
 
     /// <summary>A stance on its button: "Tenir" for holding the position, the full name in its tip, so that the four share a line.</summary>
@@ -172,7 +197,9 @@ public partial class Hud
         var flow = Flow(4);
         foreach (var (type, _, e) in counts)
         {
-            var b = new LabelButton(false, 10, 0) { MinSize = new Vector2(0, CommandHeight), TooltipText = $"Garder seulement : {Names.EntityName(e)}" };
+            var b = new LabelButton(false, 6, 2) { MinSize = new Vector2(0, CommandHeight), TooltipText = $"Garder seulement : {Names.EntityName(e)}" };
+            var icon = e.Kind == EntityKind.Ship ? Assets.ShipIcon(e.Race, e.Cls) : null;
+            if (icon is not null) b.SetIcon(icon);
             b.Add("", Palette.Text, CommandFont);
             b.Append(new InsigniaIcon(0, 14));
             b.Pressed += () => scene.Selected.RemoveWhere(id => World.Entities.Get(id)?.Type != type);
@@ -184,7 +211,8 @@ public partial class Hud
         for (var i = 0; i < counts.Count; i++)
         {
             var b = n.GetChild<LabelButton>(i);
-            b.Line(0).Text = $"{counts[i].N}× {Names.EntityName(counts[i].E)}";
+            var pictured = counts[i].E.Kind == EntityKind.Ship && Assets.ShipIcon(counts[i].E.Race, counts[i].E.Cls) is not null;
+            b.Line(0).Text = pictured ? $"×{counts[i].N}" : $"{counts[i].N}× {Names.EntityName(counts[i].E)}";
             var insignia = b.Item<InsigniaIcon>(1);
             insignia.Rank = counts[i].E.Kind == EntityKind.Ship ? counts[i].E.Rank : 0;
             insignia.Visible = insignia.Rank > 0;
@@ -252,21 +280,17 @@ public partial class Hud
     });
 
     /// <summary>One entity: what it is, its hull and shields, then `abilities` (its own, AbilityParts), then the rest of its state.</summary>
-    List<Part> Describe(Entity e, List<Part> abilities)
+    List<Part> Describe(Entity e)
     {
         if (e.Pod) return PodParts(e);
         var own = e.Side == Player;
         var lines = new List<Part> { Title(Names.EntityName(e), e.Kind == EntityKind.Ship ? e.Rank : 0) };
         if (e.Hero is HeroId hero) lines.Add(TextPart($"{Heroes.Defs[hero].Title}, {Heroes.Defs[hero].Description}", Palette.Muted));
         lines.Add(TextPart(Factions.Defs[e.Race].Name + (own ? "" : $" ({Relation(e)})"), Palette.Muted));
-        lines.Add(TextPart($"Coque {N(Math.Ceiling(e.Hull))} / {N(Js.Round(e.MaxHull))}"));
-        lines.Add(BarPart(e.Hull / e.MaxHull, Palette.Ok));
-        if (e.MaxShield > 0)
-        {
-            lines.Add(TextPart($"Bouclier {N(Math.Floor(e.Shield))} / {N(Js.Round(e.MaxShield))}"));
-            lines.Add(BarPart(e.Shield / e.MaxShield, Palette.Shield));
-        }
-        lines.AddRange(abilities);
+        lines.Add(GapPart(4));
+        if (e.MaxShield > 0) lines.Add(GaugePart("Bouclier", Math.Floor(e.Shield), Js.Round(e.MaxShield), Palette.Shield));
+        lines.Add(GaugePart("Coque", Math.Ceiling(e.Hull), Js.Round(e.MaxHull), HullColor(e.Hull / e.MaxHull)));
+        lines.Add(GapPart(2));
         if (!own)
         {
             foreach (var a in e.Abilities) lines.Add(TextPart($"Capacité : {Abilities.Defs[a.Id].Name}. {Abilities.Defs[a.Id].Description}", Palette.Muted));
@@ -520,77 +544,154 @@ public partial class Hud
         }
     });
 
-    /// <summary>
-    /// One button per ability among the selected own ships: what it does, and whether it is
-    /// running, ready or recharging. With "automatic" on, the ships use it by themselves.
-    /// </summary>
-    List<Part> AbilityParts(List<Entity> ents)
+    AbilityId? overTile;
+
+    public AbilityId? PointedAbility => overTile;
+
+    List<AbilityGroup> AbilityGroups(List<Entity> ents)
     {
-        var byId = new List<AbilityGroup>();
+        var groups = new List<AbilityGroup>();
         foreach (var e in ents)
         {
-            if (e.Side != Player) continue;
+            if (e.Side != Player || e.Build < 1) continue;
             foreach (var ab in e.Abilities)
             {
-                var i = byId.FindIndex(s => s.Id == ab.Id);
-                var a = i >= 0 ? byId[i] : new AbilityGroup(ab.Id, 0, 0, double.PositiveInfinity);
-                a = ab.Cooldown == 0 ? a with { Ready = a.Ready + 1 } : a with { Wait = Math.Min(a.Wait, ab.Cooldown) };
-                a = a with { Active = Math.Max(a.Active, ab.Active) };
-                if (i >= 0) byId[i] = a;
-                else byId.Add(a);
+                var i = groups.FindIndex(s => s.Id == ab.Id);
+                var a = i >= 0 ? groups[i] : new AbilityGroup(ab.Id, 0, 0, 0, double.PositiveInfinity);
+                a = a with
+                {
+                    Count = a.Count + 1, Ready = a.Ready + (ab.Cooldown == 0 ? 1 : 0), Active = Math.Max(a.Active, ab.Active),
+                    Wait = ab.Cooldown > 0 ? Math.Min(a.Wait, ab.Cooldown) : a.Wait,
+                };
+                if (i >= 0) groups[i] = a;
+                else groups.Add(a);
             }
         }
-        if (byId.Count == 0) return [];
-        var key = "abilities:" + string.Join(",", byId.Select(a => a.Id));
+        groups.Sort((a, b) => a.Id.CompareTo(b.Id));
+        return groups;
+    }
+
+    static string HowTo(AbilityDef def) => def.Target switch
+    {
+        AbilityTarget.Point => "Puis clic où viser : le vaisseau le plus proche tire. Maj + clic : encore un autre ; Ctrl + clic : tous ensemble.",
+        AbilityTarget.Enemy => "Puis clic sur un ennemi : le vaisseau le plus proche s'en charge. Maj + clic : encore un autre ; Ctrl + clic : tous ensemble.",
+        _ => def.Radius is null ? "Tous les vaisseaux sélectionnés s'en servent." : "Le vaisseau le mieux placé s'en sert. Maj : tous ensemble.",
+    };
+
+    bool ByItself(AbilityId id) => Settings.Current.AutoAbilities && (Settings.Current.ManualAbilities & Abilities.Bit(id)) == 0;
+
+    void ToggleAuto(AbilityId id)
+    {
+        var s = Settings.Current;
+        if (!s.AutoAbilities)
+        {
+            Toast("Coche d'abord « Automatique »");
+            return;
+        }
+        s.ManualAbilities ^= Abilities.Bit(id);
+        s.Save();
+        var name = Lang.T(Abilities.Defs[id].Name);
+        Toast(ByItself(id) ? $"{name} : automatique" : $"{name} : à la main");
+        timer = 0;
+    }
+
+    List<Part> AbilityDetail(List<AbilityGroup> groups)
+    {
+        var id = scene.Controls.Mode is AbilityMode m ? m.Id : overTile;
+        if (groups.Find(g => g.Id == id) is not { } a)
+        {
+            if (groups.Count != 1) return [];
+            a = groups[0];
+        }
+        var def = Abilities.Defs[a.Id];
+        var state = scene.Controls.Mode is AbilityMode ? "clique pour viser"
+            : a.Active > 0 ? $"active encore {N(Math.Ceiling(a.Active))} s"
+            : a.Ready == 0 ? $"recharge {N(Math.Ceiling(a.Wait))} s"
+            : a.Count > 1 ? $"prêts : {a.Ready} sur {a.Count}" : "prête";
         return
         [
-            GapPart(4),
-            new Part(key, () =>
+            new Part("ability-head", () =>
             {
-                var box = Column(4);
-                foreach (var a in byId)
-                {
-                    var def = Abilities.Defs[a.Id];
-                    var id = a.Id;
-                    // It reacts on press: the panel redraws every second with its cooldown.
-                    var b = new LabelButton(true, 8, 2) { MinSize = new Vector2(0, 40), ActionMode = BaseButton.ActionModeEnum.Press };
-                    b.Add(def.Name, Palette.Text, wrap: true);
-                    b.Add("", Palette.Accent, 12, wrap: true);
-                    b.Add(def.Description, Palette.Muted, 12, wrap: true);
-                    b.Pressed += () => scene.Controls.UseAbilities(id);
-                    box.AddChild(b);
-                }
-                var auto = box.Add(Check("Automatique", Settings.Current.AutoAbilities, on =>
+                var row = Row(8);
+                var name = row.Add(Text("", bold: true));
+                name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                name.ClipText = true;
+                row.AddChild(Text("", Palette.Accent, 12));
+                return row;
+            }, n =>
+            {
+                n.GetChild<Label>(0).Text = def.Name;
+                n.GetChild<Label>(1).Text = state;
+            }),
+            TextPart(def.Description, Palette.Muted, 12),
+        ];
+    }
+
+    List<Part> AbilityTiles(List<AbilityGroup> groups)
+    {
+        if (groups.Count == 0)
+        {
+            overTile = null;
+            return [];
+        }
+        if (overTile is AbilityId gone && !groups.Exists(g => g.Id == gone)) overTile = null;
+        return
+        [
+            new Part("ability-title", () =>
+            {
+                var row = Row(8);
+                var head = row.Add(Header("Capacités"));
+                head.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                var auto = row.Add(Check("Automatique", Settings.Current.AutoAbilities, on =>
                 {
                     Settings.Current.AutoAbilities = on;
                     Settings.Current.Save();
-                }, "Tes vaisseaux utilisent leurs capacités seuls quand c'est utile", 13, Palette.Muted));
-                // As tall as the command buttons under it: the whole panel fits on a small screen.
-                auto.CustomMinimumSize = new Vector2(0, CommandHeight);
-                return box;
+                }, "Tes vaisseaux utilisent leurs capacités seuls quand c'est utile. Clic droit sur une capacité : la garder à la main", 13, Palette.Muted));
+                auto.CustomMinimumSize = new Vector2(0, 24);
+                return row;
+            }, n => n.GetChild<CheckBox>(1).SetPressedNoSignal(Settings.Current.AutoAbilities)),
+            new Part("abilities:" + string.Join(",", groups.Select(a => a.Id)), () =>
+            {
+                var flow = Flow(HudTile.Gap);
+                foreach (var a in groups)
+                {
+                    var id = a.Id;
+                    var tile = new HudTile(Glyphs.Of(id), Palette.Hex(Abilities.Defs[id].Color), () => scene.Controls.UseAbilities(id));
+                    tile.GuiInput += ev =>
+                    {
+                        if (ev is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right }) return;
+                        tile.AcceptEvent();
+                        ToggleAuto(id);
+                    };
+                    tile.MouseEntered += () => PointAt(id);
+                    tile.MouseExited += () => { if (overTile == id) PointAt(null); };
+                    tile.TreeExiting += () => { if (overTile == id) overTile = null; };
+                    flow.AddChild(tile);
+                }
+                return flow;
             }, n =>
             {
-                var mode = scene.Controls.Mode;
-                for (var i = 0; i < byId.Count; i++)
+                for (var i = 0; i < groups.Count; i++)
                 {
-                    var a = byId[i];
+                    var a = groups[i];
                     var def = Abilities.Defs[a.Id];
-                    var key = Bindings.Label(Bindings.Ability);
-                    var state = a.Active > 0 ? $"active encore {N(Math.Ceiling(a.Active))} s"
-                        : a.Ready == 0 ? $"recharge {N(Math.Ceiling(a.Wait))} s"
-                        : def.Target == AbilityTarget.Point ? $"prête : {key}, puis clic où viser"
-                        : def.Target == AbilityTarget.Enemy ? $"prête : {key}, puis clic sur un ennemi"
-                        : $"prête : {key}";
-                    var aiming = mode is AbilityMode m && m.Id == a.Id;
-                    var b = n.GetChild<LabelButton>(i);
-                    b.Line(1).Text = aiming ? "clique pour viser, Échap pour annuler" : state;
-                    b.Marked = aiming;
-                    Outline(b, a.Active > 0 ? Palette.Ok : aiming ? Palette.Accent : null, false);
-                    b.Paint();
+                    var tile = n.GetChild<HudTile>(i);
+                    var wait = a.Ready > 0 ? 0 : a.Wait;
+                    var length = def.Duration > 0 ? def.Duration : 1;
+                    tile.Set(new HudTile.Look(
+                        i < 9 ? $"{i + 1}" : "", ByItself(a.Id) ? "" : "manuel", a.Count > 1 ? $"{a.Ready}/{a.Count}" : "",
+                        (int)Math.Ceiling(wait), (int)Math.Ceiling(60 * Math.Clamp(wait / def.Cooldown, 0, 1)), (int)Math.Ceiling(60 * Math.Clamp(a.Active / length, 0, 1)),
+                        scene.Controls.Mode is AbilityMode m && m.Id == a.Id));
+                    var tip = $"{Lang.T(def.Name)} (Alt + {i + 1})\n{Lang.T(def.Description)}\n{Lang.T(HowTo(def))}\n{Lang.T(ByItself(a.Id) ? "Automatique ; clic droit : la garder à la main." : "À la main ; clic droit : la laisser automatique.")}";
+                    if (tile.TooltipText != tip) tile.TooltipText = tip;
                 }
-                n.GetChild<CheckBox>(byId.Count).SetPressedNoSignal(World.Factions[Player].AutoAbilities);
             }),
-            GapPart(4),
         ];
+    }
+
+    void PointAt(AbilityId? id)
+    {
+        overTile = id;
+        timer = 0;
     }
 }

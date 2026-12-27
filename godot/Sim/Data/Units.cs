@@ -512,13 +512,13 @@ public static class Ships
         [ShipClass.Artillery] = new(ShipClass.Artillery, "Artillerie", SizeClass.Medium,
             Hull: 500, Shield: 150, ShieldRegen: 3, Speed: 60, Accel: 50, TurnRate: 0.9, Radius: 26,
             FromHangar: false, Cost: 1380, BuildTime: 28, MinStationLevel: 2,
-            Weapons: [SiegeShell], Ability: AbilityId.Barrage),
+            Weapons: [SiegeShell], Ability: AbilityId.Saturation),
         // Two to an order, quick, flak and point defense: the fleet's screen against craft, torpedoes and shells.
         [ShipClass.Corvette] = new(ShipClass.Corvette, "Corvette", SizeClass.Small,
             Hull: 220, Shield: 80, ShieldRegen: 3, Speed: 190, Accel: 220, TurnRate: 3, Radius: 14,
             FromHangar: false, Cost: 725, BuildTime: 14, MinStationLevel: 1,
             Weapons: [Weapons.Flak with { Range = 300, Damage = 5 }, Weapons.Flak with { Range = 300, Damage = 5 }],
-            Ability: AbilityId.Salvo, Squad: 2),
+            Ability: AbilityId.Flares, Squad: 2),
         // Hardly armed: its jamming cuts the enemy's reach and stops its shields recharging.
         [ShipClass.Jammer] = new(ShipClass.Jammer, "Brouilleur", SizeClass.Medium,
             Hull: 320, Shield: 180, ShieldRegen: 4, Speed: 115, Accel: 110, TurnRate: 1.8, Radius: 20,
@@ -573,7 +573,7 @@ public static class Ships
         [ShipClass.Rammer] = new(ShipClass.Rammer, "Éperonneur", SizeClass.Medium,
             Hull: 1000, Shield: 300, ShieldRegen: 4, Speed: 95, Accel: 90, TurnRate: 1.3, Radius: 28,
             FromHangar: false, Cost: 1500, BuildTime: 24, MinStationLevel: 2,
-            Weapons: [], Ability: AbilityId.Overcharge, Prow: 1.4, Race: Faction.Klaed),
+            Weapons: [], Ability: AbilityId.Charge, Prow: 1.4, Race: Faction.Klaed),
     });
 
     /// <summary>Every class but the escape pod: what the codex, the gallery and the sandbox list, what fights.</summary>

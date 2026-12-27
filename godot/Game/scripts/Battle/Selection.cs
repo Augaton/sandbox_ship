@@ -245,7 +245,7 @@ public partial class Selection : Node
             {
                 var t = PickAt(World, w.X, w.Y, slop, Player);
                 var used = AimAbility(m.Id, new Aim(w.X, w.Y, t is not null && Worlds.Foes(World, t.Side, Player) ? t.Id : null));
-                if (used && !shift) SetMode(new SelectMode());
+                if (used && (!shift || !Wielders().Exists(s => CanCast(s, m.Id)))) SetMode(new SelectMode());
                 break;
             }
             case SpawnMode m:
@@ -354,6 +354,11 @@ public partial class Selection : Node
         if (OwnShips().Count > 0) SetMode(new PatrolMode([]));
     }
 
+    public void ArmAttackMove()
+    {
+        if (OwnShips().Count > 0) SetMode(new AttackMoveMode());
+    }
+
     public void ArmGuard()
     {
         if (OwnShips().Count > 0) SetMode(new GuardMode());
@@ -413,7 +418,7 @@ public partial class Selection : Node
     }
 
     /// <summary>Stops the selected ships: a ring on each and a sound say it was taken.</summary>
-    void StopSelection()
+    public void StopSelection()
     {
         var ships = OwnShips();
         if (ships.Count == 0 || !Report(Sink.Send(new Command.Stop([.. ships.Select(s => s.Id)])))) return;
@@ -630,6 +635,13 @@ public partial class Selection : Node
             UseAbilities();
             return;
         }
+        if (ev.AltPressed && ev.PhysicalKeycode is >= Key.Key1 and <= Key.Key9)
+        {
+            var row = AbilityRow();
+            var slot = (int)(ev.PhysicalKeycode - Key.Key1);
+            if (slot < row.Count) UseAbilities(row[slot]);
+            return;
+        }
         if (PilotId is not null)
         {
             if (ev.Keycode == Key.Escape) StopPilot();
@@ -683,10 +695,7 @@ public partial class Selection : Node
             else scene.Hud.PauseMenu();
         }
         else if (Bindings.Pressed(ev, Bindings.Pause)) scene.TogglePause();
-        else if (Bindings.Pressed(ev, Bindings.AttackMove))
-        {
-            if (OwnShips().Count > 0) SetMode(new AttackMoveMode());
-        }
+        else if (Bindings.Pressed(ev, Bindings.AttackMove)) ArmAttackMove();
         else if (Bindings.Pressed(ev, Bindings.Patrol)) ArmPatrol();
         else if (Bindings.Pressed(ev, Bindings.Guard)) ArmGuard();
         else if (Bindings.Pressed(ev, Bindings.Bombard)) ArmBombard();
@@ -733,47 +742,84 @@ public partial class Selection : Node
         lastTap = (n, now);
     }
 
-    /// <summary>
-    /// Fires the abilities of the selected ships (or of the piloted one), all of them or only
-    /// those of one kind, when they are ready. Those that need a target wait for the next click;
-    /// a pilot aims them with the crosshair.
-    /// </summary>
-    public void UseAbilities(AbilityId? id = null)
+    const double CastEchoMs = 600;
+    readonly Dictionary<(int Ship, AbilityId Id), double> casts = [];
+
+    bool CanCast(Entity e, AbilityId id) =>
+        e.Abilities.Exists(a => a.Id == id && a.Cooldown == 0) && !(casts.TryGetValue((e.Id, id), out var at) && BattleScreen.Now - at < CastEchoMs);
+
+    List<Entity> Wielders() => World.Entities.Get(PilotId) is { } piloted ? [piloted] : Casters();
+
+    public List<AbilityId> AbilityRow()
     {
-        var piloted = World.Entities.Get(PilotId);
-        var ships = piloted is not null ? [piloted] : Casters();
-        // Every ready ability of every ship: big ships have several.
-        var ready = ships.SelectMany(s => s.Abilities.Where(a => (id is null || a.Id == id) && a.Cooldown == 0).Select(a => (Ship: s, a.Id))).ToList();
+        var row = new List<AbilityId>();
+        foreach (var e in Wielders())
+            foreach (var a in e.Abilities) if (!row.Contains(a.Id)) row.Add(a.Id);
+        row.Sort();
+        return row;
+    }
+
+    public void UseAbilities(AbilityId? only = null)
+    {
+        var ships = Wielders();
+        var row = only is AbilityId one ? [one] : AbilityRow();
+        var ready = row.Where(id => ships.Exists(s => CanCast(s, id))).ToList();
         if (ready.Count == 0)
         {
-            if (ships.Exists(s => s.Abilities.Count > 0)) scene.Hud.Toast("Capacité en recharge");
+            if (row.Count > 0) scene.Hud.Toast("Capacité en recharge");
             return;
         }
-        var aimed = ready.FindIndex(r => Abilities.Defs[r.Id].Target != AbilityTarget.Self);
-        foreach (var (s, a) in ready) if (Abilities.Defs[a].Target == AbilityTarget.Self) Sink.Send(new Command.UseAbility(s.Id, a));
+        var all = Input.IsKeyPressed(Key.Shift);
+        foreach (var id in ready) if (Abilities.Defs[id].Target == AbilityTarget.Self) Cast(ships, id, all);
+        var aimed = ready.FindIndex(id => Abilities.Defs[id].Target != AbilityTarget.Self);
         if (aimed < 0) return;
-        var aid = ready[aimed].Id;
-        var def = Abilities.Defs[aid];
-        if (piloted?.Pilot is Pilot p)
+        var aid = ready[aimed];
+        if (World.Entities.Get(PilotId) is { Pilot: Pilot p } piloted)
         {
-            var t = Combat.AimedTarget(World, piloted, p, def.Range ?? 0);
+            var t = Combat.AimedTarget(World, piloted, p, Abilities.Defs[aid].Range ?? 0);
             AimAbility(aid, new Aim(p.AimX, p.AimY, t?.Id));
             return;
         }
         SetMode(new AbilityMode(aid));
-        scene.Hud.Toast($"{def.Name} : {(def.Target == AbilityTarget.Enemy ? "clique sur un ennemi" : "clique où viser")}");
     }
 
-    /// <summary>Uses this ability of every ready selected ship at the aim; false if none could.</summary>
+    void Cast(List<Entity> ships, AbilityId id, bool all)
+    {
+        var able = ships.Where(s => CanCast(s, id) && s.Effects.Stunned <= 0).ToList();
+        if (able.Count == 0)
+        {
+            scene.Hud.Toast("Paralysé");
+            return;
+        }
+        if (Abilities.Defs[id].Radius is not null && !all) able = [able.MaxBy(s => AbilitySystem.Merit(World, s, id))!];
+        foreach (var s in able) Send(s, id, null);
+    }
+
+    Result Send(Entity s, AbilityId id, Aim? aim)
+    {
+        var r = Sink.Send(new Command.UseAbility(s.Id, id, aim));
+        if (!r.Ok) return r;
+        if (casts.Count > 256) casts.Clear();
+        casts[(s.Id, id)] = BattleScreen.Now;
+        return r;
+    }
+
+    public Entity? Aimer(AbilityId id, double x, double y) =>
+        Wielders().Where(s => CanCast(s, id) && s.Effects.Stunned <= 0).MinBy(s => Worlds.Hypot(s.X - x, s.Y - y));
+
     bool AimAbility(AbilityId id, Aim aim)
     {
-        var piloted = World.Entities.Get(PilotId);
-        var ships = (piloted is not null ? [piloted] : Casters()).Where(s => s.Abilities.Exists(a => a.Id == id && a.Cooldown == 0));
-        var reason = "Capacité en recharge";
+        if (Aimer(id, aim.X, aim.Y) is not { } first)
+        {
+            scene.Hud.Toast("Capacité en recharge");
+            return false;
+        }
+        var ships = Input.IsKeyPressed(Key.Ctrl) ? Wielders().Where(s => CanCast(s, id)).ToList() : [first];
+        var reason = "";
         var used = false;
         foreach (var s in ships)
         {
-            var r = Sink.Send(new Command.UseAbility(s.Id, id, aim));
+            var r = Send(s, id, aim);
             if (r.Ok) used = true;
             else reason = r.Reason;
         }

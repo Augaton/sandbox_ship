@@ -108,7 +108,7 @@ public static class Collisions
         e.Kind == EntityKind.Ship && Ships.Defs[e.Cls].Prow is > 0 and var prow && Math.Cos(e.Angle) * nx + Math.Sin(e.Angle) * ny > BowFirst ? prow : 1;
 
     /// <summary>A ram's hull is its weapon: it hits as much harder as its guns would (Combat.DamageMult). One that only bumps has no such bonus.</summary>
-    static double Bonus(World world, Entity e) => e.Ramming ? Combat.DamageMult(world, e) : 1;
+    static double Bonus(World world, Entity e) => e.Ramming ? Combat.DamageMult(world, e) * (AbilitySystem.IsActive(world, e, AbilityId.Charge) ? Abilities.ChargeBlow : 1) : 1;
 
     static double Left(Entity e) => Math.Max(0, e.Hull) + e.Shield;
 

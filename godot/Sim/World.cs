@@ -457,6 +457,7 @@ public sealed class FactionState : IResearcher
     public double HullBonus;
     /// <summary>The faction uses its ships' abilities by itself.</summary>
     public bool AutoAbilities;
+    public uint ManualAbilities;
     /// <summary>Classes kept in production: one goes back in the queue as soon as none is in it.</summary>
     public List<ShipClass> Repeat = [];
     /// <summary>Large hulls built and waiting to be called in by hyperspace (Reserves.cs), in the order they were built.</summary>

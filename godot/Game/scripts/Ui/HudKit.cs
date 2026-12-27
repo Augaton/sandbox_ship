@@ -323,6 +323,29 @@ public static class HudKit
         return m;
     }, n => n.GetChild<ProgressBar>(0).Value = Math.Clamp(ratio, 0, 1));
 
+    public static Part GaugePart(string name, double value, double max, Color color) => new($"gauge:{color.ToHtml()}", () =>
+    {
+        var m = Ignore(new MarginContainer());
+        m.AddThemeConstantOverride("margin_bottom", 4);
+        m.AddChild(Bar(color.Darkened(0.45f), 18));
+        var row = Row(8);
+        var left = row.Add(Text("", Palette.Text, 12));
+        left.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        row.AddChild(Text("", Palette.Text, 12));
+        var pad = Ignore(new MarginContainer());
+        pad.AddThemeConstantOverride("margin_left", 7);
+        pad.AddThemeConstantOverride("margin_right", 7);
+        pad.AddChild(row);
+        m.AddChild(pad);
+        return m;
+    }, n =>
+    {
+        n.GetChild<ProgressBar>(0).Value = max > 0 ? Math.Clamp(value / max, 0, 1) : 0;
+        var row = n.GetChild(1).GetChild(0);
+        row.GetChild<Label>(0).Text = name;
+        row.GetChild<Label>(1).Text = $"{N(value)} / {N(max)}";
+    });
+
     /// <summary>A flat bar `height` pixels high, from 0 to 1, in `color` over the darkest of the panels.</summary>
     public static ProgressBar Bar(Color color, int height)
     {

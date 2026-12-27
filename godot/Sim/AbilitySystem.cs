@@ -28,6 +28,8 @@ public static class AbilitySystem
     public const double BroadsideStagger = 0.07;
     /// <summary>How often the AI weighs using an ability, in seconds.</summary>
     const double AiThink = 0.5;
+    const int FlaresWorth = 3;
+    const double ChargeReach = 420;
 
     /// <summary>The ship or structure an entity is part of; itself if it is not a part.</summary>
     public static Entity OwnerOf(World world, Entity e) =>
@@ -63,7 +65,7 @@ public static class AbilitySystem
     {
         var owner = OwnerOf(world, t);
         var siege = owner.Kind == EntityKind.Structure && world.Zones.Count > 0 && InZone(world, owner, ZoneKind.Siege);
-        var m = (owner.Effects.Marked > 0 ? 1.5 : 1) * (InZone(world, owner, ZoneKind.Dome) ? 0.5 : 1) * (siege ? 0.5 : 1);
+        var m = (owner.Effects.Marked > 0 ? 1.5 : 1) * (InZone(world, owner, ZoneKind.Dome) ? 0.5 : 1) * (siege ? 0.5 : 1) * (IsActive(world, owner, AbilityId.Charge) ? Abilities.ChargeTaken : 1);
         return owner.Doctrine switch
         {
             EliteDoctrine.Plating => m * EliteDoctrines.PlatingTaken,
@@ -240,6 +242,12 @@ public static class AbilitySystem
                     t.TargetId = e.Id;
                 }
                 break;
+            case AbilityId.Flares:
+                Combat.Decoy(world, e, def.Radius!.Value, true);
+                break;
+            case AbilityId.Saturation:
+                Combat.Saturate(world, e, p.X, p.Y, def.Radius!.Value);
+                break;
             case AbilityId.Launch:
                 // The next squadron goes now; the faster pace is in Structures.UpdateHangars.
                 foreach (var part in ChildrenOf(world, e.Id)) if (part.Hangar is { } h) h.Timer = 0;
@@ -315,6 +323,26 @@ public static class AbilitySystem
             Hurt(world, t, s.Damage * s.Mult.Of(t.Size) * Abilities.PartShare, s.Side, by: by);
         }
         world.Events.Add(new StrikeLanded(s));
+    }
+
+    public static double Merit(World world, Entity e, AbilityId id)
+    {
+        if (Abilities.Defs[id].Radius is not { } radius) return 0;
+        if (id == AbilityId.Flares) return Combat.Decoy(world, e, radius, false);
+        var merit = 0.0;
+        foreach (var t in world.Entities)
+        {
+            if (t.Kind != EntityKind.Ship || t.Hull <= 0 || Gap(t, e.X, e.Y) > radius) continue;
+            if (id is AbilityId.Taunt or AbilityId.Emp) merit += Foes(world, t.Side, e.Side) && Vision.IsVisible(world, e.Side, t) ? 1 : 0;
+            else if (!Allies(world, t.Side, e.Side)) continue;
+            else merit += id switch
+            {
+                AbilityId.Repair => Math.Min(t.MaxHull * 0.25, t.MaxHull - t.Hull),
+                AbilityId.Graft => Math.Min(t.MaxHull * 0.3, t.MaxHull - t.Hull),
+                _ => 1,
+            };
+        }
+        return merit;
     }
 
     static double SegmentDistance(Entity p, Strike s)
@@ -421,7 +449,12 @@ public static class AbilitySystem
             case AbilityId.SiegeShield:
                 // When the base is under real attack: its shield half down, enemy ships about it.
                 return e.Shield < e.MaxShield * 0.5 && Count(world, e, def.Radius!.Value, a => a.Kind == EntityKind.Ship && Foes(world, a.Side, e.Side)) >= 4 ? self : null;
+            case AbilityId.Flares:
+                return Combat.Decoy(world, e, def.Radius!.Value, false) >= FlaresWorth ? self : null;
+            case AbilityId.Charge:
+                return t is not null && reach <= ChargeReach ? self : null;
             case AbilityId.OrbitalStrike:
+            case AbilityId.Saturation:
             case AbilityId.Jam:
                 return BestCluster(world, e, def);
             case AbilityId.StarLance:
@@ -500,7 +533,7 @@ public static class AbilitySystem
                 a.Cooldown = Math.Max(0, a.Cooldown - dt);
                 a.Active = Math.Max(0, a.Active - dt);
                 if (!think || a.Cooldown > 0 || e.Pilot is not null || fx.Stunned > 0) continue;
-                if (!world.Factions.TryGetValue(e.Side, out var f) || !f.AutoAbilities) continue;
+                if (!world.Factions.TryGetValue(e.Side, out var f) || !f.AutoAbilities || (f.ManualAbilities & Abilities.Bit(a.Id)) != 0) continue;
                 // A player's star lance fires only when the player says so.
                 if (e.Kind == EntityKind.Structure && f.AI is null) continue;
                 if (AutoAim(world, e, a) is not Aim aim) continue;
