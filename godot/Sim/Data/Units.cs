@@ -140,11 +140,11 @@ public static class Factions
 
     public static readonly IReadOnlyDictionary<Faction, FactionDef> Defs = new Dictionary<Faction, FactionDef>
     {
-        // +22 % and −10 % (+10 % and −15 % in the web version). First +15 %: the Kla'ed won a quarter
+        // +17 % and −10 %, down from +22 % on 2026-12-27 (+10 % and −15 % in the web version). First +15 %: the Kla'ed won a quarter
         // of the zone control games and a third of the regicides, where holding on decides. Then the
         // unit prices and powers of 2026-12-24 took them under half the skirmishes; ten points more
         // damage are worth about nine more wins in a hundred, ten more shields nothing measurable.
-        [Faction.Klaed] = new("Kla'ed", 0xe0563b, new("Assaut", "Armes +22 %, boucliers −10 %. Vaisseau exclusif : Éperonneur", Damage: 1.22, Shield: 0.9)),
+        [Faction.Klaed] = new("Kla'ed", 0xe0563b, new("Assaut", "Armes +17 %, boucliers −10 %. Vaisseau exclusif : Éperonneur", Damage: 1.17, Shield: 0.9)),
         [Faction.Nairan] = new("Nairan", 0x4fa3e0, new("Technologie", "Boucliers +40 %. Vaisseaux exclusifs : Brouilleur, Croiseur furtif", Shield: 1.4)),
         [Faction.Nautolan] = new("Nautolan", 0x7bd36a, new(
             "Biomécanique", "Les coques se régénèrent (1 % par seconde), vaisseaux 10 % moins chers. Vaisseau exclusif : Rempart",
@@ -331,7 +331,7 @@ public static class Ships
         // A tank: tougher than a dreadnought for less than half its price, one light gun, and it draws the enemy's fire.
         [ShipClass.Bulwark] = new(ShipClass.Bulwark, "Rempart", SizeClass.Large,
             Hull: 4800, Shield: 2700, ShieldRegen: 12, Speed: 55, Accel: 40, TurnRate: 0.6, Radius: 50,
-            FromHangar: false, Cost: 2500, BuildTime: 40, MinStationLevel: 2,
+            FromHangar: false, Cost: 2000, BuildTime: 40, MinStationLevel: 2,
             Weapons: [Weapons.Flak],
             Ability: AbilityId.Taunt, Race: Faction.Nautolan),
         // A carrier: next to no guns, but two big hangars that keep launching. Its price followed the battlecruiser's down,

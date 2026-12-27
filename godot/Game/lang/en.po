@@ -2929,8 +2929,8 @@ msgid "Kla'ed"
 msgstr "Kla'ed"
 
 #: Sim/Data/Units.cs
-msgid "Armes +22 %, boucliers −10 %. Vaisseau exclusif : Éperonneur"
-msgstr "Weapons +22%, shields −10%. Exclusive ship: Rammer"
+msgid "Armes +17 %, boucliers −10 %. Vaisseau exclusif : Éperonneur"
+msgstr "Weapons +17%, shields −10%. Exclusive ship: Rammer"
 
 #: Sim/Data/Units.cs
 msgid "Boucliers +40 %. Vaisseaux exclusifs : Brouilleur, Croiseur furtif"
