@@ -17,7 +17,7 @@ namespace SandboxShip.Ui;
 public partial class Menu : Node
 {
     /// <summary>The game's version, as in package.json (which the web version reads at build time).</summary>
-    public const string Version = "2.11.0";
+    public const string Version = "2.12.0";
 
     enum Screen { Home, Modes, Lobby, Options, Controls, Credits, Multiplayer, Replays, Load, Profile, Codex }
 
@@ -914,7 +914,12 @@ public partial class Menu : Node
         var map = SaveMap(e);
         if (map is not null)
         {
-            var canvas = new Control { CustomMinimumSize = new Vector2(420, 252), SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin, ClipContents = true };
+            var canvas = new Control
+            {
+                CustomMinimumSize = new Vector2(420, 252), SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin, ClipContents = true,
+                // The seats' numbers are drawn by hand: smoothed as the labels are (UiTheme.SmoothText).
+                TextureFilter = CanvasItem.TextureFilterEnum.Linear,
+            };
             canvas.AccessibilityName = e.Campaign is not null ? "Aperçu de la galaxie : chaque planète à la couleur de son camp" : "Aperçu de la carte au départ de la bataille";
             canvas.Draw += () =>
             {

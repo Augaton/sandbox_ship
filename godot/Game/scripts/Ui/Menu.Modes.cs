@@ -111,8 +111,6 @@ public partial class Menu
             - groups.Count * GroupHead - (groups.Count - 1) * GroupGap - (host is null ? 0 : host.GetCombinedMinimumSize().Y + GroupGap);
         var row = Math.Clamp((int)(free / all.Count), 34, 52);
         var (list, side) = Panes(listWidth, null, gap);
-        // Nothing but text in both: smoothed, or letters lose a row of pixels at a scale that is not whole (125 % at 1080p).
-        list.TextureFilter = side.TextureFilter = CanvasItem.TextureFilterEnum.Linear;
         list.AddThemeConstantOverride("separation", GroupGap);
         choiceRows.Clear();
         foreach (var (name, items) in groups)

@@ -123,6 +123,8 @@ public partial class Chart : Control
         (this.times, this.series, this.marked) = (times, series, marked);
         CustomMinimumSize = new Vector2(330, 150);
         MouseFilter = MouseFilterEnum.Ignore;
+        // Its figures are drawn by hand: smoothed as the labels are (UiTheme.SmoothText).
+        TextureFilter = TextureFilterEnum.Linear;
     }
 
     public override void _Draw()
