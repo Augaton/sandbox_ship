@@ -1,6 +1,7 @@
 // Main menu: a column on the left over a fight that plays behind it, then every other screen in a
 // wide panel that slides out from it, leaving a strip of the fight on its right: the new game's
-// modes and lobby (Menu.Lobby.cs), the saves, the options with the keys, the credits. Started as a
+// lobby (Menu.Lobby.cs), the saves, the options with the keys, the credits. The new game's modes
+// (Menu.Modes.cs) take the whole window. Started as a
 // port of src/ui/menu.ts; the layout and the backdrop fight are this version's, the screens follow
 // the mockup of 2026-12-04 (a trail over each title, two panes, the keys of a screen in its footer).
 using System.Globalization;
@@ -16,9 +17,9 @@ namespace SandboxShip.Ui;
 public partial class Menu : Node
 {
     /// <summary>The game's version, as in package.json (which the web version reads at build time).</summary>
-    public const string Version = "2.11.0";
+    public const string Version = "2.12.0";
 
-    enum Screen { Home, Modes, Lobby, Options, Controls, Credits, Multiplayer, Replays, Load, Profile, Codex }
+    enum Screen { Home, Modes, Lobby, Options, Credits, Multiplayer, Replays, Load, Profile, Codex }
 
     /// <summary>Width of the panel: the home column; the other screens', which leaves at least a strip of the fight on its right.</summary>
     const float HomeWidth = 420, Wide = 1150, Strip = 130;
@@ -48,7 +49,6 @@ public partial class Menu : Node
     /// <summary>How far left of its place the content is, sliding in; how much the panel's edge glows amber, fading.</summary>
     float shift, glow;
     Tween? sliding, appearing;
-    Control? preview;
     /// <summary>The buttons of the screen shown: the first one, and those a click rebuilds the screen from.</summary>
     Button? first;
     readonly Dictionary<string, Button> keyed = [];
@@ -64,6 +64,8 @@ public partial class Menu : Node
     ColorRect curtain = null!;
     HBoxContainer caption = null!;
     bool nextRound;
+    /// <summary>The scenes behind the choice of a mode: over the fight on that screen alone.</summary>
+    ModeStage stage = null!;
 
     public override void _Ready()
     {
@@ -94,6 +96,8 @@ public partial class Menu : Node
         caption.OffsetTop = caption.OffsetBottom = -20;
         root.AddChild(caption);
         Caption();
+        stage = new ModeStage { Visible = false };
+        root.AddChild(stage);
 
         // Anchored to the screen's height: whatever its content asks for a moment, it comes back to it.
         frame = new MarginContainer();
@@ -131,17 +135,23 @@ public partial class Menu : Node
         {
             // A window resized: the panel keeps its strip of the fight, unless it is sliding.
             if (sliding is null || !sliding.IsRunning()) width = WidthOf(screen);
+            options?.Roomy(WidthOf(screen) >= OptionsPage.RoomyFrom);
+            LobbyResized();
             Fit();
+            // The modes are laid out for the window's size.
+            Callable.From(() =>
+            {
+                if (screen == Screen.Modes) Rebuild(peek ?? "");
+            }).CallDeferred();
         };
 
         foreach (var l in Remembered()) lobbies[l.Mode] = l;
         var start = Dev.Menu switch
         {
             "new" => Screen.Modes,
-            "controls" => Screen.Controls,
             "credits" => Screen.Credits,
             "load" => Screen.Load,
-            "options" => Screen.Options,
+            "options" or "controls" => Screen.Options,
             "multiplayer" or "join" => Screen.Multiplayer,
             "replays" => Screen.Replays,
             "profile" => Screen.Profile,
@@ -151,7 +161,8 @@ public partial class Menu : Node
             var m when m.StartsWith("options-", StringComparison.Ordinal) => Screen.Options,
             _ => Screen.Home,
         };
-        // A page of the options: options-display, options-sound...
+        // A page of the options: options-display, options-sound...; the keys', as it was called before.
+        if (Dev.Menu == "controls") Options.Shown = Options.Page.Keys;
         if (start == Screen.Options && Enum.TryParse<Options.Page>(Dev.Menu.Replace("options-", ""), true, out var page)) Options.Shown = page;
         if (start is Screen.Modes or Screen.Lobby) opener = "new";
         if (start == Screen.Lobby) DevLobby(Dev.Menu == "skirmish" ? LobbyMode.Skirmish : Enum.Parse<LobbyMode>(Dev.Menu["lobby-".Length..], true));
@@ -179,6 +190,14 @@ public partial class Menu : Node
             ClosePopover(true);
             return;
         }
+        // Then the exchange of two starts, waiting for the second.
+        if (screen == Screen.Lobby && swapping)
+        {
+            GetViewport().SetInputAsHandled();
+            swapping = false;
+            Rebuild("act:swap");
+            return;
+        }
         if (screen == Screen.Home) return;
         GetViewport().SetInputAsHandled();
         Back();
@@ -187,10 +206,13 @@ public partial class Menu : Node
     public override void _Process(double delta)
     {
         NetTick();
+        FitSeats();
         // Who fights behind, as long as it keeps clear of the panel.
         // Its minimum size, not its place: a hidden control keeps the size it had.
         caption.Visible = root.Size.X + caption.OffsetRight - caption.GetCombinedMinimumSize().X >= width + 16;
         if (demo is null) return;
+        // Hidden by the modes' stage, the fight waits.
+        demo.ProcessMode = stage.Covers ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit;
         demo.DemoInset = width;
         if (demo.DemoOver && !nextRound) CrossRound();
     }
@@ -280,11 +302,11 @@ public partial class Menu : Node
 
     // Screens.
 
-    /// <summary>The panel follows its width; the veil, and the fight's framing, with it.</summary>
+    /// <summary>The panel follows its width, the modes the window's; the veil, and the fight's framing, with it.</summary>
     void Fit()
     {
         frame.OffsetLeft = shift;
-        frame.OffsetRight = width + shift;
+        frame.OffsetRight = (screen == Screen.Modes ? root.Size.X : width) + shift;
         veil.QueueRedraw();
     }
 
@@ -342,10 +364,14 @@ public partial class Menu : Node
         if (animate && Depth(next) != Depth(screen)) Sfx.Play(Depth(next) > Depth(screen) ? Sound.Open : Sound.Close);
         var opening = screen == Screen.Home && next != Screen.Home;
         screen = next;
+        // A lobby opens on the player's own seat, its lists at their top.
+        (seatShown, swapping, lobbyAt) = (-1, false, default);
         Build();
         var to = WidthOf(next);
         sliding?.Kill();
-        if (animate && !Settings.Current.ReduceMotion)
+        var moving = animate && !Settings.Current.ReduceMotion;
+        stage.Raise(next == Screen.Modes, moving ? Slide : 0);
+        if (moving)
         {
             sliding = CreateTween().SetParallel().SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
             sliding.TweenMethod(Callable.From<float>(SetWidth), width, to, Slide);
@@ -404,19 +430,18 @@ public partial class Menu : Node
         }
         first = null;
         keyed.Clear();
-        preview = null;
+        options = null;
+        (mapPlate, seatList, ruleList, chatRoom) = (null, null, null, null);
         homeHint = null;
-        // The home screen spaces its parts its own way; every screen starts from these.
-        body.AddThemeConstantOverride("separation", 22);
-        footer.AddThemeConstantOverride("separation", 8);
+        // The home screen spaces its parts its own way; every screen starts from here.
+        Dress(screen == Screen.Lobby);
         switch (screen)
         {
             case Screen.Home: Home(); break;
             case Screen.Modes: ModesScreen(); break;
             case Screen.Lobby: LobbyScreen(); break;
             case Screen.Multiplayer: MultiplayerScreen(); break;
-            case Screen.Options:
-            case Screen.Controls: OptionsScreen(); break;
+            case Screen.Options: OptionsScreen(); break;
             case Screen.Replays: ReplaysScreen(); break;
             case Screen.Profile: ProfileScreen(); break;
             case Screen.Load: LoadScreen(); break;
@@ -440,7 +465,7 @@ public partial class Menu : Node
     [
         "Sprites : packs Void (flottes, environnement, vaisseau principal) de Foozle, et Space Breaker de zintoki, tous en CC0. Merci à eux.",
         "Bruitages : packs Interface Sounds et Sci-Fi Sounds de Kenney, en CC0, et des sons que le jeu synthétise. Merci à Kenney.",
-        "Vaisseaux des Errants, Rempart, Transporteur, Titan, Léviathan, Colosse, Artillerie, Corvette, Brouilleur et Croiseur furtif : dessinés par le jeu dans la manière de ces packs.",
+        "Vaisseaux des Errants, Rempart, Transporteur, Titan, Léviathan, Colosse, Artillerie, Corvette, Brouilleur, Croiseur furtif et Éperonneur : dessinés par le jeu dans la manière de ces packs.",
         "Polices de l'interface en jeu : Rajdhani (Indian Type Foundry) et Share Tech Mono (Carrois Type Design), sous licence SIL OFL 1.1.",
         "Emblèmes, logo et jeu : Sandbox Ship.",
         "Fait avec Godot Engine. Logo Godot : Andrea Calabró, CC BY 4.0 ; son texte est éclairci pour le fond sombre.",
@@ -489,17 +514,7 @@ public partial class Menu : Node
     void Titled(string title, string? note = null, string? parent = null)
     {
         var keep = first;
-        var trail = new HBoxContainer();
-        trail.AddThemeConstantOverride("separation", 6);
-        trail.AddChild(Link("Accueil", GoHome));
-        if (parent is not null)
-        {
-            trail.AddChild(UiTheme.Text("/", Palette.Muted, 13));
-            trail.AddChild(Link(parent, Back));
-        }
-        trail.AddChild(UiTheme.Text("/", Palette.Muted, 13));
-        trail.AddChild(UiTheme.Text(title, Palette.Muted, 13));
-        header.AddChild(trail);
+        header.AddChild(Trail(title, parent, 13));
         header.AddChild(Title(title));
         if (note is not null)
         {
@@ -508,6 +523,22 @@ public partial class Menu : Node
             header.AddChild(l);
         }
         first = keep;
+    }
+
+    /// <summary>The way from home to the screen shown, each step back a link.</summary>
+    HBoxContainer Trail(string title, string? parent, int size)
+    {
+        var trail = new HBoxContainer();
+        trail.AddThemeConstantOverride("separation", 6);
+        trail.AddChild(Link("Accueil", GoHome));
+        if (parent is not null)
+        {
+            trail.AddChild(UiTheme.Text("/", Palette.Muted, size));
+            trail.AddChild(Link(parent, Back));
+        }
+        trail.AddChild(UiTheme.Text("/", Palette.Muted, size));
+        trail.AddChild(UiTheme.Text(title, Palette.Muted, size));
+        return trail;
     }
 
     /// <summary>The footer of most screens: their keys on the left, "Retour" on the right.</summary>
@@ -591,25 +622,24 @@ public partial class Menu : Node
         tagline.CustomMinimumSize = new Vector2(0, 0);
         column.AddChild(Spaced(tagline, 12, tight ? 24 : 34));
 
+        var nav = new VBoxContainer();
+        nav.AddThemeConstantOverride("separation", 14);
+
         // "Continuer" takes up the most recent save, a campaign's or a battle's.
         var saved = latest is not null || battle is not null;
         if (battle?.Info is { } info && (latest is null || battle.SavedAt > latest.Info.SavedAt))
         {
-            var race = info.Options.Slots.FirstOrDefault(s => s.Side == info.Player)?.Race ?? Faction.Klaed;
-            column.AddChild(Spaced(ContinueCard("Continuer la bataille", ReplayStore.Title(info.Options, info.Sandbox), When(info.SavedAt),
-                Ship(race, 48), () => LoadBattle(battle.Path)), 0, 22));
+            nav.AddChild(Continue("Continuer la bataille", BattleWhat(info), When(info.SavedAt), () => LoadBattle(battle.Path)));
         }
         else if (latest is not null)
         {
-            column.AddChild(Spaced(ContinueCard("Continuer la campagne", SaveWhat(latest), When(latest.Info.SavedAt),
-                new Spin(Assets.Planet, 48, 12), () => Main.Instance.StartCampaign(new MenuChoice { Load = latest.Path })), 0, 22));
+            nav.AddChild(Continue("Continuer la campagne", SaveWhat(latest), When(latest.Info.SavedAt),
+                () => Main.Instance.StartCampaign(new MenuChoice { Load = latest.Path })));
         }
 
         // Three groups: playing, learning about it, the game itself. The tutorial is with the
         // modes, the replays in the profile, the keys in the options; the tutorial shows here too
         // until a first battle is played.
-        var nav = new VBoxContainer();
-        nav.AddThemeConstantOverride("separation", 14);
         var play = Group(nav);
         play.AddChild(Nav("Nouvelle partie", () => OpenModes(false), "Campagne, batailles, didacticiels et bac à sable.", !saved, "new"));
         if (saved) play.AddChild(Nav("Charger une partie", () => Open(Screen.Load, "load"), "Toutes tes sauvegardes, de campagne et de bataille.", key: "load"));
@@ -667,45 +697,37 @@ public partial class Menu : Node
     }
 
     /// <summary>
-    /// The card that takes the last game up: its picture, what it says to do in amber, what the
-    /// save is and when it was made.
+    /// The entry that takes the last game up, first of the column and drawn as the others: what it
+    /// does in amber, then what the save is and when it was made.
     /// </summary>
-    Control ContinueCard(string cta, string what, string when, Control icon, Action act)
+    Control Continue(string cta, string what, string when, Action act)
     {
-        var card = new MarginContainer { CustomMinimumSize = new Vector2(340, 0), SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin };
-        var button = Btn("", act, Card, "continue");
-        button.AccessibilityName = $"{cta} : {what}, {when}";
-        button.MouseEntered += () => Hint("Reprendre la dernière partie là où tu l'as laissée.");
-        button.FocusEntered += () => Hint("Reprendre la dernière partie là où tu l'as laissée.");
-        button.MouseExited += () =>
+        const int Pad = 14, Lean = 6;
+        MarginContainer text = null!;
+        var entry = Rich("continue", NavItem, act, $"{cta} : {what}, {when}", col =>
         {
-            if (!button.HasFocus()) Hint("");
-        };
-        card.AddChild(button);
-        var lined = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        lined.AddThemeConstantOverride("separation", 0);
-        lined.AddChild(new ColorRect { Color = Palette.Accent, CustomMinimumSize = new Vector2(3, 0), MouseFilter = Control.MouseFilterEnum.Ignore });
-        var pad = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        pad.AddThemeConstantOverride("margin_left", 14);
-        pad.AddThemeConstantOverride("margin_right", 14);
-        pad.AddThemeConstantOverride("margin_top", 10);
-        pad.AddThemeConstantOverride("margin_bottom", 10);
-        var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        row.AddThemeConstantOverride("separation", 14);
-        icon.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-        row.AddChild(icon);
-        var lines = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        lines.AddThemeConstantOverride("separation", 0);
-        var title = UiTheme.Text(cta, Palette.Accent, 17);
-        title.AddThemeFontOverride("font", Bold);
-        lines.AddChild(title);
-        lines.AddChild(Small(what, Palette.Text));
-        lines.AddChild(Small(when));
-        row.AddChild(lines);
-        pad.AddChild(row);
-        lined.AddChild(pad);
-        card.AddChild(lined);
-        return card;
+            text = (MarginContainer)col.GetParent();
+            col.AddThemeConstantOverride("separation", 2);
+            var title = UiTheme.Text(cta, Palette.Accent, 18);
+            title.AddThemeFontOverride("font", Bold);
+            col.AddChild(title);
+            col.AddChild(Small(what, Palette.Text));
+            col.AddChild(Small(when));
+        }, padX: Pad);
+        entry.CustomMinimumSize = new Vector2(300, 0);
+        entry.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+        var button = keyed["continue"];
+        Hinted(button, "Reprendre la dernière partie là où tu l'as laissée.");
+        // Under the pointer the text moves as the other entries' does, and keeps its width: its lines never break anew.
+        button.MouseEntered += () => Shift(Lean);
+        button.MouseExited += () => Shift(0);
+        return entry;
+
+        void Shift(int by)
+        {
+            text.AddThemeConstantOverride("margin_left", Pad + 3 + by);
+            text.AddThemeConstantOverride("margin_right", Pad - by);
+        }
     }
 
     /// <summary>A link of the footer or of the trail: quiet text, amber under the pointer.</summary>
@@ -744,6 +766,17 @@ public partial class Menu : Node
     {
         var what = $"{Factions.Defs[s.Info.Race].Name}, {s.Info.Planets} planète{(s.Info.Planets > 1 ? "s" : "")}";
         return string.IsNullOrWhiteSpace(s.Info.Name) ? what : $"« {s.Info.Name.Trim()} », {what}";
+    }
+
+    /// <summary>What a battle save holds, short enough for the home column: past two sides, how many rather than who.</summary>
+    static string BattleWhat(BattleSaveInfo i)
+    {
+        var slots = i.Options.Slots;
+        if (slots.Count <= 2) return ReplayStore.Title(i.Options, i.Sandbox);
+        var mode = ReplayStore.Mode(i.Options, i.Sandbox);
+        if (i.Options.Mode == BattleMode.Survival) return $"{mode}, {slots.Count} joueurs";
+        return slots.All(s => s.Team == 0) ? $"{mode}, {slots.Count} camps"
+            : $"{mode} : {string.Join(" contre ", slots.GroupBy(s => s.Team == 0 ? -1 - s.Side.Id : s.Team).Select(g => g.Count()))}";
     }
 
     // The saves.
@@ -882,7 +915,12 @@ public partial class Menu : Node
         var map = SaveMap(e);
         if (map is not null)
         {
-            var canvas = new Control { CustomMinimumSize = new Vector2(420, 252), SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin, ClipContents = true };
+            var canvas = new Control
+            {
+                CustomMinimumSize = new Vector2(420, 252), SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin, ClipContents = true,
+                // The seats' numbers are drawn by hand: smoothed as the labels are (UiTheme.SmoothText).
+                TextureFilter = CanvasItem.TextureFilterEnum.Linear,
+            };
             canvas.AccessibilityName = e.Campaign is not null ? "Aperçu de la galaxie : chaque planète à la couleur de son camp" : "Aperçu de la carte au départ de la bataille";
             canvas.Draw += () =>
             {
@@ -999,51 +1037,35 @@ public partial class Menu : Node
 
     // The options.
 
-    /// <summary>The options: their pages and the keys as a list on the left, the page shown on the right.</summary>
+    /// <summary>The page of the options shown, while they are: it makes room for its picture as the window does.</summary>
+    OptionsPage? options;
+
+    /// <summary>The options: their pages as a list on the left, the page shown on the right, what puts it back to its defaults in the footer.</summary>
     void OptionsScreen()
     {
-        Titled("Options");
-        var (tabs, page) = Panes(220, null, 40);
+        Titled("Options", "Les changements s'appliquent tout de suite.");
+        var (tabs, page) = Panes(150, null, 24);
         tabs.AddThemeConstantOverride("separation", 0);
-        var pages = Options.Pages.Select(p => (Key: p.Page.ToString(), p.Name, On: screen == Screen.Options && Options.Shown == p.Page, Open: (Action)(() =>
-        {
-            screen = Screen.Options;
-            Options.Shown = p.Page;
-        }))).Append(("controls", "Commandes", screen == Screen.Controls, () => screen = Screen.Controls));
-        foreach (var (key, label, on, open) in pages)
+        foreach (var (key, name) in Options.Pages(false))
         {
             var k = $"tab:{key}";
-            var tab = Btn(label, () =>
+            var on = Options.Shown == key;
+            var tab = Btn(name, () =>
             {
-                open();
+                Options.Shown = key;
                 Build();
                 Settle(keyed.GetValueOrDefault(k), 0);
             }, on ? ItemOn : Item, k);
             tab.Alignment = HorizontalAlignment.Left;
-            tab.CustomMinimumSize = new Vector2(0, 38);
+            tab.CustomMinimumSize = new Vector2(0, 40);
             tabs.AddChild(tab);
             if (on) first = tab;
         }
-        var shown = screen == Screen.Controls ? "Commandes" : Options.Pages.First(p => p.Page == Options.Shown).Name;
-        var top = new HBoxContainer();
-        top.AddThemeConstantOverride("separation", 16);
-        var name = UiTheme.Text(shown, size: 18);
-        name.AddThemeFontOverride("font", Bold);
-        name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        top.AddChild(name);
-        var note = UiTheme.Text(screen == Screen.Controls ? "Clique une touche, puis appuie sur la nouvelle." : "Les changements s'appliquent tout de suite.", Palette.Muted, 13);
-        note.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
-        top.AddChild(note);
-        page.AddChild(top);
-        if (screen == Screen.Options) page.AddChild(Options.Body(Options.Shown, true));
-        else
-        {
-            page.AddThemeConstantOverride("separation", 4);
-            page.AddChild(new KeysEditor());
-            page.AddChild(Spaced(Section("Souris et touches fixes, en bataille", Controls.List(Controls.BattleFixed, 330)), 18, 0));
-            page.AddChild(Spaced(Section("Souris et touches fixes, sur la carte galactique", Controls.List(Controls.GalaxyFixed, 330)), 10, 0));
-        }
-        Footer(("↑", null), ("↓", "pages"), ("Échap", "retour"));
+        options = new OptionsPage(Options.Shown, true, WidthOf(Screen.Options) >= OptionsPage.RoomyFrom);
+        page.AddChild(options);
+        FooterKeys(("↑", null), ("↓", "choisir"), ("←", null), ("→", "changer"), ("Échap", "retour"));
+        footer.AddChild(options.Bar);
+        footer.AddChild(Btn("Retour", Back));
     }
 
     void Open(Screen next, string from)
@@ -1067,6 +1089,7 @@ public partial class Menu : Node
     {
         lastKey = key;
         var at = scroll.ScrollVertical;
+        lobbyAt = (seatList?.ScrollVertical ?? 0, ruleList?.ScrollVertical ?? 0);
         Build();
         Settle(keyed.GetValueOrDefault(key), at);
     }
@@ -1080,6 +1103,9 @@ public partial class Menu : Node
     {
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         if (!IsInstanceValid(this)) return;
+        // Before the focus: the lobby's lists then scroll to it if it is out of sight.
+        if (seatList is not null) seatList.ScrollVertical = lobbyAt.Seats;
+        if (ruleList is not null) ruleList.ScrollVertical = lobbyAt.Rules;
         if (focus is not null && IsInstanceValid(focus) && focus.IsInsideTree()) focus.GrabFocus(!viaKeys);
         scroll.ScrollVertical = scrollTo;
     }
@@ -1272,19 +1298,21 @@ public partial class Menu : Node
     // Building blocks, after the mockup's classes.
 
     /// <summary>
-    /// Theme variations: the amber call to action; a chip, off and on; the home entries; the
-    /// card that takes the last game up; a list's entries and rows, off and lit; the race and
-    /// color pickers, the color swatches; the keys' caps; the trail's links; the footer's keys.
+    /// Theme variations: the amber call to action; a chip, off and on; the home entries; a list's
+    /// entries and rows, off and lit; the keys'
+    /// caps; the trail's links; the footer's keys.
     /// </summary>
-    const string Primary = "MenuPrimary", Seg = "MenuSeg", On = "MenuOn", NavItem = "MenuNav", NavLead = "MenuNavLead", Card = "MenuCard",
-        Item = "MenuItem", ItemOn = "MenuItemOn", ListRow = "MenuRow", ListRowOn = "MenuRowOn", Picker = "MenuPick", Swatch = "MenuSwatch",
-        SwatchOn = "MenuSwatchOn", Option = "MenuOption", OptionOn = "MenuOptionOn", LinkText = "MenuLink", KeyChip = "MenuKey", Popover = "MenuPopover";
+    const string Primary = "MenuPrimary", Seg = "MenuSeg", On = "MenuOn", NavItem = "MenuNav", NavLead = "MenuNavLead",
+        Item = "MenuItem", ItemOn = "MenuItemOn", ListRow = "MenuRow", ListRowOn = "MenuRowOn", LinkText = "MenuLink", KeyChip = "MenuKey", Popover = "MenuPopover";
 
     /// <summary>The keys' caps, as the controls screen draws them: at rest, waiting for a new key, sharing it with another command.</summary>
     public const string Cap = "MenuCap", CapWait = "MenuCapWait", CapClash = "MenuCapClash";
 
     /// <summary>A chip, off and on, for the options wherever they show.</summary>
     public const string Chip = Seg, ChipOn = On;
+
+    /// <summary>An entry of a list of pages, off and on, for the options in a game's menu.</summary>
+    public const string Tab = Item, TabOn = ItemOn;
 
     public static readonly Font Bold = new SystemFont
     {
@@ -1457,10 +1485,6 @@ public partial class Menu : Node
         }
         t.SetFont("font", NavLead, Bold);
 
-        t.SetTypeVariation(Card, "Button");
-        Styles(t, Card, Flat(raised with { A = 0.8f }, Palette.Line), Flat(raised with { A = 0.9f }, accent), Flat(raised, accent),
-            Flat(raised with { A = 0.4f }, Palette.Line), Palette.Text, Palette.Text, muted);
-
         // A list's entries (the modes, the options' pages) and rows (the saves, the games): lit with a bar on the left.
         t.SetTypeVariation(Item, "Button");
         Styles(t, Item, Flat(none, none, 12, 0, 3, 0, 0, 0), Flat(raised with { A = 0.6f }, none, 12, 0, 3, 0, 0, 0), Flat(raised, none, 12, 0, 3, 0, 0, 0),
@@ -1470,24 +1494,6 @@ public partial class Menu : Node
             Flat(raised with { A = 0.5f }, accent with { A = 0.5f }, 12, 0, 3, 0, 0, 0), Palette.Text, Palette.Text, muted);
         t.SetTypeVariation(ListRow, Item);
         t.SetTypeVariation(ListRowOn, ItemOn);
-
-        t.SetTypeVariation(Picker, "Button");
-        Styles(t, Picker, Flat(raised, Palette.Line, 6, 0), Flat(raised, accent with { A = 0.6f }, 6, 0), Flat(raised.Darkened(0.1f), accent, 6, 0),
-            Flat(raised with { A = 0.6f }, Palette.Line with { A = 0.6f }, 6, 0), Palette.Text, Palette.Text, Palette.Muted);
-        t.SetTypeVariation(Swatch, "Button");
-        Styles(t, Swatch, Flat(raised, Palette.Line, 6, 6), Flat(raised, accent with { A = 0.6f }, 6, 6), Flat(raised, accent, 6, 6),
-            Flat(raised with { A = 0.35f }, Palette.Line with { A = 0.35f }, 6, 6), Palette.Text, Palette.Text, muted);
-        t.SetTypeVariation(SwatchOn, "Button");
-        Styles(t, SwatchOn, Flat(raised, accent, 6, 6), Flat(raised, accent, 6, 6), Flat(raised, accent, 6, 6), Flat(raised, accent, 6, 6),
-            Palette.Text, Palette.Text, muted);
-
-        // A choice in a list open over the screen: lit under the pointer, and when it is the one chosen.
-        t.SetTypeVariation(Option, "Button");
-        Styles(t, Option, Flat(none, none, 8, 6, 0, 0, 0, 0), Flat(raised, none, 8, 6, 0, 0, 0, 0), Flat(raised.Darkened(0.1f), none, 8, 6, 0, 0, 0, 0),
-            Flat(none, none, 8, 6, 0, 0, 0, 0), Palette.Text, Palette.Text, muted);
-        t.SetTypeVariation(OptionOn, Option);
-        Styles(t, OptionOn, Flat(raised, none, 8, 6, 0, 0, 0, 0), Flat(raised, none, 8, 6, 0, 0, 0, 0), Flat(raised.Darkened(0.1f), none, 8, 6, 0, 0, 0, 0),
-            Flat(raised, none, 8, 6, 0, 0, 0, 0), Palette.Text, Palette.Text, muted);
 
         // The keys' caps: a thicker edge below, the key in bold amber.
         var capEdge = Palette.Hex(0x3a465c);
@@ -1580,28 +1586,19 @@ public partial class Menu : Node
         b.CustomMinimumSize = new Vector2(300, 44);
         b.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
         b.Alignment = HorizontalAlignment.Left;
+        Hinted(b, hint);
+        return b;
+    }
+
+    /// <summary>Says `hint` under the home column while the entry is pointed at or focused.</summary>
+    void Hinted(Button b, string hint)
+    {
         b.MouseEntered += () => Hint(hint);
         b.FocusEntered += () => Hint(hint);
         b.MouseExited += () =>
         {
             if (!b.HasFocus()) Hint("");
         };
-        return b;
-    }
-
-    /// <summary>Chips side by side, one of which is on.</summary>
-    HFlowContainer Group<T>(string name, IEnumerable<(T Value, string Label)> items, T current, Action<T> set, Func<T, bool>? disabled = null) where T : struct
-    {
-        var flow = Flow(4);
-        foreach (var (value, label) in items)
-        {
-            var key = $"{name}:{value}";
-            var b = Btn(label, () => Pick(key, () => set(value)), value.Equals(current) ? On : Seg, key);
-            b.CustomMinimumSize = new Vector2(32, 34);
-            b.Disabled = disabled?.Invoke(value) ?? false;
-            flow.AddChild(b);
-        }
-        return flow;
     }
 
     static HFlowContainer Flow(int gap = 8)
@@ -1679,7 +1676,7 @@ public partial class Menu : Node
         SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
     };
 
-    // A choice that opens over the screen (the lobby's race and color).
+    // A choice that opens over the screen (the lobby's list of modes).
 
     /// <summary>The choice open over the screen, with the shade that closes it on a click outside, and the button that opened it.</summary>
     Control? popover;
@@ -1693,7 +1690,8 @@ public partial class Menu : Node
     void OpenPopover(Button from, Control content, Control? focus, bool alignRight = false)
     {
         ClosePopover(false);
-        var shade = new Control { MouseFilter = Control.MouseFilterEnum.Stop };
+        // The screen's own look goes with what opens over it.
+        var shade = new Control { MouseFilter = Control.MouseFilterEnum.Stop, Theme = frame.Theme, TextureFilter = frame.TextureFilter };
         shade.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         var panel = new PanelContainer { ThemeTypeVariation = Popover };
         // A click outside closes it; one on its buttons passes up to here too, and is theirs.

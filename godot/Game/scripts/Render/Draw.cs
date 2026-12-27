@@ -209,17 +209,21 @@ public static class Draw
         g.DrawRect(new Rect2((float)x, (float)y, (float)w, (float)h), color, false, (float)width);
     }
 
-    /// <summary>Text centered on (x, y) at its bottom, `size` pixels high on screen whatever the zoom.</summary>
-    public static void Text(CanvasItem g, Font font, string text, double x, double y, int size, Color color, double zoom, Color? outline = null)
+    /// <summary>
+    /// Text centered on (x, y) at its bottom, `size` pixels high on screen whatever the zoom. It goes to the canvas's own layer
+    /// of text (DrawCanvas.Words), smoothed and over all the canvas draws.
+    /// </summary>
+    public static void Text(DrawCanvas g, Font font, string text, double x, double y, int size, Color color, double zoom, Color? outline = null)
     {
-        Flush(g);
         var s = 1 / (float)zoom;
         var w = font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
-        g.DrawSetTransform(new Vector2((float)x, (float)y), 0, new Vector2(s, s));
-        var at = new Vector2(-w / 2, -font.GetDescent(size));
-        if (outline is Color o) g.DrawStringOutline(font, at, text, HorizontalAlignment.Left, -1, size, 4, o);
-        g.DrawString(font, at, text, HorizontalAlignment.Left, -1, size, color);
-        g.DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+        // From a whole pixel of the screen: a point of the map falls anywhere between two, where smoothing would soften the letters.
+        var screen = g.GetViewport().GetFinalTransform() * g.GetGlobalTransformWithCanvas();
+        var at = screen.AffineInverse() * (screen * new Vector2((float)x - w / 2 * s, (float)y - font.GetDescent(size) * s)).Round();
+        var words = g.Words();
+        RenderingServer.CanvasItemAddSetTransform(words, new Transform2D(0, new Vector2(s, s), 0, at));
+        if (outline is Color o) font.DrawStringOutline(words, Vector2.Zero, text, HorizontalAlignment.Left, -1, size, 4, o);
+        font.DrawString(words, Vector2.Zero, text, HorizontalAlignment.Left, -1, size, color);
     }
 
     /// <summary>A texture centered on (x, y), turned and scaled.</summary>
@@ -437,9 +441,32 @@ public partial class DrawCanvas : Node2D
     public Action<DrawCanvas>? OnDraw;
     /// <summary>Set: its untextured shapes go to the renderer in one batch (see ShapeBatch).</summary>
     public ShapeBatch? Batch;
+    /// <summary>Its layer of text, made at the first one it draws.</summary>
+    Rid words;
+
+    /// <summary>
+    /// The layer over this canvas that takes its text: smoothed as the interface's is (UiTheme.SmoothText), while the sprites
+    /// the canvas draws keep their pixels. A canvas item has one filter for all it draws, hence one of its own.
+    /// </summary>
+    internal Rid Words()
+    {
+        if (words.IsValid) return words;
+        words = RenderingServer.CanvasItemCreate();
+        RenderingServer.CanvasItemSetParent(words, GetCanvasItem());
+        RenderingServer.CanvasItemSetDefaultTextureFilter(words, RenderingServer.CanvasItemTextureFilter.Linear);
+        return words;
+    }
+
+    public override void _ExitTree()
+    {
+        if (words.IsValid) RenderingServer.FreeRid(words);
+        words = default;
+    }
 
     public override void _Draw()
     {
+        // The engine clears what this canvas drew the last time, not what its layer of text holds.
+        if (words.IsValid) RenderingServer.CanvasItemClear(words);
         if (Batch is null)
         {
             OnDraw?.Invoke(this);

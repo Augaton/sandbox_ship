@@ -28,7 +28,7 @@ public partial class Hud : CanvasLayer
         .. new[]
         {
             ShipClass.Scout, ShipClass.Fighter, ShipClass.Bomber, ShipClass.Corvette, ShipClass.Support, ShipClass.Torpedo,
-            ShipClass.Frigate, ShipClass.Jammer, ShipClass.Stealth, ShipClass.Artillery,
+            ShipClass.Frigate, ShipClass.Rammer, ShipClass.Jammer, ShipClass.Stealth, ShipClass.Artillery,
         }.Concat(Ships.All).Distinct().Where(c => !Ships.Defs[c].FromHangar && !Ships.Defs[c].Antique),
     ];
     /// <summary>Build buttons are laid out in columns at least this wide (a picture, then room for the name), 6 pixels apart.</summary>
@@ -145,8 +145,18 @@ public partial class Hud : CanvasLayer
         BuildOverlays();
         BuildModes();
         BuildObjective();
+        KeyTips();
+        Bindings.Changed += KeyTips;
+        TreeExiting += () => Bindings.Changed -= KeyTips;
         RefreshModes();
         Refresh();
+    }
+
+    /// <summary>The tooltips that name a key: the options, open over the battle, may change it.</summary>
+    void KeyTips()
+    {
+        pauseButton.TooltipText = $"Pause ({Bindings.Label(Bindings.Pause)})";
+        foreach (var t in tabs.Values) t.Button.TooltipText = $"{t.Label} : ouvrir ou replier ({Bindings.Label(Bindings.Build)})";
     }
 
     void BuildTopbar()
@@ -177,7 +187,7 @@ public partial class Hud : CanvasLayer
         level = row.Add(Text("", Palette.Muted));
         row.AddChild(Ignore(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill }));
         var speeds = row.Add(Row(4));
-        pauseButton = speeds.Add(Button("Pause", scene.TogglePause, $"Pause ({Bindings.Label(Bindings.Pause)})"));
+        pauseButton = speeds.Add(Button("Pause", scene.TogglePause));
         // Over the network, everyone plays at ×1.
         if (scene.Opts.Net is null)
         {
@@ -293,7 +303,7 @@ public partial class Hud : CanvasLayer
         var tabRow = box.Add(Row(4));
         Control AddTab(Tab id, string label)
         {
-            var button = tabRow.Add(Button(label, () => PressTab(id), $"{label} : ouvrir ou replier ({Bindings.Label(Bindings.Build)})", 36));
+            var button = tabRow.Add(Button(label, () => PressTab(id), "", 36));
             var body = box.Add(Column(8));
             tabs[id] = new TabParts(button, label, body);
             return body;

@@ -193,7 +193,7 @@ public partial class Hud
             CloseModal, new GameMenu.Save(scene.DefaultSaveName, scene.CanSave && net is null ? scene.SaveAs : null, saveOff),
             game, [new("Commandes", "Les touches et les règles du champ de bataille.", () => ShowHelp(back)),
                 new("Codex", "Qui bat qui : chaque classe, ses armes et ses contres.", () => ShowCodex(back))],
-            leave, true, () => OpenModal(Options.Panel(CloseModal), back), Toast, keys, net is null);
+            leave, true, Toast, keys, net is null);
         OpenModal(GameMenu.Panel(spec), net is not null ? null : () =>
         {
             if (!menuPaused) return;
@@ -383,7 +383,8 @@ public partial class Hud
         "Plateformes et docks se construisent aussi près de tes mines. Pour améliorer un bâtiment, sélectionne-le, ou clique sur le niveau affiché à côté de son bouton dans l'onglet Bâtiments : chaque bâtiment s'améliore en même temps que les autres, sans file d'attente. " +
         "Au niveau 4 (station niveau 3), une plateforme devient un bastion à quatre tourelles.",
         "[b]Collisions.[/b] Deux vaisseaux ennemis qui se percutent s'abîment tous les deux, d'autant plus qu'ils sont lourds et rapides ; les alliés s'écartent sans dommage. " +
-        "Un vaisseau qui a perdu toutes ses tourelles fonce sur l'ennemi, moteurs à fond, et l'éperonne. Pour le garder, donne-lui un ordre de déplacement, ou la posture « Tenir » ou « Passive ».",
+        "Un vaisseau qui a perdu toutes ses tourelles fonce sur l'ennemi, moteurs à fond, et l'éperonne. L'Éperonneur, sans arme, est fait pour cela : sa proue frappe plus fort et le protège, mais seulement de face. " +
+        "Pour le garder, donne-lui un ordre de déplacement, ou la posture « Tenir » ou « Passive ».",
         "Détruire les points d'attache d'une station la désarme : chantier naval, hangar, générateur de bouclier, tourelles. Le brouillard de guerre cache ce que tes unités ne voient pas, l'IA comprise. " +
         "Les héros et le Titan sont uniques ; un héros détruit se reconstruit après un délai.",
     ];

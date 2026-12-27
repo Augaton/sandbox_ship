@@ -224,7 +224,7 @@ public partial class BattleScreen
     /// A building in hand, as it would stand: its own sprites, its corners green or red, how far it
     /// would reach (its guns, its repairs, the ground it opens), and why it cannot go there.
     /// </summary>
-    void DrawPlacement(CanvasItem g, Ghost ghost, Color color, double z)
+    void DrawPlacement(DrawCanvas g, Ghost ghost, Color color, double z)
     {
         var def = Buildables.Defs[ghost.Type];
         var look = Assets.BuildingLook(Worlds.RaceOf(World, Opts.Player), ghost.Type, 1);

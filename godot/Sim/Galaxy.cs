@@ -909,7 +909,8 @@ public static partial class Galaxies
     {
         var fleets = planet.Owner is Side owner ? FleetsAt(g, planet.Id, owner) : [];
         var levels = Station.Levels.Take(planet.Station).Sum(l => l.Hull + l.Shield);
-        return levels / 2 + planet.Platforms * PlatformValue(planet.PlatformTier) + planet.IonCannon * Buildables.Defs[BuildableType.IonCannon].Cost
+        // Five credits for eight points of hull and shield: a half until 2026-12-26, when every ship rose by a quarter.
+        return levels * 0.625 + planet.Platforms * PlatformValue(planet.PlatformTier) + planet.IonCannon * Buildables.Defs[BuildableType.IonCannon].Cost
             + fleets.Sum(FleetStrength);
     }
 
@@ -1421,9 +1422,10 @@ public static partial class Galaxies
         }
     }
 
-    public static double BuildPrice(Galaxy g, Planet planet, GalaxyBuild build) => BuildCost(g, planet, build, planet.Station).Cost;
+    /// <summary>What an order placed now would cost: a station level's is that of the one after those already queued.</summary>
+    public static double BuildPrice(Galaxy g, Planet planet, GalaxyBuild build) => Priced(g, planet, build).Cost;
 
-    public static double BuildTime(Galaxy g, Planet planet, GalaxyBuild build) => BuildCost(g, planet, build, planet.Station, Logistics(g, planet)).Time;
+    public static double BuildTime(Galaxy g, Planet planet, GalaxyBuild build) => Priced(g, planet, build).Time;
 
     /// <summary>The logistics research of the planet's owner: its ships are built faster.</summary>
     static int Logistics(Galaxy g, Planet planet) =>
@@ -1544,7 +1546,7 @@ public static partial class Galaxies
         }
         // The cap before the credits: a side at it is told so, not that it lacks credits it may never spend.
         if (OverCap(g, side, OrderWeight(build), held?.Weight ?? 0) is { } over) return over;
-        if (f.Credits - (held?.Spent ?? 0) < BuildCost(g, planet, build, planet.Station).Cost) return Result.Fail(NoCredits);
+        if (f.Credits - (held?.Spent ?? 0) < Priced(g, planet, build).Cost) return Result.Fail(NoCredits);
         return Result.OK;
     }
 

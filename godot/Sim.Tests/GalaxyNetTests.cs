@@ -501,6 +501,7 @@ public class GalaxyNetTests(ITestOutputHelper output)
             Assert.False(room.Apply(Bob, new LobbyRequest.SetRace(room.Lobby.Seats[1].Id, Faction.Nautolan)));
             Assert.False(room.Apply(Lobby.Host, new LobbyRequest.SetTeam(room.Lobby.Seats[2].Id, 2)));
             Assert.False(room.Apply(Lobby.Host, new LobbyRequest.AddBot()));
+            Assert.False(room.Apply(Lobby.Host, new LobbyRequest.Swap(room.Lobby.Seats[0].Id, room.Lobby.Seats[1].Id)));
             Assert.Equal(["Un joueur n'est pas prêt."], room.Lobby.Problems());
             Assert.True(room.Apply(Bob, new LobbyRequest.SetReady(true)));
             Assert.Empty(room.Lobby.Problems());

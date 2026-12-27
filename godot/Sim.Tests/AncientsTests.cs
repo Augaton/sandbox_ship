@@ -520,17 +520,17 @@ public class AncientsTests
         Worlds.AddFaction(w, Faction.Klaed, 1_000_000);
         Worlds.SpawnStation(w, Faction.Klaed, 700, 2000, 4);
         Assert.Equal("Se construit en campagne, après son étude", Structures.CanBuildShip(w, Faction.Klaed, ShipClass.Sentinel).Reason);
-        // In a campaign: its study first, then a station of level 3, then one only.
+        // In a campaign: its study first, then a station of level 4, then one only.
         var g = WithInstitute();
         var vesper = g.Planets[Id("Vesper")];
-        vesper.Station = 3;
+        vesper.Station = 4;
         var build = GalaxyBuild.Ship(ShipClass.Sentinel);
         Assert.Equal("Étude requise : Sentinelle ancienne", CanBuild(g, K, vesper.Id, build).Reason);
         Learn(g, AncientTech.SentinelPlans, AncientTech.SentinelShip);
         Assert.True(CanBuild(g, K, vesper.Id, build).Ok);
-        vesper.Station = 2;
-        Assert.Equal("Station niveau 3 requise", CanBuild(g, K, vesper.Id, build).Reason);
         vesper.Station = 3;
+        Assert.Equal("Station niveau 4 requise", CanBuild(g, K, vesper.Id, build).Reason);
+        vesper.Station = 4;
         g.Factions[K].Credits = 100000;
         Assert.True(EnqueueBuild(g, K, vesper.Id, build).Ok);
         Assert.Equal(Ships.Defs[ShipClass.Sentinel].LimitReason, CanBuild(g, K, vesper.Id, build).Reason);
@@ -542,7 +542,7 @@ public class AncientsTests
     {
         var g = WithInstitute();
         var vesper = g.Planets[Id("Vesper")];
-        vesper.Station = 3;
+        vesper.Station = 4;
         Learn(g, AncientTech.SentinelPlans, AncientTech.SentinelShip);
         foreach (var f in FleetsAt(g, vesper.Id, K)) g.Fleets.Remove(f.Id);
         var cap = FleetCapPoints(g);
@@ -608,7 +608,7 @@ public class AncientsTests
         Assert.Throws<InvalidDataException>(() => Commands.ReadGalaxyCommand(new BinaryReader(new MemoryStream([34, 200, 1]))));
         // A planet number far past any galaxy.
         Assert.Throws<InvalidDataException>(() => Commands.ReadGalaxyCommand(new BinaryReader(new MemoryStream([30, 0xff, 0xff, 0xff, 0x7f]))));
-        Assert.Equal(41, Net.Protocol.Version);
+        Assert.Equal(43, Net.Protocol.Version);
     }
 
     // Snapshots and saves.

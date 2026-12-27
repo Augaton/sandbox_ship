@@ -147,12 +147,13 @@ public partial class BattleScreen
         var w = v.Wear;
         w.Velocity = new Vector2((float)(Math.Cos(e.Angle) * e.Speed), (float)(Math.Sin(e.Angle) * e.Speed));
         (w.Keel, w.Girth) = (e.Beam > 0 ? e.Radius - e.Beam : 0, e.Girth);
+        var charge = Charge(e);
         if (flow > 0)
         {
             var def = Ships.Defs[e.Cls];
             var push = Math.Clamp((e.Speed - w.LastSpeed) / flow / Math.Max(1, def.Accel), -1, 1);
             w.LastSpeed = e.Speed;
-            var want = 0.55 + 0.45 * Math.Min(1.2, e.Speed / Math.Max(1, def.Speed)) + 0.35 * push;
+            var want = 0.55 + 0.45 * Math.Min(1.2, e.Speed / Math.Max(1, def.Speed)) + 0.35 * push + 0.6 * charge;
             w.Plume += (float)((want - w.Plume) * Math.Min(1, flow * 5));
         }
         w.Nozzles ??= NozzlesOf(e, v);
@@ -169,6 +170,7 @@ public partial class BattleScreen
         }
         if (!seen) return;
         TrackWake(e, v, engineOn);
+        ShedEmbers(e, v, charge);
         if (flow > 0 && e.Size != SizeClass.Small && Math.Abs(v.Turn) > v.MaxTurn * 0.3 && !Stunned(e)) FireThrusters(e, v);
     }
 

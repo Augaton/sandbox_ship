@@ -1094,20 +1094,6 @@ public partial class BattleScreen : Node
         Sfx.Play(s, ((x - v.Position.X) / w * 2 - 1) * 0.8, gain * Math.Min(1, 0.45 + Zoom * 0.55), far: SfxMix.Far(Zoom, off));
     }
 
-    /// <summary>Two hulls that hit (Collisions.cs): sparks off both, a fire as wide as the blow; a hard one is heard from afar and felt.</summary>
-    void Clash(Collided c)
-    {
-        var hard = Math.Min(1, c.Damage / 1500);
-        foreach (var id in new[] { c.A, c.B })
-        {
-            Impact(c.X, c.Y, id, false);
-            if (World.Entities.Get(id) is { } e && e.Side == Opts.Player) UnderFire(id, c.X, c.Y);
-        }
-        Blast(c.X, c.Y, 8 + 32 * hard, shards: hard > 0.3);
-        Play(hard > 0.3 ? Sound.BigExplosion : Sound.Hit, c.X, c.Y, 0.5 + 0.5 * hard);
-        if (hard > 0.6 && OnScreen(c.X, c.Y)) Shake(300, 0.004);
-    }
-
     /// <summary>One of the player's things took a hit: structures always raise an alert, ships only out of sight.</summary>
     void UnderFire(int id, double x, double y)
     {

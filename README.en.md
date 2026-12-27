@@ -33,10 +33,11 @@ The screenshots show the game in French; it plays in English too (Options, Langu
 - **Three playable races**, each with its trait and three heroes: the Kla'ed (weapons +15%), the
   Nairan (shields +40%), the Nautolan (regenerating hulls). The Errants, neutral, guard the raid
   sites.
-- **Thirteen ship classes**, from the scout to the Colossus. The big ones have destructible
+- **Eighteen ship classes**, from the scout to the Colossus. The big ones have destructible
   parts: turrets, engines, shield generators, hangars. Bullets, lasers, torpedoes, rays,
   continuous beams, bursts that reload, missile swarms and ion cannons; flak shoots missiles down
-  in flight. Enemy hulls that collide damage each other, and a ship with no turret left rams.
+  in flight. Enemy hulls that collide damage each other, and a ship with no turret left rams;
+  the Rammer, unarmed, is made for nothing else.
   In the endgame, the Star lance strikes anywhere on the map.
 - **An AI in three levels** that differ in how they play, not only in what they earn: the Easy
   one reacts late and defends only its station, the Normal one defends everything it holds, the

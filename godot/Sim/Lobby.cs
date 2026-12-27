@@ -214,6 +214,47 @@ public sealed class Lobby
         return true;
     }
 
+    /// <summary>
+    /// Two seats take each other's starting place, which the order gives (Slots). In an assault or a
+    /// convoy, where a side starts on its own end of the map, they take each other's side with it.
+    /// </summary>
+    public bool Swap(Seat a, Seat b)
+    {
+        var (i, j) = (Seats.IndexOf(a), Seats.IndexOf(b));
+        if (i < 0 || j < 0 || i == j) return false;
+        (Seats[i], Seats[j]) = (b, a);
+        if (TwoSided) (a.Team, b.Team) = (b.Team, a.Team);
+        return true;
+    }
+
+    /// <summary>The seats that take a team: a closed one is nobody's.</summary>
+    IEnumerable<Seat> Teamed => Seats.Where(s => s.Kind != SeatKind.Closed);
+
+    /// <summary>
+    /// How many teams the seats make: 2 or 3 when they fill teams 1 to that many and no other, 0
+    /// when everyone is alone; null for any other mix.
+    /// </summary>
+    [JsonIgnore]
+    public int? Split
+    {
+        get
+        {
+            var used = Teamed.Select(s => s.Team).Distinct().Order().ToList();
+            return used is [0] ? 0 : used is [1, 2] ? 2 : used is [1, 2, 3] ? 3 : null;
+        }
+    }
+
+    /// <summary>
+    /// The team of each seat for `teams` teams (0: everyone alone), as even as their number allows,
+    /// neighbours together; empty when there are fewer seats than teams, or teams are not free here.
+    /// </summary>
+    public IReadOnlyList<(Seat Seat, int Team)> SplitInto(int teams)
+    {
+        var seats = Teamed.ToList();
+        if (TeamsLocked || TwoSided || teams is < 0 or > Teams || seats.Count < teams) return [];
+        return [.. seats.Select((s, i) => (s, teams == 0 ? 0 : 1 + i * teams / seats.Count))];
+    }
+
     /// <summary>Who takes a seat; a human seat is the host's unless the network says whose. Nobody is ready after a change.</summary>
     public void SetKind(Seat seat, SeatKind kind, int peer = Host)
     {

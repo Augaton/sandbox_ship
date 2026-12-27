@@ -15,14 +15,14 @@ public class FixtureTests
     /// </summary>
     static readonly HashSet<ShipClass> NewShips =
         [ShipClass.Bulwark, ShipClass.Carrier, ShipClass.Leviathan, ShipClass.Colossus, ShipClass.Artillery, ShipClass.Corvette, ShipClass.Jammer, ShipClass.Stealth,
-        ShipClass.EscapePod, ShipClass.Sentinel];
+        ShipClass.EscapePod, ShipClass.Sentinel, ShipClass.Rammer];
     static readonly HashSet<AbilityId> NewAbilities = [AbilityId.Taunt, AbilityId.Launch, AbilityId.StarLance, AbilityId.Jam, AbilityId.SiegeShield];
     static IEnumerable<ShipClass> WebShips => Ships.All.Where(c => !NewShips.Contains(c));
     static IEnumerable<AbilityId> WebAbilities => Enum.GetValues<AbilityId>().Where(a => !NewAbilities.Contains(a));
     /// <summary>Warships of the web version made dearer and slower to build here: small craft stay worth it longer.</summary>
     static readonly HashSet<ShipClass> Dearer = [ShipClass.Battlecruiser, ShipClass.Dreadnought, ShipClass.Titan];
     /// <summary>Ships of the web version whose price was set again by the unit economy pass (2026-12-24, see PLAN.md, "Prix et puissances"): their cost is not compared.</summary>
-    static readonly HashSet<ShipClass> Repriced = [ShipClass.Scout, ShipClass.Bomber, ShipClass.Torpedo, ShipClass.Frigate];
+    static readonly HashSet<ShipClass> Repriced = [ShipClass.Scout, ShipClass.Bomber, ShipClass.Support, ShipClass.Torpedo, ShipClass.Frigate];
     /// <summary>
     /// Warships of the web version with this version's weapons on turrets: a beam on the frigate, a
     /// burst cannon on the battlecruiser, an ion cannon on the dreadnought, swarm missiles aft on
@@ -194,7 +194,8 @@ public class FixtureTests
                 if (Dearer.Contains(cls) && name is "cost" or "buildTime" || Repriced.Contains(cls) && name == "cost" || Reshaped.Contains(cls) && name == "radius") continue;
                 Assert.Equal(j.GetProperty(name).GetDouble() * (name is "hull" or "shield" ? power : 1), value);
             }
-            Assert.Equal(j.GetProperty("minStationLevel").GetInt32(), d.MinStationLevel);
+            // The titan waits for the fourth level here, the third in the web version.
+            Assert.Equal(j.GetProperty("minStationLevel").GetInt32() + (cls == ShipClass.Titan ? 1 : 0), d.MinStationLevel);
             Assert.Equal(j.GetProperty("source").GetString() == "hangar", d.FromHangar || built);
             SameWeapons(j.GetProperty("weapons"), d.Weapons, power);
             SameSlots(j.TryGetProperty("hardpoints", out var hp) ? hp : default, d.Hardpoints, Rearmed.Contains(cls), Reshaped.Contains(cls), Reslotted.Contains(cls), power);
@@ -270,11 +271,13 @@ public class FixtureTests
                 continue;
             }
             foreach (var (name, value) in new[] {
-                ("hull", d.Hull), ("shield", d.Shield), ("shieldRegen", d.ShieldRegen), ("radius", d.Radius),
-                ("cost", d.Cost), ("buildTime", d.BuildTime) })
+                ("hull", d.Hull), ("shield", d.Shield), ("shieldRegen", d.ShieldRegen), ("radius", d.Radius) })
             {
                 Assert.Equal(j.GetProperty(name).GetDouble(), value);
             }
+            // Dearer and slower to build here since 2026-12-26, as all there is to buy.
+            Expect.Greater(d.Cost, j.GetProperty("cost").GetDouble());
+            Expect.Greater(d.BuildTime, j.GetProperty("buildTime").GetDouble());
             Assert.Equal(j.GetProperty("minStationLevel").GetInt32(), d.MinStationLevel);
             SameWeapons(j.GetProperty("weapons"), d.Weapons);
             Assert.Equal(Optional(j, "income") ?? 0, d.Income);
@@ -293,8 +296,8 @@ public class FixtureTests
             {
                 var t = tiers[i];
                 var tier = d.Tiers[i];
-                Assert.Equal(t.GetProperty("cost").GetDouble(), tier.Cost);
-                Assert.Equal(t.GetProperty("time").GetDouble(), tier.Time);
+                Expect.Greater(tier.Cost, t.GetProperty("cost").GetDouble());
+                Expect.Greater(tier.Time, t.GetProperty("time").GetDouble());
                 Assert.Equal(t.GetProperty("hull").GetDouble(), tier.Hull);
                 Assert.Equal(t.GetProperty("shield").GetDouble(), tier.Shield);
                 Assert.Equal(Optional(t, "zone"), tier.Zone);
@@ -314,7 +317,8 @@ public class FixtureTests
             var j = abilities.GetProperty(char.ToLowerInvariant(id.ToString()[0]) + id.ToString()[1..]);
             var d = Abilities.Defs[id];
             Assert.Equal(j.GetProperty("name").GetString(), d.Name);
-            Assert.Equal(j.GetProperty("description").GetString(), d.Description);
+            // The spinal beam leaves by the bow in this version: its text says so.
+            if (id != AbilityId.Spinal) Assert.Equal(j.GetProperty("description").GetString(), d.Description);
             Assert.Equal(j.GetProperty("cooldown").GetDouble(), d.Cooldown);
             Assert.Equal(j.GetProperty("duration").GetDouble(), d.Duration);
             SameName(j.GetProperty("target"), d.Target);
@@ -332,9 +336,8 @@ public class FixtureTests
             Assert.Equal(j.GetProperty("description").GetString(), h.Description);
             SameName(j.GetProperty("base"), h.Base);
             SameName(j.GetProperty("ability"), h.Ability);
-            // Admirals are dearer here, as the dreadnought they fly (Dearer).
-            if (h.Id.Role != HeroRole.Admiral) Assert.Equal(j.GetProperty("cost").GetDouble(), h.Cost);
-            else Assert.True(h.Cost > j.GetProperty("cost").GetDouble());
+            // Dearer here, as all there is to buy; admirals more so, as the dreadnought they fly (Dearer).
+            Assert.True(h.Cost > j.GetProperty("cost").GetDouble());
             foreach (var (name, value) in new[] {
                 ("hull", h.Hull), ("shield", h.Shield), ("damage", h.Damage), ("speed", h.Speed),
                 ("buildTime", h.BuildTime), ("respawn", h.Respawn) })
@@ -351,9 +354,9 @@ public class FixtureTests
             Assert.Equal(j.GetProperty("name").GetString(), d.Name);
             Assert.Equal(j.GetProperty("effect").GetString(), d.Effect);
             var costs = j.GetProperty("costs").EnumerateArray().Select(c => c.GetDouble()).ToList();
-            Assert.Equal(costs, d.Costs.Take(costs.Count));
+            Assert.All(costs.Zip(d.Costs), c => Expect.Greater(c.Second, c.First));
             var times = j.GetProperty("times").EnumerateArray().Select(c => c.GetDouble()).ToList();
-            Assert.Equal(times, d.Times.Take(times.Count));
+            Assert.All(times.Zip(d.Times), c => Expect.Greater(c.Second, c.First));
         }
     }
 }

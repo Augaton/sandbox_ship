@@ -60,7 +60,7 @@ public static class Ancients
         [AncientTech.SentinelPlans] = new(AncientTech.SentinelPlans, AncientBranch.Ship, "Plans de la Sentinelle",
             "Déchiffre les plans de la coque antique.", Weapon: 0, Hull: 2, Core: 0, Credits: 2000, Turns: 4),
         [AncientTech.SentinelShip] = new(AncientTech.SentinelShip, AncientBranch.Ship, "Sentinelle ancienne",
-            "Débloque un vaisseau unique, très puissant, à construire dans un chantier de niveau 3.",
+            "Débloque un vaisseau unique, très puissant, à construire dans un chantier de niveau 4.",
             Weapon: 0, Hull: 2, Core: 1, Credits: 5000, Turns: 6, Needs: AncientTech.SentinelPlans),
         [AncientTech.Alloys] = new(AncientTech.Alloys, AncientBranch.Tech, "Alliages anciens",
             "Blindage de tous tes vaisseaux +15 %.", Weapon: 0, Hull: 1, Core: 0, Credits: 1200, Turns: 3),
@@ -96,7 +96,7 @@ public static class Ancients
     // The institute.
 
     /// <summary>Price, time and station level of the Institute, a building of the ground that stays with its planet.</summary>
-    public const double InstituteCost = 5000, InstituteTime = 90;
+    public const double InstituteCost = 6500, InstituteTime = 120;
     public const int InstituteStation = 2;
 
     // The weapon.
@@ -115,5 +115,5 @@ public static class Ancients
     public const double TrustShare = 0.5;
 
     /// <summary>The station level a yard needs to build the Sentinel (its price and points are its class's: Ships.Defs, Reserves.Points).</summary>
-    public const int SentinelStation = 3;
+    public const int SentinelStation = 4;
 }

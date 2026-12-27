@@ -10,7 +10,7 @@ Carte, flottes, planètes, événements, nomades, diplomatie, fantômes, recherc
   rencontrent et se battent (interception) ; aucune ne passe derrière les lignes de l'autre. Le
   vainqueur reprend sa route ; après une impasse, les deux font demi-tour. Aucune planète n'est en
   jeu, et une partie sauvegardée pendant le combat le reprend au chargement.
-- Campagne, Lance stellaire : bâtiment de planète (station niveau 4, 30 000 cr, une par faction),
+- Campagne, Lance stellaire : bâtiment de planète (station niveau 5, 30 000 cr, une par faction),
   qui charge 5 min puis frappe une planète ennemie à 3 voies au plus : plateformes, canon ionique
   et dock détruits, station abaissée d'un niveau, une mine perdue, flottes présentes réduites de
   moitié. Elle tombe avec sa planète. L'IA en construit une une fois riche et tire dès qu'elle est

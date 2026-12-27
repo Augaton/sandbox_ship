@@ -17,7 +17,7 @@ public partial class Loading : CanvasLayer
     [
         "Un bouclier tombé à zéro reste coupé quelques secondes : c'est le moment de concentrer le feu.",
         "Chaque vaisseau abattu rapporte 20 % de sa valeur à celui qui l'achève.",
-        "Le Colosse des Errants garde un coin de la carte : 8 000 crédits et un niveau de recherche à qui l'abat.",
+        "Le Colosse des Errants garde un coin de la carte : 10 000 crédits et un niveau de recherche à qui l'abat.",
         "Le Rempart provoque les ennemis proches : ils le visent au lieu de tes vaisseaux fragiles.",
         "Les appareils d'un transporteur attaquent la cible de leur porteur.",
         "Une flotte avance au pas de son vaisseau le plus lent : les lourds devant, les petits derrière.",

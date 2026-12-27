@@ -76,7 +76,7 @@ public static partial class Galaxies
     /// </summary>
     public static (int Platforms, ShipCounts Ships) Garrison(Planet p, int hops)
     {
-        var worth = (700 + 250 * p.Income) * (0.6 + 0.25 * Math.Clamp(hops, 1, 5)) * p.Special switch
+        var worth = (875 + 312.5 * p.Income) * (0.6 + 0.25 * Math.Clamp(hops, 1, 5)) * p.Special switch
         {
             PlanetSpecial.Ruins => 1.5,
             PlanetSpecial.Rich => 1.3,
@@ -84,7 +84,7 @@ public static partial class Galaxies
             PlanetSpecial.Relay => 1.1,
             _ => 1.0,
         };
-        var platforms = Math.Clamp((int)Math.Round(worth / 1500), 1, 2) + (p.Special == PlanetSpecial.Fortress ? 1 : 0);
+        var platforms = Math.Clamp((int)Math.Round(worth / 1875), 1, 2) + (p.Special == PlanetSpecial.Fortress ? 1 : 0);
         var left = worth - platforms * Buildables.Defs[BuildableType.Platform].Cost;
         var ships = new ShipCounts();
         var cruiser = Data.Ships.Defs[ShipClass.Battlecruiser].Cost;

@@ -88,6 +88,93 @@ public class AbilitiesTests
         Assert.Equal(offLine.MaxHull, offLine.Hull);
     }
 
+    [Fact]
+    public void The_spinal_beam_waits_for_the_bow_goes_with_it_and_the_ship_holds_still_while_it_leaves()
+    {
+        var w = NewWorld();
+        var titan = Disarm(w, SpawnShip(w, Faction.Klaed, ShipClass.Titan, 1000, 1000));
+        titan.Speed = 32;
+        var foe = Dummy(w, 1000, 1800);
+        // Told to go the other way: the beam comes first, the order after it.
+        Movement.IssueMove(w, [titan.Id], 3000, 1000);
+        UseAbility(w, titan, new Aim(1000, 1800));
+        // A quarter turn, longer than the charge: nothing leaves before the bow is on the aim.
+        var turn = Math.PI / 2 / Ships.Defs[ShipClass.Titan].TurnRate;
+        Expect.Greater(turn, Abilities.SpinalCharge + 1);
+        var waited = 0.0;
+        while (w.Strikes.Count > 0 && waited < 20)
+        {
+            var (x, y, angle) = (titan.X, titan.Y, titan.Angle);
+            StepWorld(w);
+            waited += Step;
+            if (w.Strikes.Count == 0) break;
+            // The line is the keel's, as the ship stood when the step began.
+            var s = w.Strikes[0];
+            Expect.Close(0, Hypot(s.X - x, s.Y - y), 5);
+            Expect.Close(angle, Math.Atan2(s.Y2 - s.Y, s.X2 - s.X), 5);
+            Assert.Equal(foe.MaxHull, foe.Hull);
+        }
+        Expect.Close(turn, waited, 0);
+        Expect.Less(foe.Hull, foe.MaxHull);
+        Expect.Close(Math.PI / 2, titan.Angle, 2);
+        // The bow stays on the beam as long as it shows, then the order goes on.
+        var bow = titan.Angle;
+        Run(w, Abilities.SpinalHold - 0.1);
+        Assert.Equal(bow, titan.Angle);
+        Run(w, 2);
+        Expect.Less(titan.Angle, bow - 0.2);
+    }
+
+    [Fact]
+    public void A_ship_lost_as_it_charges_its_spinal_beam_fires_nothing()
+    {
+        var w = NewWorld();
+        var titan = Disarm(w, SpawnShip(w, Faction.Klaed, ShipClass.Titan, 1000, 1000));
+        var foe = Dummy(w, 1800, 1000);
+        UseAbility(w, titan, new Aim(1800, 1000));
+        Run(w, 1);
+        titan.Hull = 0;
+        Run(w, 2);
+        Assert.Empty(w.Strikes);
+        Assert.Equal(foe.MaxHull, foe.Hull);
+    }
+
+    [Fact]
+    public void A_pilot_s_spinal_beam_fires_where_the_bow_points_at_the_end_of_the_charge()
+    {
+        var w = NewWorld();
+        var titan = Disarm(w, SpawnShip(w, Faction.Klaed, ShipClass.Titan, 1000, 1000));
+        titan.Pilot = new Pilot();
+        var (ahead, aimed) = (Dummy(w, 1800, 1000), Dummy(w, 1000, 1800));
+        UseAbility(w, titan, new Aim(1000, 1800));
+        Run(w, Abilities.SpinalCharge + 0.1);
+        Expect.Less(ahead.Hull, ahead.MaxHull);
+        Assert.Equal(aimed.MaxHull, aimed.Hull);
+        // The helm is locked while the beam leaves.
+        titan.Pilot.Turn = 1;
+        Run(w, 0.5);
+        Assert.Equal(0, titan.Angle);
+        Run(w, 1);
+        Expect.Greater(titan.Angle, 0);
+    }
+
+    [Theory]
+    [InlineData(1800, 1200, true)]
+    [InlineData(1000, 1800, false)]
+    public void An_automatic_spinal_beam_only_goes_for_what_the_bow_can_be_on_in_time(double x, double y, bool fires)
+    {
+        var w = NewWorld();
+        w.Factions[Faction.Klaed].AutoAbilities = true;
+        var titan = Disarm(w, SpawnShip(w, Faction.Klaed, ShipClass.Titan, 1000, 1000));
+        // It picks a target as with its guns; holding, it does not turn to it by itself.
+        titan.Range = 900;
+        titan.Stance = Stance.Hold;
+        var foe = Dummy(w, x, y);
+        Run(w, 1.5);
+        Assert.Equal(foe.Id, titan.TargetId);
+        Assert.Equal(fires, w.Strikes.Count > 0);
+    }
+
     /// <summary>A blow from the sky coming down at once on a spot.</summary>
     static void Blow(World w, double x, double y, double damage = 650, StrikeKind kind = StrikeKind.Orbital, double radius = 220)
     {
@@ -319,7 +406,7 @@ public class AbilitiesTests
     public void Two_titans_at_most_counting_those_in_the_queue()
     {
         var w = NewWorld();
-        SpawnStation(w, Faction.Klaed, 700, 2000, 3);
+        SpawnStation(w, Faction.Klaed, 700, 2000, 4);
         w.Factions[Faction.Klaed].Credits = 100000;
         Assert.True(Structures.EnqueueShip(w, Faction.Klaed, ShipClass.Titan).Ok);
         Assert.True(Structures.EnqueueShip(w, Faction.Klaed, ShipClass.Titan).Ok);

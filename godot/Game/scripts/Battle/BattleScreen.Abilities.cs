@@ -418,7 +418,7 @@ public partial class BattleScreen
     readonly Dictionary<int, double> grafted = [];
     readonly List<(int From, int To, int I, double Amp, double Since)> filaments = [];
 
-    enum SpeckKind : byte { Flash, Muzzle, Spark, ColdSpark, Pop, Arc, Spore, Weld, Wave, Streak, Tail, Debris, Ember, Shell, Blast, Cross, Pin, Jet, Sap }
+    enum SpeckKind : byte { Flash, Muzzle, Spark, ColdSpark, Pop, Arc, Spore, Weld, Wave, Streak, Tail, Debris, Ember, Shell, Blast, Cross, Pin, Jet, Sap, Shock, Gash }
 
     /// <summary>
     /// A bit of light or debris: where and when it started, how long it lives, and what its kind needs.
@@ -1171,12 +1171,14 @@ public partial class BattleScreen
         var rect = ViewRect();
         foreach (var e in World.Entities)
         {
-            if (e.Kind != EntityKind.Ship || (!HasRunning(e) && e.Effects.Marked <= 0 && !gunHeat.ContainsKey(e.Id))) continue;
+            var charge = Charge(e);
+            if (e.Kind != EntityKind.Ship || (!HasRunning(e) && e.Effects.Marked <= 0 && charge <= 0 && !gunHeat.ContainsKey(e.Id))) continue;
             if (!rect.Grow((float)e.Radius + 40).HasPoint(new Vector2((float)e.X, (float)e.Y)) || !CanSee(e)) continue;
             if (!views.TryGetValue(e.Id, out var v) || !v.Shown || FxOf(v).Geo is not { } geo) continue;
             var p = PlateOf(e, v, geo);
             HullLights(g, e, v, geo, p, z, t);
             if (e.Effects.Marked > 0) MarkLight(g, e, geo, p, z, t);
+            if (charge > 0 && z >= LodSimple) ChargeLights(g, e, v, geo, p, charge, z, t);
         }
         foreach (var (from, to, i, amp, since) in filaments) Filament(g, from, to, i, amp, since, z, t);
         DomeHitLights(g, z, t);
@@ -1494,6 +1496,12 @@ public partial class BattleScreen
                     break;
                 case SpeckKind.Wave:
                     Wave(g, q, age, k, e, z);
+                    break;
+                case SpeckKind.Shock:
+                    PaintShock(g, q, age, k, e, z);
+                    break;
+                case SpeckKind.Gash:
+                    PaintGash(g, q, k);
                     break;
                 case SpeckKind.Streak:
                 {

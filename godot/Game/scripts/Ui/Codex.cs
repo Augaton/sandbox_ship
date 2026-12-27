@@ -37,6 +37,7 @@ public partial class Codex : VBoxContainer
         [ShipClass.Corvette] = "Rapide, par deux : son écran de flak abat appareils, torpilles et obus.",
         [ShipClass.Jammer] = "À peine armé : son brouillage raccourcit la portée ennemie et coupe la recharge des boucliers.",
         [ShipClass.Stealth] = "Invisible de loin tant qu'il ne tire pas : il chasse les mines et les avant-postes. En campagne, un à quatre croiseurs furtifs seuls sont un fantôme : l'ennemi ne les voit pas, ils entrent sans combat chez lui et y mènent des missions.",
+        [ShipClass.Rammer] = "Sans une seule arme : il fonce sur l'ennemi à pleine puissance et l'écrase de sa proue blindée, les grosses coques d'abord. Les appareils lui échappent, et la flotte adverse a le temps de tirer avant le choc.",
         [ShipClass.Sentinel] = "Antique, unique : trois rayons anciens et un dôme de bouclier sur la flotte. Se débloque par l'étude des ruines, en campagne seulement.",
     };
 
@@ -490,7 +491,6 @@ public partial class Codex : VBoxContainer
     {
         /// <summary>Screen pixels a world unit takes at most: a scout stays a scout, not a smear.</summary>
         const double MostScale = 3.5;
-        const double Facing = Math.PI / 2;
         readonly Faction race;
         readonly ShipClass cls;
 
@@ -519,29 +519,7 @@ public partial class Codex : VBoxContainer
         public override void _Draw()
         {
             DrawStyleBox(UiTheme.Box(Palette.Bg with { A = 0.55f }, Palette.Line), new Rect2(Vector2.Zero, Size));
-            var def = Ships.Defs[cls];
-            var look = Look;
-            var k = PixelScale();
-            var mid = Size / 2;
-            var tint = look.Tint ? Palette.Of(race) : Colors.White;
-            void Sprite(string key, double radius, double size, Vector2 at)
-            {
-                var tex = Assets.Frame(key);
-                var s = (float)(radius * 2 * size / Assets.OpaqueSize(key) * k);
-                DrawSetTransform(at, (float)Facing, new Vector2(s, s));
-                DrawTexture(tex, -tex.GetSize() / 2, tint);
-            }
-            // Layers are placed in the sprite's frame, bow up: a quarter turn brings the bow to the right.
-            foreach (var l in look.Layers) Sprite(l.Key, def.Radius, l.Size, mid + new Vector2((float)(-l.Y * def.Radius * k), (float)(l.X * def.Radius * k)));
-            tint = Colors.White;
-            foreach (var slot in def.Hardpoints ?? [])
-            {
-                var weapon = (slot.Weapons ?? Hardpoints.Defs[slot.Role].Weapons).FirstOrDefault();
-                if (Assets.PartLook(race, slot.Role, weapon) is not { } part) continue;
-                var layer = part.Layers[0];
-                Sprite(layer.Key, slot.Radius ?? Hardpoints.Defs[slot.Role].Radius, layer.Size, mid + new Vector2((float)(slot.X * k), (float)(slot.Y * k)));
-            }
-            DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+            ShipArt.Draw(this, race, cls, Size / 2, PixelScale());
         }
     }
 }

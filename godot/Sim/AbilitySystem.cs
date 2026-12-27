@@ -187,7 +187,7 @@ public static class AbilitySystem
                 world.Strikes.Add(new Strike
                 {
                     Kind = StrikeKind.Beam, Side = e.Side, By = e.Id, X = e.X, Y = e.Y, X2 = e.X + Math.Cos(a) * len, Y2 = e.Y + Math.Sin(a) * len,
-                    Radius = SpinalWidth, Damage = SpinalDamage, Delay = Abilities.SpinalCharge, Total = Abilities.SpinalCharge,
+                    Radius = SpinalWidth, Damage = SpinalDamage, Delay = Abilities.SpinalCharge, Total = Abilities.SpinalCharge, Heading = a,
                 });
                 break;
             }
@@ -255,6 +255,28 @@ public static class AbilitySystem
                 }
                 break;
         }
+    }
+
+    /// <summary>
+    /// A spinal beam leaves by its ship's bow: while it charges, its line goes with the hull and the
+    /// ship is held to its aim (Movement.UpdateShip). In the web version the line stayed where it was
+    /// aimed, the ship turning under it. Returns whether it may fire: the bow on its aim, or wherever
+    /// a pilot points it.
+    /// </summary>
+    static bool Carry(Strike s, Entity ship, double heading)
+    {
+        var len = Abilities.Defs[AbilityId.Spinal].Range!.Value;
+        (s.X, s.Y) = (ship.X, ship.Y);
+        (s.X2, s.Y2) = (ship.X + Math.Cos(ship.Angle) * len, ship.Y + Math.Sin(ship.Angle) * len);
+        foreach (var a in ship.Abilities) if (a.Id == AbilityId.Spinal) a.Active = Abilities.SpinalHold;
+        return ship.Pilot is not null || Math.Abs(Movement.WrapAngle(heading - ship.Angle)) < 1e-3;
+    }
+
+    /// <summary>The way this ship must point for the spinal beam it is charging; null when it charges none.</summary>
+    public static double? SpinalAim(World world, Entity e)
+    {
+        foreach (var s in world.Strikes) if (s.Heading is not null && s.By == e.Id) return s.Heading;
+        return null;
     }
 
     /// <summary>A blow landing: on every foe within it, by the size of each (Strike.Mult); a siege shell's burst too (Combat.Shell).</summary>
@@ -405,7 +427,9 @@ public static class AbilitySystem
             case AbilityId.StarLance:
                 return RichestTarget(world, e, def, 4000);
             case AbilityId.Spinal:
-                return t is not null && Dist(e, t) <= def.Range!.Value ? new Aim(t.X, t.Y) : null;
+                // Only at what its bow can be on by the end of the charge: it stops to aim, and what it fires at has the same warning.
+                return t is not null && Dist(e, t) <= def.Range!.Value
+                    && Math.Abs(Movement.WrapAngle(Math.Atan2(t.Y - e.Y, t.X - e.X) - e.Angle)) <= Ships.Defs[e.Cls].TurnRate * Abilities.SpinalCharge ? new Aim(t.X, t.Y) : null;
             case AbilityId.HuntMark:
             case AbilityId.Spores:
                 return t is not null && reach <= def.Range!.Value ? new Aim(t.X, t.Y, t.Id) : null;
@@ -490,6 +514,13 @@ public static class AbilitySystem
         foreach (var s in world.Strikes)
         {
             s.Delay -= dt;
+            if (s.Heading is double heading)
+            {
+                // Its ship lost, the beam is lost with it.
+                if (world.Entities.Get(s.By) is not { Hull: > 0 } ship) continue;
+                // Charged, it waits for the bow to be on its aim.
+                if (!Carry(s, ship, heading)) s.Delay = Math.Max(s.Delay, dt);
+            }
             if (s.Delay <= 0) Land(world, s);
             else waiting.Add(s);
         }

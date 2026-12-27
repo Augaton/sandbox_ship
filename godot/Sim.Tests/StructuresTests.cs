@@ -63,10 +63,10 @@ public class StructuresTests
     [Fact]
     public void Debits_credits_refuses_when_short_and_delivers_the_ship()
     {
-        var w = NewWorld(700);
+        var w = NewWorld(900);
         SpawnStation(w, Faction.Klaed, 700, 2000);
         Assert.True(EnqueueShip(w, Faction.Klaed, ShipClass.Frigate).Ok);
-        Assert.Equal(700 - Ships.Defs[ShipClass.Frigate].Cost, w.Factions[Faction.Klaed].Credits);
+        Assert.Equal(900 - Ships.Defs[ShipClass.Frigate].Cost, w.Factions[Faction.Klaed].Credits);
         var r = EnqueueShip(w, Faction.Klaed, ShipClass.Frigate);
         Assert.Equal(Result.Fail("Crédits insuffisants"), r);
         Run(w, Ships.Defs[ShipClass.Frigate].BuildTime + 0.5);

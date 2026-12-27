@@ -157,6 +157,11 @@ public sealed class Strike
     public SizeMult Mult = SizeMult.None;
     /// <summary>Seconds before it lands, out of Total.</summary>
     public double Delay, Total;
+    /// <summary>
+    /// A spinal beam's: the way its ship (By) must point for it to fire, its line going with the ship's
+    /// keel until then (AbilitySystem.Carry). Null for a blow that stays where it was aimed.
+    /// </summary>
+    public double? Heading;
 }
 
 /// <summary>Controls of a ship flown by hand.</summary>
@@ -393,7 +398,7 @@ public sealed class AIState(Difficulty difficulty, Personality personality = Per
     public double Timer;
     public AIGoal? Goal;
     /// <summary>Army value (sum of ship costs) needed before the next attack wave (3000 in the web version), × its personality's.</summary>
-    public double WaveValue = 4500 * Personalities.Defs[personality].Wave;
+    public double WaveValue = 5600 * Personalities.Defs[personality].Wave;
     /// <summary>Credits set aside for the next station level, out of reach of other purchases (not in the web version).</summary>
     public double Saved;
     /// <summary>Whether the savings are out of reach now; not while it is outmatched.</summary>
@@ -490,7 +495,7 @@ public sealed record Destroyed(int Id, EntityKind Kind, string EntityType, Side 
 public sealed record Hit(double X, double Y, WeaponKind Kind, int TargetId, Side Side, int? ShieldId) : SimEvent;
 /// <summary>Point defense of side `Side` shot a torpedo or a missile down at (X, Y) (not in the web version).</summary>
 public sealed record Intercepted(double X, double Y, Side Side) : SimEvent;
-/// <summary>The hulls of A and B, two foes, met at (X, Y), each taking `Damage` (Collisions.cs, not in the web version).</summary>
+/// <summary>The hulls of A and B, two foes, met at (X, Y); `Damage` is what the one hurt the most took (Collisions.cs, not in the web version).</summary>
 public sealed record Collided(double X, double Y, int A, int B, double Damage) : SimEvent;
 public sealed record Built(int Id) : SimEvent;
 /// <summary>A ship left the shipyard (not in the web version: the view greets big ones).</summary>

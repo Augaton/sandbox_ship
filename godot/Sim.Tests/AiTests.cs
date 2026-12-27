@@ -32,17 +32,19 @@ public class AiTests
         station.Level = 3;
         double Share(ShipClass cls)
         {
+            // The weights give 0.105 more frigates and 0.11 more torpedoes; this many draws leave chance 0.006 or so.
+            const int draws = 10_000;
             var n = 0;
-            for (var i = 0; i < 2000; i++) if (Ai.PickShip(w, f, station) == cls) n++;
-            return n / 2000.0;
+            for (var i = 0; i < draws; i++) if (Ai.PickShip(w, f, station) == cls) n++;
+            return n / (double)draws;
         }
         var frigates = Share(ShipClass.Frigate);
         var torpedoes = Share(ShipClass.Torpedo);
         f.AI!.Intel.Small = 10;
-        Expect.Greater(Share(ShipClass.Frigate), frigates + 0.1);
+        Expect.Greater(Share(ShipClass.Frigate), frigates + 0.08);
         f.AI!.Intel.Small = 0;
         f.AI!.Intel.Large = 3;
-        Expect.Greater(Share(ShipClass.Torpedo), torpedoes + 0.1);
+        Expect.Greater(Share(ShipClass.Torpedo), torpedoes + 0.08);
     }
 
     [Fact]
@@ -62,9 +64,9 @@ public class AiTests
     public void Builds_an_economy_and_a_fleet()
     {
         var w = Skirmish(7);
-        // Nine minutes, not three as in the web version: upgrades cost far more here, and the AI
-        // gets there in 6 to 8 minutes.
-        Run(w, 540, 1.0 / 30);
+        // Thirteen minutes, not three as in the web version: upgrades cost far more here, and the AI
+        // gets there in 10 to 12 minutes (6 to 8 before 2026-12-26).
+        Run(w, 780, 1.0 / 30);
         var own = w.Entities.Where(e => e.Side == Faction.Nairan).ToList();
         Assert.True(own.Count(e => e.Type == "mine") >= 2);
         Expect.Greater(w.Entities.Get(w.Factions[Faction.Nairan].StationId)!.Level, 1);
@@ -84,7 +86,8 @@ public class AiTests
     {
         var w = Skirmish(3);
         w.Factions[Faction.Klaed].AI = NewAI();
-        Run(w, 600, 1.0 / 30);
+        // The first waves meet at 9 to 12 minutes (7 to 9 before 2026-12-26).
+        Run(w, 780, 1.0 / 30);
         foreach (var e in w.Entities)
         {
             Assert.True(double.IsFinite(e.X) && double.IsFinite(e.Y) && double.IsFinite(e.Hull));

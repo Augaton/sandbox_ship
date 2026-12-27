@@ -460,18 +460,32 @@ public static class Movement
     /// <summary>A ram's engines at full power: twice its speed and its thrust, as the afterburner's, which adds nothing to it.</summary>
     public const double RamBoost = 2;
 
+    /// <summary>What a ship made to ram has for a range (ShipDef.Prow): how far it looks for its prey follows from it, as from a gun's.</summary>
+    public const double RamReach = 350;
+
     /// <summary>How many seconds ahead a ram aims, at most, at where its prey will be.</summary>
     const double RamLead = 4;
 
-    /// <summary>Charges `t`, bow first, without ever braking: what it does once there is Collisions.Hit.</summary>
-    static void Ram(World world, Entity e, Motion def, Entity t, double dt)
+    /// <summary>How a ram moves (Paced): its engines at full power, but for the afterburner, which they are already.</summary>
+    static Motion FullPower(World world, Entity e, Motion def)
     {
         var boost = AbilitySystem.IsActive(world, e, AbilityId.Sprint) ? 1 : RamBoost;
         Paced.Speed = def.Speed * boost;
         Paced.Accel = def.Accel * boost;
         Paced.TurnRate = def.TurnRate;
         Paced.Size = def.Size;
-        var ahead = Math.Min(RamLead, Dist(e, t) / Math.Max(1, Paced.Speed)) * t.Speed;
+        return Paced;
+    }
+
+    /// <summary>Charges `t`, bow first, without ever braking: what it does once there is Collisions.Hit.</summary>
+    static void Ram(World world, Entity e, Motion def, Entity t, double dt)
+    {
+        FullPower(world, e, def);
+        // Where it will be once they meet: sooner if it comes on than if it flees. Two rams bow to bow, each
+        // reckoning on its own speed alone, would aim at where they stand themselves, and veer off.
+        var (dx, dy, d) = (t.X - e.X, t.Y - e.Y, Math.Max(1, Dist(e, t)));
+        var closing = Paced.Speed - (Math.Cos(t.Angle) * dx + Math.Sin(t.Angle) * dy) / d * t.Speed;
+        var ahead = Math.Min(RamLead, d / Math.Max(1, closing)) * t.Speed;
         SteerTo(world, e, Paced, t.X + Math.Cos(t.Angle) * ahead, t.Y + Math.Sin(t.Angle) * ahead, dt, double.NegativeInfinity);
     }
 
@@ -479,9 +493,23 @@ public static class Movement
     {
         var def = EffectiveDef(world, e);
         e.Ramming = false;
-        if (e.Pilot is not null)
+        if (AbilitySystem.IsActive(world, e, AbilityId.Spinal))
         {
-            Fly(e, def, dt);
+            // It stops and brings its bow on the aim of its spinal beam (its pilot does, flown by hand),
+            // then holds it there while the beam leaves: a hull turning under its own beam looked wrong.
+            var aim = AbilitySystem.SpinalAim(world, e);
+            if (e.Pilot is null || aim is null)
+            {
+                Brake(e, def, dt);
+                if (aim is double bow) TurnTowards(e, def, bow, dt);
+                return;
+            }
+        }
+        if (e.Pilot is { } pilot)
+        {
+            // Out of guns, firing is charging: its engines at full power, wherever it heads.
+            e.Ramming = e.Guns == 0 && pilot.Firing;
+            Fly(e, e.Ramming ? FullPower(world, e, def) : def, dt);
             return;
         }
         var o = e.Order;

@@ -85,11 +85,11 @@ public static class GalaxyRules
     public const double MineIncome = 3;
     /// <summary>Galaxy income of each station level, per second.</summary>
     public const double StationIncome = 1;
-    public const double StationCost = 1500;
-    public const double StationTime = 40;
+    public const double StationCost = 2200;
+    public const double StationTime = 60;
     /// <summary>A lab is needed to research; it stays on the ground, out of space battles.</summary>
-    public const double LabCost = 800;
-    public const double LabTime = 30;
+    public const double LabCost = 1000;
+    public const double LabTime = 40;
     /// <summary>Seconds a lone fleet must hold an undefended enemy planet before taking it.</summary>
     public const double CaptureTime = 15;
     public const double NeutralCaptureTime = 5;
