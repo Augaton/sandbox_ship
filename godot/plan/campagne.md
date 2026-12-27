@@ -773,3 +773,15 @@ Carte, flottes, planètes, événements, nomades, diplomatie, fantômes, recherc
   - Protocole 39, commandes 18, instantané de galaxie 17 ; `GalaxySave.Version` reste à 2, et les rejeux d'avant se lisent toujours.
   - Vérifié : suite complète Release, 1 311 réussis, 0 échec, 20 mesures ignorées ; builds du jeu et du relais sans avertissement ; `lang.py --check` 0 sur 2 809. Vu en captures sans fenêtre : la règle au salon, l'alerte et le bandeau (joueur et rival), la fin par contrôle, l'écran Antiques, le bas de l'aide. Pas vu : l'anglais à l'écran, le bandeau en réseau, l'écran de défaite par contrôle ; aucune partie jouée à la main.
   - Reporté après la fusion d'`equilibrage-unites` : un **tirage à part pour l'IA** (il décale tous les tests à graine fixe, donc aussi les mesures en cours de cette branche) et la **scission de ce fichier** (elle le modifie aussi).
+- Les Errants ne bouchent plus le seul passage entre les capitales (2026-12-27, branche `texte-carte`).
+  - Constat : au banc des tempéraments en campagne (`PERSONALITIES=1`, 40 parties entre IA), 20 nuls à 60 min, toutes les parties de la petite galaxie 10. Les Errants y tenaient Maru, seul passage entre les deux moitiés de la carte.
+    `ErrantSite` prenait la planète la plus loin des capitales sans regarder si elle les séparait : 1 à 5 % des galaxies jusqu'à la taille Grande ; sur l'Immense, 4 % à 2 joueurs, 11 % à 4, 21 % à 6 (400 graines par cas jusqu'à la
+    Grande à 2 et 3 joueurs, 150 au-delà).
+  - Pourquoi l'IA n'y passait pas : elle attend 1,4 fois la garde dans une seule flotte, soit 163 544 depuis les prix du 2026-12-26 (130 878 avant), quand le plafond de 300 points tient environ 165 000 à 177 000 en tout ; et sans rival
+    à portée elle n'a pas de cible, donc ses flottes ne se rassemblent pas. Avec les anciens prix, les 20 mêmes parties finissaient en 33 à 46 min.
+  - Règle : une planète qui couperait des capitales les unes des autres, l'autre site des Errants fermé aussi, n'est prise qu'en dernier recours. Les autres galaxies gardent leur site ; une sauvegarde garde le sien.
+  - Mesuré avec la règle, avant d'y compter les deux sites de l'Immense ensemble (rien de changé pour une petite galaxie) : 0 nul sur 40, médiane 9 min, de 7 à 44 ; dix petites galaxies bouchées, 4 finies en 90 min avant, les dix après,
+    en 7 à 18 min.
+  - Essayé et écarté : l'IA murée rassemble ses flottes devant les Errants (seule, sans la règle : 7 finies sur 10 en 90 min, aucune avant 75) ; ne plus épargner pour la station (2 sur 10).
+  - Reste : une vieille sauvegarde murée garde le défaut, l'IA n'ayant pas changé. Le banc ne joue que deux galaxies (10 et 20) : ses pourcentages par tempérament disent peu.
+  - Tests : `GalaxySizesTests` (aucune capitale coupée d'une autre, 130 graines pour six couples taille et joueurs ; l'IA murée, sur une carte murée à la main) ; `GalaxyTests` (le site est le plus isolé de ceux qui laissent le passage). Suite complète en Release : 1 392 réussis, 0 échec, 20 mesures ignorées.
