@@ -1185,7 +1185,7 @@ public partial class BattleScreen
     }
 
     /// <summary>The star lance's countdown, small above its zone, for whoever sees the zone.</summary>
-    void DrawLanceCountdowns(CanvasItem g, double z)
+    void DrawLanceCountdowns(DrawCanvas g, double z)
     {
         foreach (var s in World.Strikes)
         {

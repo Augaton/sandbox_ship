@@ -89,7 +89,7 @@ public partial class BattleScreen
     bool crowded;
 
     /// <summary>Something shown for a moment: drawn every frame with its progress, 0 to 1.</summary>
-    sealed record Transient(double Start, double Duration, Action<CanvasItem, double> Paint, Action? Done = null);
+    sealed record Transient(double Start, double Duration, Action<DrawCanvas, double> Paint, Action? Done = null);
 
     /// <summary>Sprites face up; a sim angle of 0 points right.</summary>
     const double Facing = Math.PI / 2;
@@ -871,9 +871,9 @@ public partial class BattleScreen
 
     // Moments: markers, ripples, booms, sparks, callouts.
 
-    void Add(List<Transient> list, double ms, Action<CanvasItem, double> paint, Action? done = null) => list.Add(new Transient(Now, ms, paint, done));
+    void Add(List<Transient> list, double ms, Action<DrawCanvas, double> paint, Action? done = null) => list.Add(new Transient(Now, ms, paint, done));
 
-    static void PaintTransients(CanvasItem g, List<Transient> list)
+    static void PaintTransients(DrawCanvas g, List<Transient> list)
     {
         var now = Now;
         for (var i = list.Count - 1; i >= 0; i--)
@@ -1055,7 +1055,7 @@ public partial class BattleScreen
         DrawBeams(g, z, now);
     }
 
-    void DrawOverlay(CanvasItem g)
+    void DrawOverlay(DrawCanvas g)
     {
         var z = Zoom;
         var rect = ViewRect();
@@ -1211,7 +1211,7 @@ public partial class BattleScreen
     /// Bombarding a zone under the cursor: the area reach of each selected gun; from the nearest, how
     /// far off its shells may land (dashed) and their blast; past its reach, that it will close in first.
     /// </summary>
-    void DrawBombardAim(CanvasItem g, double z)
+    void DrawBombardAim(DrawCanvas g, double z)
     {
         var h = Controls.Hover;
         var guns = Controls.Gunners();
