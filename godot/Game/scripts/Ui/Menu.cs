@@ -914,7 +914,12 @@ public partial class Menu : Node
         var map = SaveMap(e);
         if (map is not null)
         {
-            var canvas = new Control { CustomMinimumSize = new Vector2(420, 252), SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin, ClipContents = true };
+            var canvas = new Control
+            {
+                CustomMinimumSize = new Vector2(420, 252), SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin, ClipContents = true,
+                // The seats' numbers are drawn by hand: smoothed as the labels are (UiTheme.SmoothText).
+                TextureFilter = CanvasItem.TextureFilterEnum.Linear,
+            };
             canvas.AccessibilityName = e.Campaign is not null ? "Aperçu de la galaxie : chaque planète à la couleur de son camp" : "Aperçu de la carte au départ de la bataille";
             canvas.Draw += () =>
             {
