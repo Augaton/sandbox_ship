@@ -1,8 +1,8 @@
 // The menu in a game, the same in a battle alone or over the network and on the galaxy map: its
 // header says where the game stands, a column on the left picks what the right shows (the game,
-// the settings, the help, leaving), its foot lists the keys. What each context does is theirs
+// the options page by page, the help, leaving), its foot lists the keys. What each context does is theirs
 // (Hud.PauseMenu, GalaxyHud.GameMenu): they hand it the entries, each with the confirmation it
-// had before; the settings are the options' own rows (Options.Quick).
+// had before; the options are the main menu's own pages (OptionsPage).
 using Godot;
 using SandboxShip.Core;
 using static SandboxShip.Ui.HudKit;
@@ -27,13 +27,13 @@ public static class GameMenu
 
     /// <summary>
     /// What a context gives the menu. `Note`: a line under the header (the network's, where the game goes on). `Keys`: the foot.
-    /// `AllOptions` opens the full options, coming back here; `Toast` says how a save went. `Focusable`: the buttons take the
+    /// `InBattle`: which keys the options show, the battle's or the galaxy map's; `Toast` says how a save went. `Focusable`: the buttons take the
     /// keyboard (not in a battle over the network, where Space pauses it for everyone).
     /// </summary>
     public sealed record Spec(string Title, string Context, string? Note, Action Resume, Save Save, IReadOnlyList<Entry> Game, IReadOnlyList<Entry> Help,
-        IReadOnlyList<Entry> Leave, bool InBattle, Action AllOptions, Action<string> Toast, IReadOnlyList<(string Key, string What)> Keys, bool Focusable);
+        IReadOnlyList<Entry> Leave, bool InBattle, Action<string> Toast, IReadOnlyList<(string Key, string What)> Keys, bool Focusable);
 
-    const int Wide = 820, Side = 236;
+    const int Wide = 940, Side = 236;
 
     public static PanelContainer Panel(Spec m)
     {
@@ -42,7 +42,7 @@ public static class GameMenu
         // The options' look: its switches and chips, and a ring on the focused button.
         p.Theme = Menu.Screens;
         var screen = ((SceneTree)Engine.GetMainLoop()).Root.GetVisibleRect().Size;
-        var bodyHeight = Math.Clamp(screen.Y - 230, 300, 470);
+        var bodyHeight = Math.Clamp(screen.Y - 194, 336, 506);
         var box = Column(0);
         box.CustomMinimumSize = new Vector2(Math.Min(Wide, screen.X - 40), 0);
         p.AddChild(box);
@@ -65,8 +65,12 @@ public static class GameMenu
         var body = Row(0);
         box.AddChild(body);
         var nav = Column(8);
-        nav.CustomMinimumSize = new Vector2(Side, bodyHeight);
-        body.AddChild(Margined(nav, 20, 18));
+        // On a short screen, the options' pages make it longer than the menu: it scrolls, its bar taken from its own width.
+        nav.CustomMinimumSize = new Vector2(Side - 16, bodyHeight - 36);
+        var navScroll = Scroll(Margined(nav, 20, 18));
+        navScroll.FollowFocus = true;
+        navScroll.CustomMinimumSize = new Vector2(Side + 40, bodyHeight);
+        body.AddChild(navScroll);
         body.AddChild(new ColorRect { Color = Palette.Line, CustomMinimumSize = new Vector2(1, 0), MouseFilter = Control.MouseFilterEnum.Ignore });
         var pane = Column(10);
         // The same width whatever the section shows.
@@ -75,10 +79,14 @@ public static class GameMenu
         body.AddChild(Margined(pane, 26, 18));
 
         var buttons = new Dictionary<Section, Button>();
+        var pages = Column(0);
+        var tabs = new Dictionary<Options.Page, Button>();
         void Show(Section s)
         {
             Shown = s;
             foreach (var (key, b) in buttons) Outline(b, key == s ? Palette.Accent : null, square: true);
+            pages.Visible = s == Section.Settings;
+            foreach (var (key, b) in tabs) b.ThemeTypeVariation = key == Options.Shown ? Menu.TabOn : Menu.Tab;
             foreach (var c in pane.GetChildren()) c.QueueFree();
             Fill(pane, m, s, bodyHeight - 36, focus);
         }
@@ -98,7 +106,23 @@ public static class GameMenu
         resume.FocusMode = focus;
         resume.AccessibilityName = "Reprendre";
         nav.AddChild(resume);
-        foreach (var (s, label) in new[] { (Section.Game, "Partie"), (Section.Settings, "Réglages"), (Section.Help, "Aide") }) Nav(label, () => Show(s), s);
+        if (Options.Pages(true).All(p => p.Page != Options.Shown)) Options.Shown = Options.Page.Game;
+        foreach (var (s, label) in new[] { (Section.Game, "Partie"), (Section.Settings, "Options"), (Section.Help, "Aide") })
+        {
+            Nav(label, () => Show(s), s);
+            if (s != Section.Settings) continue;
+            nav.AddChild(pages);
+            foreach (var (page, name) in Options.Pages(true))
+            {
+                var tab = tabs[page] = Button(name, () =>
+                {
+                    Options.Shown = page;
+                    Show(Section.Settings);
+                }, "", 32);
+                (tab.Alignment, tab.FocusMode, tab.AccessibilityName) = (HorizontalAlignment.Left, focus, name);
+                pages.AddChild(tab);
+            }
+        }
         nav.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
         Nav("Quitter la partie…", () => Show(Section.Leave), Section.Leave, danger: true);
         Show(Shown);
@@ -121,6 +145,12 @@ public static class GameMenu
     /// <summary>The right of the menu for one section.</summary>
     static void Fill(VBoxContainer pane, Spec m, Section section, float height, Control.FocusModeEnum focus)
     {
+        if (section == Section.Settings)
+        {
+            var page = new OptionsPage(Options.Shown, m.Focusable, false, m.InBattle ? Bindings.Where.Battle : Bindings.Where.Galaxy) { CustomMinimumSize = new Vector2(0, height) };
+            pane.AddChild(page);
+            return;
+        }
         var content = Column(14);
         var scroll = Scroll(Margined(content, 0, 0, right: 14));
         scroll.CustomMinimumSize = new Vector2(0, height);
@@ -137,18 +167,6 @@ public static class GameMenu
                 break;
             case Section.Leave:
                 foreach (var e in m.Leave) content.AddChild(EntryRow(e, focus));
-                break;
-            case Section.Settings:
-                content.AddChild(Options.Quick(m.InBattle, m.Focusable));
-                var foot = Row(12);
-                foot.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
-                foot.AddChild(Text("Les changements s'appliquent tout de suite.", Palette.Muted, 12));
-                var all = Button("Toutes les options…", m.AllOptions, "L'écran complet des options", 36);
-                all.FocusMode = focus;
-                all.AccessibilityName = "Toutes les options";
-                all.AddThemeColorOverride("font_color", Palette.Accent);
-                foot.AddChild(all);
-                pane.AddChild(foot);
                 break;
         }
     }

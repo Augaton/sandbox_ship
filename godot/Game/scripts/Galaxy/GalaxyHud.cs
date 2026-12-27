@@ -350,7 +350,6 @@ public partial class GalaxyHud : CanvasLayer
         var speeds = HudKit.Row(4);
         row.AddChild(speeds);
         var pause = Btn("Pause", scene.TogglePause);
-        pause.TooltipText = $"Pause ({Bindings.Label(Bindings.Pause)})";
         speedButtons.Add((pause, 0));
         foreach (var s in Speeds) speedButtons.Add((Btn($"×{s}", () => scene.SetSpeed(s)), s));
         foreach (var (b, _) in speedButtons) speeds.AddChild(b);
@@ -393,6 +392,9 @@ public partial class GalaxyHud : CanvasLayer
         tip.AddChild(tipBox);
         root.AddChild(tip);
 
+        // Tooltips name keys, which the options open over the map may change.
+        Bindings.Changed += RefreshModes;
+        TreeExiting += () => Bindings.Changed -= RefreshModes;
         RefreshModes();
         Refresh();
     }
@@ -409,6 +411,11 @@ public partial class GalaxyHud : CanvasLayer
             if (s != 0) b.Disabled = !host;
             b.TooltipText = s == 0 ? scene.PausedBy is { } who ? $"En pause, demandée par {who} ({Bindings.Label(Bindings.Pause)})" : $"Pause ({Bindings.Label(Bindings.Pause)})"
                 : host ? $"Vitesse ×{s}" : "L'hôte règle la vitesse pour tous";
+        }
+        foreach (var (b, id) in drawerButtons)
+        {
+            var (_, _, title, binding) = Drawers.First(d => d.Id == id);
+            b.TooltipText = $"{title} ({Bindings.Label(binding)})";
         }
     }
 
@@ -1335,7 +1342,7 @@ public partial class GalaxyHud : CanvasLayer
             CloseModal, new GameMenu.Save(scene.DefaultSaveName, saveOff is null ? scene.SaveAs : null, saveOff),
             [], [new("Carte et règles", "Les touches de la carte galactique et les règles de la campagne.", ShowHelp),
                 new("Codex", "Qui bat qui : chaque classe, ses armes et ses contres.", () => ShowCodex(back: back))],
-            leave, false, () => OpenModal(Options.Panel(back), back), Toast, [("Échap", "reprendre")], true);
+            leave, false, Toast, [("Échap", "reprendre")], true);
         OpenModal(GameMenu.Panel(spec));
     }
 

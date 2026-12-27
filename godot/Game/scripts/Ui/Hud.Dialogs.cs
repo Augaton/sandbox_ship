@@ -193,7 +193,7 @@ public partial class Hud
             CloseModal, new GameMenu.Save(scene.DefaultSaveName, scene.CanSave && net is null ? scene.SaveAs : null, saveOff),
             game, [new("Commandes", "Les touches et les règles du champ de bataille.", () => ShowHelp(back)),
                 new("Codex", "Qui bat qui : chaque classe, ses armes et ses contres.", () => ShowCodex(back))],
-            leave, true, () => OpenModal(Options.Panel(CloseModal), back), Toast, keys, net is null);
+            leave, true, Toast, keys, net is null);
         OpenModal(GameMenu.Panel(spec), net is not null ? null : () =>
         {
             if (!menuPaused) return;
