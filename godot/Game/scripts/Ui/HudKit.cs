@@ -419,6 +419,17 @@ public partial class LabelButton : Button
         Fit();
     }
 
+    public void SetFace(Control face, int side)
+    {
+        face.SetAnchorsPreset(LayoutPreset.CenterLeft);
+        face.OffsetLeft = padX;
+        face.OffsetRight = padX + side;
+        face.OffsetTop = -side / 2f;
+        face.OffsetBottom = side / 2f;
+        AddChild(face);
+        box.OffsetLeft = padX + side + 10;
+    }
+
     /// <summary>The width a picture takes left of the lines, with the gap after it.</summary>
     public const int IconRoom = Render.Assets.IconSize + 6;
 

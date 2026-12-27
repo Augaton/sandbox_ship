@@ -156,7 +156,7 @@ public static class Protocol
     /// 43: the lobby's Swap request (two seats exchange their starting places).
     /// 44: the key a player comes back to its seat with (Welcome, Hello).
     /// </summary>
-    public const int Version = 45;
+    public const int Version = 46;
     /// <summary>Where a host listens for players, unless told otherwise.</summary>
     public const int DefaultPort = 24680;
     /// <summary>Where hosts call out to the local network, and the join screen listens.</summary>

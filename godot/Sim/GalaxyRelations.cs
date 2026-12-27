@@ -197,12 +197,12 @@ public static partial class Galaxies
     /// `amount` (0: a gift): in peace or alliance, never a capital nor its owner's last planet, and
     /// not during a battle there.
     /// </summary>
-    static Result CanTradePlanet(Galaxy g, Side from, Side to, int? planet, double amount)
+    static Result CanTradePlanet(Galaxy g, Side from, Side to, int? planet, double amount, bool settled = false)
     {
         if (planet is not int id || (uint)id >= (uint)g.Planets.Count) return Result.Fail("Choisis une planète");
         var p = g.Planets[id];
         if (p.Owner != from && p.Owner != to) return Result.Fail("Choisis une planète à l'une de vous deux");
-        if (AtWar(g, from, to)) return Result.Fail("Il faut d'abord la paix");
+        if (!settled && AtWar(g, from, to)) return Result.Fail("Il faut d'abord la paix");
         if (p.Home == p.Owner) return Result.Fail("Une capitale ne se cède pas");
         if (g.Planets.Count(o => o.Owner == p.Owner) < 2) return Result.Fail("Sa dernière planète");
         if (BattleAt(g, id)) return Result.Fail("Bataille en cours");
@@ -212,10 +212,10 @@ public static partial class Galaxies
     }
 
     /// <summary>Whether a level of `tech` may pass between `from` and `to`, from the one ahead to the other, who pays `amount`: in peace or alliance.</summary>
-    static Result CanTradeTech(Galaxy g, Side from, Side to, TechId? tech, double amount)
+    static Result CanTradeTech(Galaxy g, Side from, Side to, TechId? tech, double amount, bool settled = false)
     {
         if (tech is not TechId t || !Enum.IsDefined(t)) return Result.Fail("Choisis une technologie");
-        if (AtWar(g, from, to)) return Result.Fail("Il faut d'abord la paix");
+        if (!settled && AtWar(g, from, to)) return Result.Fail("Il faut d'abord la paix");
         if (TechSides(g, from, to, t) is not { } sides) return Result.Fail("Vous en êtes au même niveau");
         // A level researched meanwhile would go past the last one, or be paid for twice.
         if (ResearchQueue.Jobs(g.Factions[sides.Taker]).Exists(j => j.Tech == t)) return Result.Fail("Déjà en recherche");

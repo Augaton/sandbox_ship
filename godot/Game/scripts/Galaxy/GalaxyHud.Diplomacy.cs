@@ -46,6 +46,7 @@ public partial class GalaxyHud
         DealKind.Planet => "l'échange de planète",
         DealKind.Tech => "l'échange de technologie",
         DealKind.Notice => "le message",
+        DealKind.Bargain => "le marché",
         _ => "la demande de tribut",
     };
 
@@ -394,6 +395,9 @@ public partial class GalaxyHud
                 break;
             case Concluded { Kind: DealKind.Planet } c:
                 Notify($"{(c.From == player ? "Tu cèdes" : $"{NameOf(c.From)} cède")} {PlanetName(c.Extra)} à {Taker(c)}{Paid(c)}", c.Extra);
+                break;
+            case Concluded { Kind: DealKind.Bargain } c when c.From == player || c.To == player:
+                Notify(Bargained(c.From, c.To, c.Amount, c.Extra));
                 break;
             case Concluded { Kind: DealKind.Tech } c:
                 Notify($"{(c.From == player ? "Tu partages" : $"{NameOf(c.From)} partage")} {Techs.Defs[(TechId)c.Extra].Name} avec {Taker(c)}{Paid(c)}");
