@@ -12,9 +12,9 @@ public static partial class Warships
 
     public static Livery LiveryOf(Faction f) => f switch
     {
-        Faction.Klaed => new(new(0.385f, 0.375f, 0.365f), new(0.185f, 0.18f, 0.18f), new(0.58f, 0.13f, 0.085f), new(1f, 0.72f, 0.34f), new(1f, 0.55f, 0.24f)),
-        Faction.Nairan => new(new(0.375f, 0.395f, 0.42f), new(0.18f, 0.19f, 0.21f), new(0.13f, 0.33f, 0.56f), new(0.62f, 0.88f, 1f), new(0.36f, 0.74f, 1f)),
-        _ => new(new(0.375f, 0.39f, 0.36f), new(0.18f, 0.19f, 0.175f), new(0.27f, 0.50f, 0.22f), new(0.80f, 1f, 0.72f), new(0.50f, 1f, 0.52f)),
+        Faction.Klaed => new(new(0.335f, 0.315f, 0.30f), new(0.15f, 0.142f, 0.138f), new(0.56f, 0.12f, 0.075f), new(1f, 0.62f, 0.24f), new(1f, 0.50f, 0.20f), new(0.31f, 0.19f, 0.12f), 0.36f, 0.36f, 0.34f, 1f, 0f),
+        Faction.Nairan => new(new(0.47f, 0.50f, 0.545f), new(0.155f, 0.175f, 0.215f), new(0.10f, 0.29f, 0.56f), new(0.50f, 0.84f, 1f), new(0.32f, 0.72f, 1f), new(0.33f, 0.37f, 0.43f), 0.4f, 0.14f, 0.12f, 0.6f, 0.4f),
+        _ => new(new(0.285f, 0.30f, 0.265f), new(0.12f, 0.14f, 0.13f), new(0.17f, 0.33f, 0.17f), new(0.56f, 1f, 0.44f), new(0.45f, 1f, 0.45f), new(0.23f, 0.185f, 0.15f), 0.5f, 0.42f, 0.14f, 0.85f, 0.3f),
     };
 
     static double Density(double radius) => radius switch { <= 14 => 2.4, <= 20 => 2.0, <= 30 => 1.7, <= 52 => 1.35, <= 70 => 1.2, <= 160 => 0.92, <= 210 => 0.84, _ => 0.78 };
@@ -76,16 +76,16 @@ public static partial class Warships
 
         protected (double X, double Y)[] Along((double X, double T)[] p, double top, double bottom, double w) => [.. p.Select(q => (q.X * w, top + (bottom - top) * q.T))];
 
-        public void Plate(Slab.Zone a, double unit, double detail = 0.35)
+        public virtual void Plate(Slab.Zone a, double unit, double detail = 0.35)
         {
             S.Rim(a, 1.6 * U, 0.9 * U, 0.8 * U);
             S.Panels(a, unit * 1.5, unit * 2.1, 0.8 * U, 0.65 * U, 1.9 * U, Salt++);
             if (detail > 0) S.Fit(a, unit * 0.55, detail, Rand);
         }
 
-        double Unit(double w) => Math.Clamp(w * 0.42, 3.6 * U, 11 * U);
+        protected double Unit(double w) => Math.Clamp(w * 0.42, 3.6 * U, 11 * U);
 
-        public void Main(double top, double bottom, double w, double detail = 0.35)
+        public virtual void Main(double top, double bottom, double w, double detail = 0.35)
         {
             var len = bottom - top;
             var hull = S.Rise(S.Body(Along(Profile, top, bottom, w)), w * 0.34, Math.Max(1.2 * U, w * 0.2));
@@ -98,7 +98,7 @@ public static partial class Warships
             for (var y = top + len * 0.27; y < bottom - len * 0.13; y += Math.Max(3 * U, w * 0.22)) S.Sink(S.Box(0, y, y + 0.9 * U, w * 0.15), 0.9 * U);
         }
 
-        public void Bridge(double cx, double y, double half, double len, double h)
+        public virtual void Bridge(double cx, double y, double half, double len, double h)
         {
             var foot = S.Rise(S.Box(cx, y - len, y + len, half, half * 0.35), h, Math.Max(0.8 * U, half * 0.2), Metal.Steel, 1.1);
             S.Rim(foot, 1.3 * U, 0.8 * U, 0.7 * U);
@@ -110,7 +110,13 @@ public static partial class Warships
             S.Dome(cx, y - len * 0.02, half * 0.2, h + half * 0.9, 0.8, Metal.Bright);
         }
 
-        public void Nozzle(double x, double y, double r)
+        protected void Jets(double x, double y, double r)
+        {
+            S.Nozzles.Add((x, y, r));
+            if (x > 0) S.Nozzles.Add((-x, y, r));
+        }
+
+        public virtual void Nozzle(double x, double y, double r)
         {
             var len = r * 2.4;
             S.Rise(S.Box(x, y - len * 1.5, y - len * 0.55, r * 1.25, r * 0.3), r * 1.1, r * 0.4, Metal.Dark, 1.1);
@@ -118,8 +124,7 @@ public static partial class Warships
             S.Scorch(S.Box(x, y - len * 0.8, y, r * 0.95), 0.9, r * 0.8);
             for (var k = y - len * 0.75; k < y - r * 0.8; k += Math.Max(1.8 * U, r * 0.35)) S.Sink(S.Box(x, k, k + 0.7 * U, r), 0.7 * U);
             S.Light(S.Box(x, y - Math.Max(1.2 * U, r * 0.35), y + U, r * 0.72), Metal.Flare, 1.7);
-            S.Nozzles.Add((x, y - 0.4 * U, r * 0.75));
-            if (x > 0) S.Nozzles.Add((-x, y - 0.4 * U, r * 0.75));
+            Jets(x, y - 0.4 * U, r * 0.75);
         }
 
         public void Socket(HardpointRole role, double x, double y, double r)
@@ -137,7 +142,7 @@ public static partial class Warships
             S.Sink(S.Disc(x, y, r * 0.86), r * 0.25, Metal.Dark);
         }
 
-        public void Sponson(double x, double y, double r, double h)
+        public virtual void Sponson(double x, double y, double r, double h)
         {
             if (x <= 0) return;
             S.Rise(S.Shape(true, (x - r * 2.6, y - r * 0.9), (x, y - r * 1.5), (x + r * 1.1, y - r * 0.8), (x + r * 1.1, y + r * 0.8), (x, y + r * 1.5), (x - r * 2.6, y + r * 1.9)), h, r * 0.35, Metal.Steel, 0.95);
@@ -149,7 +154,7 @@ public static partial class Warships
             S.Tube(x, y - len + r, x, y - len, r * 1.45, h, Metal.Dark, 1.2);
         }
 
-        public void Turret(double x, double y, double r, double h, int barrels = 2)
+        public virtual void Turret(double x, double y, double r, double h, int barrels = 2)
         {
             S.Rise(S.Disc(x, y, r * 1.15), h, r * 0.25, Metal.Dark, 1.1);
             for (var i = 0; i < barrels; i++) Gun(x + (i - (barrels - 1) / 2.0) * r * 0.7, y - r * 0.5, r * 2, Math.Max(0.5 * U, r * 0.14), h + r * 0.35);
@@ -245,15 +250,7 @@ public static partial class Warships
                     break;
                 case ShipClass.Torpedo:
                     Wing(0.2 * h, 0.2 * h, 0.72 * h, 0.4 * h, 0.08 * h);
-                    foreach (var x in new[] { 0.36, 0.58 })
-                    {
-                        var from = (x == 0.36 ? -0.8 : -0.58) * h;
-                        S.Rise(S.Box(x * h, from, 0.46 * h, 0.1 * h, 0.025 * h), 0.14 * h, 0.05 * h, Metal.Steel, x == 0.36 ? 1.08 : 0.94);
-                        S.Sink(S.Box(x * h, from + 0.12 * h, from + 0.12 * h + U, 0.1 * h), U);
-                        S.Sink(S.Box(x * h, 0.1 * h, 0.1 * h + U, 0.1 * h), U);
-                        S.Color(S.Box(x * h, from + 0.18 * h, from + 0.26 * h, 0.1 * h));
-                        S.Sink(S.Disc(x * h, from + 0.045 * h, 0.06 * h), 0.08 * h, Metal.Void);
-                    }
+                    foreach (var x in new[] { 0.36, 0.58 }) Launcher(x * h, (x == 0.36 ? -0.8 : -0.58) * h, 0.46 * h, 0.1 * h);
                     Main(-0.98 * h, 0.9 * h, 0.22 * h, 0.3);
                     Bridge(0, 0.3 * h, 0.12 * h, 0.17 * h, 0.17 * h);
                     Nozzle(0.12 * h, h, 0.1 * h);
@@ -269,13 +266,7 @@ public static partial class Warships
                 case ShipClass.Jammer:
                     S.Tube(0.1 * h, 0.12 * h, 0.62 * h, 0.12 * h, 0.05 * h, 0.05 * h);
                     S.Tube(0.1 * h, 0.3 * h, 0.55 * h, 0.16 * h, 0.03 * h, 0.05 * h);
-                    S.Rise(S.Disc(0.63 * h, 0.12 * h, 0.33 * h), 0.14 * h, 0.05 * h, Metal.Steel, 1.1);
-                    S.Sink(S.Disc(0.63 * h, 0.12 * h, 0.27 * h), 0.07 * h);
-                    S.Rim(S.Disc(0.63 * h, 0.12 * h, 0.33 * h), 0.16 * h, 0.8 * U, 0.6 * U);
-                    for (var i = 0; i < 6; i++) S.Sink(S.Bar(0.63 * h, 0.12 * h, 0.63 * h + Math.Cos(i * Math.PI / 3) * 0.26 * h, 0.12 * h + Math.Sin(i * Math.PI / 3) * 0.26 * h, 0.45 * U), 0.6 * U);
-                    S.Tube(0.63 * h, 0.12 * h, 0.63 * h, -0.04 * h, 0.5 * U, 0.2 * h, Metal.Bright);
-                    S.Dome(0.63 * h, 0.12 * h, 0.07 * h, 0.16 * h, 0.8, Metal.Dark, 1.3);
-                    S.Light(S.Disc(0.63 * h, 0.12 * h, 0.035 * h), Metal.Lamp, 1.6);
+                    Dish(0.63 * h, 0.12 * h, 0.33 * h);
                     S.Tube(0, -0.5 * h, 0, -h, 0.035 * h, 0.12 * h, Metal.Dark, 1.4);
                     foreach (var (y, x) in new[] { (-0.94, 0.12), (-0.84, 0.2), (-0.72, 0.28) }) S.Tube(0.001, y * h, x * h, y * h, 0.5 * U, 0.12 * h, Metal.Bright);
                     Main(-0.62 * h, 0.88 * h, 0.23 * h, 0.4);
@@ -304,15 +295,7 @@ public static partial class Warships
                 case ShipClass.Rammer:
                     Flank(0.4 * h, 0.0, 0.84 * h, 0.14 * h, 0.15 * h);
                     Main(-0.5 * h, 0.88 * h, 0.36 * h, 0.3);
-                    foreach (var (k, z) in new[] { (0.0, 0.2), (0.16, 0.3), (0.32, 0.4) })
-                    {
-                        var top = (-1 + k * 0.9) * h;
-                        var w = (0.62 - k * 0.55) * h;
-                        var wedge = S.Rise(S.Body((0.05 * h, top), (w * 0.55, top + 0.3 * h), (w, top + 0.72 * h), (w * 0.92, top + 0.86 * h), (w * 0.45, top + 0.62 * h), (0.0, top + 0.5 * h)), z * h, 0.07 * h, k == 0 ? Metal.Dark : Metal.Steel, k == 0 ? 1.5 : 1.05);
-                        S.Rim(wedge, 0.045 * h, 0.9 * U, 0.8 * U);
-                    }
-                    S.Color(S.Shape(true, (0.2 * h, -0.46 * h), (0.26 * h, -0.38 * h), (0.26 * h, -0.22 * h), (0.2 * h, -0.3 * h)));
-                    S.Color(S.Shape(true, (0.09 * h, -0.62 * h), (0.15 * h, -0.54 * h), (0.15 * h, -0.38 * h), (0.09 * h, -0.46 * h)));
+                    Ram(h);
                     Bridge(0, 0.3 * h, 0.12 * h, 0.14 * h, 0.27 * h);
                     Nozzle(0.12 * h, h, 0.12 * h);
                     Nozzle(0.4 * h, 0.97 * h, 0.11 * h);
@@ -404,6 +387,39 @@ public static partial class Warships
                     Nozzle(80, 279, 14);
                     break;
             }
+        }
+
+        protected virtual void Launcher(double x, double from, double to, double r)
+        {
+            S.Rise(S.Box(x, from, to, r, r * 0.25), r * 1.4, r * 0.5);
+            foreach (var y in new[] { from + r * 1.2, (from + to) / 2, to - r * 2.5 }) S.Sink(S.Box(x, y, y + U, r), U);
+            S.Rivets(S.Box(x, from, to, r), 1.6 * U, 5 * U);
+            S.Color(S.Box(x, from + r * 1.8, from + r * 2.6, r));
+            S.Sink(S.Disc(x, from + r * 0.45, r * 0.6), r * 0.8, Metal.Void);
+        }
+
+        protected virtual void Dish(double x, double y, double r)
+        {
+            S.Rise(S.Disc(x, y, r), r * 0.42, r * 0.15, Metal.Steel, 1.1);
+            S.Sink(S.Disc(x, y, r * 0.82), r * 0.2);
+            S.Rim(S.Disc(x, y, r), r * 0.5, 0.8 * U, 0.6 * U);
+            for (var i = 0; i < 6; i++) S.Sink(S.Bar(x, y, x + Math.Cos(i * Math.PI / 3) * r * 0.8, y + Math.Sin(i * Math.PI / 3) * r * 0.8, 0.45 * U), 0.6 * U);
+            S.Tube(x, y, x, y - r * 0.5, 0.5 * U, r * 0.6, Metal.Bright);
+            S.Dome(x, y, r * 0.2, r * 0.5, 0.8, Metal.Dark, 1.3);
+            S.Light(S.Disc(x, y, r * 0.1), Metal.Lamp, 1.6);
+        }
+
+        protected virtual void Ram(double h)
+        {
+            foreach (var (k, z) in new[] { (0.0, 0.2), (0.16, 0.3), (0.32, 0.4) })
+            {
+                var top = (-1 + k * 0.9) * h;
+                var w = (0.62 - k * 0.55) * h;
+                var wedge = S.Rise(S.Body((0.05 * h, top), (w * 0.55, top + 0.3 * h), (w, top + 0.72 * h), (w * 0.92, top + 0.86 * h), (w * 0.45, top + 0.62 * h), (0.0, top + 0.5 * h)), z * h, 0.07 * h, k == 0 ? Metal.Dark : Metal.Steel, k == 0 ? 1.5 : 1.05);
+                S.Rim(wedge, 0.045 * h, 0.9 * U, 0.8 * U);
+            }
+            S.Color(S.Shape(true, (0.2 * h, -0.46 * h), (0.26 * h, -0.38 * h), (0.26 * h, -0.22 * h), (0.2 * h, -0.3 * h)));
+            S.Color(S.Shape(true, (0.09 * h, -0.62 * h), (0.15 * h, -0.54 * h), (0.15 * h, -0.38 * h), (0.09 * h, -0.46 * h)));
         }
 
         void Heart(double x, double y, double r, double z)

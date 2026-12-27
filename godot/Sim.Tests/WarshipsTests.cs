@@ -17,7 +17,7 @@ public sealed class WarshipsTests
 
     [Theory]
     [MemberData(nameof(Races))]
-    public void Every_class_fills_its_size_carries_its_parts_and_shows_little_paint(Faction race)
+    public void Every_class_fills_its_size_carries_its_parts_and_stays_mostly_bare_metal(Faction race)
     {
         foreach (var cls in Warships.Classes(race))
         {
@@ -36,7 +36,7 @@ public sealed class WarshipsTests
                 var (r, g, b) = (ship.Sprite[i], ship.Sprite[i + 1], ship.Sprite[i + 2]);
                 if (Math.Max(r, Math.Max(g, b)) - Math.Min(r, Math.Min(g, b)) > 50) vivid++;
             }
-            Assert.InRange(vivid / (double)solid, 0.002, 0.2);
+            Assert.InRange(vivid / (double)solid, 0.002, 0.25);
             Assert.NotEmpty(ship.Nozzles);
             Assert.All(ship.Nozzles, n => Assert.InRange(n.Y, 0, ship.H - 4));
             Assert.Contains(Warships.Flames(ship, race, 2), b => b > 0);
