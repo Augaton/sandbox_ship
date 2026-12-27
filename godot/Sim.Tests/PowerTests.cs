@@ -11,16 +11,17 @@ namespace SandboxShip.Sim.Tests;
 public class PowerTests
 {
     [Theory]
-    [InlineData(ShipClass.Scout, 490)]
+    [InlineData(ShipClass.Scout, 380)]
     [InlineData(ShipClass.Fighter, 360)]
     [InlineData(ShipClass.Bomber, 450)]
-    [InlineData(ShipClass.Corvette, 850)]
+    [InlineData(ShipClass.Corvette, 725)]
     [InlineData(ShipClass.Torpedo, 410)]
     [InlineData(ShipClass.Frigate, 860)]
     [InlineData(ShipClass.Battlecruiser, 2250)]
     [InlineData(ShipClass.Carrier, 4000)]
     [InlineData(ShipClass.Dreadnought, 4500)]
-    public void Prices_are_the_ones_the_search_found_and_a_quarter_more(ShipClass cls, double cost) => Assert.Equal(cost, Ships.Defs[cls].Cost);
+    [InlineData(ShipClass.Rammer, 1500)]
+    public void Prices_are_the_ones_the_measures_settled_on(ShipClass cls, double cost) => Assert.Equal(cost, Ships.Defs[cls].Cost);
 
     [Theory]
     [InlineData(ShipClass.Battlecruiser, 1100, 600, 1.15)]

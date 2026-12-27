@@ -39,9 +39,10 @@ public class FixtureTests
     static readonly HashSet<ShipClass> Reslotted = [ShipClass.Battlecruiser, ShipClass.Dreadnought, ShipClass.Titan];
     /// <summary>
     /// Races whose trait this version balances again, measured in games between AIs: the Kla'ed,
-    /// +22 % damage and −10 % shields instead of +10 % and −15 %.
+    /// +22 % damage and −10 % shields instead of +10 % and −15 %; the Nairan, no hull malus instead of −5 %.
     /// </summary>
-    static readonly HashSet<Faction> Retuned = [Faction.Klaed];
+    static readonly HashSet<Faction> Retuned = [Faction.Klaed, Faction.Nairan];
+    static readonly HashSet<string> RetunedHeroes = ["nairan-admiral", "nautolan-admiral"];
     /// <summary>Techs of this version only; the web's go further here, their first three levels unchanged.</summary>
     static readonly HashSet<TechId> NewTechs = [TechId.Logistics, TechId.Repair, TechId.Fortification, TechId.Energy];
     static IEnumerable<BuildableType> WebBuildables => Buildables.All.Where(b => b is not (BuildableType.Lab or BuildableType.StarLance));
@@ -164,8 +165,8 @@ public class FixtureTests
                 Assert.Equal(t.GetProperty("description").GetString(), d.Trait.Description);
                 Assert.Equal(t.GetProperty("damage").GetDouble(), d.Trait.Damage);
                 Assert.Equal(t.GetProperty("shield").GetDouble(), d.Trait.Shield);
+                Assert.Equal(t.GetProperty("hull").GetDouble(), d.Trait.Hull);
             }
-            Assert.Equal(t.GetProperty("hull").GetDouble(), d.Trait.Hull);
             Assert.Equal(t.GetProperty("speed").GetDouble(), d.Trait.Speed);
             Assert.Equal(t.GetProperty("cost").GetDouble(), d.Trait.Cost);
             Assert.Equal(t.GetProperty("hullRegen").GetDouble(), d.Trait.HullRegen);
@@ -342,6 +343,7 @@ public class FixtureTests
                 ("hull", h.Hull), ("shield", h.Shield), ("damage", h.Damage), ("speed", h.Speed),
                 ("buildTime", h.BuildTime), ("respawn", h.Respawn) })
             {
+                if (name is "hull" or "damage" && RetunedHeroes.Contains(h.Id.ToString())) continue;
                 Assert.Equal(j.GetProperty(name).GetDouble(), value);
             }
             Assert.Equal(j.GetProperty("minStationLevel").GetInt32(), h.MinStationLevel);

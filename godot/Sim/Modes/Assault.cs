@@ -34,11 +34,11 @@ public static class Assault
     // 18; with 3 torpedo ships on top of that, 23, then 32 of 72 on fresh seeds. Then bombers at 360
     // credits, that the attackers build along the way: 45 of 120, and no better with 3 bombers here
     // (42); with 2 torpedo ships, 53; without the artillery, 72; without it and with 4 torpedo ships,
-    // 67, the races closer: kept (2026-12-25).
+    // 67, the races closer: kept until 2026-12-27.
     static readonly (ShipClass Cls, int Count)[] Armada =
     [
         (ShipClass.Frigate, 9), (ShipClass.Torpedo, 4), (ShipClass.Bomber, 4), (ShipClass.Support, 2),
-        (ShipClass.Battlecruiser, 2),
+        (ShipClass.Battlecruiser, 3),
     ];
 
     /// <summary>

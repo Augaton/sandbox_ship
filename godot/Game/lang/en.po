@@ -2933,8 +2933,8 @@ msgid "Armes +22 %, boucliers −10 %"
 msgstr "Weapons +22%, shields −10%"
 
 #: Sim/Data/Units.cs
-msgid "Boucliers +40 %, coques −5 %"
-msgstr "Shields +40%, hulls −5%"
+msgid "Boucliers +40 %"
+msgstr "Shields +40%"
 
 #: Sim/Data/Units.cs
 msgid "Biomécanique"

@@ -135,6 +135,7 @@ public static class Survival
     /// </summary>
     public static double Weight(ShipClass cls) => cls switch
     {
+        ShipClass.Scout => 490.0 / 3,
         ShipClass.Bomber => 200,
         ShipClass.Dreadnought => 6000 * Ships.PowerOf(cls),
         _ => Ships.Weight(cls),
