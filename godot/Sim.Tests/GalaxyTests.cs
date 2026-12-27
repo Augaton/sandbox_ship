@@ -737,7 +737,9 @@ public class GalaxyTests
             var capitals = layout.Capitals.ToList();
             Assert.DoesNotContain(site.Id, capitals);
             var hops = Hops(g, capitals);
-            var others = g.Planets.Where(p => !capitals.Contains(p.Id)).ToList();
+            // Among those that leave the capitals a way to each other (GalaxySizesTests).
+            bool Open(Planet p) => capitals.TrueForAll(Hops(g, [capitals[0]], q => q.Id != p.Id).ContainsKey);
+            var others = g.Planets.Where(p => !capitals.Contains(p.Id) && Open(p)).ToList();
             Assert.Equal(others.Max(p => hops[p.Id]), hops[site.Id]);
             // Next to a capital only on a map where every other planet is.
             if (others.Exists(p => hops[p.Id] >= 2)) Expect.GreaterOrEqual(hops[site.Id], 2);
