@@ -12,10 +12,10 @@ namespace SandboxShip.Sim.Tests;
 public class GalaxySizesTests
 {
     /// <summary>A campaign the AI plays on every side, watched from a faction that is not on the map.</summary>
-    static Galaxy AiOnly(int seed, GalaxyLayout layout)
+    static Galaxy AiOnly(int seed, GalaxyLayout layout, bool errants = true)
     {
         Faction[] enemies = layout.Capitals.Count == 2 ? [Faction.Nairan] : [Faction.Nairan, Faction.Nautolan];
-        var g = CreateGalaxy(Faction.Klaed, enemies, true, seed, layout);
+        var g = CreateGalaxy(Faction.Klaed, enemies, true, seed, layout, errants: errants);
         g.Player = (Faction)99;
         g.Factions[Faction.Klaed].AI = new GalaxyAIState { Difficulty = Difficulty.Normal };
         return g;
@@ -122,13 +122,38 @@ public class GalaxySizesTests
         Assert.NotNull(g.Winner);
     }
 
+    [Theory]
+    [InlineData(MapSize.Small, 2)]
+    [InlineData(MapSize.Small, 3)]
+    [InlineData(MapSize.Medium, 2)]
+    [InlineData(MapSize.Large, 6)]
+    [InlineData(MapSize.Immense, 2)]
+    [InlineData(MapSize.Immense, 6)]
+    public void The_Errants_never_stand_between_two_capitals(MapSize size, int players)
+    {
+        // Before 2026-12-27 they did in 1 to 5 galaxies in a hundred, 21 in the immense one with six players: small
+        // with two, seeds 10, 13 and 33. Immense with six, seeds 49, 100 and 124: their two planets do it together.
+        var slots = Enumerable.Range(0, players).Select(i => new Slot(Lobby.SideOf(i), (Faction)(i % 3))).ToList();
+        for (var seed = 1; seed <= 130; seed++)
+        {
+            var layout = GalaxyGen.GenerateLayout(seed, players, size);
+            var g = CreateGalaxy(slots, seed, layout);
+            Assert.Equal(ErrantSites(g), g.Planets.Count(p => p.Owner == Faction.Errant));
+            var open = Hops(g, [layout.Capitals[0]], p => p.Owner != Faction.Errant);
+            Assert.True(layout.Capitals.All(open.ContainsKey), $"graine {seed}");
+        }
+    }
+
     [Fact]
     public void AIs_walled_off_by_the_Errants_break_through_their_planet()
     {
-        // In this galaxy, the Errants hold the only way between the two capitals.
+        // A galaxy from before they left the way open, as a save may hold: they stand on the only way between the two capitals.
         var layout = GalaxyGen.GenerateLayout(10, 2, MapSize.Small);
-        var g = AiOnly(10, layout);
-        var site = ErrantPlanet(g);
+        var g = AiOnly(10, layout, errants: false);
+        var site = g.Planets[6];
+        site.Owner = Faction.Errant;
+        site.Station = 3;
+        AddShipsAt(g, Faction.Errant, site.Id, new ShipCounts { [ShipClass.Colossus] = 1, [ShipClass.Dreadnought] = 1, [ShipClass.Battlecruiser] = 2, [ShipClass.Frigate] = 4 });
         Assert.DoesNotContain(layout.Capitals[1], Hops(g, [layout.Capitals[0]], p => p.Id != site.Id).Keys);
         Assert.DoesNotContain(site.Id, Neighbours(g, layout.Capitals[0]));
         // Far stronger than their guard, the fleet leaves home to go through them.

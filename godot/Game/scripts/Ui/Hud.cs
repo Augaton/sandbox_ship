@@ -33,6 +33,8 @@ public partial class Hud : CanvasLayer
     ];
     /// <summary>Build buttons are laid out in columns at least this wide (a picture, then room for the name), 6 pixels apart.</summary>
     const int ColumnWidth = 132 + LabelButton.IconRoom, ColumnGap = 6;
+    /// <summary>Width of the button beside a building's that upgrades those that stand.</summary>
+    const int TierWidth = 78;
     /// <summary>
     /// The bottom left column's width (selection, reserve, quick bar): room for the four stances side by side
     /// in the selection panel, and for patrol, guard and piloting on the line under them.
@@ -76,7 +78,7 @@ public partial class Hud : CanvasLayer
     Tab tab = Tab.Ships;
     PanelContainer selectionPanel = null!;
     readonly List<ScrollContainer> buildScrolls = [];
-    readonly List<GridContainer> grids = [];
+    readonly List<(GridContainer Grid, int Column)> grids = [];
     HFlowContainer? unitsQueue, buildingsQueue, researchStatus;
     /// <summary>Last rendered signature of each queue.</summary>
     readonly Dictionary<HFlowContainer, string> lists = [];
@@ -84,6 +86,8 @@ public partial class Hud : CanvasLayer
     /// <summary>The mercenaries switch of the ships tab: a click hires the ship at once, for more, instead of queueing it.</summary>
     bool hiring;
     readonly Dictionary<BuildableType, LabelButton> structureButtons = [];
+    /// <summary>A button for each kind of building the player owns that has levels: its next one.</summary>
+    readonly Dictionary<BuildableType, LabelButton> tierButtons = [];
     readonly Dictionary<TechId, LabelButton> techButtons = [];
     readonly Dictionary<HeroId, LabelButton> heroButtons = [];
     Button? upgradeButton;
@@ -141,8 +145,18 @@ public partial class Hud : CanvasLayer
         BuildOverlays();
         BuildModes();
         BuildObjective();
+        KeyTips();
+        Bindings.Changed += KeyTips;
+        TreeExiting += () => Bindings.Changed -= KeyTips;
         RefreshModes();
         Refresh();
+    }
+
+    /// <summary>The tooltips that name a key: the options, open over the battle, may change it.</summary>
+    void KeyTips()
+    {
+        pauseButton.TooltipText = $"Pause ({Bindings.Label(Bindings.Pause)})";
+        foreach (var t in tabs.Values) t.Button.TooltipText = $"{t.Label} : ouvrir ou replier ({Bindings.Label(Bindings.Build)})";
     }
 
     void BuildTopbar()
@@ -173,7 +187,7 @@ public partial class Hud : CanvasLayer
         level = row.Add(Text("", Palette.Muted));
         row.AddChild(Ignore(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill }));
         var speeds = row.Add(Row(4));
-        pauseButton = speeds.Add(Button("Pause", scene.TogglePause, $"Pause ({Bindings.Label(Bindings.Pause)})"));
+        pauseButton = speeds.Add(Button("Pause", scene.TogglePause));
         // Over the network, everyone plays at ×1.
         if (scene.Opts.Net is null)
         {
@@ -289,7 +303,7 @@ public partial class Hud : CanvasLayer
         var tabRow = box.Add(Row(4));
         Control AddTab(Tab id, string label)
         {
-            var button = tabRow.Add(Button(label, () => PressTab(id), $"{label} : ouvrir ou replier ({Bindings.Label(Bindings.Build)})", 36));
+            var button = tabRow.Add(Button(label, () => PressTab(id), "", 36));
             var body = box.Add(Column(8));
             tabs[id] = new TabParts(button, label, body);
             return body;
@@ -303,13 +317,13 @@ public partial class Hud : CanvasLayer
             buildScrolls.Add(s);
             return list;
         }
-        GridContainer Grid(Control parent)
+        GridContainer Grid(Control parent, int column = ColumnWidth)
         {
             var g = Ignore(new GridContainer { Columns = 1 });
             g.AddThemeConstantOverride("h_separation", ColumnGap);
             g.AddThemeConstantOverride("v_separation", ColumnGap);
             parent.AddChild(g);
-            grids.Add(g);
+            grids.Add((g, column));
             return g;
         }
         HFlowContainer Queue(Control tab)
@@ -375,13 +389,28 @@ public partial class Hud : CanvasLayer
             doctrines.AddChild(b);
             doctrineButtons[d] = b;
         }
-        var structureRow = Grid(buildingList);
+        // Each kind of building: the button that places one and, once some stand, the one that takes them up a level.
+        var structureRow = Grid(buildingList, ColumnWidth + TierWidth + 2);
         foreach (var type in Buildables.All)
         {
-            var b = BuildButton(Buildables.Defs[type].Name, Assets.BuildingIcon(Race, type));
+            var pair = structureRow.Add(Row(2));
+            pair.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            var b = pair.Add(BuildButton(Buildables.Defs[type].Name, Assets.BuildingIcon(Race, type)));
             b.Pressed += () => scene.Controls.SetMode(new PlaceMode(type));
-            structureRow.AddChild(b);
             structureButtons[type] = b;
+            if (Buildables.Defs[type].Tiers is null) continue;
+            var up = pair.Add(BuildButton(""));
+            up.MinSize = new Vector2(TierWidth, 44);
+            up.SizeFlagsHorizontal = Control.SizeFlags.Fill;
+            up.Visible = false;
+            up.Pressed += () => UpgradeKind(type, Input.IsKeyPressed(Key.Shift));
+            up.GuiInput += ev =>
+            {
+                if (ev is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right }) return;
+                up.AcceptEvent();
+                ShowKind(type);
+            };
+            tierButtons[type] = up;
         }
         buildingsQueue = Queue(buildings);
 
@@ -686,10 +715,10 @@ public partial class Hud : CanvasLayer
         var tall = radar.GetCombinedMinimumSize().Y;
         if (selectionPanel.CustomMinimumSize.Y != tall) selectionPanel.CustomMinimumSize = new Vector2(0, tall);
         foreach (var s in buildScrolls) Fit(s, Math.Max(104, h * 0.4 - 112));
-        foreach (var g in grids)
+        foreach (var (g, column) in grids)
         {
             var width = g.GetParentControl().Size.X;
-            var cols = Math.Max(1, (int)((width + ColumnGap) / (ColumnWidth + ColumnGap)));
+            var cols = Math.Max(1, (int)((width + ColumnGap) / (column + ColumnGap)));
             if (g.Columns != cols) g.Columns = cols;
         }
         var banner = Math.Min(720, Screen.X - 32) - 24;
@@ -992,7 +1021,9 @@ public partial class Hud : CanvasLayer
         shown[b] = state;
         b.Disabled = !r.Ok;
         b.Line(1).Text = b.PriceLine(r, detail);
-        b.TooltipText = string.Concat(before, r.Ok ? detail : r.Reason, after);
+        // Lines of their own come translated one by one: this one too, since the whole matches no text of the catalog.
+        var line = r.Ok ? detail : r.Reason;
+        b.TooltipText = string.Concat(before, before?.EndsWith('\n') == true ? Lang.T(line) : line, after);
         b.Paint();
     }
 
@@ -1003,6 +1034,73 @@ public partial class Hud : CanvasLayer
     {
         if (!shipTips.TryGetValue(cls, out var s)) shipTips[cls] = s = $". Armes : {Names.Armament(cls)}. Maj + clic : 5 d'un coup. Clic droit : production en boucle.";
         return s;
+    }
+
+    /// <summary>A building's figures at its first level, a line each, for its button's tooltip. Each word is translated before they are joined.</summary>
+    static string BuildingFigures(BuildableDef def)
+    {
+        var lines = new List<string> { $"{Lang.T("Coque")} : {N(def.Hull)}" };
+        if (def.Shield > 0) lines.Add($"{Lang.T("Bouclier")} : {N(def.Shield)}");
+        if (def.Income > 0) lines.Add($"{Lang.T("Revenu")} : +{N(def.Income)} cr/s");
+        if (def.Weapons.Count > 0) lines.Add($"{Lang.T("Portée")} : {N(Weapons.MaxRange(def.Weapons))}");
+        if (def.Repair is { } repair) lines.Add($"{Lang.T("Réparation")} : {N(repair.Rate)} /s, {Lang.T("Portée")} {N(repair.Range)}");
+        if (def.Zone is double zone) lines.Add($"{Lang.T("Zone")} : {N(zone)}");
+        return "\n" + string.Join("\n", lines);
+    }
+
+    /// <summary>The player's buildings of a kind that stand, the lowest level first: the order they are upgraded in.</summary>
+    List<Entity> OwnKind(BuildableType type) =>
+        World.Entities.Where(e => e.Side == Player && e.Kind == EntityKind.Structure && e.Build >= 1 && e.Type == Ids.Of(type)).OrderBy(e => e.Level).ToList();
+
+    /// <summary>The next level of one building of a kind, the first that can take it, or of all the credits pay for.</summary>
+    void UpgradeKind(BuildableType type, bool all)
+    {
+        var own = OwnKind(type);
+        if (all) Report(scene.Sink.Send(new Command.UpgradeStructures([.. own.Select(e => e.Id)])));
+        else if (own.Find(e => Structures.CanUpgradeStructure(World, Player, e.Id).Ok) is { } next) Report(scene.Sink.Send(new Command.UpgradeStructure(next.Id)));
+    }
+
+    /// <summary>Selects the player's buildings of a kind and brings the view to one: another at each press.</summary>
+    void ShowKind(BuildableType type)
+    {
+        var own = OwnKind(type).OrderBy(e => e.Id).ToList();
+        if (own.Count == 0) return;
+        var at = own.Find(e => e.Id > shownKind) ?? own[0];
+        shownKind = at.Id;
+        scene.Selected.Clear();
+        foreach (var e in own) scene.Selected.Add(e.Id);
+        scene.CenterOn(at.X, at.Y);
+    }
+
+    /// <summary>The building ShowKind last went to.</summary>
+    int shownKind;
+
+    /// <summary>
+    /// How many of a kind stand, by its name, and beside it the next level of the first of them that
+    /// can take it, with what it brings; nothing once they are all at their last.
+    /// </summary>
+    void RefreshTier(BuildableType type)
+    {
+        var own = OwnKind(type);
+        var name = own.Count > 1 ? $"{Lang.T(Buildables.Defs[type].Name)} ×{own.Count}" : Buildables.Defs[type].Name;
+        if (structureButtons[type].Line(0).Text != name) structureButtons[type].Line(0).Text = name;
+        if (!tierButtons.TryGetValue(type, out var b)) return;
+        // If none can go, one short of credits only, or else the first with a level left.
+        var checks = own.Where(e => e.Level <= Buildables.Defs[type].Tiers!.Count).Select(e => (E: e, R: Structures.CanUpgradeStructure(World, Player, e.Id))).ToList();
+        if (b.Visible != checks.Count > 0) b.Visible = checks.Count > 0;
+        if (checks.Count == 0) return;
+        var pick = checks.OrderBy(c => c.R.Ok ? 0 : c.R.Reason == "Crédits insuffisants" ? 1 : 2).First();
+        var preview = LevelPreviews.Tier(World, pick.E)!;
+        var level = $"Niv. {preview.Level}";
+        if (b.Line(0).Text != level) b.Line(0).Text = level;
+        var help = Lang.T("Maj + clic : tous ceux que tes crédits permettent. Clic droit : les montrer sur la carte.");
+        SetButton(b, pick.R, $"{N(preview.Cost)} cr");
+        var tip = $"{(pick.R.Ok ? "" : Lang.T(pick.R.Reason) + "\n")}{PreviewText(Lang.T($"Niveau {preview.Level}"), preview)}\n{help}";
+        if (b.TooltipText != tip) b.TooltipText = tip;
+        // Little room: why not, in a word; the tooltip says it whole.
+        if (pick.R.Ok || b.Poor) return;
+        var why = pick.R.Reason switch { "Amélioration en cours" => "en cours", "Pas assez de place autour" => "trop serré", _ => pick.R.Reason.Replace(" niveau", "").Replace(" requise", "") };
+        if (b.Line(1).Text != why) b.Line(1).Text = why;
     }
 
     string Detail(int kind, int id, int extra, double cost, double time, string suffix = "")
@@ -1056,7 +1154,8 @@ public partial class Hud : CanvasLayer
             var r = (station?.Level ?? 1) < def.MinStationLevel ? Result.Fail(Locked[def.MinStationLevel])
                 : f.Credits < cost ? Result.Fail("Crédits insuffisants")
                 : Result.OK;
-            SetButton(b, r, Detail(1, (int)type, (int)cost, cost, def.BuildTime));
+            SetButton(b, r, Detail(1, (int)type, (int)cost, cost, def.BuildTime), before: Lang.T(Names.BuildingRole(type)) + "\n", after: BuildingFigures(def));
+            RefreshTier(type);
         }
         var next = station is not null && station.Level < Station.Levels.Count ? Station.Levels[station.Level] : null;
         var up = Structures.CanUpgrade(w, Player);
@@ -1079,7 +1178,7 @@ public partial class Hud : CanvasLayer
             foreach (var (d, b) in doctrineButtons)
             {
                 var def = StationDoctrines.Defs[d];
-                SetButton(b, Structures.CanChooseDoctrine(w, Player, d), "définitive", before: $"{def.Effect}. {def.Part}. ");
+                SetButton(b, Structures.CanChooseDoctrine(w, Player, d), "définitive", before: $"{Lang.T(def.Effect)}.\n{Lang.T(def.Part)}.\n");
             }
             if (!doctrineTold)
             {

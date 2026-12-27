@@ -138,7 +138,15 @@ public class GalaxyTests
         var before = f.Credits;
         CancelBuild(g, orin, 2);
         Assert.Equal(before + Station.Levels[1].UpgradeCost, f.Credits);
-        RunGalaxy(g, 20 + GalaxyRules.StationTime + 1);
+        // With the station itself still queued, the price shown and the credits asked for are the second level's too: the AI
+        // took the first's for enough, and tried again for ever.
+        var next = GalaxyBuild.Of(GalaxyBuildKind.Station);
+        Assert.Equal(Station.Levels[1].UpgradeCost, BuildPrice(g, g.Planets[orin], next));
+        Assert.Equal(Station.Levels[1].UpgradeTime, BuildTime(g, g.Planets[orin], next));
+        f.Credits = Station.Levels[1].UpgradeCost - 1;
+        Assert.Equal(Result.Fail("Crédits insuffisants"), CanBuild(g, Faction.Klaed, orin, next));
+        f.Credits = 100000;
+        RunGalaxy(g, Buildables.Defs[BuildableType.Mine].BuildTime + GalaxyRules.StationTime + 1);
         Assert.Equal((1, 1), (g.Planets[orin].Mines, g.Planets[orin].Station));
         Assert.True(EnqueueBuild(g, Faction.Klaed, orin, GalaxyBuild.Ship(ShipClass.Frigate)).Ok);
         RunGalaxy(g, Ships.Defs[ShipClass.Frigate].BuildTime + 1);
@@ -729,7 +737,9 @@ public class GalaxyTests
             var capitals = layout.Capitals.ToList();
             Assert.DoesNotContain(site.Id, capitals);
             var hops = Hops(g, capitals);
-            var others = g.Planets.Where(p => !capitals.Contains(p.Id)).ToList();
+            // Among those that leave the capitals a way to each other (GalaxySizesTests).
+            bool Open(Planet p) => capitals.TrueForAll(Hops(g, [capitals[0]], q => q.Id != p.Id).ContainsKey);
+            var others = g.Planets.Where(p => !capitals.Contains(p.Id) && Open(p)).ToList();
             Assert.Equal(others.Max(p => hops[p.Id]), hops[site.Id]);
             // Next to a capital only on a map where every other planet is.
             if (others.Exists(p => hops[p.Id] >= 2)) Expect.GreaterOrEqual(hops[site.Id], 2);

@@ -239,12 +239,12 @@ public partial class Hud
     }
 
     /// <summary>A button of the panel, as wide as its text; wrapped when the panel is narrower.</summary>
-    Part ActionPart(string key, string text, Action act, string? refused = null) => new(key, () => Button("", act), n =>
+    Part ActionPart(string key, string text, Action act, string? refused = null, string tip = "") => new(key, () => Button("", act), n =>
     {
         var b = (Button)n;
         b.Text = text;
         b.Disabled = refused is not null;
-        b.TooltipText = refused ?? "";
+        b.TooltipText = tip != "" ? tip : refused ?? "";
         var width = b.GetThemeFont("font").GetStringSize(text, HorizontalAlignment.Left, -1, b.GetThemeFontSize("font_size")).X + 18;
         var wrap = selection.Size.X > 0 && width > selection.Size.X;
         b.AutowrapMode = wrap ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
@@ -297,11 +297,13 @@ public partial class Hud
             {
                 var r = Structures.CanUpgradeStructure(World, Player, e.Id);
                 var id = e.Id;
+                var preview = LevelPreviews.Tier(World, e);
                 lines.Add(ActionPart($"tier:{id}", $"Améliorer au niveau {e.Level + 1} ({N(Structures.TierCost(World, e, tiers[e.Level - 1]))} cr)",
-                    () => Report(scene.Sink.Send(new Command.UpgradeStructure(id))), r.Ok ? null : r.Reason));
+                    () => Report(scene.Sink.Send(new Command.UpgradeStructure(id))), r.Ok ? null : r.Reason,
+                    preview is not null ? PreviewText(Lang.T($"Niveau {preview.Level}"), preview) : ""));
                 if (!r.Ok) lines.Add(TextPart(r.Reason, Palette.Muted));
                 // What the level brings, before and after.
-                if (LevelPreviews.Tier(World, e) is { } preview) lines.Add(TextPart(GainsLine(preview), Palette.Muted));
+                if (preview is not null) lines.Add(TextPart(GainsLine(preview), Palette.Muted));
             }
         }
         if (e.Hangar is { } hangar) lines.Add(TextPart($"Appareils lancés : {hangar.Launched.Count} / {hangar.Def.Cap}"));

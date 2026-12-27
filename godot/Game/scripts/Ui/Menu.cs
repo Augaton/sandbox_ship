@@ -19,7 +19,7 @@ public partial class Menu : Node
     /// <summary>The game's version, as in package.json (which the web version reads at build time).</summary>
     public const string Version = "2.12.0";
 
-    enum Screen { Home, Modes, Lobby, Options, Controls, Credits, Multiplayer, Replays, Load, Profile, Codex }
+    enum Screen { Home, Modes, Lobby, Options, Credits, Multiplayer, Replays, Load, Profile, Codex }
 
     /// <summary>Width of the panel: the home column; the other screens', which leaves at least a strip of the fight on its right.</summary>
     const float HomeWidth = 420, Wide = 1150, Strip = 130;
@@ -135,6 +135,7 @@ public partial class Menu : Node
         {
             // A window resized: the panel keeps its strip of the fight, unless it is sliding.
             if (sliding is null || !sliding.IsRunning()) width = WidthOf(screen);
+            options?.Roomy(WidthOf(screen) >= OptionsPage.RoomyFrom);
             LobbyResized();
             Fit();
             // The modes are laid out for the window's size.
@@ -148,10 +149,9 @@ public partial class Menu : Node
         var start = Dev.Menu switch
         {
             "new" => Screen.Modes,
-            "controls" => Screen.Controls,
             "credits" => Screen.Credits,
             "load" => Screen.Load,
-            "options" => Screen.Options,
+            "options" or "controls" => Screen.Options,
             "multiplayer" or "join" => Screen.Multiplayer,
             "replays" => Screen.Replays,
             "profile" => Screen.Profile,
@@ -161,7 +161,8 @@ public partial class Menu : Node
             var m when m.StartsWith("options-", StringComparison.Ordinal) => Screen.Options,
             _ => Screen.Home,
         };
-        // A page of the options: options-display, options-sound...
+        // A page of the options: options-display, options-sound...; the keys', as it was called before.
+        if (Dev.Menu == "controls") Options.Shown = Options.Page.Keys;
         if (start == Screen.Options && Enum.TryParse<Options.Page>(Dev.Menu.Replace("options-", ""), true, out var page)) Options.Shown = page;
         if (start is Screen.Modes or Screen.Lobby) opener = "new";
         if (start == Screen.Lobby) DevLobby(Dev.Menu == "skirmish" ? LobbyMode.Skirmish : Enum.Parse<LobbyMode>(Dev.Menu["lobby-".Length..], true));
@@ -429,6 +430,7 @@ public partial class Menu : Node
         }
         first = null;
         keyed.Clear();
+        options = null;
         (mapPlate, seatList, ruleList, chatRoom) = (null, null, null, null);
         homeHint = null;
         // The home screen spaces its parts its own way; every screen starts from here.
@@ -439,8 +441,7 @@ public partial class Menu : Node
             case Screen.Modes: ModesScreen(); break;
             case Screen.Lobby: LobbyScreen(); break;
             case Screen.Multiplayer: MultiplayerScreen(); break;
-            case Screen.Options:
-            case Screen.Controls: OptionsScreen(); break;
+            case Screen.Options: OptionsScreen(); break;
             case Screen.Replays: ReplaysScreen(); break;
             case Screen.Profile: ProfileScreen(); break;
             case Screen.Load: LoadScreen(); break;
@@ -914,7 +915,12 @@ public partial class Menu : Node
         var map = SaveMap(e);
         if (map is not null)
         {
-            var canvas = new Control { CustomMinimumSize = new Vector2(420, 252), SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin, ClipContents = true };
+            var canvas = new Control
+            {
+                CustomMinimumSize = new Vector2(420, 252), SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin, ClipContents = true,
+                // The seats' numbers are drawn by hand: smoothed as the labels are (UiTheme.SmoothText).
+                TextureFilter = CanvasItem.TextureFilterEnum.Linear,
+            };
             canvas.AccessibilityName = e.Campaign is not null ? "Aperçu de la galaxie : chaque planète à la couleur de son camp" : "Aperçu de la carte au départ de la bataille";
             canvas.Draw += () =>
             {
@@ -1031,51 +1037,35 @@ public partial class Menu : Node
 
     // The options.
 
-    /// <summary>The options: their pages and the keys as a list on the left, the page shown on the right.</summary>
+    /// <summary>The page of the options shown, while they are: it makes room for its picture as the window does.</summary>
+    OptionsPage? options;
+
+    /// <summary>The options: their pages as a list on the left, the page shown on the right, what puts it back to its defaults in the footer.</summary>
     void OptionsScreen()
     {
-        Titled("Options");
-        var (tabs, page) = Panes(220, null, 40);
+        Titled("Options", "Les changements s'appliquent tout de suite.");
+        var (tabs, page) = Panes(150, null, 24);
         tabs.AddThemeConstantOverride("separation", 0);
-        var pages = Options.Pages.Select(p => (Key: p.Page.ToString(), p.Name, On: screen == Screen.Options && Options.Shown == p.Page, Open: (Action)(() =>
-        {
-            screen = Screen.Options;
-            Options.Shown = p.Page;
-        }))).Append(("controls", "Commandes", screen == Screen.Controls, () => screen = Screen.Controls));
-        foreach (var (key, label, on, open) in pages)
+        foreach (var (key, name) in Options.Pages(false))
         {
             var k = $"tab:{key}";
-            var tab = Btn(label, () =>
+            var on = Options.Shown == key;
+            var tab = Btn(name, () =>
             {
-                open();
+                Options.Shown = key;
                 Build();
                 Settle(keyed.GetValueOrDefault(k), 0);
             }, on ? ItemOn : Item, k);
             tab.Alignment = HorizontalAlignment.Left;
-            tab.CustomMinimumSize = new Vector2(0, 38);
+            tab.CustomMinimumSize = new Vector2(0, 40);
             tabs.AddChild(tab);
             if (on) first = tab;
         }
-        var shown = screen == Screen.Controls ? "Commandes" : Options.Pages.First(p => p.Page == Options.Shown).Name;
-        var top = new HBoxContainer();
-        top.AddThemeConstantOverride("separation", 16);
-        var name = UiTheme.Text(shown, size: 18);
-        name.AddThemeFontOverride("font", Bold);
-        name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        top.AddChild(name);
-        var note = UiTheme.Text(screen == Screen.Controls ? "Clique une touche, puis appuie sur la nouvelle." : "Les changements s'appliquent tout de suite.", Palette.Muted, 13);
-        note.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
-        top.AddChild(note);
-        page.AddChild(top);
-        if (screen == Screen.Options) page.AddChild(Options.Body(Options.Shown, true));
-        else
-        {
-            page.AddThemeConstantOverride("separation", 4);
-            page.AddChild(new KeysEditor());
-            page.AddChild(Spaced(Section("Souris et touches fixes, en bataille", Controls.List(Controls.BattleFixed, 330)), 18, 0));
-            page.AddChild(Spaced(Section("Souris et touches fixes, sur la carte galactique", Controls.List(Controls.GalaxyFixed, 330)), 10, 0));
-        }
-        Footer(("↑", null), ("↓", "pages"), ("Échap", "retour"));
+        options = new OptionsPage(Options.Shown, true, WidthOf(Screen.Options) >= OptionsPage.RoomyFrom);
+        page.AddChild(options);
+        FooterKeys(("↑", null), ("↓", "choisir"), ("←", null), ("→", "changer"), ("Échap", "retour"));
+        footer.AddChild(options.Bar);
+        footer.AddChild(Btn("Retour", Back));
     }
 
     void Open(Screen next, string from)
@@ -1208,7 +1198,7 @@ public partial class Menu : Node
     {
         var tex = Assets.Frame(key);
         var (atlas, region) = tex is AtlasTexture a ? (a.Atlas, a.Region) : (tex, new Rect2(Vector2.Zero, tex.GetSize()));
-        var art = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, ClipContents = true, Modulate = Dim };
+        var art = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, ClipContents = true, Modulate = Dim, TextureFilter = Assets.Filter(key) };
         art.Draw += () =>
         {
             // The opaque part a little longer than the card is high; pack sprites leave room around it.
@@ -1250,11 +1240,11 @@ public partial class Menu : Node
         public Crop(string key, float box, float scale = 1)
         {
             tex = Assets.Frame(key);
+            TextureFilter = Assets.Filter(key);
             this.scale = scale;
             CustomMinimumSize = new Vector2(box, box);
             ClipContents = true;
             MouseFilter = MouseFilterEnum.Ignore;
-            TextureFilter = TextureFilterEnum.Nearest;
             SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         }
 
@@ -1265,7 +1255,7 @@ public partial class Menu : Node
         }
     }
 
-    /// <summary>A sprite strip played round and round (the galaxy's planet), `box` pixels square; still with calmer motion asked for.</summary>
+    /// <summary>The planet turning (PlanetView), or its pixel strip played round and round, `box` pixels square; still with calmer motion asked for.</summary>
     sealed partial class Spin : Control
     {
         /// <summary>The strip's animation, a name made once: a string given for it would make a new one each frame.</summary>
@@ -1278,8 +1268,9 @@ public partial class Menu : Node
 
         public Spin(string key, float box, double secondsPerTurn)
         {
-            still = Assets.Frame(key);
-            if (Assets.Frames(key) > 1) frames = Assets.Anim(key, true);
+            var ball = key == Assets.Planet ? PlanetView.On(this, 0, !Settings.Current.ReduceMotion) : null;
+            still = ball ?? Assets.Frame(key);
+            if (ball is null && Assets.Frames(key) > 1) frames = Assets.Anim(key, true);
             turn = secondsPerTurn;
             count = frames?.GetFrameCount(Default) ?? 1;
             CustomMinimumSize = new Vector2(box, box);
@@ -1319,6 +1310,9 @@ public partial class Menu : Node
 
     /// <summary>A chip, off and on, for the options wherever they show.</summary>
     public const string Chip = Seg, ChipOn = On;
+
+    /// <summary>An entry of a list of pages, off and on, for the options in a game's menu.</summary>
+    public const string Tab = Item, TabOn = ItemOn;
 
     public static readonly Font Bold = new SystemFont
     {

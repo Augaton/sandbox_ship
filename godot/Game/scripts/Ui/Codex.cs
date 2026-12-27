@@ -491,7 +491,6 @@ public partial class Codex : VBoxContainer
     {
         /// <summary>Screen pixels a world unit takes at most: a scout stays a scout, not a smear.</summary>
         const double MostScale = 3.5;
-        const double Facing = Math.PI / 2;
         readonly Faction race;
         readonly ShipClass cls;
 
@@ -502,7 +501,8 @@ public partial class Codex : VBoxContainer
             CustomMinimumSize = PictureSize;
             MouseFilter = MouseFilterEnum.Ignore;
             ClipContents = true;
-            Resized += () => TextureFilter = PixelScale() < 1 ? TextureFilterEnum.Linear : TextureFilterEnum.Nearest;
+            var smooth = Assets.Filter(Look.Layers[0].Key);
+            Resized += () => TextureFilter = PixelScale() < 1 && smooth == TextureFilterEnum.Nearest ? TextureFilterEnum.Linear : smooth;
         }
 
         Look Look => Assets.ShipLook(race, cls);
@@ -519,29 +519,7 @@ public partial class Codex : VBoxContainer
         public override void _Draw()
         {
             DrawStyleBox(UiTheme.Box(Palette.Bg with { A = 0.55f }, Palette.Line), new Rect2(Vector2.Zero, Size));
-            var def = Ships.Defs[cls];
-            var look = Look;
-            var k = PixelScale();
-            var mid = Size / 2;
-            var tint = look.Tint ? Palette.Of(race) : Colors.White;
-            void Sprite(string key, double radius, double size, Vector2 at)
-            {
-                var tex = Assets.Frame(key);
-                var s = (float)(radius * 2 * size / Assets.OpaqueSize(key) * k);
-                DrawSetTransform(at, (float)Facing, new Vector2(s, s));
-                DrawTexture(tex, -tex.GetSize() / 2, tint);
-            }
-            // Layers are placed in the sprite's frame, bow up: a quarter turn brings the bow to the right.
-            foreach (var l in look.Layers) Sprite(l.Key, def.Radius, l.Size, mid + new Vector2((float)(-l.Y * def.Radius * k), (float)(l.X * def.Radius * k)));
-            tint = Colors.White;
-            foreach (var slot in def.Hardpoints ?? [])
-            {
-                var weapon = (slot.Weapons ?? Hardpoints.Defs[slot.Role].Weapons).FirstOrDefault();
-                if (Assets.PartLook(race, slot.Role, weapon) is not { } part) continue;
-                var layer = part.Layers[0];
-                Sprite(layer.Key, slot.Radius ?? Hardpoints.Defs[slot.Role].Radius, layer.Size, mid + new Vector2((float)(slot.X * k), (float)(slot.Y * k)));
-            }
-            DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+            ShipArt.Draw(this, race, cls, Size / 2, PixelScale());
         }
     }
 }

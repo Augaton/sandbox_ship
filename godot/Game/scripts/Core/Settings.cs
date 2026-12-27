@@ -37,8 +37,9 @@ public sealed class Settings
     /// <summary>Smoke, fire, debris and wakes: fewer for a modest machine, more for a strong one.</summary>
     public EffectsAmount Effects { get; set; } = EffectsAmount.Normal;
     /// <summary>
-    /// The edges of the hulls' pixels softened over the screen's, for a hull at an angle not to look like stairs (Plating).
-    /// It costs an integrated graphics chip 1.3 ms a frame in a big battle at 1920x1080.
+    /// Hulls, parts and buildings, the planet, the smoke and the fire drawn smooth rather than in pixels
+    /// (Sim/Refine.cs, Globe.cs and FxFrames.cs; Plating, PlanetView, Fumes). What the game draws as it
+    /// loads follows what this was then: a change is complete only after a new start.
     /// </summary>
     public bool SmoothHulls { get; set; } = true;
     /// <summary>The player's ships use their abilities by themselves when it is worth it.</summary>
@@ -93,6 +94,16 @@ public sealed class Settings
     }
 
     public static Settings Current { get; } = Load();
+
+    /// <summary>The settings as they come: what the options go back to. Read only.</summary>
+    public static Settings Defaults { get; } = Fresh();
+
+    static Settings Fresh()
+    {
+        var s = new Settings();
+        s.Sane();
+        return s;
+    }
 
     static Settings Load()
     {

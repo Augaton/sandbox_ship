@@ -37,7 +37,7 @@ manquant, le bouton « Build » (marteau, en haut à droite) le compile.
 Options pour vérifier un écran sans passer par le menu, après `--` :
 `--start=menu|battle|sandbox|campaign|gallery|jumps|levels|levels5|tutorial|campaign-tutorial` (`gallery` : chaque classe de vaisseau et chaque
 niveau de plateforme, en pause ; `levels` : la station niveau 3, sa doctrine à choisir et son niveau 4 en chantier, chaque bâtiment à chacun
-de ses niveaux, une plateforme qui monte et une sélection de bâtiments (amélioration groupée) ; `levels5` : la citadelle en forteresse, bouclier de siège levé ;
+de ses niveaux et un de chaque en construction, une plateforme qui monte et une sélection de bâtiments (amélioration groupée) ; `levels5` : la citadelle en forteresse, bouclier de siège levé ;
 `jumps` : des vaisseaux de la réserve en hyperespace à chaque stade,
 un qui en sort parmi des chasseurs, un autre en main sous le pointeur ; `campaign-tutorial` : le didacticiel de campagne, que
 `--coach=N` commence à l'étape N : à la 6e et la 7e, la flotte part pour Orin, et avec `--choose=command` la bataille est
@@ -47,8 +47,8 @@ groupe, la victoire), `--skip=SECONDES` (partie jouée d'avance par l'IA), `--zo
 `--backdrop=A|G|H|I|J|K|L` (le fond de la bataille, par sa lettre, sans faire avancer le roulement des fonds),
 `--at=X,Y` (centre la vue de bataille), `--menu=home|new|controls|credits|options|codex|lobby-MODE` (`new` : les
 modes ; `lobby-skirmish`, `lobby-campaign`, `lobby-assault`… : le salon de ce mode, que `--seats=N` remplit
-d'IA et où `--teams=1,2,…` place les équipes dans l'ordre des places ; `options-display`, `options-sound`,
-`options-access` : cette page des options),
+d'IA et où `--teams=1,2,…` place les équipes dans l'ordre des places ; `options-game`, `options-display`,
+`options-graphics`, `options-sound`, `options-access`, `options-online`, `options-keys` : cette page des options),
 `--size=small|medium|large|huge|immense` (carte de `--start`, ou galaxie jusqu'à `large`), `--mode=survival|zones|assault|regicide|colossushunt|convoy|attrition`
 (règles de `--start=battle` ; en assaut et en convoi, le joueur défend), `--shot=image.png --frames=N`
 (capture puis quitte ; les images se comptent une fois le chargement fini), `--dump=dossier`

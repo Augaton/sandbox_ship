@@ -247,7 +247,7 @@ public class DealsTests
             g.Factions[Nairan].AI!.Personality = p;
             g.Planets[Id("Orin")].Owner = Klaed;
             g.Planets[Id("Kaldra")].Owner = Nairan;
-            for (var n = 1; GalaxyAi.Might(g, Nairan) < GalaxyAi.Might(g, Klaed) * 1.5; n++) AddShipsAt(g, Nairan, Id("Kaldra"), new ShipCounts { [ShipClass.Frigate] = 1 });
+            for (var n = 1; GalaxyAi.Might(g, Nairan) < GalaxyAi.Might(g, Klaed) * 1.5; n++) AddShipsAt(g, Nairan, Id("Kaldra"), new ShipCounts { [ShipClass.Fighter] = 1 });
             RunGalaxy(g, 3);
             return g;
         }

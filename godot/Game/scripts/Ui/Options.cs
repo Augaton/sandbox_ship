@@ -1,448 +1,389 @@
-// The options, on the main menu's options screen and in the pause menu's dialog: changes
-// apply and are saved right away. Port of src/ui/options.ts, grouped by what they touch; each
-// setting a row, its name (and a line of help) on the left, its control on the right: a switch,
-// chips for a short choice, a list for a long one, a slider, a line of text.
+// The options: their pages, and each setting once, with its name, what it does, its control and
+// its default. The main menu's screen and the game's menu show the same pages (OptionsPage); a
+// change applies and is saved right away, but for the window's mode and size, which ask first.
 using Godot;
 using SandboxShip.Core;
 using SandboxShip.Sim;
+using Pic = SandboxShip.Ui.OptionPicture.Of;
 
 namespace SandboxShip.Ui;
+
+/// <summary>A setting on its page. `Off`: why it cannot be changed now, if so. `Keep`: what puts it back as it is at this moment.</summary>
+public sealed record Setting(string Name, Pic Picture, Func<string> About, Control Control, Action Refresh)
+{
+    /// <summary>Its default, as the page names it; none for what is only shown.</summary>
+    public Func<string>? Default { get; init; }
+    public Func<bool> Changed { get; init; } = () => false;
+    public Action Reset { get; init; } = () => { };
+    public Func<Action> Keep { get; init; } = () => () => { };
+    public Func<string?> Off { get; init; } = () => null;
+}
 
 public static class Options
 {
     /// <summary>The options' pages, each a tab: what a player looks for is on one screen, without scrolling.</summary>
-    public enum Page { General, Display, Graphics, Sound, Access, Quick }
+    public enum Page { Game, Display, Graphics, Sound, Access, Online, Keys }
 
-    public static readonly (Page Page, string Name)[] Pages =
-        [(Page.General, "Général"), (Page.Display, "Affichage"), (Page.Graphics, "Graphique"), (Page.Sound, "Son"), (Page.Access, "Accessibilité")];
+    static readonly (Page Page, string Name)[] All =
+    [
+        (Page.Game, "Jeu"), (Page.Display, "Affichage"), (Page.Graphics, "Graphique"), (Page.Sound, "Son"), (Page.Access, "Accessibilité"),
+        (Page.Online, "En ligne"), (Page.Keys, "Commandes"),
+    ];
 
-    /// <summary>The page shown last, on the menu or in battle: the options open on it again.</summary>
+    /// <summary>The pages to choose from. In a game, a name or a server could not change any more.</summary>
+    public static IReadOnlyList<(Page Page, string Name)> Pages(bool inGame) => [.. All.Where(p => !inGame || p.Page != Page.Online)];
+
+    public static string NameOf(Page page) => All.First(p => p.Page == page).Name;
+
+    /// <summary>The page shown last, on the menu or in a game: the options open on it again.</summary>
     public static Page Shown { get; set; }
-
-    /// <summary>
-    /// The settings of a page, in rows under a heading per group. `focusable`: reachable with the
-    /// keyboard, as on the menu; in battle, Space and Enter stay the game's.
-    /// </summary>
-    public static VBoxContainer Body(Page page, bool focusable = false) => Build(page, focusable, false);
-
-    /// <summary>
-    /// What a player changes in the middle of a game, for the game menu (GameMenu): sound, play, display; the same rows as
-    /// the pages. `inBattle`: the battle view's turrets, else the campaign's automatic resolution.
-    /// </summary>
-    public static VBoxContainer Quick(bool inBattle, bool focusable) => Build(Page.Quick, focusable, inBattle);
-
-    static VBoxContainer Build(Page page, bool focusable, bool inBattle)
-    {
-        var s = Settings.Current;
-        var focus = focusable ? Control.FocusModeEnum.All : Control.FocusModeEnum.None;
-        var box = new VBoxContainer();
-        box.AddThemeConstantOverride("separation", 0);
-        void Head(string name)
-        {
-            var head = new MarginContainer();
-            head.AddThemeConstantOverride("margin_top", 16);
-            head.AddChild(UiTheme.Text(name, Palette.Muted, 13));
-            box.AddChild(head);
-        }
-        Label Add(string label, Control control, string? hint = null, string? tip = null)
-        {
-            var (row, help) = Row(label, control, hint, tip);
-            box.AddChild(row);
-            return help;
-        }
-        Label Switch(string label, Func<Settings, bool> get, Action<Settings, bool> set, string? hint = null, Action<bool>? then = null)
-        {
-            var toggle = new CheckButton { ButtonPressed = get(s), FocusMode = focus, AccessibilityName = label, MouseFilter = Control.MouseFilterEnum.Pass };
-            toggle.Toggled += on =>
-            {
-                set(s, on);
-                then?.Invoke(on);
-                s.Save();
-            };
-            return Add(label, toggle, hint);
-        }
-
-        void Sound()
-        {
-            Add("Volume de la musique", Volume(s, focus, "Volume de la musique", x => x.MusicVolume, (x, v) => x.MusicVolume = v));
-            Add("Volume des effets", Volume(s, focus, "Volume des effets", x => x.Volume, (x, v) => x.Volume = v));
-            Switch("Couper le son", x => x.Muted, (x, v) => x.Muted = v, $"Touche {Bindings.Label(Bindings.Mute)} en bataille.");
-        }
-        void MiniMap() => Switch("Mini-carte de la galaxie", x => x.MiniMap, (x, v) => x.MiniMap = v, "Sur la carte de la campagne, quand la vue est zoomée.");
-        void Abilities() => Switch("Mes vaisseaux utilisent leurs capacités seuls quand c'est utile", x => x.AutoAbilities, (x, v) => x.AutoAbilities = v);
-        HBoxContainer TurretChips(Action? then = null) => Chips("Tourelles de vaisseau", ["Toujours", "Cachées en grande bataille"], (int)s.Turrets, focus, i =>
-        {
-            s.Turrets = (TurretsShown)i;
-            then?.Invoke();
-        });
-        void Turrets(HBoxContainer chips) => Add("Tourelles de vaisseau", chips, tip:
-            $"Au-delà de {Sim.Crowd.Hide} vaisseaux moyens ou grands à l'écran, leurs tourelles ne sont plus dessinées (elles reviennent sous {Sim.Crowd.Show}) : l'image coûte moins cher dans les grandes batailles.");
-
-        switch (page)
-        {
-            case Page.Quick:
-                Head("Son");
-                Sound();
-                Head("Jeu");
-                Abilities();
-                if (inBattle) Turrets(TurretChips());
-                else Switch("Résoudre seules les batailles écrasantes en ma faveur", x => x.AutoResolveWon, (x, v) => x.AutoResolveWon = v);
-                Head("Affichage");
-                if (!inBattle) MiniMap();
-                ScalePart(s, focus, Add);
-                FpsPart(s, focus, Add);
-                break;
-            case Page.General:
-                // Each language keeps its own name, in any language.
-                var languages = Chips("Langue du jeu", Languages.Select(l => l.Name), Array.FindIndex(Languages, l => l.Code == Lang.Current), focus, i =>
-                {
-                    s.Language = Languages[i].Code;
-                    Lang.Apply(s.Language);
-                });
-                foreach (var chip in languages.GetChildren().OfType<Button>()) chip.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
-                Add("Langue du jeu", languages);
-                Switch("Déplacer la vue quand le pointeur touche un bord de l'écran", x => x.EdgePan, (x, v) => x.EdgePan = v);
-                MiniMap();
-                Switch("Toujours afficher les barres de coque et de bouclier", x => x.AlwaysBars, (x, v) => x.AlwaysBars = v);
-                Head("Combat");
-                Abilities();
-                Head("Campagne");
-                Switch("Résoudre seules les batailles écrasantes en ma faveur", x => x.AutoResolveWon, (x, v) => x.AutoResolveWon = v);
-                // Only on the menu: in battle, a name could not change any more.
-                if (focusable)
-                {
-                    Head("Multijoueur");
-                    Add("Nom du joueur", Field("Nom du joueur", s.PlayerName, "", Sim.Net.LobbyRoom.MaxName, text => s.PlayerName = text), "Celui que voient les autres joueurs.");
-                    Add("Serveur en ligne", Field("Serveur en ligne", s.MasterAddress, $"adresse:{Sim.Net.Relay.DefaultPort}", 100, text => s.MasterAddress = text.Trim()), "Vide : parties du réseau local seulement.");
-                }
-                Head("Mises à jour");
-                Switch("Vérifier au lancement si une nouvelle version est sortie", x => x.CheckUpdates, (x, v) => x.CheckUpdates = v);
-                break;
-            case Page.Display:
-                DisplayPart(s, focus, Add);
-                break;
-            case Page.Graphics:
-            {
-                // What the battle view draws, lighter for a modest machine or richer for a strong one: all at once, or one by one.
-                HBoxContainer quality = null!, effects = null!, hulls = null!, turrets = null!, fog = null!;
-                void Changed() => Light(quality, Array.IndexOf(Qualities, Quality.Of(s)));
-                quality = Chips("Qualité", ["Basse", "Équilibrée", "Maximale"], Array.IndexOf(Qualities, Quality.Of(s)), focus, i =>
-                {
-                    (s.Effects, s.SmoothHulls, s.Turrets, s.Fog) = (Qualities[i].Effects, Qualities[i].SmoothHulls, Qualities[i].Turrets, Qualities[i].Fog);
-                    Render.Plating.Smooth();
-                    foreach (var (row, on) in new[] { (effects, (int)s.Effects), (hulls, s.SmoothHulls ? 1 : 0), (turrets, (int)s.Turrets), (fog, (int)s.Fog) }) Light(row, on);
-                });
-                Add("Qualité", quality, "Règle d'un coup tout ce qui suit.");
-                Head("Détail");
-                effects = Chips("Fumée, feu et débris", ["Réduits", "Normaux", "Riches"], (int)s.Effects, focus, i =>
-                {
-                    s.Effects = (EffectsAmount)i;
-                    Changed();
-                });
-                Add("Fumée, feu et débris", effects, "Riches : pour une carte graphique dédiée.");
-                hulls = Chips("Contours des vaisseaux", ["Bruts", "Lissés"], s.SmoothHulls ? 1 : 0, focus, i =>
-                {
-                    s.SmoothHulls = i == 1;
-                    Render.Plating.Smooth();
-                    Changed();
-                });
-                Add("Contours des vaisseaux", hulls, "Lissés : moins d'escaliers sur une coque de biais.");
-                turrets = TurretChips(Changed);
-                Turrets(turrets);
-                fog = Chips("Qualité du brouillard", ["Fine", "Allégée"], (int)s.Fog, focus, i =>
-                {
-                    s.Fog = (FogQuality)i;
-                    Changed();
-                });
-                Add("Qualité du brouillard", fog, tip:
-                    "Allégée : le brouillard de guerre est dessiné plus grossièrement et moins souvent, ses bords un peu plus flous, pour soulager le processeur graphique. Ce qui est caché le reste.");
-                // Which one draws, on a computer with two: the engine takes the dedicated one unless told otherwise (--gpu-index).
-                Head("Matériel");
-                var card = UiTheme.Text(RenderingServer.GetVideoAdapterName());
-                card.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
-                // Some drivers add their own name and version to it: on two lines rather than past the panel.
-                (card.AutowrapMode, card.CustomMinimumSize, card.HorizontalAlignment) = (TextServer.AutowrapMode.WordSmart, new Vector2(380, 0), HorizontalAlignment.Right);
-                Add("Carte graphique utilisée", card);
-                break;
-            }
-            case Page.Sound:
-                Sound();
-                break;
-            case Page.Access:
-                Switch("Réduire les animations", x => x.ReduceMotion, (x, v) => x.ReduceMotion = v, "Ouverture, menus, secousses de la vue.");
-                // Colors told apart with any color blindness, and each side's shape beside its bars (Palette).
-                Add("Couleurs des camps", Chips("Couleurs des camps", ["Standard", "Adaptées aux daltoniens"], (int)s.Colors, focus, i => s.Colors = (SideColors)i),
-                    "Des couleurs que chaque daltonisme courant distingue, une par camp, et sa forme à côté de ses barres, sur la minicarte et au salon.");
-                break;
-        }
-        return box;
-    }
 
     /// <summary>What a level of quality sets.</summary>
     readonly record struct Quality(EffectsAmount Effects, bool SmoothHulls, TurretsShown Turrets, FogQuality Fog)
     {
         public static Quality Of(Settings s) => new(s.Effects, s.SmoothHulls, s.Turrets, s.Fog);
+
+        public void Set(Settings s) => (s.Effects, s.SmoothHulls, s.Turrets, s.Fog) = (Effects, SmoothHulls, Turrets, Fog);
     }
 
-    /// <summary>The levels offered, light first; the middle one is what the settings start as.</summary>
-    static readonly Quality[] Qualities =
-    [
-        new(EffectsAmount.Light, false, TurretsShown.NotInCrowds, FogQuality.Light),
-        Quality.Of(new Settings()),
-        new(EffectsAmount.Rich, true, TurretsShown.Always, FogQuality.Fine),
-    ];
-
-    /// <summary>
-    /// A setting's row: its name and a line of help (hidden while empty) on the left, its control
-    /// on the right, a line under it. The help's label comes back, for a row whose help changes.
-    /// </summary>
-    static (Control Row, Label Help) Row(string label, Control control, string? hint, string? tip)
+    /// <summary>A page's settings, by group; a group without a heading has an empty name.</summary>
+    public static IReadOnlyList<(string Head, Setting[] Settings)> Groups(Page page, SettingMaker make) => page switch
     {
-        var row = new VBoxContainer();
-        row.AddThemeConstantOverride("separation", 0);
-        var pad = new MarginContainer();
-        pad.AddThemeConstantOverride("margin_top", 9);
-        pad.AddThemeConstantOverride("margin_bottom", 9);
-        var line = new HBoxContainer();
-        line.AddThemeConstantOverride("separation", 24);
-        var words = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-        words.AddThemeConstantOverride("separation", 0);
-        var name = UiTheme.Text(label);
-        name.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        name.CustomMinimumSize = new Vector2(160, 0);
-        if (tip is not null) name.TooltipText = tip;
-        if (tip is not null) name.MouseFilter = Control.MouseFilterEnum.Pass;
-        words.AddChild(name);
-        var help = UiTheme.Text(hint ?? "", Palette.Muted, 12);
-        help.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        help.CustomMinimumSize = new Vector2(160, 0);
-        help.Visible = !string.IsNullOrEmpty(hint);
-        words.AddChild(help);
-        line.AddChild(words);
-        control.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-        control.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
-        if (tip is not null && control is Container chips) foreach (var b in chips.GetChildren().OfType<Control>()) b.TooltipText = tip;
-        line.AddChild(control);
-        pad.AddChild(line);
-        row.AddChild(pad);
-        row.AddChild(new ColorRect { Color = Palette.Line with { A = 0.7f }, CustomMinimumSize = new Vector2(0, 1), MouseFilter = Control.MouseFilterEnum.Ignore });
-        return (row, help);
-    }
+        Page.Game =>
+        [
+            ("", [make.Choice("Langue du jeu", Pic.Language, () => "Change tout de suite, sans relancer le jeu.",
+                // Each language keeps its own name, in any language.
+                s => Lang.Of(s.Language), (s, v) => s.Language = v, [(Lang.French, "Français"), (Lang.English, "English")], () => Lang.Apply(Settings.Current.Language), translated: false)]),
+            ("Vue",
+            [
+                make.Switch("Défiler au bord de l'écran", Pic.EdgePan, () => $"La vue avance quand le pointeur touche un bord. Les touches {Bindings.Movement()} et les flèches marchent dans les deux cas.",
+                    s => s.EdgePan, (s, v) => s.EdgePan = v),
+                make.Choice("Barres de coque", Pic.Bars, () => "Au besoin : sur les vaisseaux abîmés ou sélectionnés. Toujours : sur tous, coque et bouclier.",
+                    s => s.AlwaysBars, (s, v) => s.AlwaysBars = v, [(false, "Au besoin"), (true, "Toujours")]),
+                make.Switch("Mini-carte de la galaxie", Pic.MiniMap, () => "Sur la carte de la campagne, un rappel de toute la galaxie quand la vue est zoomée.", s => s.MiniMap, (s, v) => s.MiniMap = v),
+            ]),
+            ("Combat et campagne",
+            [
+                make.Choice("Capacités des vaisseaux", Pic.Abilities, () => $"Automatiques : tes vaisseaux s'en servent seuls quand c'est utile. À la main : ils attendent la touche {Bindings.Label(Bindings.Ability)}.",
+                    s => s.AutoAbilities, (s, v) => s.AutoAbilities = v, [(true, "Automatiques"), (false, "À la main")]),
+                make.Choice("Victoires écrasantes", Pic.AutoResolve, () => "En campagne, une bataille presque sûrement gagnée se règle sans rien demander, ou s'ouvre comme les autres.",
+                    s => s.AutoResolveWon, (s, v) => s.AutoResolveWon = v, [(true, "Résolues seules"), (false, "À jouer")]),
+            ]),
+        ],
+        Page.Display =>
+        [
+            ("Écran",
+            [
+                make.Choice("Mode", Pic.Window, () => "Sans bordure couvre tout l'écran et laisse passer vite à une autre fenêtre. Un nouveau mode se confirme, sinon l'ancien revient.",
+                    s => s.Display, (s, v) => s.Display = v, [(DisplayMode.Windowed, "Fenêtre"), (DisplayMode.Fullscreen, "Plein écran"), (DisplayMode.Borderless, "Sans bordure")], Display.Window, asks: true),
+                make.List("Taille de la fenêtre", Pic.Window, () => "Seules les tailles qui tiennent sur ton écran sont proposées. Une nouvelle taille se confirme, sinon l'ancienne revient.",
+                    s => new Vector2I(s.WindowWidth, s.WindowHeight), (s, v) => (s.WindowWidth, s.WindowHeight) = (v.X, v.Y),
+                    // A size set by hand in the file, or too big for this screen, is still shown as it is.
+                    now => Display.Sizes().Contains(now) ? Display.Sizes() : [now, .. Display.Sizes()], z => $"{z.X} × {z.Y}", Display.Window,
+                    () => Settings.Current.Display == DisplayMode.Windowed ? null : "En fenêtre seulement.", asks: true),
+                // Automatic first, until a scale is chosen: it follows the window's size.
+                make.List("Échelle de l'interface", Pic.Scale, () => "Textes, panneaux et boutons. Automatique suit la taille de la fenêtre.",
+                    s => s.UiScaleChosen ? Display.Scales.MinBy(x => Math.Abs(x - s.UiScale)) : (double?)null, (s, v) => (s.UiScaleChosen, s.UiScale) = (v is not null, v ?? 1),
+                    _ => [null, .. Display.Scales.Select(x => (double?)x)], x => x is { } chosen ? Scaled(chosen) : $"Automatique ({Scaled(Display.AutoScale())})", Display.Scale),
+            ]),
+            ("Fluidité",
+            [
+                make.List("Synchro verticale", Pic.Sync, AboutSync, s => s.Sync ?? FrameSync.On, (s, v) => s.Sync = v, _ => Enum.GetValues<FrameSync>(), v => v switch
+                {
+                    FrameSync.Off => "Coupée", FrameSync.Adaptive => "Adaptative", FrameSync.Fast => "Rapide", FrameSync.Variable => "G-SYNC / FreeSync", _ => "Active",
+                }, () =>
+                {
+                    Display.Sync();
+                    // The engine finds out as it draws what the card does not have: AboutSync says so then.
+                    ((SceneTree)Engine.GetMainLoop()).CreateTimer(0.3).Timeout += make.Refresh;
+                }),
+                make.List("Images par seconde", Pic.Fps, () => "La limite quand l'écran ne donne pas le rythme. Plus bas, la machine chauffe moins.",
+                    s => s.MaxFps, (s, v) => s.MaxFps = v, now => Display.FpsLimits.Contains(now) ? Display.FpsLimits : [now, .. Display.FpsLimits], n => n == 0 ? "Sans limite" : n.ToString(), Display.Fps,
+                    () => Settings.Current.Sync switch
+                    {
+                        FrameSync.Off or FrameSync.Fast => null,
+                        FrameSync.Variable => $"{Display.Cap()} au plus, d'après l'écran.",
+                        _ => "L'écran donne le rythme.",
+                    }),
+            ]),
+        ],
+        // What the battle view draws, lighter for a modest machine or richer for a strong one: all at once, or one by one.
+        Page.Graphics =>
+        [
+            ("", [make.Choice("Qualité", Pic.Effects, () => "Règle d'un coup tout le détail ci-dessous.", Quality.Of, (s, v) => v.Set(s),
+                [
+                    (new(EffectsAmount.Light, false, TurretsShown.NotInCrowds, FogQuality.Light), "Basse"),
+                    (Quality.Of(Settings.Defaults), "Équilibrée"),
+                    (new(EffectsAmount.Rich, true, TurretsShown.Always, FogQuality.Fine), "Maximale"),
+                ], Render.Plating.Smooth)]),
+            ("Détail",
+            [
+                make.Choice("Fumée, feu et débris", Pic.Effects, () => "Riches : pour une carte graphique dédiée.",
+                    s => s.Effects, (s, v) => s.Effects = v, [(EffectsAmount.Light, "Réduits"), (EffectsAmount.Normal, "Normaux"), (EffectsAmount.Rich, "Riches")]),
+                make.Choice("Style du dessin", Pic.Hulls, () => "Pixels : plus léger. Le changement n'est complet qu'une fois le jeu relancé.",
+                    s => s.SmoothHulls, (s, v) => s.SmoothHulls = v, [(false, "Pixels"), (true, "Lisse")], Render.Plating.Smooth),
+                make.Choice("Tourelles de vaisseau", Pic.Turrets, () => $"Au-delà de {Crowd.Hide} vaisseaux moyens ou grands à l'écran, leurs tourelles ne sont plus dessinées. Elles reviennent sous {Crowd.Show}.",
+                    s => s.Turrets, (s, v) => s.Turrets = v, [(TurretsShown.Always, "Toujours"), (TurretsShown.NotInCrowds, "Sauf grande bataille")]),
+                make.Choice("Brouillard de guerre", Pic.Fog, () => "Allégé : bords plus flous, redessinés moins souvent, pour soulager la carte graphique. Ce qui est caché le reste.",
+                    s => s.Fog, (s, v) => s.Fog = v, [(FogQuality.Fine, "Détaillé"), (FogQuality.Light, "Allégé")]),
+            ]),
+            // Which one draws, on a computer with two: the engine takes the dedicated one unless told otherwise (--gpu-index).
+            ("Matériel", [make.Shown("Carte graphique", Pic.Effects, () => "Celle qui dessine le jeu.", RenderingServer.GetVideoAdapterName())]),
+        ],
+        Page.Sound =>
+        [
+            ("",
+            [
+                make.Volume("Musique", Pic.Music, () => "Menu, galaxie et bataille.", s => s.MusicVolume, (s, v) => s.MusicVolume = v),
+                make.Volume("Effets", Pic.Volume, () => "Tirs, explosions, alertes et boutons.", s => s.Volume, (s, v) => s.Volume = v),
+                make.Switch("Couper tout le son", Pic.Music, () => $"La touche {Bindings.Label(Bindings.Mute)} fait la même chose en bataille. Les deux volumes sont gardés.", s => s.Muted, (s, v) => s.Muted = v),
+            ]),
+        ],
+        Page.Access =>
+        [
+            ("",
+            [
+                make.Switch("Réduire les animations", Pic.Motion, () => "Pas de cartes qui grandissent à l'ouverture, pas de menus qui glissent, pas de secousses de la vue.", s => s.ReduceMotion, (s, v) => s.ReduceMotion = v),
+                // Colors told apart with any color blindness, and each side's shape beside its bars (Palette).
+                make.Choice("Couleurs des camps", Pic.Colors, () => "Daltoniens : une couleur par camp que chaque daltonisme courant distingue, et une forme à côté des barres, sur la minicarte et au salon.",
+                    s => s.Colors, (s, v) => s.Colors = v, [(SideColors.Standard, "Standard"), (SideColors.Adapted, "Daltoniens")]),
+            ]),
+        ],
+        Page.Online =>
+        [
+            ("",
+            [
+                make.Field("Nom du joueur", Pic.Name, () => "Celui que voient les autres joueurs, au salon et dans la discussion.", s => s.PlayerName, (s, v) => s.PlayerName = v, "", Sim.Net.LobbyRoom.MaxName),
+                make.Field("Serveur en ligne", Pic.Server, () => "Vide : parties du réseau local seulement.", s => s.MasterAddress, (s, v) => s.MasterAddress = v.Trim(), $"adresse:{Sim.Net.Relay.DefaultPort}", 100),
+                make.Switch("Chercher les mises à jour", Pic.Updates, () => "Une fois par lancement, sur le menu, si une nouvelle version est sortie.", s => s.CheckUpdates, (s, v) => s.CheckUpdates = v),
+            ]),
+        ],
+        _ => [],
+    };
 
-    /// <summary>A help line set or emptied, shown only with something to say.</summary>
-    static void Say(Label help, string text)
+    /// <summary>A scale named as it is, past 100 % too, where HudKit.Percent, made for shares, stops.</summary>
+    static string Scaled(double x) => $"{HudKit.N(Math.Round(x * 100))} %";
+
+    static string AboutSync() => !Display.SyncHeld ? "Cette carte graphique ne la propose pas : « Active » la remplace." : Settings.Current.Sync switch
     {
-        help.Text = text;
-        help.Visible = text.Length > 0;
-    }
+        FrameSync.Off => "Le moins de retard, mais l'image peut se déchirer.",
+        FrameSync.Adaptive => "Comme « Active », mais l'image se déchire au lieu de saccader quand le jeu ralentit.",
+        FrameSync.Fast => "Fast Sync (NVIDIA) ou Enhanced Sync (AMD) : peu de retard, sans déchirure. Utile au double des images de l'écran, donc sans limite.",
+        FrameSync.Variable => "Pour un écran à fréquence variable, activée dans le pilote NVIDIA ou AMD. Le jeu reste juste sous la fréquence de l'écran.",
+        _ => "Évite les déchirures de l'image.",
+    };
+}
 
-    /// <summary>The languages, each named in itself.</summary>
-    static readonly (string Code, string Name)[] Languages = [(Lang.French, "Français"), (Lang.English, "English")];
+/// <summary>
+/// Makes the settings of a page and their controls. `picked` runs after each change, once applied
+/// and before it is saved, with what undoes it when it must be confirmed. Without `focusable`, the
+/// keyboard stays the game's.
+/// </summary>
+public sealed class SettingMaker(bool focusable, Action<Action?> picked, Action refresh)
+{
+    static Settings S => Settings.Current;
 
-    /// <summary>The window, the scale of what is drawn, the sync and the frame cap, each applied as it is chosen.</summary>
-    static void DisplayPart(Settings s, Control.FocusModeEnum focus, Func<string, Control, string?, string?, Label> add)
+    readonly Control.FocusModeEnum focus = focusable ? Control.FocusModeEnum.All : Control.FocusModeEnum.None;
+
+    /// <summary>The page's settings shown again as they are.</summary>
+    public void Refresh() => refresh();
+
+    void Pick<T>(T value, Func<Settings, T> get, Action<Settings, T> set, Action? apply, bool asks)
     {
-        var sizes = Display.Sizes().ToList();
-        var size = sizes.FindIndex(z => z.X == s.WindowWidth && z.Y == s.WindowHeight);
-        // A size set by hand in the file, or too big for this screen, is still shown as it is.
-        if (size < 0)
+        var old = get(S);
+        if (EqualityComparer<T>.Default.Equals(old, value)) return;
+        void Put(T v)
         {
-            sizes.Insert(0, new Vector2I(s.WindowWidth, s.WindowHeight));
-            size = 0;
+            set(S, v);
+            apply?.Invoke();
         }
-        var sizeChoice = List("Taille de la fenêtre", sizes.Select(z => $"{z.X} × {z.Y}"), size, focus, i =>
-        {
-            (s.WindowWidth, s.WindowHeight) = (sizes[i].X, sizes[i].Y);
-            Display.Window();
-        });
-        sizeChoice.Disabled = s.Display != DisplayMode.Windowed;
-        Label? sizeHelp = null;
-        add("Mode", Chips("Mode", ["Fenêtre", "Plein écran", "Plein écran sans bordure"], (int)s.Display, focus, i =>
-        {
-            s.Display = (DisplayMode)i;
-            sizeChoice.Disabled = s.Display != DisplayMode.Windowed;
-            if (sizeHelp is not null) Say(sizeHelp, sizeChoice.Disabled ? "En fenêtre seulement." : "");
-            Display.Window();
-        }), null, null);
-        sizeHelp = add("Taille de la fenêtre", sizeChoice, sizeChoice.Disabled ? "En fenêtre seulement." : null, null);
-        ScalePart(s, focus, add);
-        FpsPart(s, focus, add);
+        Put(value);
+        picked(asks ? () => Put(old) : null);
     }
 
-    /// <summary>The scale of what is drawn.</summary>
-    static void ScalePart(Settings s, Control.FocusModeEnum focus, Func<string, Control, string?, string?, Label> add)
-    {
-        // Automatic first, until a scale is chosen: it follows the window's size. Each named as it is,
-        // past 100 % too, where HudKit.Percent, made for shares, stops.
-        static string Scaled(double x) => $"{HudKit.N(Math.Round(x * 100))} %";
-        var scales = Display.Scales.ToList();
-        var scale = scales.FindIndex(x => Math.Abs(x - s.UiScale) < 0.001);
-        add("Échelle de l'interface", List("Échelle de l'interface", scales.Select(Scaled).Prepend($"Automatique ({Scaled(Display.AutoScale())})"),
-            !s.UiScaleChosen ? 0 : 1 + (scale < 0 ? scales.IndexOf(1.0) : scale), focus, i =>
+    Setting Make<T>(string name, Pic picture, Func<string> about, Control control, Action refresh, Func<Settings, T> get, Action<Settings, T> set, Func<T, string> say, Action? apply = null, Func<string?>? off = null, bool asks = false) =>
+        new(name, picture, about, control, refresh)
         {
-            (s.UiScaleChosen, s.UiScale) = i == 0 ? (false, 1.0) : (true, scales[i - 1]);
-            Display.Scale();
-        }), null, null);
-    }
-
-    /// <summary>How the frames follow the screen, and the cap for when it does not set the pace.</summary>
-    static void FpsPart(Settings s, Control.FocusModeEnum focus, Func<string, Control, string?, string?, Label> add)
-    {
-        var fps = Array.IndexOf(Display.FpsLimits, s.MaxFps);
-        var fpsChoice = List("Images par seconde", Display.FpsLimits.Select(n => n == 0 ? "Sans limite" : n.ToString()), fps < 0 ? Display.FpsLimits.Length - 1 : fps, focus, i =>
-        {
-            s.MaxFps = Display.FpsLimits[i];
-            Display.Fps();
-        });
-        Label? syncHelp = null, fpsHelp = null;
-        void Explain()
-        {
-            Say(syncHelp!, s.Sync switch
+            Default = () => say(get(Settings.Defaults)),
+            Changed = () => !EqualityComparer<T>.Default.Equals(get(S), get(Settings.Defaults)),
+            Reset = () => Pick(get(Settings.Defaults), get, set, apply, asks),
+            Keep = () =>
             {
-                FrameSync.Off => "Le moins de retard, mais l'image peut se déchirer.",
-                FrameSync.Adaptive => "Comme « Active », mais l'image se déchire au lieu de saccader quand le jeu ralentit.",
-                FrameSync.Fast => "Fast Sync (NVIDIA) ou Enhanced Sync (AMD) : peu de retard, sans déchirure. Utile au double des images de l'écran, donc sans limite.",
-                FrameSync.Variable => "Pour un écran à fréquence variable, activée dans le pilote NVIDIA ou AMD. Le jeu reste juste sous la fréquence de l'écran.",
-                _ => "Évite les déchirures de l'image.",
-            });
-            fpsChoice.Disabled = s.Sync is not (FrameSync.Off or FrameSync.Fast);
-            Say(fpsHelp!, s.Sync == FrameSync.Variable ? $"{Display.Cap()} au plus, d'après l'écran." : fpsChoice.Disabled ? "L'écran donne le rythme." : "");
-        }
-        var sync = List("Synchronisation verticale", ["Coupée", "Active", "Adaptative", "Rapide", "G-SYNC / FreeSync"], (int)(s.Sync ?? FrameSync.On), focus, i =>
+                var now = get(S);
+                return () => Pick(now, get, set, apply, asks);
+            },
+            Off = off ?? (() => null),
+        };
+
+    /// <summary>On or off: a switch, its state in words beside it.</summary>
+    public Setting Switch(string name, Pic picture, Func<string> about, Func<Settings, bool> get, Action<Settings, bool> set)
+    {
+        var toggle = new CheckButton { FocusMode = focus, AccessibilityName = name, MouseFilter = Control.MouseFilterEnum.Pass, SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd | Control.SizeFlags.Expand };
+        toggle.AddThemeFontSizeOverride("font_size", 13);
+        static string Say(bool on) => on ? "Activé" : "Désactivé";
+        toggle.Toggled += on => Pick(on, get, set, null, false);
+        Arrows(toggle, by => Pick(by > 0, get, set, null, false));
+        return Make(name, picture, about, toggle, () =>
         {
-            s.Sync = (FrameSync)i;
-            Display.Sync();
-            Explain();
-            // The engine finds out as it draws what the card does not have.
-            ((SceneTree)Engine.GetMainLoop()).CreateTimer(0.3).Timeout += () =>
-            {
-                if (GodotObject.IsInstanceValid(syncHelp) && !Display.SyncHeld) Say(syncHelp, "Cette carte graphique ne la propose pas : « Active » la remplace.");
-            };
-        });
-        syncHelp = add("Synchronisation verticale", sync, null, null);
-        fpsHelp = add("Images par seconde", fpsChoice, null, null);
-        Explain();
+            toggle.SetPressedNoSignal(get(S));
+            toggle.Text = Say(get(S));
+        }, get, set, Say);
     }
 
-    /// <summary>The chip `on` of a row lit, the others not; none for a number outside it.</summary>
-    static void Light(HBoxContainer row, int on)
+    /// <summary>A short choice: chips side by side, the one chosen lit.</summary>
+    public Setting Choice<T>(string name, Pic picture, Func<string> about, Func<Settings, T> get, Action<Settings, T> set, (T Value, string Text)[] items, Action? apply = null, bool asks = false, bool translated = true)
     {
-        foreach (var (chip, i) in row.GetChildren().OfType<Button>().Select((c, i) => (c, i))) chip.ThemeTypeVariation = i == on ? Menu.ChipOn : Menu.Chip;
-    }
-
-    /// <summary>Chips side by side for a short choice, the one chosen lit; saved and applied as it is picked.</summary>
-    static HBoxContainer Chips(string name, IEnumerable<string> items, int selected, Control.FocusModeEnum focus, Action<int> pick)
-    {
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 4);
-        foreach (var (item, i) in items.Select((item, i) => (item, i)))
+        var row = HudKit.Row(4);
+        row.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        foreach (var ((value, text), i) in items.Select((item, i) => (item, i)))
         {
             var chip = new Button
             {
-                Text = item, ThemeTypeVariation = i == selected ? Menu.ChipOn : Menu.Chip, CustomMinimumSize = new Vector2(32, 34), FocusMode = focus,
-                MouseFilter = Control.MouseFilterEnum.Pass, AccessibilityName = $"{name} : {item}",
+                Text = text, CustomMinimumSize = new Vector2(32, 36), FocusMode = focus, MouseFilter = Control.MouseFilterEnum.Pass, AccessibilityName = $"{name} : {text}",
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, AutoTranslateMode = translated ? Node.AutoTranslateModeEnum.Inherit : Node.AutoTranslateModeEnum.Disabled,
             };
-            chip.Pressed += () =>
+            chip.AddThemeFontSizeOverride("font_size", 13);
+            chip.Pressed += () => Pick(value, get, set, apply, asks);
+            Arrows(chip, by =>
             {
-                Light(row, i);
-                pick(i);
-                Settings.Current.Save();
-            };
+                if (i + by < 0 || i + by >= items.Length) return;
+                row.GetChild<Button>(i + by).GrabFocus();
+                Pick(items[i + by].Value, get, set, apply, asks);
+            });
             row.AddChild(chip);
         }
-        return row;
+        return Make(name, picture, about, row, () =>
+        {
+            for (var i = 0; i < items.Length; i++)
+                row.GetChild<Button>(i).ThemeTypeVariation = EqualityComparer<T>.Default.Equals(items[i].Value, get(S)) ? Menu.ChipOn : Menu.Chip;
+        }, get, set, v => items.First(i => EqualityComparer<T>.Default.Equals(i.Value, v)).Text, apply, null, asks);
     }
 
-    /// <summary>A list for a long choice, saved and applied as it is picked.</summary>
-    static OptionButton List(string name, IEnumerable<string> items, int selected, Control.FocusModeEnum focus, Action<int> pick)
+    /// <summary>A longer choice, one value at a time. `values`: those offered, given the one there is now.</summary>
+    public Setting List<T>(string name, Pic picture, Func<string> about, Func<Settings, T> get, Action<Settings, T> set, Func<T, IReadOnlyList<T>> values, Func<T, string> say, Action? apply = null, Func<string?>? off = null, bool asks = false)
     {
-        var choice = new OptionButton { CustomMinimumSize = new Vector2(240, 36), FocusMode = focus, AccessibilityName = name, FitToLongestItem = false };
-        foreach (var item in items) choice.AddItem(item);
-        choice.Selected = selected;
-        choice.ItemSelected += i =>
+        var stepper = new Stepper { FocusMode = focus, AccessibilityName = name };
+        // What was offered as it was drawn: once another value is picked, the one set by hand is gone from it.
+        IReadOnlyList<T> offered = [];
+        stepper.Picked += i => Pick(offered[i], get, set, apply, asks);
+        return Make(name, picture, about, stepper, () =>
         {
-            pick((int)i);
-            Settings.Current.Save();
+            offered = values(get(S));
+            stepper.Show(say(get(S)), offered.ToList().IndexOf(get(S)), offered.Count, off?.Invoke() is not null);
+        }, get, set, say, apply, off, asks);
+    }
+
+    /// <summary>A volume: a slider and its value; it waits while the sound is off.</summary>
+    public Setting Volume(string name, Pic picture, Func<string> about, Func<Settings, double> get, Action<Settings, double> set)
+    {
+        var row = HudKit.Row(10);
+        row.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        var value = UiTheme.Text("");
+        value.CustomMinimumSize = new Vector2(52, 0);
+        value.HorizontalAlignment = HorizontalAlignment.Right;
+        var slider = new HSlider
+        {
+            MinValue = 0, MaxValue = 100, Step = 5, CustomMinimumSize = new Vector2(120, 36), FocusMode = focus, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, AccessibilityName = name,
         };
-        return choice;
+        slider.ValueChanged += v => Pick(v / 100, get, set, null, false);
+        row.AddChild(slider);
+        row.AddChild(value);
+        return Make(name, picture, about, row, () =>
+        {
+            slider.SetValueNoSignal(Math.Round(get(S) * 100));
+            slider.Editable = !S.Muted;
+            row.Modulate = new Color(1, 1, 1, S.Muted ? 0.5f : 1);
+            value.Text = HudKit.Percent(get(S));
+        }, get, set, HudKit.Percent, off: () => S.Muted ? "Son coupé." : null);
     }
 
     /// <summary>A line of text, saved as it is typed.</summary>
-    static LineEdit Field(string name, string text, string placeholder, int max, Action<string> set)
+    public Setting Field(string name, Pic picture, Func<string> about, Func<Settings, string> get, Action<Settings, string> set, string placeholder, int max)
     {
-        var input = new LineEdit { Text = text, PlaceholderText = placeholder, MaxLength = max, CustomMinimumSize = new Vector2(240, 38), AccessibilityName = name };
-        input.TextChanged += typed =>
+        var input = new LineEdit { PlaceholderText = placeholder, MaxLength = max, CustomMinimumSize = new Vector2(120, 38), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, AccessibilityName = name };
+        input.TextChanged += typed => Pick(typed, get, set, null, false);
+        return Make(name, picture, about, input, () =>
         {
-            set(typed);
-            Settings.Current.Save();
-        };
-        return input;
+            // Only when it is another text: the caret stays where the player types, and so does a last space.
+            if (input.Text.Trim() != get(S).Trim()) input.Text = get(S);
+        }, get, set, v => v.Length == 0 ? "vide" : v);
     }
 
-    /// <summary>A volume: a slider and its value.</summary>
-    static HBoxContainer Volume(Settings s, Control.FocusModeEnum focus, string name, Func<Settings, double> get, Action<Settings, double> set)
+    /// <summary>What the player reads and does not choose.</summary>
+    public Setting Shown(string name, Pic picture, Func<string> about, string text)
     {
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 10);
-        var value = UiTheme.Text(HudKit.Percent(get(s)));
-        value.CustomMinimumSize = new Vector2(48, 0);
-        value.HorizontalAlignment = HorizontalAlignment.Right;
-        var volume = new HSlider
-        {
-            MinValue = 0, MaxValue = 100, Step = 5, Value = Math.Round(get(s) * 100), CustomMinimumSize = new Vector2(220, 0), FocusMode = focus,
-            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, AccessibilityName = name,
-        };
-        volume.ValueChanged += v =>
-        {
-            set(s, v / 100);
-            value.Text = HudKit.Percent(get(s));
-            s.Save();
-        };
-        row.AddChild(volume);
-        row.AddChild(value);
-        return row;
+        var label = UiTheme.Text(text, size: 13);
+        label.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
+        // Some drivers add their own name and version to a card's: on two lines rather than past the panel.
+        (label.AutowrapMode, label.SizeFlagsHorizontal, label.HorizontalAlignment) = (TextServer.AutowrapMode.WordSmart, Control.SizeFlags.ExpandFill, HorizontalAlignment.Right);
+        return new(name, picture, about, label, () => { });
     }
 
-    /// <summary>The options dialog of the pause menu, a tab a page; `onClose` runs when it is closed.</summary>
-    public static PanelContainer Panel(Action onClose)
+    /// <summary>← and → change the value of the control that has the keyboard.</summary>
+    static void Arrows(Control control, Action<int> move) => control.GuiInput += ev =>
     {
-        var p = HudKit.Panel(24, 24);
-        // The menu's look: its switches and chips, as on the options screen.
-        p.Theme = Menu.Screens;
-        var box = new VBoxContainer();
-        box.AddThemeConstantOverride("separation", 16);
-        p.AddChild(box);
-        var title = HudKit.Text("Options", size: 22, bold: true);
-        box.AddChild(title);
-        var tabs = HudKit.Row(4);
-        box.AddChild(tabs);
-        // Taller than the screen leaves room for, the settings scroll.
-        var screen = ((SceneTree)Engine.GetMainLoop()).Root.GetVisibleRect().Size;
-        var scroll = new ScrollContainer
+        var by = ev.IsActionPressed("ui_left", true) ? -1 : ev.IsActionPressed("ui_right", true) ? 1 : 0;
+        if (by == 0) return;
+        control.AcceptEvent();
+        move(by);
+    };
+}
+
+/// <summary>
+/// One value of several between two arrows, a mark for each under it: a click on its left half or
+/// ← takes the one before, on its right half or → the one after; Entrée goes round.
+/// </summary>
+public sealed partial class Stepper : Button
+{
+    const float Arrow = 34;
+    int at, count;
+    /// <summary>Where the press came from: the left half, the right one, or the keyboard.</summary>
+    int side;
+
+    public event Action<int>? Picked;
+
+    public Stepper()
+    {
+        CustomMinimumSize = new Vector2(120, 36);
+        SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        MouseFilter = MouseFilterEnum.Pass;
+        AddThemeFontSizeOverride("font_size", 14);
+    }
+
+    public void Show(string text, int index, int values, bool off)
+    {
+        (Text, at, count, Disabled) = (text, index, values, off);
+        QueueRedraw();
+    }
+
+    public override void _GuiInput(InputEvent ev)
+    {
+        if (ev is InputEventMouseButton click) side = click.Position.X < Size.X / 2 ? -1 : 1;
+        else if (ev is InputEventKey or InputEventJoypadButton) side = 0;
+        var by = ev.IsActionPressed("ui_left", true) ? -1 : ev.IsActionPressed("ui_right", true) ? 1 : 0;
+        if (by == 0) return;
+        AcceptEvent();
+        Go(at + by);
+    }
+
+    public override void _Pressed() => Go(side == 0 ? (at + 1) % Math.Max(1, count) : at + side);
+
+    void Go(int to)
+    {
+        if (!Disabled && to >= 0 && to < count && to != at) Picked?.Invoke(to);
+    }
+
+    public override void _Draw()
+    {
+        var mid = Size.Y / 2;
+        foreach (var (x, by) in new[] { (Arrow / 2, -1), (Size.X - Arrow / 2, 1) })
         {
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-            CustomMinimumSize = new Vector2(640, Math.Max(240, Math.Min(460, screen.Y - 260))),
-        };
-        box.AddChild(scroll);
-        var buttons = new Dictionary<Page, Button>();
-        void Open(Page page)
-        {
-            Shown = page;
-            foreach (var (key, b) in buttons) HudKit.Outline(b, key == page ? Palette.Accent : null, square: true);
-            foreach (var child in scroll.GetChildren()) child.QueueFree();
-            var body = Body(page);
-            body.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            // Clear of the scroll bar.
-            var pad = new MarginContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-            pad.AddThemeConstantOverride("margin_right", 14);
-            pad.AddChild(body);
-            scroll.AddChild(pad);
+            var open = !Disabled && at + by >= 0 && at + by < count;
+            DrawPolyline([new(x - by * 3, mid - 5), new(x + by * 2, mid), new(x - by * 3, mid + 5)], open ? Palette.Text : Palette.Line, 2, true);
         }
-        foreach (var (page, name) in Pages) buttons[page] = tabs.Add(HudKit.Button(name, () => Open(page), height: 36));
-        Open(Shown);
-        var close = HudKit.Primary(HudKit.Button("Fermer", onClose));
-        close.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
-        box.AddChild(close);
-        return p;
+        if (count < 2) return;
+        var wide = (Size.X - 2 * Arrow - 8 + 3) / count;
+        for (var i = 0; i < count; i++) DrawRect(new Rect2(Arrow + 4 + i * wide, Size.Y - 6, wide - 3, 2), i == at && !Disabled ? Palette.Accent : Palette.Line);
     }
 }

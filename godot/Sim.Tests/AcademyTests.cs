@@ -70,7 +70,7 @@ public class AcademyTests
             Run(g, BuildTime(g, home, Academy) + 1);
             Assert.Equal(level, home.Academy);
         }
-        Assert.Equal([4000, 9000, 18000], prices);
+        Assert.Equal(Station.Levels.Skip(1).Take(3).Select(l => l.UpgradeCost), prices);
         Assert.Equal("Niveau maximum", CanBuild(g, K, West, Academy).Reason);
         // The names: first the building, then its improvement.
         Assert.Equal("Académie militaire", BuildName(new Planet(), Academy));
@@ -86,7 +86,7 @@ public class AcademyTests
         int[] planets = [West, .. others.Select(p => p.Id)];
         var batch = EnqueueMany(g, K, planets, Academy);
         Assert.Equal((3, 3), (batch.Took, batch.Asked));
-        Run(g, 70);
+        Run(g, BuildTime(g, g.Planets[West], Academy) + 10);
         Assert.All(planets, id => Assert.Equal(1, g.Planets[id].Academy));
         // A hostile list is refused as any other build's: a build of another kind that does not exist is not read.
         Assert.False(Commands.Apply(g, K, new GalaxyCommand.EnqueueMany(new GalaxyBuild((GalaxyBuildKind)99), [West])).Ok);

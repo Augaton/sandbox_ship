@@ -8,7 +8,7 @@ namespace SandboxShip.Sim;
 public static class Raids
 {
     /// <summary>Credits paid to the side that lands the last blow.</summary>
-    public const double Bounty = 8000;
+    public const double Bounty = 10000;
     /// <summary>Distance kept from the map's edges.</summary>
     const double Inset = 420;
 

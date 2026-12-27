@@ -401,7 +401,7 @@ public partial class BattleScreen
     /// capital's point goes dark under the ships instead (DrawRifts). One's own shows the seconds
     /// left.
     /// </summary>
-    void DrawJumps(CanvasItem g)
+    void DrawJumps(DrawCanvas g)
     {
         if (World.Jumps.Count == 0) return;
         var z = Zoom;
@@ -451,7 +451,7 @@ public partial class BattleScreen
     /// The ship being called in: its outline under the pointer, facing the way it would come,
     /// green or red with the reason. No circles for where it may come: the outline says it.
     /// </summary>
-    void DrawDeployGhost(CanvasItem g, double z)
+    void DrawDeployGhost(DrawCanvas g, double z)
     {
         if (Controls.DeployGhost() is not { } ghost) return;
         var def = Ships.Defs[ghost.Ship.Cls];

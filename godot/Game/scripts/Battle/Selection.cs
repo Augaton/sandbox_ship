@@ -26,7 +26,7 @@ public sealed record SpawnMode(Faction Faction, string What) : Mode;
 /// <summary>Picking where a ship of the reserve comes out of hyperspace: dropped there from the reserve, or a click.</summary>
 public sealed record DeployMode(ReserveShip Ship) : Mode;
 
-public sealed record Ghost(double X, double Y, double Radius, bool Ok);
+public sealed record Ghost(BuildableType Type, double X, double Y, bool Ok, string Reason);
 
 public partial class Selection : Node
 {
@@ -872,11 +872,11 @@ public partial class Selection : Node
         return (m.Ship, x, y, Reserves.Heading(World, Player, x, y), Reserves.CanDeploy(World, Player, m.Ship, x, y));
     }
 
-    /// <summary>Ghost of the structure being placed: where it would go and whether it can.</summary>
+    /// <summary>Ghost of the structure being placed: where it would go, whether it can, and why not.</summary>
     public Ghost? PlacementGhost()
     {
         if (Mode is not PlaceMode m) return null;
         var p = Structures.CheckPlacement(World, Player, m.Type, Hover.X, Hover.Y);
-        return new Ghost(p.X, p.Y, Buildables.Defs[m.Type].Radius, p.Ok);
+        return new Ghost(m.Type, p.X, p.Y, p.Ok, p.Reason);
     }
 }

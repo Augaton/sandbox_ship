@@ -14,6 +14,8 @@ public class ReplayTests
     static SkirmishOptions Options(BattleMode mode, int seed) => new()
     {
         Mode = mode, Seed = seed, Size = MapSize.Small, Raid = mode != BattleMode.Assault, AssaultMinutes = 2, ZoneTarget = 60,
+        // Enough for the player's orders once the AI beside it has paid for its first research.
+        Credits = 4000,
         Slots = mode switch
         {
             BattleMode.Assault => [new(Faction.Klaed, Faction.Klaed, Assault.Defenders, Difficulty.Normal), new(Faction.Nairan, Faction.Nairan, Assault.Attackers, Difficulty.Hard)],

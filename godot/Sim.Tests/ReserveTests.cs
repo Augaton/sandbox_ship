@@ -122,6 +122,7 @@ public class ReserveTests
     public void The_reserve_counts_against_the_limit_of_a_class()
     {
         var w = NewWorld();
+        StationOf(w, Klaed)!.Level = 5;
         Build(w, ShipClass.Leviathan);
         Assert.Equal(Ships.Defs[ShipClass.Leviathan].LimitReason, Structures.CanBuildShip(w, Klaed, ShipClass.Leviathan).Reason);
         Assert.True(Commands.Apply(w, Klaed, new Command.Deploy(ShipClass.Leviathan, null, 1400, 1500)).Ok);
