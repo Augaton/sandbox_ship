@@ -37,7 +37,7 @@ public sealed record BattleSave(BattleSaveInfo Info, World World, BattleView Vie
 public static class BattleSaves
 {
     /// <summary>The layout below; the world's own is checked type by type (StateWire).</summary>
-    public const int FormatVersion = 1;
+    public const int FormatVersion = 3;
     /// <summary>"SSBS", the file's first four bytes.</summary>
     const uint Magic = 0x53425353;
     public const string Extension = ".ssbattle";
@@ -116,14 +116,15 @@ public static class BattleSaves
     static BattleSaveInfo Head(BinaryReader r, out BattleView view)
     {
         if (r.BaseStream.Length < 8 || r.ReadUInt32() != Magic) throw new InvalidDataException(NotASave);
-        if (r.ReadInt32() != FormatVersion) throw new InvalidDataException(OtherVersion);
+        var format = r.ReadInt32();
+        if (format is not (1 or FormatVersion)) throw new InvalidDataException(OtherVersion);
         var version = r.ReadText(64);
         var savedAt = Replays.SaneTime(r.ReadInt64());
         var name = r.ReadText(MaxName * 4);
         var battle = r.ReadText(64);
         var player = r.ReadSide();
         var sandbox = r.ReadBoolean();
-        var options = Replays.ReadOptions(r, Replays.FormatVersion);
+        var options = Replays.ReadOptions(r, format == 1 ? 5 : Replays.FormatVersion);
         var seconds = r.ReadDouble();
         var (x, y, zoom) = (r.ReadDouble(), r.ReadDouble(), r.ReadDouble());
         var count = r.ReadVarint();
@@ -221,8 +222,13 @@ public static class BattleSaves
             f.Queue.TrueForAll(q => Time(q.Remaining, q.Total, q.Cost)) && f.BuildQueue.TrueForAll(q => Time(q.Remaining, q.Total, q.Cost))
             && (f.Researching is not { } job || Time(job.Remaining, job.Total, job.Cost)) && f.ResearchQueue.TrueForAll(j => Time(j.Remaining, j.Total, j.Cost))
             && OnMap(f.RallyX, f.RallyY);
+        bool Happens(HappeningState h) =>
+            Enum.IsDefined(h.Kind) && Enum.IsDefined(h.Last) && w.Factions.ContainsKey(Data.Faction.Errant)
+            && OnMap(h.X, h.Y) && OnMap(h.GoalX, h.GoalY) && Finite(h.Until) && Finite(h.Next) && h.Progress is >= 0 and <= 1
+            && h.Value is >= 0 and <= Happenings.MaxValue && (h.Claim is not Side c || w.Factions.ContainsKey(c));
         var sane = GalaxySave.Complete(w) && w.Origin is not null
             && w.Width is >= World.MinSide and <= World.MaxSide && w.Height is >= World.MinSide and <= World.MaxSide && Finite(w.Time) && w.Time >= 0 && w.StepCount >= 0
+            && (w.Happening is not { } h || Happens(h))
             && w.Factions.ContainsKey(info.Player) && w.Factions.All(f => f.Key == f.Value.Id && Finite(f.Value.Credits) && Finite(f.Value.HullBonus) && f.Value.HullBonus is >= 0 and <= 1 && Queues(f.Value))
             && w.Entities.Consistent() && w.Entities.All(e => e.Id > 0 && e.Id < w.NextId && Known(e) && w.Factions.ContainsKey(e.Side) && Structures.LevelFits(e)
                 && OnMap(e.X, e.Y) && e.Radius is > 0 and <= 2000 && Finite(e.Angle) && Finite(e.Speed) && Finite(e.Hull) && Finite(e.MaxHull) && Finite(e.Shield) && Timers(e)

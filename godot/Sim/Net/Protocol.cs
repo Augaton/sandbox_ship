@@ -156,7 +156,7 @@ public static class Protocol
     /// 43: the lobby's Swap request (two seats exchange their starting places).
     /// 44: the key a player comes back to its seat with (Welcome, Hello).
     /// </summary>
-    public const int Version = 44;
+    public const int Version = 45;
     /// <summary>Where a host listens for players, unless told otherwise.</summary>
     public const int DefaultPort = 24680;
     /// <summary>Where hosts call out to the local network, and the join screen listens.</summary>
@@ -362,6 +362,7 @@ public static class Protocol
                 w.Write((byte)v.FleetCap);
                 w.Write((byte)v.Nomads);
                 w.Write(v.Control);
+                w.Write(v.Events);
                 break;
             default: throw new ArgumentException($"Demande sans format : {q.GetType().Name}");
         }
@@ -378,7 +379,7 @@ public static class Protocol
         7 => new LobbyRequest.Remove(r.ReadVarint()),
         8 => new LobbyRequest.Settings(new LobbySettings(r.ReadEnum<MapKind>(), r.ReadEnum<MapSize>(), r.ReadVarint(), r.ReadBoolean(),
             r.ReadBoolean(), r.ReadVarint(), r.ReadVarint(), r.ReadBoolean(), r.ReadBoolean(), r.ReadEnum<TerrainDensity>(), r.ReadVarint(), r.ReadVarint(), r.ReadVarint(),
-            r.ReadEnum<FleetCap>(), r.ReadEnum<NomadLevel>(), r.ReadBoolean())),
+            r.ReadEnum<FleetCap>(), r.ReadEnum<NomadLevel>(), r.ReadBoolean(), r.ReadBoolean())),
         9 => new LobbyRequest.SetPersonality(r.ReadVarint(), r.ReadEnumOrNone<Personality>()),
         10 => new LobbyRequest.Swap(r.ReadVarint(), r.ReadVarint()),
         var tag => throw new InvalidDataException($"Demande inconnue : {tag}"),

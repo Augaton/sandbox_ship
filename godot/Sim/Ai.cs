@@ -924,7 +924,7 @@ public static class Ai
         var level = Difficulties[ai.Difficulty];
         var def = Personalities.Defs[ai.Personality];
         var ships = Warships(world, f);
-        var ready = ships.Where(e => Ready(world, e) && !ai.Besiegers.Contains(e.Id)).ToList();
+        var ready = ships.Where(e => Ready(world, e) && !ai.Besiegers.Contains(e.Id) && !Happenings.Sent(world, e)).ToList();
         var threat = ThreatTo(world, f, station, level);
         if (threat is null) ai.ThreatSeen = -1;
         else if (ai.ThreatSeen < 0) ai.ThreatSeen = world.Time;
@@ -937,7 +937,7 @@ public static class Ai
         {
             // The whole army once nothing is out; while a wave is out, or if it sees little
             // to stop it, reinforcements by the group, not one by one as they come out of the shipyard.
-            var home = ships.Where(e => e.Order?.Type != OrderType.AttackMove && !Modes.Kept(world, e) && !ai.Besiegers.Contains(e.Id)).ToList();
+            var home = ships.Where(e => e.Order?.Type != OrderType.AttackMove && !Modes.Kept(world, e) && !ai.Besiegers.Contains(e.Id) && !Happenings.Sent(world, e)).ToList();
             var out_ = home.Count < ships.Count;
             var needed = ai.WaveValue * (out_ || army > intel.Army * 1.5 ? ReinforceShare : AllInShare);
             if (home.Count > 0 && home.Sum(ShipValue) >= needed) Strike(world, f, station, home, enemy);

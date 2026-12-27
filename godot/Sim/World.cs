@@ -613,6 +613,7 @@ public sealed class World
     public readonly SpatialGrid Heavies = new();
     /// <summary>The battle mode and what it keeps track of (see Modes).</summary>
     public ModeState Mode = new();
+    public HappeningState? Happening;
     /// <summary>What targeting weighs, gathered once in a step that needs it (see Combat.Pressure).</summary>
     internal readonly Combat.Pressure Pressure = new();
     /// <summary>Steps run so far (not in the web version): a replay applies each command after as many steps as it first came.</summary>

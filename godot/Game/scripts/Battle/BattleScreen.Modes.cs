@@ -14,9 +14,11 @@ public partial class BattleScreen
 {
     /// <summary>The beacons, above the fog: who holds them is no secret.</summary>
     DrawCanvas? modeMarks;
+    DrawCanvas? happeningMarks;
 
     void BuildModeView()
     {
+        happeningMarks = Layer(Depth.Fog + 1, "happenings", DrawHappening);
         if (World.Mode.Beacons.Count > 0) modeMarks = Layer(Depth.Fog + 1, "modes", DrawBeacons);
         else if (World.Mode.Kind == BattleMode.Convoy) modeMarks = Layer(Depth.Fog + 1, "modes", DrawConvoy);
     }
@@ -62,6 +64,7 @@ public partial class BattleScreen
     /// <summary>On the minimap: the beacons and their capture; the flagships, which everyone knows the place of, pulsing.</summary>
     public void DrawModeMarks(CanvasItem g, double sx, double sy)
     {
+        MarkHappening(g, sx, sy);
         var m = World.Mode;
         foreach (var b in m.Beacons)
         {
@@ -106,6 +109,9 @@ public partial class BattleScreen
         string Race(Side s) => Factions.Defs[Worlds.RaceOf(w, s)].Name;
         switch (ev)
         {
+            case HappeningNews n:
+                ShowHappening(n);
+                break;
             case WaveIncoming wi:
                 Alert(Hud.WaveNews(wi.Wave), wi.X, wi.Y, true);
                 if (wi.Boss is not null) Sfx.Play(Sound.Horn);

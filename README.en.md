@@ -29,6 +29,8 @@ The screenshots show the game in French; it plays in English too (Options, Langu
   side that dominates.
 - **Skirmish**, and its variants: Survival (waves of Errants), Zone control (beacons to hold),
   Assault (a fortress to take in time), Regicide (each side has its flagship).
+- **Battle events**: a derelict fleet to claim, an Errant freighter to raid, a stellar flare that drops
+  every shield; on or off in the lobby.
 - **Sandbox**: AI off, plenty of credits, place what you want where you want.
 - **Three playable races**, each with its trait and three heroes: the Kla'ed (weapons +15%), the
   Nairan (shields +40%), the Nautolan (regenerating hulls). The Errants, neutral, guard the raid
