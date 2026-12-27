@@ -39,11 +39,11 @@ public static class Options
     public static Page Shown { get; set; }
 
     /// <summary>What a level of quality sets.</summary>
-    readonly record struct Quality(EffectsAmount Effects, bool Lights, bool SmoothHulls, TurretsShown Turrets, FogQuality Fog)
+    readonly record struct Quality(EffectsAmount Effects, bool Lights, bool Bloom, bool Sharpen, bool SmoothHulls, TurretsShown Turrets, FogQuality Fog)
     {
-        public static Quality Of(Settings s) => new(s.Effects, s.Lights, s.SmoothHulls, s.Turrets, s.Fog);
+        public static Quality Of(Settings s) => new(s.Effects, s.Lights, s.Bloom, s.Sharpen, s.SmoothHulls, s.Turrets, s.Fog);
 
-        public void Set(Settings s) => (s.Effects, s.Lights, s.SmoothHulls, s.Turrets, s.Fog) = (Effects, Lights, SmoothHulls, Turrets, Fog);
+        public void Set(Settings s) => (s.Effects, s.Lights, s.Bloom, s.Sharpen, s.SmoothHulls, s.Turrets, s.Fog) = (Effects, Lights, Bloom, Sharpen, SmoothHulls, Turrets, Fog);
     }
 
     /// <summary>A page's settings, by group; a group without a heading has an empty name.</summary>
@@ -112,21 +112,33 @@ public static class Options
         [
             ("", [make.Choice("Qualité", Pic.Effects, () => "Règle d'un coup tout le détail ci-dessous.", Quality.Of, (s, v) => v.Set(s),
                 [
-                    (new(EffectsAmount.Light, false, false, TurretsShown.NotInCrowds, FogQuality.Light), "Basse"),
+                    (new(EffectsAmount.Light, false, false, false, false, TurretsShown.NotInCrowds, FogQuality.Light), "Basse"),
                     (Quality.Of(Settings.Defaults), "Équilibrée"),
-                    (new(EffectsAmount.Rich, true, true, TurretsShown.Always, FogQuality.Fine), "Maximale"),
+                    (new(EffectsAmount.Rich, true, true, true, true, TurretsShown.Always, FogQuality.Fine), "Maximale"),
                 ], Render.Plating.Smooth)]),
             ("Détail",
             [
                 make.Choice("Fumée, feu et débris", Pic.Effects, () => "Riches : pour une carte graphique dédiée.",
                     s => s.Effects, (s, v) => s.Effects = v, [(EffectsAmount.Light, "Réduits"), (EffectsAmount.Normal, "Normaux"), (EffectsAmount.Rich, "Riches")]),
                 make.Switch("Lueurs", Pic.Effects, () => "La lumière des moteurs, des tirs et des explosions.", s => s.Lights, (s, v) => s.Lights = v),
+                make.Switch("Halo lumineux", Pic.Effects, () => "Ce qui brille déborde autour, comme à travers un objectif.", s => s.Bloom, (s, v) => s.Bloom = v),
                 make.Choice("Style du dessin", Pic.Hulls, () => "Pixels : plus léger. Le changement n'est complet qu'une fois le jeu relancé.",
                     s => s.SmoothHulls, (s, v) => s.SmoothHulls = v, [(false, "Pixels"), (true, "Lisse")], Render.Plating.Smooth),
+                make.Choice("Style des vaisseaux", Pic.Hulls, () => "Militaires : métal nu, blindage et peu de peinture. D'origine : les dessins colorés d'avant. Pris en compte au prochain lancement du jeu.",
+                    s => s.Ships, (s, v) => s.Ships = v, [(ShipStyle.Military, "Militaires"), (ShipStyle.Classic, "D'origine")]),
                 make.Choice("Tourelles de vaisseau", Pic.Turrets, () => $"Au-delà de {Crowd.Hide} vaisseaux moyens ou grands à l'écran, leurs tourelles ne sont plus dessinées. Elles reviennent sous {Crowd.Show}.",
                     s => s.Turrets, (s, v) => s.Turrets = v, [(TurretsShown.Always, "Toujours"), (TurretsShown.NotInCrowds, "Sauf grande bataille")]),
                 make.Choice("Brouillard de guerre", Pic.Fog, () => "Allégé : bords plus flous, redessinés moins souvent, pour soulager la carte graphique. Ce qui est caché le reste.",
                     s => s.Fog, (s, v) => s.Fog = v, [(FogQuality.Fine, "Détaillé"), (FogQuality.Light, "Allégé")]),
+            ]),
+            ("Résolution (AMD FSR 1)",
+            [
+                make.List("Rendu de la bataille", Pic.Scale, () => "En dessous de 100 %, l'image est calculée plus petite puis agrandie par FSR 1 : plus fluide, un peu moins fin. 150 % : plus fin, pour une carte graphique puissante. Marche sur toutes les cartes.",
+                    s => s.Render, (s, v) => s.Render = v, _ => [RenderSize.Performance, RenderSize.Balanced, RenderSize.Quality, RenderSize.Native, RenderSize.Super], v => v switch
+                    {
+                        RenderSize.Performance => "Performance (50 %)", RenderSize.Balanced => "Équilibré (59 %)", RenderSize.Quality => "Qualité (67 %)", RenderSize.Super => "Suréchantillonné (150 %)", _ => "Natif (100 %)",
+                    }),
+                make.Switch("Netteté", Pic.Hulls, () => "Le filtre de netteté de FSR (RCAS), en style « Lisse ». Toujours actif quand l'image est agrandie.", s => s.Sharpen, (s, v) => s.Sharpen = v),
             ]),
             // Which one draws, on a computer with two: the engine takes the dedicated one unless told otherwise (--gpu-index).
             ("Matériel", [make.Shown("Carte graphique", Pic.Effects, () => "Celle qui dessine le jeu.", RenderingServer.GetVideoAdapterName())]),

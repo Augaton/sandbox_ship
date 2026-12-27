@@ -529,6 +529,7 @@ public partial class BattleScreen
     readonly Vector4[] blazeLights = new Vector4[Plating.Blazes];
     /// <summary>Whether the hulls may still be lit: at first too, their material being shared with the battle before.</summary>
     bool blazing = true;
+    const double WaveLife = 0.8;
 
     void LightUp(Vector2 at, Vector2 drift, float size, double life)
     {
@@ -559,6 +560,11 @@ public partial class BattleScreen
             var left = 1 - age / b.Life;
             var flicker = 0.85 + 0.15 * Math.Sin(age * 47 + b.Reach);
             var at = b.At + b.Drift * (float)age;
+            if (b.Reach > 240 && age < WaveLife && Zoom >= LodIcons)
+            {
+                var spent = (float)(age / WaveLife);
+                lens.Wave(ScreenPoint(at), b.Reach * (0.15f + 1.1f * spent) * Zoom, Math.Min(9, b.Reach * 0.03f * Zoom) * (1 - spent) * (1 - spent));
+            }
             blazeLights[i] = new Vector4(at.X, at.Y, b.Reach, (float)(left * flicker));
         }
         Plating.Light(blazeLights);

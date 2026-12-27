@@ -56,6 +56,7 @@ public partial class BattleScreen : Node
     public Vector2 Center;
     public float Zoom = 1;
     Camera2D camera = null!;
+    Render.Lens lens = null!;
     Backdrop backdrop = null!;
     double shakeUntil, shakeIntensity, shakeFor;
     /// <summary>Whether the shake dies down over its time rather than stopping short.</summary>
@@ -150,6 +151,8 @@ public partial class BattleScreen : Node
             CenterOn(view.X, view.Y);
             Zoom = Selection.Zooms.MinBy(z => Math.Abs(z - view.Zoom));
         }
+        lens = new Render.Lens(worldRoot, backdrop);
+        AddChild(lens);
         Controls = new Selection(this);
         AddChild(Controls);
         if (o.Resume is not null) Controls.Groups = new(o.Resume.View.Groups);
@@ -739,6 +742,8 @@ public partial class BattleScreen : Node
     }
 
     /// <summary>The world point under a screen point.</summary>
+    Vector2 ScreenPoint(Vector2 world) => (world - Center) * Zoom + ScreenSize / 2;
+
     public Vector2 WorldPoint(Vector2 screen) => Center + (screen - ScreenSize / 2) / Zoom;
 
     /// <summary>The world rectangle on screen this frame.</summary>

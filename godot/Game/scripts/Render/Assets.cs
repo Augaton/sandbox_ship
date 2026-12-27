@@ -81,6 +81,9 @@ public static class Assets
         async Task NextFrame() => await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
         // The neutral Errants too, every class of theirs: they have no pack.
         var jobs = Enum.GetValues<Faction>().SelectMany(f => ShipForge.Classes(f).Select(c => (F: f, C: c))).ToArray();
+        if (Military) jobs = [.. jobs.Where(j => !Warships.Has(j.F, j.C))];
+        var hulls = Military ? Factions.All.SelectMany(f => Warships.Classes(f).Select(c => (F: f, C: c))).ToArray() : [];
+        var laid = new (Warship Ship, byte[] Flames)[hulls.Length];
         var forged = new ShipForge.Sprites?[jobs.Length];
         // Stations, parts and buildings too, in the same batch.
         var works = StructureWorks();
@@ -88,7 +91,7 @@ public static class Assets
         var fire = Task.Run(() => FxFrames.Sheet(Smooth));
         var globe = Task.Run(() => Smooth ? Globe.Map() : []);
         var built = new ShipForge.Built?[works.Count];
-        var total = jobs.Length + works.Count;
+        var total = jobs.Length + works.Count + hulls.Length;
         var done = 0;
         var quitting = false;
         var forging = Task.Run(() => Parallel.For(0, total, (i, loop) =>
@@ -99,7 +102,13 @@ public static class Assets
                 return;
             }
             if (i < jobs.Length) forged[i] = ShipForge.Forge(jobs[i].C, jobs[i].F);
-            else built[i - jobs.Length] = works[i - jobs.Length].Make();
+            else if (i < jobs.Length + works.Count) built[i - jobs.Length] = works[i - jobs.Length].Make();
+            else
+            {
+                var (f, c) = hulls[i - jobs.Length - works.Count];
+                var ship = Warships.Build(f, c);
+                laid[i - jobs.Length - works.Count] = (ship, Warships.Flames(ship, f, JetFrames));
+            }
             Interlocked.Increment(ref done);
         }));
         // Quitting while it forges: it makes engine images, so it ends before the engine does, or
@@ -153,6 +162,7 @@ public static class Assets
         if (Smooth) PlanetView.Load(await globe);
         // Textures are made here, on the main thread; they replace the packs' looks of those classes.
         for (var i = 0; i < jobs.Length; i++) Forged(jobs[i].F, jobs[i].C, forged[i]);
+        for (var i = 0; i < hulls.Length; i++) Launched(hulls[i].F, hulls[i].C, laid[i].Ship, laid[i].Flames);
         foreach (var f in Enum.GetValues<Faction>())
         {
             var key = $"gen-{f.ToString().ToLowerInvariant()}-starlance";
@@ -178,6 +188,7 @@ public static class Assets
         Pack();
         reliefs.Clear();
         fines.Clear();
+        drawn.Clear();
         // The pixels and the reliefs are of no more use: .NET would keep their room reserved (as Music does after its render).
         GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
         foreach (var img in pixels.Values) img.Dispose();
@@ -460,6 +471,9 @@ public static class Assets
     /// not, which spares a modest machine their time and 110 MB; turned on then, it takes a new start.
     /// </summary>
     static readonly bool Smooth = Core.Settings.Current.SmoothHulls;
+    public static readonly bool Military = Core.Settings.Current.Ships == Core.ShipStyle.Military;
+    const int JetFrames = 6;
+    static readonly Dictionary<string, (byte[] Color, byte[] Facing)> drawn = [];
     /// <summary>Whether hulls are drawn smooth now.</summary>
     public static bool SmoothNow => Smooth && Core.Settings.Current.SmoothHulls;
 
@@ -609,7 +623,7 @@ public static class Assets
             var (key, rgba, w, h) = sprites[i];
             var lit = key.StartsWith("gen-", StringComparison.Ordinal);
             built[i] = Relief.Build(rgba, w, h, lit, i);
-            if (Smooth) fine[i] = Refine.Build(rgba, w, h, lit, i);
+            if (Smooth) fine[i] = drawn.TryGetValue(key, out var own) ? own : Refine.Build(rgba, w, h, lit, i);
         }));
         while (!work.IsCompleted) await nextFrame();
         await work;
@@ -915,6 +929,16 @@ public static class Assets
             foreach (var part in new[] { "base", "engine" }) pixels[$"{key}-{part}"].SavePng($"{dir}/{key}-{part}.png");
         }
         ships[(f, c)] = new Look([new Layer($"{key}-base", 1.25)], $"{key}-engine", false);
+    }
+
+    static void Launched(Faction f, ShipClass c, Warship s, byte[] flames)
+    {
+        var key = $"gen-{f.ToString().ToLowerInvariant()}-{c.ToString().ToLowerInvariant()}-hull";
+        Add($"{key}-base", Image.CreateFromData(s.W, s.H, false, Image.Format.Rgba8, s.Sprite), s.W, s.H, 1);
+        Add($"{key}-engine", Image.CreateFromData(s.W * JetFrames, s.H, false, Image.Format.Rgba8, flames), s.W, s.H, JetFrames);
+        if (Smooth) drawn[$"{key}-base"] = (s.Color, s.Facing);
+        if (Core.Dev.Dump is string dir) pixels[$"{key}-base"].SavePng($"{dir}/{key}-base.png");
+        ships[(f, c)] = new Look([new Layer($"{key}-base", OpaqueSize($"{key}-base") / (s.PerUnit * 2 * Ships.Defs[c].Radius))], $"{key}-engine", false);
     }
 
     // Effect textures, white or colored, drawn once.

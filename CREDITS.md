@@ -45,3 +45,11 @@ l'attribution ; elle est dans `godot/Game/assets/credits/LICENSE-godot-logo.txt`
 
 Modification : le mot « GODOT » et la ligne « Game engine » sont éclaircis pour se lire sur
 le fond sombre du jeu.
+
+L'agrandissement et la netteté de l'image (`godot/Game/scripts/Render/Lens.cs`) sont portés du
+code d'AMD FidelityFX Super Resolution 1 ; sa licence est dans
+`godot/Game/assets/credits/LICENSE-amd-fsr1.txt`.
+
+| Œuvre | Auteur | Licence | Lien |
+|---|---|---|---|
+| FidelityFX Super Resolution 1 (EASU, RCAS) | Advanced Micro Devices | MIT | <https://github.com/GPUOpen-Effects/FidelityFX-FSR> |

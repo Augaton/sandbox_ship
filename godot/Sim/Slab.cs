@@ -1,0 +1,471 @@
+namespace SandboxShip.Sim;
+
+public enum Metal : byte { None, Steel, Dark, Bright, Deck, Void, Glass, Lamp, Flare, Core }
+
+public readonly record struct Rgb(float R, float G, float B)
+{
+    public static Rgb operator *(Rgb c, float k) => new(c.R * k, c.G * k, c.B * k);
+    public Rgb To(Rgb o, float t) => new(R + (o.R - R) * t, G + (o.G - G) * t, B + (o.B - B) * t);
+}
+
+public sealed record Livery(Rgb Steel, Rgb Dark, Rgb Paint, Rgb Lamp, Rgb Flare);
+
+public sealed class Slab
+{
+    const int Extra = 2, Dense = Refine.Fineness * Extra;
+
+    public readonly record struct Zone(int X0, int Y0, int W, int H, float[] D, bool Twin);
+
+    public int Width { get; }
+    public int Height { get; }
+    public double PerUnit { get; }
+    public double Pixel => 1 / PerUnit;
+    public List<(double X, double Y, double R)> Nozzles { get; } = [];
+
+    readonly int gw, gh, seed;
+    readonly double scale;
+    readonly float[] z, tone, paint, bright, heat;
+    readonly Metal[] mat;
+
+    public Slab(double halfWidth, double halfLength, double perUnit, int seed)
+    {
+        (PerUnit, this.seed, scale) = (perUnit, seed, perUnit * Dense);
+        Width = 2 * (int)Math.Ceiling(halfWidth * perUnit);
+        Height = 2 * (int)Math.Ceiling(halfLength * perUnit);
+        (gw, gh) = (Width * Dense, Height * Dense);
+        var n = gw * gh;
+        (z, tone, paint, bright, heat, mat) = (new float[n], new float[n], new float[n], new float[n], new float[n], new Metal[n]);
+        Array.Fill(tone, 1);
+    }
+
+    Slab(Slab from, int width, int height)
+    {
+        (PerUnit, seed, scale, Width, Height, gw, gh, Nozzles) = (from.PerUnit, from.seed, from.scale, width, height, width * Dense, height * Dense, from.Nozzles);
+        var (dx, dy) = ((from.gw - gw) / 2, (from.gh - gh) / 2);
+        T[] Cut<T>(T[] all)
+        {
+            var part = new T[gw * gh];
+            for (var y = 0; y < gh; y++) Array.Copy(all, (y + dy) * from.gw + dx, part, y * gw, gw);
+            return part;
+        }
+        (z, tone, paint, bright, heat, mat) = (Cut(from.z), Cut(from.tone), Cut(from.paint), Cut(from.bright), Cut(from.heat), Cut(from.mat));
+    }
+
+    public Slab Trim(double room)
+    {
+        var (mx, my) = (0, 0);
+        for (var y = 0; y < gh; y++)
+        {
+            for (var x = 0; x < gw; x++)
+            {
+                if (mat[y * gw + x] == Metal.None) continue;
+                (mx, my) = (Math.Max(mx, Math.Max(x + 1 - gw / 2, gw / 2 - x)), Math.Max(my, Math.Max(y + 1 - gh / 2, gh / 2 - y)));
+            }
+        }
+        var w = Math.Min(Width, 2 * ((mx + Dense - 1) / Dense + 1));
+        var h = Math.Min(Height, 2 * ((my + Dense - 1) / Dense + 1 + (int)(room * PerUnit)));
+        return new Slab(this, w, h);
+    }
+
+    double WorldX(int i) => (i + 0.5 - gw / 2.0) / scale;
+    double WorldY(int j) => (j + 0.5 - gh / 2.0) / scale;
+
+    Zone Make(double x0, double y0, double x1, double y1, bool twin, Func<double, double, double> inside)
+    {
+        var (i0, i1) = (Math.Max(0, (int)Math.Floor(x0 * scale + gw / 2.0)), Math.Min(gw, (int)Math.Ceiling(x1 * scale + gw / 2.0)));
+        var (j0, j1) = (Math.Max(0, (int)Math.Floor(y0 * scale + gh / 2.0)), Math.Min(gh, (int)Math.Ceiling(y1 * scale + gh / 2.0)));
+        var (w, h) = (Math.Max(0, i1 - i0), Math.Max(0, j1 - j0));
+        var d = new float[w * h];
+        for (var j = 0; j < h; j++)
+            for (var i = 0; i < w; i++) d[j * w + i] = (float)inside(WorldX(i0 + i), WorldY(j0 + j));
+        return new Zone(i0, j0, w, h, d, twin);
+    }
+
+    public Zone Shape(bool twin, params (double X, double Y)[] p)
+    {
+        var n = p.Length;
+        double Inside(double x, double y)
+        {
+            var (best, odd) = (double.MaxValue, false);
+            for (int i = 0, j = n - 1; i < n; j = i++)
+            {
+                var (ex, ey) = (p[j].X - p[i].X, p[j].Y - p[i].Y);
+                var (wx, wy) = (x - p[i].X, y - p[i].Y);
+                var t = Math.Clamp((wx * ex + wy * ey) / (ex * ex + ey * ey + 1e-12), 0, 1);
+                var (dx, dy) = (wx - ex * t, wy - ey * t);
+                best = Math.Min(best, dx * dx + dy * dy);
+                if ((p[i].Y > y) != (p[j].Y > y) && x < (p[j].X - p[i].X) * (y - p[i].Y) / (p[j].Y - p[i].Y) + p[i].X) odd = !odd;
+            }
+            return odd ? Math.Sqrt(best) : -Math.Sqrt(best);
+        }
+        return Make(p.Min(q => q.X), p.Min(q => q.Y), p.Max(q => q.X), p.Max(q => q.Y), twin, Inside);
+    }
+
+    public Zone Body(params (double X, double Y)[] half) => Shape(false, [.. half, .. half.Reverse().Select(p => (-p.X, p.Y))]);
+
+    public Zone Box(double cx, double y0, double y1, double half, double cut = 0) => cut <= 0
+        ? Shape(cx > 0, (cx - half, y0), (cx + half, y0), (cx + half, y1), (cx - half, y1))
+        : Shape(cx > 0, (cx - half + cut, y0), (cx + half - cut, y0), (cx + half, y0 + cut), (cx + half, y1 - cut), (cx + half - cut, y1), (cx - half + cut, y1), (cx - half, y1 - cut), (cx - half, y0 + cut));
+
+    public Zone Disc(double cx, double cy, double r) => Make(cx - r, cy - r, cx + r, cy + r, cx > 0, (x, y) => r - Math.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)));
+
+    public Zone Bar(double ax, double ay, double bx, double by, double r)
+    {
+        var (ex, ey) = (bx - ax, by - ay);
+        var len = ex * ex + ey * ey + 1e-9;
+        return Make(Math.Min(ax, bx) - r, Math.Min(ay, by) - r, Math.Max(ax, bx) + r, Math.Max(ay, by) + r, ax > 0 || bx > 0, (x, y) =>
+        {
+            var t = Math.Clamp(((x - ax) * ex + (y - ay) * ey) / len, 0, 1);
+            var (dx, dy) = (x - ax - ex * t, y - ay - ey * t);
+            return r - Math.Sqrt(dx * dx + dy * dy);
+        });
+    }
+
+    void Each(Zone a, Action<int, float> act)
+    {
+        for (var j = 0; j < a.H; j++)
+        {
+            var row = (a.Y0 + j) * gw;
+            for (var i = 0; i < a.W; i++)
+            {
+                var d = a.D[j * a.W + i];
+                if (d <= 0) continue;
+                act(row + a.X0 + i, d);
+                if (a.Twin) act(row + gw - 1 - a.X0 - i, d);
+            }
+        }
+    }
+
+    static bool Hard(Metal m) => m is Metal.Steel or Metal.Dark or Metal.Bright or Metal.Deck;
+
+    void Set(int i, float height, Metal m, float shade)
+    {
+        if (mat[i] != Metal.None && height <= z[i]) return;
+        (z[i], mat[i], tone[i], paint[i], heat[i]) = (height, m, shade, 0, 0);
+    }
+
+    public Zone Rise(Zone a, double height, double bevel, Metal m = Metal.Steel, double shade = 1)
+    {
+        var (h, b, s) = ((float)height, (float)bevel, (float)shade);
+        Each(a, (i, d) => Set(i, h - Math.Max(0, b - d), m, s));
+        return a;
+    }
+
+    public void Tube(double ax, double ay, double bx, double by, double r, double height, Metal m = Metal.Dark, double shade = 1)
+    {
+        var (h, q, s) = ((float)height, (float)r, (float)shade);
+        Each(Bar(ax, ay, bx, by, r), (i, d) => Set(i, h + MathF.Sqrt(Math.Max(0, q * q - (q - d) * (q - d))), m, s));
+    }
+
+    public void Dome(double cx, double cy, double r, double height, double swell, Metal m, double shade = 1)
+    {
+        var (h, q, k, s) = ((float)height, (float)r, (float)swell, (float)shade);
+        Each(Disc(cx, cy, r), (i, d) => Set(i, h + k * MathF.Sqrt(Math.Max(0, q * q - (q - d) * (q - d))), m, s));
+    }
+
+    public void Sink(Zone a, double depth, Metal? m = null)
+    {
+        var (f, soft) = ((float)depth, (float)(0.6 * Pixel));
+        Each(a, (i, d) =>
+        {
+            if (mat[i] == Metal.None) return;
+            z[i] -= f * Math.Min(1, d / soft);
+            if (m is { } o) (mat[i], paint[i]) = (o, 0);
+        });
+    }
+
+    public void Rim(Zone a, double inset, double width, double depth)
+    {
+        var (c, w, f) = ((float)inset, (float)(width / 2), (float)depth);
+        Each(a, (i, d) =>
+        {
+            if (Hard(mat[i])) z[i] -= f * Math.Clamp((w - Math.Abs(d - c)) / w * 1.6f, 0, 1);
+        });
+    }
+
+    public void Color(Zone a, double strength = 1)
+    {
+        var s = (float)strength;
+        Each(a, (i, _) =>
+        {
+            if (Hard(mat[i])) paint[i] = s;
+        });
+    }
+
+    public void Shade(Zone a, double k)
+    {
+        var s = (float)k;
+        Each(a, (i, _) => tone[i] *= s);
+    }
+
+    public void Scorch(Zone a, double most, double reach)
+    {
+        var (s, r) = ((float)most, (float)reach);
+        Each(a, (i, d) => heat[i] = Math.Max(heat[i], s * Math.Min(1, d / r)));
+    }
+
+    public void Light(Zone a, Metal m, double power = 1)
+    {
+        var p = (float)power;
+        Each(a, (i, _) =>
+        {
+            if (mat[i] == Metal.None) return;
+            (mat[i], bright[i]) = (m, p);
+        });
+    }
+
+    public void Panels(Zone a, double wide, double tall, double line, double depth, double inset, int salt)
+    {
+        var (half, f) = ((float)(line / 2), (float)depth);
+        for (var j = 0; j < a.H; j++)
+        {
+            var y = WorldY(a.Y0 + j);
+            var row = (int)Math.Floor(y / tall);
+            var fy = (y / tall - row) * tall;
+            var shift = Cell(row, 3, salt) * wide;
+            for (var i = 0; i < a.W; i++)
+            {
+                if (a.D[j * a.W + i] <= inset) continue;
+                var ax = Math.Abs(WorldX(a.X0 + i)) + shift;
+                var col = (int)Math.Floor(ax / wide);
+                var fx = (ax / wide - col) * wide;
+                var near = (float)Math.Min(Math.Min(fx, wide - fx), Math.Min(fy, tall - fy));
+                var roll = Cell(col, row, salt);
+                var plate = roll > 0.93 ? 1.17f : roll < 0.08 ? 0.8f : 0.93f + 0.14f * (float)roll;
+                var cut = f * Math.Clamp((half - near) / half * 1.6f, 0, 1);
+                Work(a.X0 + i);
+                if (a.Twin) Work(gw - 1 - a.X0 - i);
+                void Work(int x)
+                {
+                    var k = (a.Y0 + j) * gw + x;
+                    if (!Hard(mat[k])) return;
+                    tone[k] *= plate;
+                    z[k] -= cut;
+                }
+            }
+        }
+    }
+
+    public double TopAt(double x, double y)
+    {
+        var (i, j) = ((int)(x * scale + gw / 2.0), (int)(y * scale + gh / 2.0));
+        return i < 0 || j < 0 || i >= gw || j >= gh || mat[j * gw + i] == Metal.None ? double.NaN : z[j * gw + i];
+    }
+
+    public void Fit(Zone a, double unit, double share, Random rand)
+    {
+        var count = (int)(a.D.Count(d => d > 0) / (scale * scale) / (unit * unit) * share);
+        for (var n = 0; n < count; n++)
+        {
+            var (i, j) = (rand.Next(Math.Max(1, a.W)), rand.Next(Math.Max(1, a.H)));
+            var kind = rand.Next(7);
+            var (sw, sh) = (unit * (0.35 + rand.NextDouble() * 0.6), unit * (0.4 + rand.NextDouble() * 0.9));
+            if (a.W * a.H == 0 || a.D[j * a.W + i] < Math.Max(sw, sh) + 0.4 * Pixel) continue;
+            var (x, y) = (Math.Abs(WorldX(a.X0 + i)), WorldY(a.Y0 + j));
+            if (x < sw) x = 0;
+            var top = TopAt(x, y);
+            if (double.IsNaN(top) || !Hard(mat[(a.Y0 + j) * gw + a.X0 + i])) continue;
+            switch (kind)
+            {
+                case 0:
+                case 1:
+                    Rise(Box(x, y - sh, y + sh, sw, sw * 0.3), top + unit * 0.35, unit * 0.2, kind == 0 ? Metal.Dark : Metal.Steel, 0.9 + rand.NextDouble() * 0.25);
+                    break;
+                case 2:
+                    Sink(Box(x, y - sh, y + sh, sw), unit * 0.25, Metal.Dark);
+                    for (var k = y - sh + Pixel; k < y + sh; k += 1.5 * Pixel) Rise(Box(x, k, k + 0.6 * Pixel, sw), top + unit * 0.02, 0.1 * Pixel, Metal.Dark, 1.25);
+                    break;
+                case 3:
+                    Rim(Disc(x, y, sw), sw * 0.25, Pixel * 0.8, unit * 0.2);
+                    break;
+                case 4:
+                    Tube(x, y - sh * 1.4, x, y + sh * 1.4, Math.Max(0.5 * Pixel, unit * 0.12), top, Metal.Bright, 0.85);
+                    break;
+                case 5:
+                    Dome(x, y, sw * 0.6, top, 0.6, Metal.Steel, 1.1);
+                    break;
+                default:
+                    Rim(Box(x, y - sh, y + sh, sw), Pixel * 0.6, Pixel * 0.8, unit * 0.2);
+                    break;
+            }
+        }
+    }
+
+    static double Cell(int x, int y, int salt)
+    {
+        unchecked
+        {
+            var h = (uint)(x * 374761393 + y * 668265263 + salt * 1274126177);
+            h = (h ^ (h >> 13)) * 1274126177;
+            return ((h ^ (h >> 16)) & 0xffffff) / (double)0xffffff;
+        }
+    }
+
+    float[] Blur(float[] from, int r)
+    {
+        var (a, b) = (from, new float[from.Length]);
+        var c = new float[from.Length];
+        for (var pass = 0; pass < 2; pass++)
+        {
+            for (var y = 0; y < gh; y++)
+            {
+                float sum = 0;
+                var row = y * gw;
+                for (var x = -r; x < gw; x++)
+                {
+                    if (x + r < gw) sum += a[row + x + r];
+                    if (x - r - 1 >= 0) sum -= a[row + x - r - 1];
+                    if (x >= 0) b[row + x] = sum / (2 * r + 1);
+                }
+            }
+            var sums = new float[gw];
+            for (var y = -r; y < gh; y++)
+            {
+                if (y + r < gh) for (var x = 0; x < gw; x++) sums[x] += b[(y + r) * gw + x];
+                if (y - r - 1 >= 0) for (var x = 0; x < gw; x++) sums[x] -= b[(y - r - 1) * gw + x];
+                if (y >= 0) for (var x = 0; x < gw; x++) c[y * gw + x] = sums[x] / (2 * r + 1);
+            }
+            a = c;
+        }
+        return c;
+    }
+
+    static float Ease(float from, float to, float v)
+    {
+        var t = Math.Clamp((v - from) / (to - from), 0, 1);
+        return t * t * (3 - 2 * t);
+    }
+
+    public (byte[] Sprite, byte[] Color, byte[] Facing) Render(Livery livery)
+    {
+        var n = gw * gh;
+        var u = (float)Pixel;
+        var there = new float[n];
+        var flame = new float[n];
+        for (var i = 0; i < n; i++)
+        {
+            there[i] = mat[i] == Metal.None ? 0 : 1;
+            if (mat[i] is Metal.Lamp or Metal.Flare or Metal.Core) flame[i] = bright[i];
+        }
+        var (nearMask, wideMask) = (Blur(there, Dense / 2), Blur(there, Dense * 3));
+        var (near, wide) = (Blur(z, Dense / 2), Blur(z, Dense * 3));
+        var halo = Blur(flame, Dense);
+        var (red, green, blue, nx, ny) = (new float[n], new float[n], new float[n], new float[n], new float[n]);
+        const float SunX = (float)Relief.SunX, SunY = (float)Relief.SunY, SunZ = (float)Relief.SunZ;
+        var step = (float)(2 / scale);
+        for (var y = 0; y < gh; y++)
+        {
+            for (var x = 0; x < gw; x++)
+            {
+                var i = y * gw + x;
+                if (there[i] == 0) continue;
+                float At(int k, bool ok) => ok && there[k] > 0 ? z[k] : z[i] - 0.35f * step;
+                var gx = (At(i + 1, x + 1 < gw) - At(i - 1, x > 0)) / step;
+                var gy = (At(i + gw, y + 1 < gh) - At(i - gw, y > 0)) / step;
+                (gx, gy) = (Math.Clamp(gx, -1.6f, 1.6f) * 0.8f, Math.Clamp(gy, -1.6f, 1.6f) * 0.8f);
+                var len = MathF.Sqrt(gx * gx + gy * gy + 1);
+                (nx[i], ny[i]) = (-gx / len, -gy / len);
+                var kind = mat[i];
+                if (kind is Metal.Lamp or Metal.Flare or Metal.Core or Metal.Glass)
+                {
+                    var hue = kind switch { Metal.Lamp => livery.Lamp, Metal.Flare => livery.Flare, Metal.Core => new Rgb(1f, 0.34f, 0.16f), _ => new Rgb(0.10f, 0.17f, 0.24f) };
+                    var white = Math.Clamp(bright[i] - 1, 0, 1);
+                    var c = hue.To(new Rgb(1, 1, 1), white) * Math.Min(1, 0.25f + 0.75f * bright[i]);
+                    if (kind == Metal.Glass) c = hue.To(new Rgb(0.55f, 0.72f, 0.85f), Ease(0.5f, 1.0f, nx[i] * SunX + ny[i] * SunY + SunZ / len));
+                    (red[i], green[i], blue[i]) = (c.R, c.G, c.B);
+                    continue;
+                }
+                var (wx, wy) = (x / (double)Dense, y / (double)Dense);
+                var mx = Math.Abs(wx - Width / 2.0) + (wx < Width / 2.0 ? 91 : 0);
+                var mottle = (float)Noise.Fbm(mx * 0.16, wy * 0.16, seed) - 0.5f;
+                var streak = (float)Noise.At(mx * 1.1, wy * 0.07, seed + 5) - 0.5f;
+                var grain = (float)Noise.At(mx * 2.3, wy * 2.3, seed + 9) - 0.5f;
+                var baseTone = kind switch
+                {
+                    Metal.Dark => livery.Dark,
+                    Metal.Bright => livery.Steel.To(new Rgb(0.80f, 0.81f, 0.82f), 0.5f),
+                    Metal.Deck => livery.Dark.To(livery.Steel, 0.35f),
+                    Metal.Void => new Rgb(0.03f, 0.032f, 0.04f),
+                    _ => livery.Steel,
+                };
+                var body = baseTone * (tone[i] * (1 + 0.30f * mottle + 0.20f * streak + 0.10f * grain));
+                var rise = (z[i] - near[i] / nearMask[i]) / u;
+                var worn = Ease(0.05f, 0.34f, rise) * (kind == Metal.Void ? 0 : 1);
+                if (paint[i] > 0)
+                {
+                    var chip = Ease(0.02f, 0.10f, mottle + 0.35f * grain + 0.8f * worn - 0.12f);
+                    body = body.To(livery.Paint * (tone[i] * (1 + 0.35f * mottle + 0.25f * streak)), paint[i] * (1 - 0.85f * chip));
+                }
+                body = body.To(new Rgb(0.70f, 0.71f, 0.72f), 0.42f * worn);
+                if (heat[i] > 0)
+                {
+                    var h = heat[i];
+                    var burnt = h < 0.5f ? new Rgb(0.46f, 0.34f, 0.22f) : new Rgb(0.46f, 0.34f, 0.22f).To(new Rgb(0.24f, 0.27f, 0.42f), (h - 0.5f) * 2);
+                    body = body.To(burnt, Math.Min(0.7f, h) * (0.8f + 0.6f * mottle));
+                }
+                var crease = Math.Clamp((near[i] / nearMask[i] - z[i]) / u * 0.9f, 0, 0.55f);
+                var shut = Math.Clamp((wide[i] / wideMask[i] - z[i]) / (6 * u) * 0.8f, 0, 0.5f);
+                body = body.To(new Rgb(0.09f, 0.075f, 0.06f), 0.5f * crease);
+                var lit = nx[i] * SunX + ny[i] * SunY + SunZ / len;
+                var sun = Math.Clamp(1 + Refine.Gain * (lit - SunZ), Refine.Darkest, Refine.Brightest);
+                var k = sun * (1 - crease) * (1 - shut);
+                var g = halo[i] * 1.1f;
+                var glow = flame[i] > 0 ? default : livery.Lamp.To(livery.Flare, 0.5f) * Math.Min(0.6f, g);
+                (red[i], green[i], blue[i]) = (body.R * k + glow.R * 0.6f, body.G * k + glow.G * 0.6f, body.B * k + glow.B * 0.6f);
+            }
+        }
+        return Shrink(there, red, green, blue, nx, ny);
+    }
+
+    (byte[], byte[], byte[]) Shrink(float[] there, float[] red, float[] green, float[] blue, float[] nx, float[] ny)
+    {
+        const int K = Refine.Fineness;
+        var (fw, fh) = (Width * K, Height * K);
+        var (color, facing, sprite) = (new byte[fw * fh * 4], new byte[fw * fh * 2], new byte[Width * Height * 4]);
+        static byte Tone(float v) => (byte)Math.Clamp(v * 255 + 0.5f, 0, 255);
+        static byte Signed(float v) => (byte)Math.Clamp(MathF.Round(127.5f + 127.5f * v), 0, 255);
+        for (var y = 0; y < fh; y++)
+        {
+            for (var x = 0; x < fw; x++)
+            {
+                float a = 0, r = 0, g = 0, b = 0, p = 0, q = 0;
+                for (var j = 0; j < Extra; j++)
+                {
+                    for (var i = 0; i < Extra; i++)
+                    {
+                        var k = (y * Extra + j) * gw + x * Extra + i;
+                        if (there[k] == 0) continue;
+                        (a, r, g, b, p, q) = (a + 1, r + red[k], g + green[k], b + blue[k], p + nx[k], q + ny[k]);
+                    }
+                }
+                var at = y * fw + x;
+                if (a == 0)
+                {
+                    (facing[at * 2], facing[at * 2 + 1]) = (Signed(0), Signed(0));
+                    continue;
+                }
+                (color[at * 4], color[at * 4 + 1], color[at * 4 + 2], color[at * 4 + 3]) = (Tone(r / a), Tone(g / a), Tone(b / a), Tone(a / (Extra * Extra)));
+                (facing[at * 2], facing[at * 2 + 1]) = (Signed(p / a), Signed(q / a));
+            }
+        }
+        for (var y = 0; y < Height; y++)
+        {
+            for (var x = 0; x < Width; x++)
+            {
+                int a = 0, r = 0, g = 0, b = 0;
+                for (var j = 0; j < K; j++)
+                {
+                    for (var i = 0; i < K; i++)
+                    {
+                        var k = ((y * K + j) * fw + x * K + i) * 4;
+                        (r, g, b, a) = (r + color[k] * color[k + 3], g + color[k + 1] * color[k + 3], b + color[k + 2] * color[k + 3], a + color[k + 3]);
+                    }
+                }
+                if (a < 128 * K * K) continue;
+                var at = (y * Width + x) * 4;
+                (sprite[at], sprite[at + 1], sprite[at + 2], sprite[at + 3]) = ((byte)(r / a), (byte)(g / a), (byte)(b / a), 255);
+            }
+        }
+        return (sprite, color, facing);
+    }
+}

@@ -427,6 +427,7 @@ public partial class GalaxyScreen : Node
         }
         over = new DrawCanvas { OnDraw = DrawOver };
         map.AddChild(over);
+        AddChild(new Lens(null, null, crisp: false));
 
         Hud = new GalaxyHud(this);
         AddChild(Hud);
