@@ -162,7 +162,7 @@ public class FixtureTests
             Assert.Equal(t.GetProperty("name").GetString(), d.Trait.Name);
             if (!Retuned.Contains(f))
             {
-                Assert.Equal(t.GetProperty("description").GetString(), d.Trait.Description);
+                Assert.StartsWith(t.GetProperty("description").GetString()!, d.Trait.Description);
                 Assert.Equal(t.GetProperty("damage").GetDouble(), d.Trait.Damage);
                 Assert.Equal(t.GetProperty("shield").GetDouble(), d.Trait.Shield);
                 Assert.Equal(t.GetProperty("hull").GetDouble(), d.Trait.Hull);

@@ -160,7 +160,7 @@ public static partial class GalaxyAi
         // Classes at their limit are left out: wanting one would block every other purchase.
         // Nor those whose order would not fit under the fleet cap: it buys what it may, or nothing.
         var room = FleetRoom(g, side);
-        var options = Ships.All.Where(c => weights.ContainsKey(c) && planet.Station >= Ships.Defs[c].MinStationLevel
+        var options = Ships.All.Where(c => weights.ContainsKey(c) && Ships.Builds(g.Factions[side].Race, c) && planet.Station >= Ships.Defs[c].MinStationLevel
             && OrderWeight(GalaxyBuild.Ship(c)) <= room
             && (c != ShipClass.Stealth || ClassCount(g, side, c) < GhostCell)
             && (Ships.Defs[c].Limit is not int limit || ClassCount(g, side, c) < limit)).ToList();

@@ -33,7 +33,9 @@ The screenshots show the game in French; it plays in English too (Options, Langu
   every shield; on or off in the lobby.
 - **Sandbox**: AI off, plenty of credits, place what you want where you want.
 - **Three playable races**, each with its trait and three heroes: the Kla'ed (weapons +15%), the
-  Nairan (shields +40%), the Nautolan (regenerating hulls). The Errants, neutral, guard the raid
+  Nairan (shields +40%), the Nautolan (regenerating hulls). Four classes are exclusive: the Rammer to
+  the Kla'ed, the Stealth cruiser and the Jammer to the Nairan, the Bulwark to the Nautolan; other
+  races only get them as mercenaries. The Errants, neutral, guard the raid
   sites.
 - **Eighteen ship classes**, from the scout to the Colossus. The big ones have destructible
   parts: turrets, engines, shield generators, hangars. Bullets, lasers, torpedoes, rays,

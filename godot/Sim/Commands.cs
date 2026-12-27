@@ -329,6 +329,7 @@ public static partial class Commands
             {
                 if (!Defined(l.Cls)) return Invalid;
                 if (!world.Factions.TryGetValue(issuer, out var f)) return NotYours;
+                if (l.On && Ships.CanBuild(f.Race, l.Cls) is { Ok: false } foreign) return foreign;
                 if (!l.On) f.Repeat.Remove(l.Cls);
                 else if (!f.Repeat.Contains(l.Cls)) f.Repeat.Add(l.Cls);
                 return Result.OK;

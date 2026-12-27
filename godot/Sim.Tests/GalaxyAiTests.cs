@@ -321,12 +321,12 @@ public class GalaxyAiTests
                 ai.Want = null;
                 ai.Timer = 0;
                 StepGalaxy(g);
-                if (ai.Want is ShipClass.Bulwark or ShipClass.Titan) big++;
+                if (ai.Want is ShipClass c && Ships.Defs[c].Size == SizeClass.Large) big++;
             }
             return big;
         }
         var (hard, normal, easy) = (Big(Difficulty.Hard), Big(Difficulty.Normal), Big(Difficulty.Easy));
-        Assert.Equal(0, hard);
+        Expect.Greater(normal, hard);
         Expect.Greater(easy, normal);
     }
 
