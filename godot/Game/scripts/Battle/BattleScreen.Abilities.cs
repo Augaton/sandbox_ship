@@ -338,14 +338,16 @@ public partial class BattleScreen
         public float Pixel => Ux.Length();
     }
 
-    static Plate PlateOf(Entity e, View v, HullGeo g)
+    static Plate PlateOf(Entity e, View v, HullGeo g) => PlateOf(e, v, g.W, g.H);
+
+    static Plate PlateOf(Entity e, View v, float w, float h)
     {
         var l = v.Look.Layers[0];
         var s = (float)v.Scale;
         var rs = v.Root.Scale;
         var (c, n) = (MathF.Cos(v.Rotation), MathF.Sin(v.Rotation));
         Vector2 Turn(Vector2 p) => new(p.X * c - p.Y * n, p.X * n + p.Y * c);
-        var corner = new Vector2((float)(l.X * e.Radius) - g.W / 2f * s, (float)(l.Y * e.Radius) - g.H / 2f * s);
+        var corner = new Vector2((float)(l.X * e.Radius) - w / 2 * s, (float)(l.Y * e.Radius) - h / 2 * s);
         return new Plate(v.Position + Turn(corner * rs), Turn(new Vector2(s * rs.X, 0)), Turn(new Vector2(0, s * rs.Y)));
     }
 
@@ -1238,6 +1240,7 @@ public partial class BattleScreen
             if (e.Effects.Marked > 0) MarkLight(g, e, geo, p, z, t);
             if (charge > 0 && z >= LodSimple) ChargeLights(g, e, v, geo, p, charge, z, t);
         }
+        hotGuns.Flush(g);
         foreach (var (from, to, i, amp, since) in filaments) Filament(g, from, to, i, amp, since, z, t);
         DomeHitLights(g, z, t);
         StrikeLights(g, z, t);
@@ -1309,6 +1312,9 @@ public partial class BattleScreen
         if (gunHeat.TryGetValue(e.Id, out var heat)) HotGuns(g, e, geo, p, heat, z);
     }
 
+    /// <summary>The hot barrels of the smooth drawing, every ship's sent together: one by one, they were some eighty draw calls in a large battle.</summary>
+    readonly SpriteBatch hotGuns = new();
+
     /// <summary>Hot guns: a salvo's torpedo tubes, a barrage's or a broadside's barrels, glowing as they heat.</summary>
     void HotGuns(CanvasItem g, Entity e, HullGeo geo, Plate p, double heat, double z)
     {
@@ -1348,25 +1354,26 @@ public partial class BattleScreen
             if (Assets.OpaqueBox(key) is not { } box) continue;
             var tex = Assets.Frame(key);
             var size = tex.GetSize();
-            var l = gv.Look.Layers[0];
-            var offset = new Vector2((float)(l.X * gun.Radius), (float)(l.Y * gun.Radius)).Rotated(gv.Rotation) * gv.Root.Scale;
-            g.DrawSetTransform(gv.Position + offset, gv.Rotation, gv.Root.Scale * (float)gv.Scale);
             // The front half of the turret: its barrels, brightest toward the muzzle.
             var (top, full, half) = (box.Position.Y, (int)Math.Ceiling(box.Size.Y * 0.275), (int)Math.Ceiling(box.Size.Y * 0.5));
             if (Assets.SmoothNow && tex is AtlasTexture { Atlas: var page, Region: var on })
             {
                 // White at the muzzle, a dull red that dies out toward the breech.
-                var (left, right, up, down) = (-size.X / 2, size.X / 2, top - size.Y / 2, top + half - size.Y / 2);
-                var (u0, u1) = (on.Position / page.GetSize() + new Vector2(0, top / page.GetSize().Y), new Vector2(on.End.X, on.Position.Y + top + half) / page.GetSize());
+                var turret = PlateOf(gun, gv, size.X, size.Y);
                 var (tip, root) = (Alpha(color, hot * 1.2), Alpha(HeatColor(hot * 0.4), 0));
-                g.DrawPolygon([new(left, up), new(right, up), new(right, down), new(left, down)], [tip, tip, root, root], [u0, new(u1.X, u0.Y), u1, new(u0.X, u1.Y)], page);
+                hotGuns.Take(g, page);
+                hotGuns.Quad(turret.At(0, top), turret.At(size.X, top), turret.At(size.X, top + half), turret.At(0, top + half),
+                    new Rect2(on.Position.X, on.Position.Y + top, on.Size.X, half), tip, tip, root, root);
             }
             else
             {
+                var l = gv.Look.Layers[0];
+                var offset = new Vector2((float)(l.X * gun.Radius), (float)(l.Y * gun.Radius)).Rotated(gv.Rotation) * gv.Root.Scale;
+                g.DrawSetTransform(gv.Position + offset, gv.Rotation, gv.Root.Scale * (float)gv.Scale);
                 g.DrawTextureRectRegion(tex, new Rect2(-size.X / 2, top - size.Y / 2, size.X, full), new Rect2(0, top, size.X, full), Alpha(color, hot * 1.4));
                 g.DrawTextureRectRegion(tex, new Rect2(-size.X / 2, top + full - size.Y / 2, size.X, half - full), new Rect2(0, top + full, size.X, half - full), Alpha(color, hot * 1.4 * 120 / 255));
+                g.DrawSetTransform(Vector2.Zero, 0, Vector2.One);
             }
-            g.DrawSetTransform(Vector2.Zero, 0, Vector2.One);
             var aim = (float)(gv.Rotation - Facing);
             var muzzle = gv.Position + new Vector2(MathF.Cos(aim), MathF.Sin(aim)) * (float)(gun.Radius * 1.05);
             Draw.Glow(g, muzzle.X, muzzle.Y, Math.Max(gun.Radius * 0.9, 9 / z), Alpha(color, 0.55 * hot), z);

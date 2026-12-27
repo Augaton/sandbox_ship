@@ -172,7 +172,7 @@ public partial class Fumes : Node2D
     }
 }
 
-/// <summary>Pictures of the fire and smoke sheet gathered into one list of triangles, sent with a single call (see ShapeBatch).</summary>
+/// <summary>Pictures of the fire and smoke sheet, or of another page (Take), gathered into one list of triangles, sent with a single call (see ShapeBatch).</summary>
 public sealed class SpriteBatch
 {
     static ImageTexture? sheet;
@@ -182,6 +182,17 @@ public sealed class SpriteBatch
     Color[] colors = new Color[4096];
     int[] indices = new int[6144];
     int count;
+    /// <summary>The page the pictures are cut from when it is not the sheet, and the size of either.</summary>
+    Texture2D? page;
+    Vector2 extent = new(FxFrames.Width, FxFrames.Height);
+
+    /// <summary>From now on the pictures are cut from `from`: those already gathered from another page are sent first.</summary>
+    public void Take(CanvasItem g, Texture2D from)
+    {
+        if (ReferenceEquals(from, page)) return;
+        Flush(g);
+        (page, extent) = (from, from.GetSize());
+    }
 
     /// <summary>The sheet's bytes made into a texture, on the main thread (Assets.Load).</summary>
     public static void Load(byte[] rgba)
@@ -201,7 +212,7 @@ public sealed class SpriteBatch
     /// <summary>Four corners in turn over a part of the sheet, `start` the color of the first and the last, `end` that of the two others.</summary>
     public void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Rect2 from, Color start, Color end) => Quad(a, b, c, d, from, start, end, end, start);
 
-    /// <summary>Four corners in turn, each with its place on the sheet (in its pixels) and its color.</summary>
+    /// <summary>Four corners in turn, each with its place on the page (in its pixels) and its color.</summary>
     public void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Rect2 from, Color ca, Color cb, Color cc, Color cd)
     {
         if (count + 4 > points.Length)
@@ -213,7 +224,7 @@ public sealed class SpriteBatch
         }
         var i = count / 4 * 6;
         (indices[i], indices[i + 1], indices[i + 2], indices[i + 3], indices[i + 4], indices[i + 5]) = (count, count + 1, count + 2, count, count + 2, count + 3);
-        var (u0, v0, u1, v1) = (from.Position.X / FxFrames.Width, from.Position.Y / FxFrames.Height, from.End.X / FxFrames.Width, from.End.Y / FxFrames.Height);
+        var (u0, v0, u1, v1) = (from.Position.X / extent.X, from.Position.Y / extent.Y, from.End.X / extent.X, from.End.Y / extent.Y);
         (points[count], uvs[count], colors[count++]) = (a, new Vector2(u0, v0), ca);
         (points[count], uvs[count], colors[count++]) = (b, new Vector2(u1, v0), cb);
         (points[count], uvs[count], colors[count++]) = (c, new Vector2(u1, v1), cc);
@@ -246,10 +257,10 @@ public sealed class SpriteBatch
 
     public void Flush(CanvasItem g)
     {
-        if (count == 0 || sheet is null) return;
+        if (count == 0 || (page ?? sheet) is not { } from) return;
         RenderingServer.CanvasItemAddTriangleArray(g.GetCanvasItem(), new ReadOnlySpan<int>(indices, 0, count / 4 * 6),
             new ReadOnlySpan<Vector2>(points, 0, count), new ReadOnlySpan<Color>(colors, 0, count), new ReadOnlySpan<Vector2>(uvs, 0, count),
-            ReadOnlySpan<int>.Empty, ReadOnlySpan<float>.Empty, sheet.GetRid(), -1);
+            ReadOnlySpan<int>.Empty, ReadOnlySpan<float>.Empty, from.GetRid(), -1);
         count = 0;
     }
 }
