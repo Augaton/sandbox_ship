@@ -42,9 +42,9 @@ public abstract record Message
     /// A player's first words, once its channel is sealed: the formats it speaks, the game's
     /// version, its name, and whether it comes only to watch.
     /// </summary>
-    public sealed record Hello(int Protocol, int Commands, int Snapshots, string Version, string Name, bool Watches = false) : Message;
+    public sealed record Hello(int Protocol, int Commands, int Snapshots, string Version, string Name, bool Watches = false, string Key = "") : Message;
     /// <summary>The host lets the player in: the peer it is known by, and the game's name.</summary>
-    public sealed record Welcome(int Peer, string Game) : Message;
+    public sealed record Welcome(int Peer, string Game, string Key = "") : Message;
     /// <summary>The host turns a player away, or sends it off, and says why; the connection closes after it.</summary>
     public sealed record Bye(string Reason) : Message;
     /// <summary>The lobby as the host has it, after every change, and who is in it in the order they came.</summary>
@@ -154,8 +154,9 @@ public static class Protocol
     /// 41: battle snapshots 23 (hulls that hit each other, a ship that rams).
     /// 42: battle snapshots 24 (the rammer, a ship class).
     /// 43: the lobby's Swap request (two seats exchange their starting places).
+    /// 44: the key a player comes back to its seat with (Welcome, Hello).
     /// </summary>
-    public const int Version = 43;
+    public const int Version = 44;
     /// <summary>Where a host listens for players, unless told otherwise.</summary>
     public const int DefaultPort = 24680;
     /// <summary>Where hosts call out to the local network, and the join screen listens.</summary>
@@ -197,11 +198,13 @@ public static class Protocol
                 w.Write(h.Version);
                 w.Write(h.Name);
                 w.Write(h.Watches);
+                w.Write(h.Key);
                 break;
             case Message.Welcome welcome:
                 w.Write((byte)Tag.Welcome);
                 w.Write7BitEncodedInt(welcome.Peer);
                 w.Write(welcome.Game);
+                w.Write(welcome.Key);
                 break;
             case Message.Bye b: w.Write((byte)Tag.Bye); w.Write(b.Reason); break;
             case Message.Room room:
@@ -247,8 +250,8 @@ public static class Protocol
 
     public static Message Read(BinaryReader r) => (Tag)r.ReadByte() switch
     {
-        Tag.Hello => new Message.Hello(r.ReadVarint(), r.ReadVarint(), r.ReadVarint(), Text(r), Text(r), r.ReadBoolean()),
-        Tag.Welcome => new Message.Welcome(r.ReadVarint(), Text(r)),
+        Tag.Hello => new Message.Hello(r.ReadVarint(), r.ReadVarint(), r.ReadVarint(), Text(r), Text(r), r.ReadBoolean(), Text(r, SeatKeys.Length)),
+        Tag.Welcome => new Message.Welcome(r.ReadVarint(), Text(r), Text(r, SeatKeys.Length)),
         Tag.Bye => new Message.Bye(Text(r)),
         Tag.Room => new Message.Room(ReadLobby(r), ReadMembers(r)),
         Tag.Ask => new Message.Ask(ReadRequest(r)),
@@ -297,8 +300,8 @@ public static class Protocol
     }
 
     /// <summary>The Hello of this build of the game, and whether it only watches.</summary>
-    public static Message.Hello Hello(string version, string name, bool watch = false) =>
-        new(Version, Sim.Commands.WireVersion, Snapshot.Version, version, name, watch);
+    public static Message.Hello Hello(string version, string name, bool watch = false, string key = "") =>
+        new(Version, Sim.Commands.WireVersion, Snapshot.Version, version, name, watch, key);
 
     static void WriteLobby(BinaryWriter w, Lobby l) => w.Write(JsonSerializer.Serialize(l, Lobby.Json));
 

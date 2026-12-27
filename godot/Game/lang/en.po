@@ -5020,6 +5020,14 @@ msgstr "The host refused the connection: incompatible versions?"
 msgid "L'hôte n'a pas prouvé qu'il connaît le mot de passe : la connexion est peut-être détournée."
 msgstr "The host did not prove it knows the password: the connection may be intercepted."
 
+#: Sim/Net/PeerIntake.cs
+msgid "Débit trop élevé : l'hôte ferme la liaison."
+msgstr "Rate too high: the host closes the link."
+
+#: Game/scripts/Net/Session.cs
+msgid "Cette place est gardée pour le joueur qui l'a quittée."
+msgstr "This seat is kept for the player who left it."
+
 #: Sim/Net/Secure.cs
 msgid "Échange illisible."
 msgstr "Unreadable exchange."
