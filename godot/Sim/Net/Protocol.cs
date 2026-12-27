@@ -155,9 +155,9 @@ public static class Protocol
     /// 42: battle snapshots 24 (the rammer, a ship class).
     /// 43: the lobby's Swap request (two seats exchange their starting places).
     /// 44: the key a player comes back to its seat with (Welcome, Hello).
-    /// 46: the capital ships' new sizes and parts, which each player's game places by itself.
+    /// 47: the capital ships' new sizes and parts, which each player's game places by itself.
     /// </summary>
-    public const int Version = 46;
+    public const int Version = 47;
     /// <summary>Where a host listens for players, unless told otherwise.</summary>
     public const int DefaultPort = 24680;
     /// <summary>Where hosts call out to the local network, and the join screen listens.</summary>
