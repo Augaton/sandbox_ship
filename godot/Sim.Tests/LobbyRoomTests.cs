@@ -127,6 +127,29 @@ public class LobbyRoomTests
     }
 
     [Fact]
+    public void Only_the_leader_swaps_two_starts_or_takes_the_usual_rules_back()
+    {
+        var room = Hosted();
+        room.Join(Bob, "Bob");
+        room.Join(Eve, "Eve");
+        var l = room.Lobby;
+        var ids = l.Seats.Select(s => s.Id).ToList();
+        Assert.False(room.Apply(Bob, new LobbyRequest.Swap(SeatOf(room, Bob).Id, ids[0])));
+        Assert.False(room.Apply(Lobby.Host, new LobbyRequest.Swap(ids[0], ids[0])));
+        Assert.False(room.Apply(Lobby.Host, new LobbyRequest.Swap(ids[0], 99)));
+        Assert.True(room.Apply(Lobby.Host, new LobbyRequest.Swap(ids[0], ids[2])));
+        Assert.Equal([ids[2], ids[1], ids[0]], l.Seats.Select(s => s.Id));
+        Assert.Equal(new Side(1), l.SideOfPeer(Bob));
+
+        // The usual rules: those of a new lobby, on the same map's seed; what the host decided about the network stays.
+        var usual = LobbySettings.Usual(l);
+        Assert.Equal(usual, LobbySettings.Of(l));
+        room.Apply(Lobby.Host, new LobbyRequest.Settings(usual with { Seed = 77, Size = MapSize.Huge, Fog = false, Credits = 4000, Spectators = false, Direct = true }));
+        Assert.True(room.Apply(Lobby.Host, new LobbyRequest.Settings(LobbySettings.Usual(l))));
+        Assert.Equal(usual with { Seed = 77, Spectators = false, Direct = true }, LobbySettings.Of(l));
+    }
+
+    [Fact]
     public void Launching_waits_for_every_remote_player_to_be_ready()
     {
         var room = Hosted();

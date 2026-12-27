@@ -219,6 +219,69 @@ public class LobbyTests
     }
 
     [Fact]
+    public void Two_seats_exchange_their_starts_and_nothing_else()
+    {
+        var lobby = Full(LobbyMode.Skirmish);
+        lobby.SetTeam(lobby.Seats[0], 1);
+        lobby.SetTeam(lobby.Seats[4], 2);
+        Point Start(Seat s)
+        {
+            var side = Lobby.SideOf(lobby.Playing.ToList().IndexOf(s));
+            var station = Worlds.StationOf(Scenario.CreateSkirmish(lobby.Skirmish()), side)!;
+            return new Point(station.X, station.Y);
+        }
+        var (a, b, still) = (lobby.Seats[0], lobby.Seats[4], lobby.Seats[2]);
+        var (atA, atB, atStill) = (Start(a), Start(b), Start(still));
+        Assert.True(lobby.Swap(a, b));
+        Assert.Equal((atB, atA, atStill), (Start(a), Start(b), Start(still)));
+        // Alliances are the players', not the places'.
+        Assert.Equal((1, 2), (a.Team, b.Team));
+        Assert.False(lobby.Swap(a, a));
+        Assert.False(lobby.Swap(a, new Seat { Id = a.Id }));
+
+        // An assault's sides are the ends of the map: whoever goes to the other end changes side.
+        lobby = Lobby.Create(LobbyMode.Assault, 11);
+        lobby.AddBot();
+        lobby.AddBot();
+        (a, b) = (lobby.Seats.First(s => s.Team == 1), lobby.Seats.Last(s => s.Team == 2));
+        (atA, atB) = (Start(a), Start(b));
+        Assert.True(lobby.Swap(a, b));
+        Assert.Equal((atB, atA, 2, 1), (Start(a), Start(b), a.Team, b.Team));
+    }
+
+    [Fact]
+    public void Teams_split_evenly_with_neighbours_together()
+    {
+        var lobby = Lobby.Create(LobbyMode.Skirmish, 3);
+        void Apply(int teams)
+        {
+            foreach (var (seat, team) in lobby.SplitInto(teams)) lobby.SetTeam(seat, team);
+        }
+        Assert.Equal(0, lobby.Split);
+        // Two seats do not make three teams.
+        Assert.Empty(lobby.SplitInto(3));
+        while (lobby.AddBot() is not null) { }
+        Apply(2);
+        Assert.Equal([1, 1, 1, 2, 2, 2], lobby.Seats.Select(s => s.Team));
+        Assert.Equal(2, lobby.Split);
+        Apply(3);
+        Assert.Equal([1, 1, 2, 2, 3, 3], lobby.Seats.Select(s => s.Team));
+        Assert.Equal(3, lobby.Split);
+        // A mix by hand is none of them, a closed seat counts in none.
+        lobby.SetTeam(lobby.Seats[0], 0);
+        Assert.Null(lobby.Split);
+        lobby.SetKind(lobby.Seats[0], SeatKind.Closed);
+        Apply(2);
+        Assert.Equal([0, 1, 1, 1, 2, 2], lobby.Seats.Select(s => s.Team));
+        Assert.Equal(2, lobby.Split);
+        Apply(0);
+        Assert.Equal(0, lobby.Split);
+        // Where the mode makes the teams, there is nothing to split.
+        Assert.Empty(Full(LobbyMode.Assault).SplitInto(2));
+        Assert.Empty(Full(LobbyMode.Survival).SplitInto(2));
+    }
+
+    [Fact]
     public void A_lobby_reads_back_from_json_and_a_broken_one_is_refused()
     {
         var lobby = Full(LobbyMode.Assault);

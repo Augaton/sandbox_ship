@@ -60,6 +60,16 @@ public class OutlookTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Rams_count_by_their_hulls_for_they_have_no_gun_but_not_against_craft()
+    {
+        var rams = new ShipCounts { [ShipClass.Rammer] = 8 };
+        var cruisers = Fight(rams, new ShipCounts { [ShipClass.Battlecruiser] = 1 }, PlanetDefense.None);
+        Assert.Equal(BattleOutlook.CertainVictory, OutlookFor(cruisers));
+        Assert.Equal(BattleResult.Attacker, Resolve(cruisers));
+        Assert.Equal(0, Battle.Power(Fight(rams, new ShipCounts { [ShipClass.Fighter] = 8 }, PlanetDefense.None), A, D));
+    }
+
+    [Fact]
     public void Words_follow_the_attackers_edge_and_each_side_reads_the_other_way()
     {
         Assert.Equal(BattleOutlook.Even, Battle.Outlook(0, 0));

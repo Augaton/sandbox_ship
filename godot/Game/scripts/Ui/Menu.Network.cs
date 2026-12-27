@@ -143,14 +143,20 @@ public partial class Menu
         return Screen.Multiplayer;
     }
 
-    /// <summary>Every frame: the games heard and listed, and what the game over the network changed.</summary>
-    /// <summary>The chat of the game joined or hosted, beside its lobby.</summary>
+    /// <summary>
+    /// The chat of the game joined or hosted: it lies over the room the lobby leaves it (chatRoom),
+    /// not in it, so that a lobby built anew by a player's change leaves the line being written alone.
+    /// </summary>
     ChatBox? lobbyChat;
 
+    /// <summary>Where the chat goes on screen; null while its room is scrolled out of sight.</summary>
+    Rect2? ChatRect() => chatRoom is { } room && scroll.GetGlobalRect().Grow(1).Encloses(room.GetGlobalRect()) ? room.GetGlobalRect() : null;
+
+    /// <summary>Every frame: the games heard and listed, and what the game over the network changed.</summary>
     void NetTick()
     {
         var chatting = screen == Screen.Lobby && Session.Current is { Room: not null };
-        if (chatting && lobbyChat is null) AddChild(lobbyChat = new ChatBox(true));
+        if (chatting && lobbyChat is null) AddChild(lobbyChat = new ChatBox(ChatRect));
         else if (!chatting && lobbyChat is not null)
         {
             lobbyChat.QueueFree();
@@ -233,10 +239,16 @@ public partial class Menu
     {
         if (Session.Current is not { Room: not null } s) return null;
         var path = s.Path is { } p ? $" ({p})" : "";
-        if (!s.Hosting) return $"{s.Game}{(s.Watching ? " : tu regardes, sans place" : s.Leads ? " : tu as la main sur le salon" : ", réglée par l'hôte")}{path}.";
+        if (!s.Hosting)
+        {
+            return s.Watching ? $"{s.Game} : tu regardes, sans place{path}." : s.Leads ? $"{s.Game} : tu as la main sur le salon{path}."
+                : s.Room.Lobby.Resumed ? $"{s.Game}, réglée par l'hôte{path}."
+                : $"{s.Game}, réglée par l'hôte{path}. Tu choisis ta race, ta couleur et ton équipe.";
+        }
         if (s.Online)
         {
             return s.Status.Length > 0 ? s.Status
+                : s.Room.Lobby.Direct ? $"Liaison directe : toi et les joueurs qui l'acceptent voyez vos adresses IP{path}."
                 : $"Partie en ligne : tous les joueurs la trouvent dans « Multijoueur », sans rien ouvrir{path}.";
         }
         // The home network's addresses first: 172.16 to 172.31 are as often a container's bridge.
@@ -251,34 +263,10 @@ public partial class Menu
     Button? ReadyButton(Lobby l)
     {
         if (Session.Current is not { Hosting: false } s || l.Seats.Find(x => x.Kind == SeatKind.Human && x.Peer == s.Me) is not { } own) return null;
-        var b = Btn(own.Ready ? "Prêt · annuler" : "Je suis prêt", () => Pick("act:ready", () => Edit(new LobbyRequest.SetReady(!own.Ready))),
-            own.Ready ? On : Leads ? null : Primary, "act:ready");
+        var b = Plain(own.Ready ? "Prêt, annuler" : "Je suis prêt", () => Pick("act:ready", () => Edit(new LobbyRequest.SetReady(!own.Ready))), "act:ready", 48,
+            own.Ready || Leads ? Large : LargeOn);
         b.TooltipText = own.Ready ? "Tu n'es plus prêt" : "La partie démarre quand tous les joueurs sont prêts";
         return b;
-    }
-
-    /// <summary>
-    /// Without the host's rights, a section shows its settings, none of which can be changed:
-    /// its buttons take no pointer nor focus, but keep their look, so that the choices made show.
-    /// </summary>
-    Control Locked(Control section)
-    {
-        if (!Leads) Lock(section);
-        return section;
-        static void Lock(Node n)
-        {
-            if (n is BaseButton b)
-            {
-                b.MouseFilter = Control.MouseFilterEnum.Ignore;
-                b.FocusMode = Control.FocusModeEnum.None;
-            }
-            if (n is LineEdit e)
-            {
-                e.Editable = false;
-                e.FocusMode = Control.FocusModeEnum.None;
-            }
-            foreach (var child in n.GetChildren()) Lock(child);
-        }
     }
 
     // The multiplayer screen.

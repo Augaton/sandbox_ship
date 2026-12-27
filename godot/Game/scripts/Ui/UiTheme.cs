@@ -32,6 +32,9 @@ public static class UiTheme
     /// </summary>
     public static readonly Font ButtonFont = Load("Rajdhani-SemiBold.ttf", 1), HeaderFace = Load("Rajdhani-Bold.ttf", 2), Readout = Load("ShareTechMono-Regular.ttf");
 
+    /// <summary>The same two faces with their letters set as drawn, for a screen of rows and sentences: the lobby (Menu.LobbyLook.cs).</summary>
+    public static readonly Font TextFace = Load("Rajdhani-SemiBold.ttf"), TitleFace = Load("Rajdhani-Bold.ttf");
+
     static Theme? theme;
 
     public static StyleBoxFlat Box(Color bg, Color? border = null, int pad = 8)
