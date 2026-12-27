@@ -583,6 +583,8 @@ public partial class Menu
         {
             CustomMinimumSize = new Vector2(PreviewWidth, (float)Math.Round(PreviewWidth * mapH / mapW)),
             SizeFlagsVertical = Control.SizeFlags.ShrinkBegin, ClipContents = true,
+            // The seats' numbers are drawn by hand: smoothed as the labels are (UiTheme.SmoothText).
+            TextureFilter = CanvasItem.TextureFilterEnum.Linear,
             AccessibilityName = battle ? "Aperçu de la carte : chaque place a sa station, à son numéro et à sa couleur"
                 : "Aperçu de la galaxie : chaque place a sa capitale, à son numéro et à sa couleur",
         };

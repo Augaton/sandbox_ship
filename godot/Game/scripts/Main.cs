@@ -62,6 +62,7 @@ public partial class Main : Node
         Display.Apply();
         Bindings.Apply();
         Campaign.GalaxyScreen.MigrateSaves();
+        GetTree().NodeAdded += Ui.UiTheme.SmoothText;
         loading = new Ui.Loading();
         AddChild(loading);
         loading.Begin("Forge de la flotte", () => Assets.Progress);

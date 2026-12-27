@@ -50,7 +50,8 @@ public static class UiTheme
     /// <summary>
     /// A button's face, drawn as an image: `from` on the left fading to `to` on the right, a
     /// one-pixel border fading with it, and on the left an amber `bar` when lit (the menus' buttons). Stretched to any
-    /// size: the middle of the image stretches, its edges keep their width.
+    /// size: the middle of the image stretches, its edges keep their width. The edges take one pixel of the fill with the
+    /// border: smoothed with the button's text (SmoothText), the border would run into the part that stretches.
     /// </summary>
     public static StyleBoxTexture Shaded(Color from, Color to, Color border, Color? bar = null)
     {
@@ -70,7 +71,7 @@ public static class UiTheme
         var s = new StyleBoxTexture
         {
             Texture = ImageTexture.CreateFromImage(img),
-            TextureMarginLeft = bar is null ? 1 : Bar, TextureMarginRight = 1, TextureMarginTop = 1, TextureMarginBottom = 1,
+            TextureMarginLeft = 1 + (bar is null ? 1 : Bar), TextureMarginRight = 2, TextureMarginTop = 2, TextureMarginBottom = 2,
             ContentMarginLeft = 12, ContentMarginRight = 12, ContentMarginTop = 6, ContentMarginBottom = 6,
         };
         return s;
@@ -162,6 +163,18 @@ public static class UiTheme
         t.SetStylebox("panel", "ScrollContainer", new StyleBoxEmpty());
         theme = t;
         return t;
+    }
+
+    /// <summary>
+    /// Smooths the text of every control that writes some, as it comes into the tree. At a scale that is not whole (125 % at
+    /// 1080p) a control sits between two pixels of the screen, and the project's filter, the nearest pixel, made for the
+    /// sprites, drops a row or a column of its letters. A control that has set its own filter keeps it: a picture inside a
+    /// button has to, or it is smoothed with the text.
+    /// </summary>
+    public static void SmoothText(Node n)
+    {
+        if (n is Label or RichTextLabel or LineEdit or Button && n is CanvasItem { TextureFilter: CanvasItem.TextureFilterEnum.ParentNode } c)
+            c.TextureFilter = CanvasItem.TextureFilterEnum.Linear;
     }
 
     public static Label Text(string text, Color? color = null, int size = FontSize)
