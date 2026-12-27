@@ -12,11 +12,11 @@ public static class Assault
 {
     public const int Defenders = 1, Attackers = 2;
     /// <summary>Credits per second each attacker gets on top of its station and mines, while its station stands.</summary>
-    public const double AttackerIncome = 30;
+    public const double AttackerIncome = 37.5;
     /// <summary>A beachhead station that can build the big hulls its income pays for, but has no defenses around it.</summary>
     const int BeachheadLevel = 3;
     /// <summary>The attacking AI sends a wave once this much of its fleet waits, whatever it thinks of the odds.</summary>
-    const double WaveSize = 5000;
+    const double WaveSize = 6250;
     /// <summary>Seconds before the end when the attacking AI throws in everything it has.</summary>
     const double AllIn = 180;
 
@@ -128,7 +128,7 @@ public static class Assault
         // Not one holding a spot for a mine.
         var ready = Ai.Warships(world, f).Where(e => Ai.Ready(world, e) && e.Stance != Stance.Hold).ToList();
         if (ready.Count == 0) return;
-        if (ready.Sum(e => Ships.UnitValue(e.Cls)) < WaveSize && world.Mode.Deadline - world.Time > AllIn) return;
+        if (ready.Sum(e => Ships.FightValue(e.Cls)) < WaveSize && world.Mode.Deadline - world.Time > AllIn) return;
         var fortress = world.Factions.Values.Where(d => d.Team == Defenders).Select(d => StationOf(world, d.Id)).OfType<Entity>().MinBy(s => Dist(s, ready[0]));
         if (fortress is not null) Ai.Send(world, ready, fortress, Stance.Aggressive);
     }

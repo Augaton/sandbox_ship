@@ -37,6 +37,7 @@ public partial class Codex : VBoxContainer
         [ShipClass.Corvette] = "Rapide, par deux : son écran de flak abat appareils, torpilles et obus.",
         [ShipClass.Jammer] = "À peine armé : son brouillage raccourcit la portée ennemie et coupe la recharge des boucliers.",
         [ShipClass.Stealth] = "Invisible de loin tant qu'il ne tire pas : il chasse les mines et les avant-postes. En campagne, un à quatre croiseurs furtifs seuls sont un fantôme : l'ennemi ne les voit pas, ils entrent sans combat chez lui et y mènent des missions.",
+        [ShipClass.Rammer] = "Sans une seule arme : il fonce sur l'ennemi à pleine puissance et l'écrase de sa proue blindée, les grosses coques d'abord. Les appareils lui échappent, et la flotte adverse a le temps de tirer avant le choc.",
         [ShipClass.Sentinel] = "Antique, unique : trois rayons anciens et un dôme de bouclier sur la flotte. Se débloque par l'étude des ruines, en campagne seulement.",
     };
 

@@ -24,6 +24,11 @@ public sealed partial class OptionPicture : Control
     Of shown;
     /// <summary>The drawing, apart from its frame: the hulls' shader is on it alone.</summary>
     readonly Control art;
+    /// <summary>Its words, over it: smoothed as the labels are (UiTheme.SmoothText), where the ships keep the nearest pixel.</summary>
+    readonly Control words;
+    readonly List<(Transform2D Place, Vector2 At, string Text, HorizontalAlignment Align, float Width, int Size, Color Color)> said = [];
+    /// <summary>Where the picture draws now, when it is moved or scaled.</summary>
+    Transform2D place = Transform2D.Identity;
     readonly Control[] bands;
 
     public OptionPicture()
@@ -31,12 +36,28 @@ public sealed partial class OptionPicture : Control
         CustomMinimumSize = new Vector2(W, H);
         SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         MouseFilter = MouseFilterEnum.Ignore;
-        art = new Control { MouseFilter = MouseFilterEnum.Ignore, ClipContents = true, TextureFilter = TextureFilterEnum.Nearest };
-        art.SetAnchorsPreset(LayoutPreset.FullRect);
-        (art.OffsetLeft, art.OffsetTop, art.OffsetRight, art.OffsetBottom) = (1, 1, -1, -1);
+        art = Layer(TextureFilterEnum.Nearest);
         art.Draw += Paint;
-        AddChild(art);
         bands = [Band(0, H * 0.55f, false), Band(H * 0.55f, H, true)];
+        words = Layer(TextureFilterEnum.Linear);
+        words.Draw += () =>
+        {
+            foreach (var (at, pos, text, align, width, size, color) in said)
+            {
+                words.DrawSetTransformMatrix(at);
+                words.DrawString(UiTheme.Mono, pos, text, align, width, size, color, TextServer.JustificationFlag.None);
+            }
+        };
+    }
+
+    /// <summary>A layer of the picture, inside its frame.</summary>
+    Control Layer(TextureFilterEnum filter)
+    {
+        var c = new Control { MouseFilter = MouseFilterEnum.Ignore, ClipContents = true, TextureFilter = filter };
+        c.SetAnchorsPreset(LayoutPreset.FullRect);
+        (c.OffsetLeft, c.OffsetTop, c.OffsetRight, c.OffsetBottom) = (1, 1, -1, -1);
+        AddChild(c);
+        return c;
     }
 
     public override void _Draw() => DrawStyleBox(UiTheme.Box(Palette.Bg, Palette.Line), new Rect2(Vector2.Zero, Size));
@@ -59,6 +80,8 @@ public sealed partial class OptionPicture : Control
 
     void Paint()
     {
+        said.Clear();
+        words.QueueRedraw();
         switch (shown)
         {
             case Of.Language:
@@ -116,13 +139,15 @@ public sealed partial class OptionPicture : Control
                 Ship(Faction.Klaed, ShipClass.Frigate, 210, 60, 70, Math.PI);
                 // A panel at the scale shown, against the one laid out for 100 %.
                 var k = (float)(S.UiScaleChosen ? S.UiScale : Display.AutoScale());
-                art.DrawSetTransform(new Vector2(10, H - 12), 0, new Vector2(k, k));
+                place = new Transform2D(0, new Vector2(k, k), 0, new Vector2(10, H - 12));
+                art.DrawSetTransformMatrix(place);
                 art.DrawStyleBox(UiTheme.Box(Palette.PanelSolid), new Rect2(0, -72, 150, 72));
                 Write("Frégate", 10, -52, 13, Palette.Text);
                 art.DrawRect(new Rect2(10, -44, 130, 5), Palette.Ok);
                 art.DrawStyleBox(UiTheme.Box(Palette.Raised, Palette.Accent), new Rect2(10, -32, 86, 22));
                 Write("Capacité", 18, -17, 12, Palette.Accent);
-                art.DrawSetTransform(Vector2.Zero);
+                place = Transform2D.Identity;
+                art.DrawSetTransformMatrix(place);
                 break;
             }
             case Of.Fps:
@@ -210,21 +235,21 @@ public sealed partial class OptionPicture : Control
     /// <summary>A text of the game, its left end and its baseline at (x, y), in the language shown.</summary>
     void Write(string text, float x, float y, int size, Color color) => Line(Lang.T(text), x, y, size, color, W - x - 8);
 
-    void Line(string text, float x, float y, int size, Color color, float width) =>
-        art.DrawString(UiTheme.Mono, new Vector2(x, y), text, HorizontalAlignment.Left, width, size, color, TextServer.JustificationFlag.None);
+    void Line(string text, float x, float y, int size, Color color, float width, HorizontalAlignment align = HorizontalAlignment.Left) =>
+        said.Add((place, new Vector2(x, y), text, align, width, size, color));
 
     /// <summary>What the picture shows, along its bottom.</summary>
     void Caption(string text)
     {
         art.DrawRect(new Rect2(0, H - CaptionHeight, W, CaptionHeight), Palette.PanelSolid);
-        art.DrawString(UiTheme.Mono, new Vector2(0, H - 9), Lang.T(text), HorizontalAlignment.Center, W - 2, 12, Palette.Text);
+        Line(Lang.T(text), 0, H - 9, 12, Palette.Text, W - 2, HorizontalAlignment.Center);
     }
 
     /// <summary>What each half shows.</summary>
     void Halves(string left, string right)
     {
         foreach (var (text, x) in new[] { (left, 0f), (right, W / 2f) })
-            art.DrawString(UiTheme.Mono, new Vector2(x, H - 9), Lang.T(text), HorizontalAlignment.Center, W / 2f, 12, Palette.Text);
+            Line(Lang.T(text), x, H - 9, 12, Palette.Text, W / 2f, HorizontalAlignment.Center);
     }
 
     /// <summary>A sky, the same each time, moved `left` pixels.</summary>
@@ -280,7 +305,7 @@ public sealed partial class OptionPicture : Control
         Ship(Faction.Nairan, ShipClass.Frigate, window.GetCenter().X, window.GetCenter().Y, size.X / 3);
         if (framed) art.DrawRect(new Rect2(window.Position, new Vector2(size.X, 7)), Palette.Accent);
         art.DrawRect(window, Palette.Accent, false, 1);
-        art.DrawString(UiTheme.Mono, new Vector2(0, H - 9), framed ? $"{S.WindowWidth} × {S.WindowHeight}" : Lang.T("Tout l'écran"), HorizontalAlignment.Center, W, 12, Palette.Text);
+        Line(framed ? $"{S.WindowWidth} × {S.WindowHeight}" : Lang.T("Tout l'écran"), 0, H - 9, 12, Palette.Text, W, HorizontalAlignment.Center);
     }
 
     /// <summary>

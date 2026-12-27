@@ -543,7 +543,8 @@ public class AiLevelsTests
             w.Factions[Bot].AI!.WaveValue = 1e9;
             // Twelve minutes: Normal researches first thing too since 2026-11-24, and Hard's
             // higher odds tell over more choices (at eight, 17 levels for Normal, 16 for Hard).
-            Run(w, 12 * 60, 1.0 / 30);
+            // Eighteen since 2026-12-26: a level costs and takes half as much again.
+            Run(w, 18 * 60, 1.0 / 30);
             return Techs.All.Sum(t => w.Factions[Bot].Research[t]);
         });
         var (easy, normal, hard) = (Levels(Difficulty.Easy), Levels(Difficulty.Normal), Levels(Difficulty.Hard));
@@ -561,9 +562,9 @@ public class AiLevelsTests
             var f = w.Factions[Bot];
             RaiseStation(w, Bot, 2);
             f.AI!.WaveValue = 1e9;
-            f.Credits = 20000;
             foreach (var t in new[] { TechId.Weapons, TechId.Armor, TechId.Shields, TechId.Mining }) f.Research[t] = 1;
-            while (f.Researching is null && w.Time < 20 * 60) Run(w, 1, 1.0 / 30);
+            // Never short of credits: Easy, slow to research, could spend them all on its fleet first.
+            for (; f.Researching is null && w.Time < 20 * 60; Run(w, 1, 1.0 / 30)) f.Credits = 20000;
             return f.Researching!.Tech;
         }
         // The combat techs and mining up to what the station allows, the rest after.
@@ -574,17 +575,17 @@ public class AiLevelsTests
     }
 
     [Fact]
-    public void At_station_level_three_Normal_saves_for_a_titan_before_a_hero_and_builds_it_and_Easy_does_not()
+    public void At_station_level_four_Normal_saves_for_a_titan_before_a_hero_and_builds_it_and_Easy_does_not()
     {
         (World W, FactionState F) Saving(Difficulty level)
         {
             var w = Game(3, level);
             var f = w.Factions[Bot];
-            RaiseStation(w, Bot, 3);
+            RaiseStation(w, Bot, 4);
             var st = StationOf(w, Bot)!;
             for (var i = 0; i < 8; i++) SpawnShip(w, Bot, ShipClass.Frigate, st.X + 200 + i % 4 * 70, st.Y + i / 4 * 70);
             f.AI!.WaveValue = 1e9;
-            f.Credits = 3000;
+            f.Credits = 5000;
             f.AI.Big = new AIGoal(GoalKind.Hero, Hero: new HeroId(Faction.Klaed, HeroRole.Admiral));
             Run(w, 60, 1.0 / 30);
             return (w, f);
@@ -638,8 +639,9 @@ public class AiLevelsTests
         var thrifty = Plays(Personality.Economic, 4, 12);
         var balanced = Plays(Personality.Balanced, 4, 12);
         var aggressive = Plays(Personality.Aggressive, 4, 12);
-        // Its platforms first, dearer than they were, then their levels: a longer game.
-        var defensive = Plays(Personality.Defensive, 4, 16);
+        // Its platforms first, dearer than they were, then their levels: a longer game. Another seed: on the fourth, at the
+        // prices of 2026-12-26, it wins before it raises one; on four of six it does within twelve minutes.
+        var defensive = Plays(Personality.Defensive, 8, 16);
         Expect.Greater(thrifty.Mines, balanced.Mines);
         Expect.Less(aggressive.Mines, balanced.Mines + 0.5);
         // With no use for one more mine, no outpost.

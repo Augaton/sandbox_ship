@@ -1324,10 +1324,6 @@ msgid "Adresse introuvable : {0}:{1} ({2})."
 msgstr "Address not found: {0}:{1} ({2})."
 
 #: Game/scripts/Ui/ChatBox.cs
-msgid "Écrire aux autres joueurs"
-msgstr "Write to the other players"
-
-#: Game/scripts/Ui/ChatBox.cs
 msgid "Message (Entrée : envoyer, Échap : fermer)"
 msgstr "Message (Enter: send, Esc: close)"
 
@@ -1937,8 +1933,6 @@ msgid "Sur la carte galactique"
 msgstr "On the galaxy map"
 
 #: Game/scripts/Ui/KeysEditor.cs
-#: Game/scripts/Ui/KeysEditor.cs
-#: Game/scripts/Ui/KeysEditor.cs
 msgid "Appuie sur la nouvelle touche ; Échap garde l'ancienne."
 msgstr "Press the new key; Esc keeps the old one."
 
@@ -1967,8 +1961,8 @@ msgid "Chaque vaisseau abattu rapporte 20 % de sa valeur à celui qui l'achève.
 msgstr "Every ship destroyed earns 20% of its value to whoever finishes it off."
 
 #: Game/scripts/Ui/Loading.cs
-msgid "Le Colosse des Errants garde un coin de la carte : 8 000 crédits et un niveau de recherche à qui l'abat."
-msgstr "The Errants' Colossus guards a corner of the map: 8,000 credits and a research level to whoever brings it down."
+msgid "Le Colosse des Errants garde un coin de la carte : 10 000 crédits et un niveau de recherche à qui l'abat."
+msgstr "The Errants' Colossus guards a corner of the map: 10,000 credits and a research level to whoever brings it down."
 
 #: Game/scripts/Ui/Loading.cs
 msgid "Le Rempart provoque les ennemis proches : ils le visent au lieu de tes vaisseaux fragiles."
@@ -2051,10 +2045,6 @@ msgid "Mot de passe de la partie, facultatif"
 msgstr "Game password, optional"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
-msgid "aucun : qui la voit peut la rejoindre"
-msgstr "none: whoever sees it can join"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Nouvelle partie"
 msgstr "New game"
 
@@ -2065,10 +2055,6 @@ msgstr "{0}, {1} planet{2:s}{3}, {4}"
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Reprendre la campagne"
 msgstr "Resume the campaign"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "{0}. Chacun reprend sa place en rejoignant sous le même nom."
-msgstr "{0}. Everyone takes back their seat by joining under the same name."
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "La galaxie, les camps et la partie de la campagne sauvegardée par l'hôte, là où elle s'était arrêtée."
@@ -2091,64 +2077,20 @@ msgid "Défense"
 msgstr "Defense"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Équipe 1"
-msgstr "Team 1"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Équipe 2"
-msgstr "Team 2"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Équipe 3"
-msgstr "Team 3"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
 msgid "En survie, tout le monde fait équipe contre les vagues."
 msgstr "In survival, everyone teams up against the waves."
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Retirer la place"
-msgstr "Remove the seat"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Retirer la place {0}"
 msgstr "Remove seat {0}"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Réservée à {0} · absent"
-msgstr "Kept for {0} · away"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Joueur distant · libre"
-msgstr "Remote player · free"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Joueur distant · {0}"
-msgstr "Remote player · {0}"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Joueur distant"
 msgstr "Remote player"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Fermé"
-msgstr "Closed"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Pour jouer à plusieurs : « Multijoueur », au menu principal."
-msgstr "To play with others: \"Multiplayer\", in the main menu."
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Choisis « Toi » pour prendre cette place."
-msgstr "Choose \"You\" to take this seat."
-
-#: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Ajouter un bot"
 msgstr "Add a bot"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid " « Joueur distant » : une place libre pour qui rejoint ; un joueur qui part la libère."
-msgstr " \"Remote player\": a free seat for whoever joins; a player who leaves frees it."
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Campagne reprise : chacun retrouve sa place, sa race et son équipe. Une place réservée attend son joueur, qui rejoint sous le même nom ; l'hôte peut la donner à un bot."
@@ -2159,36 +2101,8 @@ msgid "L'ordre des places donne les capitales : les deux premières sont les plu
 msgstr "The order of the seats gives the capitals: the first two are the farthest apart."
 
 #: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Tout le monde fait équipe contre les vagues d'Errants."
-msgstr "Everyone teams up against the waves of Errants."
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Défense : tenir la forteresse jusqu'au bout. Attaque : la prendre avant."
-msgstr "Defense: hold the fortress to the end. Attack: take it before then."
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "IA coupée au départ : le panneau du bac à sable la rallume à la difficulté choisie."
-msgstr "AI off at the start: the sandbox panel turns it back on at the chosen difficulty."
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Une équipe : des alliés qui gagnent ensemble. L'ordre des places donne les positions de départ."
-msgstr "A team: allies who win together. The order of the seats gives the starting positions."
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "{0} Les places ouvertes ou fermées ne jouent pas."
-msgstr "{0} Open or closed seats do not play."
-
-#: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Aléatoire"
 msgstr "Random"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Taille de la carte"
-msgstr "Map size"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Taille de la galaxie"
-msgstr "Galaxy size"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Aperçu de la carte : chaque place a sa station, à son numéro et à sa couleur"
@@ -2197,10 +2111,6 @@ msgstr "Map preview: each seat has its station, with its number and its color"
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Aperçu de la galaxie : chaque place a sa capitale, à son numéro et à sa couleur"
 msgstr "Galaxy preview: each seat has its capital, with its number and its color"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "La carte classique est faite pour deux."
-msgstr "The classic map is made for two."
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "La galaxie classique a sa taille."
@@ -2213,10 +2123,6 @@ msgstr "The same seed gives the same map again."
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Durée de l'assaut"
 msgstr "Assault duration"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Spectateurs : on peut entrer sans place pour regarder la bataille"
-msgstr "Spectators: anyone can come in without a seat to watch the battle"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Règles"
@@ -2265,10 +2171,6 @@ msgstr " at address {0}"
 #: Game/scripts/Ui/Menu.Network.cs
 msgid " sur le port {0}"
 msgstr " on port {0}"
-
-#: Game/scripts/Ui/Menu.Network.cs
-msgid "Prêt · annuler"
-msgstr "Ready · cancel"
 
 #: Game/scripts/Ui/Menu.Network.cs
 msgid "Je suis prêt"
@@ -2395,8 +2297,6 @@ msgid "Supprimer cette rediffusion"
 msgstr "Delete this replay"
 
 #: Game/scripts/Ui/Menu.cs
-#: Game/scripts/Ui/Menu.cs
-#: Game/scripts/Ui/Menu.cs
 msgid "Sprites : packs Void (flottes, environnement, vaisseau principal) de Foozle, et Space Breaker de zintoki, tous en CC0. Merci à eux."
 msgstr "Sprites: the Void packs (fleets, environment, main ship) by Foozle, and Space Breaker by zintoki, all under CC0. Our thanks to them."
 
@@ -2469,13 +2369,9 @@ msgid "aucune arme"
 msgstr "no weapons"
 
 #: Game/scripts/Ui/Options.cs
-#: Game/scripts/Ui/Options.cs
-#: Game/scripts/Ui/Options.cs
-#: Game/scripts/Ui/Options.cs
 msgid "Accessibilité"
 msgstr "Accessibility"
 
-#: Game/scripts/Ui/Options.cs
 #: Game/scripts/Ui/Options.cs
 msgid "Nom du joueur"
 msgstr "Player name"
@@ -2497,7 +2393,6 @@ msgid "Plein écran"
 msgstr "Fullscreen"
 
 #: Game/scripts/Ui/Options.cs
-#: Game/scripts/Ui/Options.cs
 msgid "Échelle de l'interface"
 msgstr "Interface scale"
 
@@ -2509,7 +2404,6 @@ msgstr "Frames per second"
 msgid "Sans limite"
 msgstr "No limit"
 
-#: Game/scripts/Ui/Options.cs
 #: Game/scripts/Ui/ReplayBar.cs
 msgid "Avancer de 30 secondes, sans les explosions ni les sons"
 msgstr "Skip ahead 30 seconds, without explosions or sounds"
@@ -3774,7 +3668,6 @@ msgstr "Art"
 msgid "Foozle"
 msgstr "Foozle"
 
-#: Game/scripts/Ui/KeysEditor.cs
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Rouge"
 msgstr "Red"
@@ -3828,16 +3721,8 @@ msgid "Galaxie"
 msgstr "Galaxy"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Place"
-msgstr "Seat"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Race"
 msgstr "Race"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Couleur"
-msgstr "Color"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Ensemble"
@@ -3850,10 +3735,6 @@ msgstr "None"
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Toi"
 msgstr "You"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Ouvert"
-msgstr "Open"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Type"
@@ -4416,10 +4297,6 @@ msgid "Spectateurs : {0}"
 msgstr "Spectators: {0}"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Bot · {0}"
-msgstr "Bot · {0}"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Place {0}"
 msgstr "Seat {0}"
 
@@ -4542,18 +4419,6 @@ msgstr "waiting"
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "défenseur"
 msgstr "defender"
-
-#: Game/scripts/Ui/Menu.Network.cs
-msgid " : tu regardes, sans place"
-msgstr ": you are watching, without a seat"
-
-#: Game/scripts/Ui/Menu.Network.cs
-msgid " : tu as la main sur le salon"
-msgstr ": you run the lobby"
-
-#: Game/scripts/Ui/Menu.Network.cs
-msgid ", réglée par l'hôte"
-msgstr ", set by the host"
 
 #: Game/scripts/Ui/Menu.Network.cs
 msgid " ou "
@@ -5100,20 +4965,12 @@ msgid "Ouvre la page de la version sur GitHub"
 msgstr "Opens the release page on GitHub"
 
 #: Game/scripts/Ui/Options.cs
-#: Game/scripts/Ui/Options.cs
-#: Game/scripts/Ui/Options.cs
 msgid "Couleurs des camps"
 msgstr "Side colors"
 
 #: Game/scripts/Ui/Options.cs
 msgid "Standard"
 msgstr "Standard"
-
-#: Game/scripts/Ui/Options.cs
-#: Game/scripts/Ui/Options.cs
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Liaison directe : les joueurs qui l'acceptent passent sans le serveur en ligne"
-msgstr "Direct link: players who accept it skip the online server"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Chacun voit alors l'adresse IP de l'autre : toi celle de ces joueurs, eux la tienne. Sans elle, tout passe par le serveur en ligne, qui ne donne l'adresse de personne."
@@ -5558,10 +5415,6 @@ msgid "Dense"
 msgstr "Dense"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Nébuleuses, astéroïdes, mines et puits gravitationnels : chaque place a le même terrain autour d'elle."
-msgstr "Nebulae, asteroids, mines and gravity wells: every seat has the same terrain around it."
-
-#: Game/scripts/Ui/Menu.Lobby.cs
 msgid "sans terrain"
 msgstr "no terrain"
 
@@ -5814,7 +5667,6 @@ msgstr "Fierce ({0} %)"
 msgid "Statistiques et succès"
 msgstr "Statistics and achievements"
 
-#: Game/scripts/Ui/Options.cs
 #: Sim/Scenario.cs
 msgid "La force des vagues va de {0} à {1} %"
 msgstr "The waves' strength goes from {0} to {1} %"
@@ -7150,8 +7002,8 @@ msgid "{0} min de paix"
 msgstr "{0} min of peace"
 
 #: Game/scripts/Ui/Menu.cs
-msgid "Vaisseaux des Errants, Rempart, Transporteur, Titan, Léviathan, Colosse, Artillerie, Corvette, Brouilleur et Croiseur furtif : dessinés par le jeu dans la manière de ces packs."
-msgstr "The Errants' ships, Bulwark, Carrier, Titan, Leviathan, Colossus, Artillery, Corvette, Jammer and Stealth cruiser: drawn by the game in the manner of these packs."
+msgid "Vaisseaux des Errants, Rempart, Transporteur, Titan, Léviathan, Colosse, Artillerie, Corvette, Brouilleur, Croiseur furtif et Éperonneur : dessinés par le jeu dans la manière de ces packs."
+msgstr "The Errants' ships, Bulwark, Carrier, Titan, Leviathan, Colossus, Artillery, Corvette, Jammer, Stealth cruiser and Rammer: drawn by the game in the manner of these packs."
 
 #: Game/scripts/Ui/Tutorial.cs
 msgid "Onglet « Vaisseaux » : commande une frégate. Une fois prête, elle attend en réserve, dans le panneau qui s'ouvre en bas, sous celui de la sélection."
@@ -8496,10 +8348,6 @@ msgid "Escorte"
 msgstr "Escort"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Escorte : mener le transporteur devant la station adverse. Défense : l'abattre, ou tenir jusqu'au bout."
-msgstr "Escort: bring the transport to the opposing station. Defense: bring it down, or hold until the end."
-
-#: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Durée du convoi"
 msgstr "Convoy duration"
 
@@ -8692,11 +8540,7 @@ msgid "Flottes, empire, journal, diplomatie"
 msgstr "Fleets, empire, log, diplomacy"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Ta place reste : la partie ne se lance pas sans une place « Toi »."
-msgstr "Your seat stays: the game does not start without a \"You\" seat."
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Aucune attaque entre grands camps pendant ce temps."
+msgid "Aucune attaque entre grands camps d'ici là."
 msgstr "No attacks between great sides meanwhile."
 
 #: Game/scripts/Ui/Menu.Lobby.cs
@@ -8715,14 +8559,6 @@ msgstr "For a powerful computer."
 msgid "Points par camp en bataille ; le reste attend en réserve."
 msgstr "Points per side in battle; the rest waits in reserve."
 
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Raid : un Colosse neutre ({0} crédits à qui l'abat)"
-msgstr "Raid: a neutral Colossus ({0} credits to its slayer)"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Un Colosse neutre garde un coin de la carte : {0} crédits au premier qui l'abat."
-msgstr "A neutral Colossus guards a corner of the map: {0} credits to the first who brings it down."
-
 #: Game/scripts/Ui/Options.cs
 msgid "Automatique ({0})"
 msgstr "Automatic ({0})"
@@ -8736,14 +8572,9 @@ msgid "Toujours"
 msgstr "Always"
 
 #: Game/scripts/Ui/Options.cs
-#: Game/scripts/Ui/Options.cs
-#: Game/scripts/Ui/Options.cs
-#: Game/scripts/Ui/Options.cs
 msgid "Fine"
 msgstr "Fine"
 
-#: Game/scripts/Ui/Options.cs
-#: Game/scripts/Ui/Options.cs
 #: Game/scripts/Ui/Options.cs
 msgid "La limite quand la synchronisation verticale est coupée. Sans effet quand elle est active : l'écran donne alors le rythme."
 msgstr "The cap while vertical sync is off. No effect while it is on: the screen sets the pace then."
@@ -9241,32 +9072,8 @@ msgid "Bombardement"
 msgstr "Bombarding"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
-msgid "tous ensemble contre les vagues"
-msgstr "all together against the waves"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "défense contre attaque"
-msgstr "defense against attack"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "défense contre escorte"
-msgstr "defense against escort"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "libres, ou chacun pour soi"
-msgstr "free, or every side for itself"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Choisir ce mode"
 msgstr "Choose this mode"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Choisis le mode : ta partie s'affiche chez tous les joueurs, par le serveur en ligne."
-msgstr "Choose the mode: your game shows up for every player, through the online server."
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Choisis le mode : les joueurs te rejoignent dans son salon."
-msgstr "Choose the mode: the players join you in its lobby."
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Lancer le didacticiel"
@@ -9275,10 +9082,6 @@ msgstr "Start the tutorial"
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Équipes"
 msgstr "Teams"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Salon"
-msgstr "Lobby"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "{0} (par défaut)"
@@ -9291,14 +9094,6 @@ msgstr "Saved campaign"
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Race de la place {0} : {1}"
 msgstr "Race of seat {0}: {1}"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Équipe de la place {0} : {1}"
-msgstr "Team of seat {0}: {1}"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Couleur de la place {0} : adaptée"
-msgstr "Color of seat {0}: adapted"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Couleur de la place {0} : {1}"
@@ -9437,22 +9232,17 @@ msgid "Les changements s'appliquent tout de suite."
 msgstr "Changes apply at once."
 
 #: Game/scripts/Ui/Options.cs
-#: Game/scripts/Ui/Options.cs
 msgid "Grandes batailles"
 msgstr "Large battles"
 
-#: Game/scripts/Ui/Options.cs
-#: Game/scripts/Ui/Options.cs
 #: Game/scripts/Ui/Options.cs
 msgid "Réduire les animations"
 msgstr "Reduce motion"
 
 #: Game/scripts/Ui/Options.cs
-#: Game/scripts/Ui/Options.cs
 msgid "En fenêtre seulement."
 msgstr "Windowed only."
 
-#: Game/scripts/Ui/Options.cs
 #: Game/scripts/Ui/Options.cs
 msgid "Évite les déchirures de l'image."
 msgstr "Avoids screen tearing."
@@ -9593,26 +9383,6 @@ msgstr "Close the window, cancel, close the drawer, deselect, then open the menu
 msgid "Campagne reprise : chacun garde sa place, sa race, sa couleur et son équipe."
 msgstr "Resumed campaign: everyone keeps their seat, race, color and team."
 
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Cette place ne joue pas : « Toi » ou « Bot », dans sa liste, la fait jouer."
-msgstr "This seat is not playing: « You » or « Bot », in its list, makes it play."
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Seul l'hôte, ou le joueur de cette place, la règle."
-msgstr "Only the host, or the player of this seat, sets it."
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Campagne reprise : les places sont celles de la sauvegarde."
-msgstr "Resumed campaign: the seats are those of the save."
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Seul l'hôte ajoute des places."
-msgstr "Only the host adds seats."
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Les {0} places sont prises."
-msgstr "All {0} seats are taken."
-
 #: Game/scripts/Battle/BattleScreen.cs
 msgid "Cette bataille ne se sauvegarde pas."
 msgstr "This battle cannot be saved."
@@ -9690,13 +9460,13 @@ msgid "Fermer la fenêtre, annuler, fermer le volet, désélectionner, puis ouvr
 msgstr "Close the window, cancel, close the drawer, deselect, then open the menu (which closes the same way)"
 
 #: Game/scripts/Ui/GameMenu.cs
+msgid "Réglages"
+msgstr "Settings"
+
 #: Game/scripts/Ui/GameMenu.cs
 msgid "Quitter la partie…"
 msgstr "Leave the game…"
 
-#: Game/scripts/Ui/GameMenu.cs
-#: Game/scripts/Ui/GameMenu.cs
-#: Game/scripts/Ui/GameMenu.cs
 #: Game/scripts/Ui/GameMenu.cs
 msgid "Garde la partie telle qu'elle est, sous ce nom, pour la reprendre plus tard."
 msgstr "Keeps the game as it is, under this name, to take it up later."
@@ -9941,7 +9711,6 @@ msgstr "Neutral camps between the capitals, and caravans."
 msgid "Mini-carte de la galaxie"
 msgstr "Galaxy mini-map"
 
-#: Game/scripts/Ui/Options.cs
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Des mercenaires campent à {0} : engage-les avant qu'ils ne repartent ({1})"
 msgstr "Mercenaries are camped at {0}: hire them before they leave ({1})"
@@ -9993,10 +9762,6 @@ msgstr "No nomads: no camps, no caravans."
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Jusqu'à deux camps nomades entre chaque capitale et son plus proche rival, la caravane, et en plus : un camp lance une petite bande toutes les deux minutes environ contre la planète voisine (celle du joueur ou d'une IA, la plus proche) : crédits et production en jeu, butin à qui la repousse ; des mercenaires campent près d'un camp, à engager contre des crédits."
 msgstr "Up to two nomad camps between each capital and its nearest rival, and the caravan, and more: a camp sends a small band about every two minutes against the planet next to it (a player's or an AI's, the nearest): credits and production at stake, salvage for whoever beats it; mercenaries camp near a camp, to be hired for credits."
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Camps neutres entre les capitales, caravanes, raids et mercenaires."
-msgstr "Neutral camps between the capitals, caravans, raids and mercenaries."
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "nomades nombreux"
@@ -10061,10 +9826,6 @@ msgstr "Your empire may own no more than {0} points of ships, those in productio
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Chaque camp possède au plus {0} points de flotte sur la carte, vaisseaux en file compris (une frégate 2, un croiseur 4, un cuirassé 6, un Titan 12 ; les petits appareils par escouade : un bombardier, un tiers de point) ; passé le plafond, les chantiers ne produisent plus. Toute la flotte d'une planète se bat. {1}"
 msgstr "Each side owns at most {0} fleet points on the map, queued ships included (a frigate 2, a battlecruiser 4, a dreadnought 6, a Titan 12; small craft by squadron: a bomber, a third of a point); past the cap, the yards stop producing. A planet's whole fleet fights. {1}"
-
-#: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Points de flotte par camp sur la carte ; passé le plafond, plus de production."
-msgstr "Fleet points per side on the map; past the cap, no more production."
 
 #: Sim/Commands.cs
 msgid "Aucune planète n'a pu lancer cet ordre"
@@ -10783,8 +10544,8 @@ msgid "Sentinelle ancienne"
 msgstr "Ancient Sentinel"
 
 #: Sim/Data/Ancients.cs
-msgid "Débloque un vaisseau unique, très puissant, à construire dans un chantier de niveau 3."
-msgstr "Unlocks a unique, very powerful ship, built in a level 3 yard."
+msgid "Débloque un vaisseau unique, très puissant, à construire dans un chantier de niveau 4."
+msgstr "Unlocks a unique, very powerful ship, built in a level 4 yard."
 
 #: Sim/Data/Ancients.cs
 msgid "Alliages anciens"
@@ -11663,10 +11424,6 @@ msgid "La campagne ne finit que lorsqu'une seule équipe a encore des planètes.
 msgstr "The campaign only ends when a single team still has planets."
 
 #: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Contrôle : tenir les deux tiers des planètes pendant {0} min gagne aussi."
-msgstr "Control: holding two thirds of the planets for {0} min wins too."
-
-#: Game/scripts/Ui/Menu.Lobby.cs
 msgid "par élimination"
 msgstr "by elimination"
 
@@ -11678,7 +11435,6 @@ msgstr "Quality"
 msgid "Maximale"
 msgstr "Maximum"
 
-#: Game/scripts/Ui/Options.cs
 #: Game/scripts/Ui/Options.cs
 msgid "Détail"
 msgstr "Detail"
@@ -11719,7 +11475,6 @@ msgstr "Smoothed: fewer jagged steps on a hull at an angle."
 msgid "Matériel"
 msgstr "Hardware"
 
-#: Game/scripts/Ui/Options.cs
 #: Game/scripts/Ui/Options.cs
 msgid "Le moins de retard, mais l'image peut se déchirer."
 msgstr "The least delay, but the picture may tear."
@@ -11777,8 +11532,8 @@ msgid "Basse"
 msgstr "Low"
 
 #: Game/scripts/Ui/Hud.Dialogs.cs
-msgid "[b]Collisions.[/b] Deux vaisseaux ennemis qui se percutent s'abîment tous les deux, d'autant plus qu'ils sont lourds et rapides ; les alliés s'écartent sans dommage. Un vaisseau qui a perdu toutes ses tourelles fonce sur l'ennemi, moteurs à fond, et l'éperonne. Pour le garder, donne-lui un ordre de déplacement, ou la posture « Tenir » ou « Passive »."
-msgstr "[b]Collisions.[/b] Two enemy ships that run into each other are both damaged, the more so the heavier and faster they are; allies move aside unharmed. A ship that has lost all its turrets charges the enemy, engines at full power, and rams it. To keep it, give it a move order, or the “Hold” or “Passive” stance."
+msgid "[b]Collisions.[/b] Deux vaisseaux ennemis qui se percutent s'abîment tous les deux, d'autant plus qu'ils sont lourds et rapides ; les alliés s'écartent sans dommage. Un vaisseau qui a perdu toutes ses tourelles fonce sur l'ennemi, moteurs à fond, et l'éperonne. L'Éperonneur, sans arme, est fait pour cela : sa proue frappe plus fort et le protège, mais seulement de face. Pour le garder, donne-lui un ordre de déplacement, ou la posture « Tenir » ou « Passive »."
+msgstr "[b]Collisions.[/b] Two enemy ships that run into each other are both damaged, the more so the heavier and faster they are; allies move aside unharmed. A ship that has lost all its turrets charges the enemy, engines at full power, and rams it. The Rammer, unarmed, is made for that: its prow hits harder and shields it, but only bow first. To keep it, give it a move order, or the “Hold” or “Passive” stance."
 
 #: Game/scripts/Ui/Hud.Selection.cs
 msgid "Éperonne l'ennemi"
@@ -11787,6 +11542,598 @@ msgstr "Ramming the enemy"
 #: Game/scripts/Ui/Loading.cs
 msgid "Un vaisseau sans plus une tourelle éperonne l'ennemi, moteurs à fond : tiens-le à l'écart par un ordre de déplacement."
 msgstr "A ship with no turret left rams the enemy, engines at full power: keep it out with a move order."
+
+#: Game/scripts/Ui/Codex.cs
+msgid "Sans une seule arme : il fonce sur l'ennemi à pleine puissance et l'écrase de sa proue blindée, les grosses coques d'abord. Les appareils lui échappent, et la flotte adverse a le temps de tirer avant le choc."
+msgstr "Without a single weapon: it charges the enemy at full power and crushes it with its armored prow, big hulls first. Small craft slip past it, and the enemy fleet has time to fire before the impact."
+
+#: Sim/Data/Units.cs
+msgid "Éperonneur"
+msgstr "Rammer"
+
+#: Game/scripts/Ui/Menu.cs
+msgid "{0}, {1} joueurs"
+msgstr "{0}, {1} players"
+
+#: Game/scripts/Ui/Menu.cs
+msgid "{0}, {1} camps"
+msgstr "{0}, {1} sides"
+
+#. Menu.cs, BattleWhat: ahead of "{0} à {1} camps", which would cut the mode's name in two
+msgid "Bac à sable, {0} camps"
+msgstr "Sandbox, {0} sides"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Écrire aux autres joueurs, Entrée envoie"
+msgstr "Write to the other players, Enter sends"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Changer de mode"
+msgstr "Change mode"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Spectateurs"
+msgstr "Spectators"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "On peut entrer sans place pour regarder la bataille."
+msgstr "Anyone may come in without a seat to watch the battle."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Liaison directe"
+msgstr "Direct link"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Chacun pour soi"
+msgstr "Free for all"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "2 équipes"
+msgstr "2 teams"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "3 équipes"
+msgstr "3 teams"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Répartition en équipes"
+msgstr "Split into teams"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Il faut au moins {0} places."
+msgstr "It takes at least {0} seats."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Les six places sont prises."
+msgstr "All six seats are taken."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Encore 1 place."
+msgstr "1 more seat."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Encore {0} places."
+msgstr "{0} more seats."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Équipe {0}"
+msgstr "Team {0}"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Place {0} : {1}{2}{3}"
+msgstr "Seat {0}: {1}{2}{3}"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "au hasard"
+msgstr "random"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Ne joue pas"
+msgstr "Does not play"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Pour qui rejoint la partie"
+msgstr "For whoever joins the game"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Graine {0}, choisie par l'hôte"
+msgstr "Seed {0}, chosen by the host"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Station de la place {0}"
+msgstr "Station of seat {0}"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Capitale de la place {0}"
+msgstr "Capital of seat {0}"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Choisis l'autre place"
+msgstr "Pick the other seat"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Échanger le départ"
+msgstr "Swap starts"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "La place choisie prend le départ d'une autre, et son camp avec."
+msgstr "The seat picked takes another one's start, and its side with it."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "La place choisie prend le départ d'une autre, qui prend le sien."
+msgstr "The seat picked takes another one's start, which takes its own."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Taille"
+msgstr "Size"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Classique (à deux)"
+msgstr "Classic (for two)"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Le premier camp à ce score gagne."
+msgstr "The first side to this score wins."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "La défense gagne si elle tient jusque-là."
+msgstr "The defense wins if it holds until then."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "La partie compte pour les records."
+msgstr "The game counts for the records."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Gratuits, chaque minute."
+msgstr "Free, every minute."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Rien entre les stations."
+msgstr "Nothing between the stations."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Nébuleuses, astéroïdes, mines et puits : les mêmes autour de chaque place."
+msgstr "Nebulae, asteroids, mines and wells: the same around each seat."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Pour chaque camp."
+msgstr "For each side."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Raid"
+msgstr "Raid"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Un Colosse neutre garde un coin de la carte : {0} crédits à qui l'abat."
+msgstr "A neutral Colossus guards a corner of the map: {0} credits to its slayer."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Pas de Colosse neutre sur la carte."
+msgstr "No neutral Colossus on the map."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Brouillard"
+msgstr "Fog"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Tu ne vois que ce que voient tes vaisseaux et tes bâtiments."
+msgstr "You only see what your ships and buildings see."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Toute la carte est visible."
+msgstr "The whole map is visible."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Choisies par l'hôte"
+msgstr "Chosen by the host"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Toutes par défaut"
+msgstr "All at their defaults"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "1 réglage changé, en ambre"
+msgstr "1 setting changed, in amber"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "{0} réglages changés, en ambre"
+msgstr "{0} settings changed, in amber"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Par défaut"
+msgstr "Defaults"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Remet la carte et les règles habituelles du mode ; la graine reste."
+msgstr "Puts the mode's usual map and rules back; the seed stays."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Les attaques sont permises dès le début."
+msgstr "Attacks are allowed from the start."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Points par camp. Pour une petite machine."
+msgstr "Points per side. For a small machine."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Points par camp. Pour une grosse machine."
+msgstr "Points per side. For a powerful machine."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Points par camp ; passé le plafond, plus de production."
+msgstr "Points per side; past the cap, no more production."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Tenir les deux tiers des planètes pendant {0} min gagne aussi."
+msgstr "Holding two thirds of the planets for {0} min also wins."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "La dernière équipe qui a encore des planètes gagne."
+msgstr "The last team that still has planets wins."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Ni camp ni caravane."
+msgstr "Neither camp nor caravan."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Des camps neutres entre les capitales, une caravane, un raid parfois."
+msgstr "Neutral camps between the capitals, a caravan, a raid now and then."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Plus de camps, des raids fréquents, des mercenaires à engager."
+msgstr "More camps, frequent raids, mercenaries to hire."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "{0} : tu regardes, sans place{1}."
+msgstr "{0}: you are watching, without a seat{1}."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "{0} : tu as la main sur le salon{1}."
+msgstr "{0}: the lobby is yours to set{1}."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "{0}, réglée par l'hôte{1}."
+msgstr "{0}, set by the host{1}."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "{0}, réglée par l'hôte{1}. Tu choisis ta race, ta couleur et ton équipe."
+msgstr "{0}, set by the host{1}. You choose your race, your color and your team."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Liaison directe : toi et les joueurs qui l'acceptent voyez vos adresses IP{0}."
+msgstr "Direct link: you and the players who accept it see each other's IP addresses{0}."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Prêt, annuler"
+msgstr "Ready, cancel"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Bot"
+msgstr "Bot"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Place libre"
+msgstr "Free seat"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Fermée"
+msgstr "Closed"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Réglée par l'hôte ou par son joueur."
+msgstr "Set by the host or by its player."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Retirer"
+msgstr "Remove"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Personne ne prend cette place."
+msgstr "Nobody takes this seat."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "La place attend un joueur. Il choisira sa race et sa couleur."
+msgstr "The seat waits for a player, who will choose their race and color."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Prendre cette place"
+msgstr "Take this seat"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Seul"
+msgstr "Alone"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Sans allié : contre tous les autres."
+msgstr "No ally: against everyone else."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Équipe de la place {0}"
+msgstr "Team of seat {0}"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Tu t'assois à cette place."
+msgstr "You sit at this seat."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Bot, {0}"
+msgstr "Bot, {0}"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Réservée à {0}"
+msgstr "Kept for {0}"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Une place libre pour qui rejoint ; un joueur qui part la libère."
+msgstr "A free seat for whoever joins; a player who leaves frees it."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "absent"
+msgstr "absent"
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Être le dernier camp à garder une station."
+msgstr "Be the last side with a station."
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Libres, ou chacun pour soi."
+msgstr "Free, or every side for itself."
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Conquérir la galaxie"
+msgstr "Conquer the galaxy"
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Éliminer les rivaux, ou tenir deux tiers de la galaxie."
+msgstr "Eliminate your rivals, or hold two thirds of the galaxy."
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Éliminer les rivaux."
+msgstr "Eliminate your rivals."
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Tes vaisseaux gardent leurs dégâts d'une bataille à l'autre."
+msgstr "Your ships keep their damage from one battle to the next."
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Tenir contre les vagues"
+msgstr "Hold against the waves"
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Tenir le plus longtemps possible : la partie dure tant qu'une station tient."
+msgstr "Hold out as long as you can: the game goes on while a station stands."
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "La première vague arrive après {0} min {1}, un boss toutes les {2} vagues."
+msgstr "The first wave comes after {0} min {1}, a boss every {2} waves."
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Tous ensemble contre les vagues."
+msgstr "All together against the waves."
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Tenir les balises"
+msgstr "Hold the beacons"
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Atteindre {0} points le premier, en gardant une station."
+msgstr "Be the first to {0} points, with a station still standing."
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Une balise se prend en {0} secondes et démasque les vaisseaux camouflés."
+msgstr "A beacon is taken in {0} seconds and reveals cloaked ships."
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Prendre ou tenir la forteresse"
+msgstr "Take or hold the fortress"
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Équipe 1 : garder une station pendant {0} minutes. Équipe 2 : toutes les détruire avant."
+msgstr "Team 1: keep a station for {0} minutes. Team 2: destroy them all before that."
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "La forteresse part avec une station de niveau 4 et trois plateformes."
+msgstr "The fortress starts with a level 4 station and three platforms."
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Défense contre attaque."
+msgstr "Defense against attack."
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Abattre les vaisseaux amiraux"
+msgstr "Bring down the flagships"
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Abattre les vaisseaux amiraux ennemis. Le tien porte la couronne."
+msgstr "Bring down the enemy flagships. Yours wears the crown."
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Après {0} minutes, mort subite : les amiraux ne se réparent plus."
+msgstr "After {0} minutes, sudden death: flagships are no longer repaired."
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Porter le coup fatal au Colosse"
+msgstr "Land the colossus's last blow"
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Porter le coup fatal. Détruire toutes les stations ennemies gagne aussi."
+msgstr "Land the last blow. Destroying every enemy station wins too."
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Le Colosse ne se répare jamais."
+msgstr "The colossus is never repaired."
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Escorter ou arrêter le transport"
+msgstr "Escort or stop the transport"
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Équipe 1 : abattre le transporteur, ou tenir {0} minutes. Équipe 2 : le mener à bon port."
+msgstr "Team 1: bring down the carrier, or hold for {0} minutes. Team 2: see it safely in."
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Il n'avance qu'escorté, et s'arrête dès qu'un ennemi l'approche."
+msgstr "It only moves with an escort, and stops as soon as an enemy comes near."
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Défense contre escorte."
+msgstr "Defense against escort."
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Se battre sans rien construire"
+msgstr "Fight without building"
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Les renforts sont les mêmes pour tous, et de plus en plus lourds."
+msgstr "Reinforcements are the same for everyone, and heavier each time."
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Essayer ce que tu veux"
+msgstr "Try whatever you like"
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Détruire les stations ennemies"
+msgstr "Destroy the enemy stations"
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Un Colosse neutre peut rôder loin des stations : l'abattre rapporte."
+msgstr "A neutral colossus may lurk far from the stations: bringing it down pays."
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "But"
+msgstr "Goal"
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "À savoir"
+msgstr "Note"
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Apprendre à se battre"
+msgstr "Learn to fight"
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Apprendre la carte galactique"
+msgstr "Learn the galactic map"
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "aucun : ouverte à tous"
+msgstr "none: open to all"
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Tous les joueurs la voient, en ligne."
+msgstr "Every player sees it, online."
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Ton réseau la voit dans sa liste."
+msgstr "Your network sees it in its list."
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Lancer avec ces réglages"
+msgstr "Launch with these settings"
+
+#: Game/scripts/Ui/Menu.Modes.cs
+msgid "Chacun reprend sa place en rejoignant sous le même nom."
+msgstr "Everyone gets their seat back by joining under the same name."
+
+#: Game/scripts/Ui/ModeScenes.cs
+msgid "Ta capitale"
+msgstr "Your capital"
+
+#: Game/scripts/Ui/ModeScenes.cs
+msgid "Capitale ennemie"
+msgstr "Enemy capital"
+
+#: Game/scripts/Ui/ModeScenes.cs
+msgid "Planète libre"
+msgstr "Free planet"
+
+#: Game/scripts/Ui/ModeScenes.cs
+msgid "Ta station"
+msgstr "Your station"
+
+#: Game/scripts/Ui/ModeScenes.cs
+msgid "Station ennemie"
+msgstr "Enemy station"
+
+#: Game/scripts/Ui/ModeScenes.cs
+msgid "Un boss toutes les {0} vagues"
+msgstr "A boss every {0} waves"
+
+#: Game/scripts/Ui/ModeScenes.cs
+msgid "À toi : elle marque"
+msgstr "Yours: it scores"
+
+#: Game/scripts/Ui/ModeScenes.cs
+msgid "Disputée : rien ne bouge"
+msgstr "Contested: nothing moves"
+
+#: Game/scripts/Ui/ModeScenes.cs
+msgid "À l'ennemi"
+msgstr "The enemy's"
+
+#: Game/scripts/Ui/ModeScenes.cs
+msgid "Forteresse, équipe 1"
+msgstr "Fortress, team 1"
+
+#: Game/scripts/Ui/ModeScenes.cs
+msgid "Équipe 2, à l'assaut"
+msgstr "Team 2, attacking"
+
+#: Game/scripts/Ui/ModeScenes.cs
+msgid "Ton vaisseau amiral"
+msgstr "Your flagship"
+
+#: Game/scripts/Ui/ModeScenes.cs
+msgid "L'amiral ennemi"
+msgstr "The enemy flagship"
+
+#: Game/scripts/Ui/ModeScenes.cs
+msgid "Le Colosse, neutre"
+msgstr "The colossus, neutral"
+
+#: Game/scripts/Ui/ModeScenes.cs
+msgid "Ton camp"
+msgstr "Your side"
+
+#: Game/scripts/Ui/ModeScenes.cs
+msgid "Camp ennemi"
+msgstr "Enemy side"
+
+#: Game/scripts/Ui/ModeScenes.cs
+msgid "Station à défendre"
+msgstr "Station to defend"
+
+#: Game/scripts/Ui/ModeScenes.cs
+msgid "Arrivée"
+msgstr "Destination"
+
+#: Game/scripts/Ui/ModeScenes.cs
+msgid "Transporteur escorté"
+msgstr "Escorted carrier"
+
+#: Game/scripts/Ui/ModeScenes.cs
+msgid "Renforts, chaque minute"
+msgstr "Reinforcements, every minute"
+
+#: Game/scripts/Ui/ModeScenes.cs
+msgid "Les mêmes en face"
+msgstr "The same opposite"
+
+#: Game/scripts/Ui/ModeScenes.cs
+msgid "Clic : posé ici"
+msgstr "Click: placed here"
+
+#: Game/scripts/Ui/ModeScenes.cs
+msgid "Envoyer"
+msgstr "Send"
+
+#: Game/scripts/Ui/ModeScenes.cs
+msgid "Ta première flotte part de là"
+msgstr "Your first fleet leaves from here"
+
+#: Game/scripts/Ui/ModeScenes.cs
+msgid "Le rival"
+msgstr "The rival"
 
 #: Game/scripts/Core/Bindings.cs
 msgid "Verr."

@@ -21,6 +21,8 @@ public abstract record LobbyRequest
     public sealed record SetReady(bool Ready) : LobbyRequest;
     public sealed record AddBot : LobbyRequest;
     public sealed record Remove(int Seat) : LobbyRequest;
+    /// <summary>Two seats exchange their starting places (Lobby.Swap).</summary>
+    public sealed record Swap(int Seat, int With) : LobbyRequest;
     /// <summary>The map and the rules, all at once.</summary>
     public sealed record Settings(LobbySettings Values) : LobbyRequest;
 }
@@ -32,6 +34,12 @@ public sealed record LobbySettings(MapKind Map, MapSize Size, int Seed, bool Rai
 {
     public static LobbySettings Of(Lobby l) =>
         new(l.Map, l.Size, l.Seed, l.Raid, l.Fog, l.ZoneTarget, l.AssaultMinutes, l.Spectators, l.Direct, l.Terrain, l.Credits, l.WaveStrength, l.Peace, l.FleetCap, l.Nomads, l.Control);
+
+    /// <summary>
+    /// The map and the rules this lobby's mode starts with, on the same seed. Who may watch and the
+    /// direct link are the host's own choices, not the game's: they stay.
+    /// </summary>
+    public static LobbySettings Usual(Lobby l) => Of(Lobby.Create(l.Mode, l.Seed)) with { Spectators = l.Spectators, Direct = l.Direct };
 
     /// <summary>Known values only: a map, a size, a terrain, a fleet cap, a seed from 1, and a zone target, an assault length, credits and a waves' strength the lobby offers.</summary>
     public bool Sane => Enum.IsDefined(Map) && Enum.IsDefined(Size) && Enum.IsDefined(Terrain) && Enum.IsDefined(FleetCap) && Enum.IsDefined(Nomads) && Seed >= 1
@@ -104,6 +112,8 @@ public static class LobbyRules
                 if (!leads || At(r.Seat) is not { } seat || seat == own && peer != Lobby.Host) return false;
                 return l.Remove(seat);
             }
+            case LobbyRequest.Swap s:
+                return leads && At(s.Seat) is { } one && At(s.With) is { } other && l.Swap(one, other);
             case LobbyRequest.Settings { Values: var v }:
                 if (!leads || !v.Sane) return false;
                 (l.Map, l.Size, l.Seed, l.Raid, l.Fog, l.ZoneTarget, l.AssaultMinutes, l.Spectators, l.Terrain, l.Credits, l.WaveStrength, l.Peace, l.FleetCap, l.Nomads, l.Control) =

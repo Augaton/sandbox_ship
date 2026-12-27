@@ -40,6 +40,8 @@ public sealed partial class KeyboardMap : Control
         CustomMinimumSize = new Vector2(600, Board.Length * (Tall + Gap) - Gap);
         SizeFlagsHorizontal = SizeFlags.ExpandFill;
         MouseFilter = MouseFilterEnum.Pass;
+        // Its letters are drawn by hand: smoothed as the labels are (UiTheme.SmoothText).
+        TextureFilter = TextureFilterEnum.Linear;
         Resized += Lay;
     }
 

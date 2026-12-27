@@ -32,8 +32,8 @@ public static partial class Galaxies
 
     public const int AcademyLevels = 3;
 
-    /// <summary>The price and time of each level, as a station's upgrades (4 000, 9 000 and 18 000): a veteran fleet is worth them under a fleet cap.</summary>
-    static readonly double[] AcademyCosts = [4000, 9000, 18000], AcademyTimes = [60, 90, 120];
+    /// <summary>The price and time of each level, as a station's upgrades (6 000, 14 000 and 30 000): a veteran fleet is worth them under a fleet cap.</summary>
+    static readonly double[] AcademyCosts = [6000, 14000, 30000], AcademyTimes = [90, 150, 210];
 
     /// <summary>How many points of ships one formation takes, by level: the Normal cap is 300 points.</summary>
     static readonly int[] AcademyRoom = [20, 50, 120];

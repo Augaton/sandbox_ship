@@ -73,9 +73,12 @@ public static class Combat
 
     /// <summary>A ship class's, by size: its own weapons and its turrets' together, what the ship closes in for.</summary>
     static readonly double[][] ClassEffects = Ships.All
-        .Select(c => Ships.Defs[c].Weapons.Concat(Ships.Defs[c].Hardpoints?.SelectMany(h => h.Weapons ?? []) ?? []).ToList())
-        .Select(ws => Enum.GetValues<SizeClass>().Select(s => Effect(ws, s)).ToArray())
+        .Select(c => (Def: Ships.Defs[c], Guns: Ships.Defs[c].Weapons.Concat(Ships.Defs[c].Hardpoints?.SelectMany(h => h.Weapons ?? []) ?? []).ToList()))
+        .Select(c => Enum.GetValues<SizeClass>().Select(s => c.Def.Prow > 0 ? RamEffect(s) : Effect(c.Guns, s)).ToArray())
         .ToArray();
+
+    /// <summary>What a ship made to ram goes for: the heavier the hull, the harder the blow; it never catches craft.</summary>
+    public static double RamEffect(SizeClass size) => size switch { SizeClass.Small => 0, SizeClass.Medium => 1, SizeClass.Large => 1.4, _ => 0.8 };
 
     /// <summary>Share of its fire a ship wants in reach of what it fights ("most of its guns"), and the room it leaves at the edge of that reach.</summary>
     const double FireShare = 0.75, StopMargin = 0.92;
@@ -301,7 +304,7 @@ public static class Combat
         }
     }
 
-    /// <summary>Race trait, weapons research and damage abilities.</summary>
+    /// <summary>Race trait, weapons research and damage abilities: for what its guns do, and its hull when it rams (Collisions.Hit).</summary>
     public static double DamageMult(World world, Entity e)
     {
         var m = Factions.Trait(e.Race).Damage * (1 + Techs.WeaponsBonus * ResearchLevel(world, e.Side, TechId.Weapons));

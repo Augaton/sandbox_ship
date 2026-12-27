@@ -29,7 +29,7 @@ Ce que font les vaisseaux, les pièces, les capacités, les structures et le ter
   équipage dans une capsule de sauvetage ; recueilli par une station ou un Transporteur allié, il fait
   sortir au rang 2 le prochain vaisseau de sa classe (`Rescues.cs`, « Équipage rescapé », 2026-12-02).
 - Nouvelles classes : Rempart (tank, « Provocation »), Transporteur (deux grands hangars,
-  « Catapultes »), Léviathan (au-dessus du Titan, station niveau 4, un seul).
+  « Catapultes »), Léviathan (au-dessus du Titan, station niveau 4, puis 5 depuis le 2026-12-26, un seul).
 - Vaisseaux capitaux longs (coque en capsule le long du cap : `ShipDef.Beam`, `Worlds.Keel` et
   `Worlds.Gap` ; portée, impacts, collisions, vision, zones des capacités, clic, anneaux, bouclier
   et terrain la suivent), du plus fin au plus massif. Titan : 380 sur 110, une lame à quille
@@ -104,6 +104,7 @@ Ce que font les vaisseaux, les pièces, les capacités, les structures et le ter
 - Station : quatrième niveau, plus solide à chaque niveau ; améliorations bien plus chères
   (4 000, 9 000, 18 000). L'IA épargne la moitié de son revenu pour le niveau suivant et attaque
   par vagues plus grosses : parties d'environ 24 min en médiane entre IA, jusqu'à près d'une heure.
+  Depuis le 2026-12-26 : 6 000, 14 000, 30 000 et 50 000 (entrée « Niveaux plus longs et tout plus cher » d'equilibrage.md).
 - Les Errants sont une vraie faction, toujours neutre et non jouable : trait « Gardiens » (bouclier et
   coque ×1,2, vitesse ×0,8) et une flotte entière à eux (toutes les classes), forgée par `ShipForge`
   dans une palette bronze, or et turquoise.
@@ -119,13 +120,15 @@ Ce que font les vaisseaux, les pièces, les capacités, les structures et le ter
 - Économie : les gros vaisseaux coûtent bien plus cher et se construisent plus lentement (croiseur
   2 000 cr / 34 s, Rempart 2 600 / 40 s, Transporteur 3 600 / 50 s, cuirassé 4 800 / 60 s, Titan
   14 000 / 120 s, Léviathan 32 000 / 200 s ; depuis le 2026-12-25, croiseur 1 800, Rempart 2 000, Transporteur 3 200 ;
-  depuis le 2026-12-26, cuirassé 3 600) ;
+  depuis le 2026-12-26, cuirassé 3 600, puis tout un quart plus cher, le Titan au niveau 4 pour 28 000 et le
+  Léviathan au niveau 5 pour 55 000 : entrée « Niveaux plus longs et tout plus cher » d'equilibrage.md) ;
   les petits gardaient leur prix et restaient la réponse économique plus longtemps (prix des petits et puissance des gros revus le 2026-12-24 : entrée « Prix et puissances »).
 - Fin de partie : la Lance stellaire (station niveau 4, 30 000 cr, une par faction) charge 4 min
   une fois construite, puis frappe n'importe où sur la carte après 5 s d'alerte visible de tous :
   9 000 dégâts dans un grand rayon. Sa charge se voit autour d'elle et en haut de l'écran ; la
   détruire l'arrête. L'IA la construit et vise ce qui vaut le plus. Le Colosse devient le vaisseau
-  ultime (station niveau 4, 60 000 cr, un seul) ; seul celui des Errants paie la prime de raid.
+  ultime (station niveau 4, 60 000 cr, un seul ; niveau 5 et 100 000 cr depuis le 2026-12-26, la Lance
+  à 50 000) ; seul celui des Errants paie la prime de raid.
 - Tir concentré (tous modes) : les tourelles d'un vaisseau tirent sur la cible qu'on lui a ordonné d'attaquer dès
   qu'elle est à leur portée, et non plus sur l'ennemi le plus proche.
 - Rangs de bataille (2026-12-01, validés par l'utilisateur sur maquette ; branche `rangs-bataille`) : des rangs qui se
@@ -555,3 +558,30 @@ Ce que font les vaisseaux, les pièces, les capacités, les structures et le ter
   - Mesuré (48 combats, un Titan, 3 Croiseurs et 4 Frégates contre 3 Cuirassés, 4 Croiseurs et 8 Frégates, mêmes graines avant et après) : 21 victoires contre 18, écart dans le bruit ; 2,96 tirs par combat contre 3,00 ; 1,36 vaisseau touché par rayon contre 1,19.
   - Avec les collisions (fusionnées juste avant) : un Titan qui charge n'éperonne pas, il s'arrête comme les autres. Poussé pendant qu'il vise, il ramène sa proue : le tir part toujours, au plus tard en 8,2 s pour un quart de tour sous deux Titans éperonneurs, contre 5,2 s sans gêne (24 cas mesurés).
   - Vérification : quatre tests dans `AbilitiesTests`, capture sans écran d'un tir à 63° de la proue. Pas essayé en réseau ni en pilotage manuel à l'écran.
+- Éperonneur et effets de collision (2026-12-26, demande « améliorer les effets de collisions et ajouter le vaisseau "rammer", qui fonce exclusivement sur les autres » ; branche `collisions`, reprise depuis `dev` 5a8e2e0).
+  - Classe `ShipClass.Rammer` (« Éperonneur », la dernière de l'énumération, pour que les autres gardent leur numéro) : moyen, coque 1 000, bouclier 300, vitesse 95, 1 000 crédits (1 250 depuis la fusion de `tiers-longs`), 24 s, station de niveau 2, aucune arme, capacité Surcharge. `ShipDef.Prow` (1,4) dit qu'il est fait pour éperonner : il naît avec `Guns` à 0 et suit donc les règles de l'éperonnage déjà en place (`Movement.Prey`, `Ram`), posture et ordres compris.
+  - Proue (`Collisions.Prow`) : à moins de 60° de son cap, il donne 1,4 fois le choc et en reçoit 1,4 fois moins ; de flanc ou de poupe, rien de plus qu'un autre. Deux Éperonneurs proue à proue s'annulent. `Collided.Damage` est désormais ce que perd le plus touché des deux.
+  - Visée (`Movement.Ram`), pour tous les éperonneurs : l'avance sur la cible se compte à la vitesse de rapprochement. Comptée sur la seule vitesse de l'éperonneur, deux d'entre eux proue à proue se visaient trop loin et s'évitaient.
+  - Piloté à la main, un vaisseau sans arme charge moteurs à fond tant que le tir est tenu.
+  - IA : il préfère les grosses coques et ignore les appareils (`Combat.RamEffect`). Poids 0,8 en bataille, +1 dès deux grosses coques vues ; la Difficile le pondère par la part de grosses et de petites coques. Présent en campagne (poids 1), dans l'attrition à partir de la vague 3 et dans la vitrine. `Counters` lui prête une puissance fixe et tient ses moyennes sur les classes armées : les affrontements des autres classes n'ont pas bougé.
+  - Équilibre (banc hors dépôt : un quart d'une flotte de 21 600 crédits remplacé par la classe, 18 combats, écart de valeur restante en part du budget, avec la visée corrigée) : Éperonneur +0,25 contre une flotte mélangée, −0,26 contre une légère, +0,10 contre une lourde, soit +0,03 en moyenne. À titre de comparaison : Frégate +0,18, Torpilleur +0,13, Croiseur +0,01, Rempart −0,03. Une première version (900 crédits, coque 1 300, proue 1,5) donnait +0,43. Six combats par case : le seul correctif de visée a déplacé une case de 0,36 à 0,25, les écarts d'un dixième ne disent donc rien. L'IA et la campagne n'ont pas été remesurées avec cette classe.
+  - Vue (`BattleScreen.Clash.cs`, déplacé de `BattleScreen.cs`) : étincelles le long de la ligne où les coques glissent, plaques arrachées à la couleur de la race, entaille rougeoyante qui refroidit dans la coque, coque qui roule sous le coup, front de choc, secousse selon la force. Pendant la charge : proue chauffée au rouge, onde d'étrave, tuyères et panaches allongés, braises. En effets légers ou quand l'écran est chargé, moins d'étincelles et pas de plaques.
+  - Son : `Sound.Crash` (métal ralenti, craquement, plainte de la coque) pour les chocs forts ; les autres gardent `Sound.Hit`.
+  - Coques : une par race dans `ShipForge.Rammer` (coin à défenses des Kla'ed, hache des Nairan, tête de marteau des Nautolan, trident des Errants).
+  - Réseau : protocole 42, instantanés de bataille 24. Une bataille sauvegardée avant se lit ; une rediffusion d'avant peut diverger, et le dit.
+  - `AiTests.Counters_what_it_has_seen…` : le seuil passe de +0,1 à +0,08, et les tirages de 2 000 à 10 000. Les poids donnent +0,105 de frégates (+0,107 avant l'Éperonneur) : l'ancien seuil ne tenait qu'au hasard du tirage.
+  - Vérification : suite complète, 1 378 tests réussis ; `FuzzTests.Battle_saves` a dépassé sa limite d'une seconde par lecture pendant la suite (2,0 s, machine très chargée, fragilité déjà notée plus haut) et passe trois fois sur trois lancé seul. Jeu et relais compilés sans avertissement, `lang.py --check` à 0. Captures sans écran d'une charge sur un Titan, d'une charge sur un Croiseur et de deux Éperonneurs proue à proue, sans erreur dans les journaux.
+  - Reste : à jouer et à écouter. Un vaisseau qui touche la poupe d'un Titan par le côté mord encore d'environ 14 dans ses nacelles arrière, la capsule n'ayant qu'une largeur.
+- Bonus de dégâts dans l'éperonnage (2026-12-26, demande de l'utilisateur ; branche `collisions`, depuis `dev` ed0e9ef) : un vaisseau qui éperonne frappe avec le multiplicateur de ses armes (`Combat.DamageMult` : trait de race, recherche d'armement, rang de vétéran, héros, aura de commandement, capacités de dégâts). Vaut pour l'Éperonneur et pour tout vaisseau sans plus une tourelle.
+  - Ce qu'il encaisse ne change pas, et un vaisseau qui heurte sans éperonner n'a aucun bonus (`Collisions.Bonus`).
+  - Non compris : les doctrines d'élite (Duelliste ne vise que les petits vaisseaux, que l'éperonneur survole ; Salves est une cadence).
+  - Banc de l'Éperonneur (le même que ci-dessus) : +0,36 contre une flotte mélangée, −0,18 contre une légère, +0,08 contre une lourde, soit +0,09 en moyenne contre +0,03 avant ; Frégate +0,17, Croiseur −0,02. Fiche inchangée.
+  - Non mesuré : l'équilibre des races, alors que les Kla'ed (+22 %) y gagnent le plus. Ni protocole ni instantané ne changent ; une rediffusion d'avant peut diverger, et le dit.
+  - Vérification : suite complète, 1 380 tests réussis ; `FuzzTests.Battle_saves` a de nouveau touché sa limite d'une seconde sous forte charge (1,0 s) et passe trois fois sur trois lancé seul. Jeu et relais compilés sans avertissement.
+- L'issue annoncée compte les Éperonneurs (2026-12-26, demande de l'utilisateur ; branche `collisions`, depuis `dev` 40f62a9). `Battle.Power` n'additionnait que les armes et les hangars : un Éperonneur y valait zéro dégât, et l'invite d'une bataille de campagne se trompait de vainqueur. Les choix de l'IA n'étaient pas touchés, elle compare des valeurs de flotte (`FleetStrength`).
+  - Règle : un vaisseau fait pour éperonner compte pour `RamRate` 15 dégâts par seconde, fois ses bonus de dégâts, fois `Combat.RamEffect` selon la taille de la cible (rien contre les petits) ; contre une structure, `RamFixed` 0,2.
+  - Calage (outil hors dépôt) : 600 batailles entre flottes au hasard, un camp ayant de 30 à 100 % d'Éperonneurs, 200 assauts de station, 300 batailles témoins sans Éperonneur, toutes résolues comme en campagne. Écart logarithmique moyen entre l'annonce et l'issue : 0,861 avant, 0,425 après, 0,341 pour les témoins (0,693 au hasard). Assauts de station : 0,300 avant, 0,282 après.
+  - Part des batailles gagnées par l'attaquant selon le mot affiché, avant → après (témoins) : victoire presque certaine 78 → 100 % (99), favorable 78 → 81 % (90), égale 57 → 54 % (50), défavorable 33 → 31 % (24), défaite presque certaine 22 → 5 % (2).
+  - Non compté : un vaisseau armé qui finit par éperonner, faute de tourelles.
+  - Contrôle du code livré sur 300 batailles neuves : écart 0,426 pour 200 batailles avec Éperonneurs (victoire presque certaine 98 %, défaite presque certaine 9 % sur 47 batailles) ; 0,377 pour 100 assauts de station, tous les mots dans l'ordre. L'annonce reste donc un peu moins sûre avec des Éperonneurs qu'avec des vaisseaux armés.
+  - Vérification : suite complète, 1 381 tests réussis, un échec, `FuzzTests.Battle_saves`, sur sa limite d'une seconde (1,4 s) ; relancé seul, il passe une fois sur trois, sous une charge de 67 pour 4 cœurs. `Battle.Power` n'est appelé ni par la lecture d'une sauvegarde ni par un pas de bataille, et ce test est passé sur GitHub à 40f62a9. Jeu compilé sans avertissement.

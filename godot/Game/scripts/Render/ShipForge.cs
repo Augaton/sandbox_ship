@@ -1,5 +1,5 @@
 // Original sprites for the ship classes the packs lack (bulwark, carrier, titan, leviathan,
-// colossus, artillery, corvette, jammer, stealth cruiser), and for every class of the neutral
+// colossus, artillery, corvette, jammer, stealth cruiser, rammer), and for every class of the neutral
 // Errants, who have no pack, drawn from scratch in the packs' manner. Each ship is sculpted as a height map (bevelled plates, carved grooves, inset
 // panels that follow the shape, raised mounts and rivets), lit from the upper left, and the light
 // is brought down to the packs' own color ramps, four or five tones per material; trims, slots,
@@ -1294,6 +1294,49 @@ public static partial class ShipForge
         return c;
     }
 
+    /// <summary>
+    /// Rammer: a prow with engines behind it. A slab of stepped armor wider than the hull that
+    /// pushes it, no gun nor window in it, shaped as each race strikes: the Kla'ed's wedge between
+    /// two tusks, the Nairan's axe round a spike, the Nautolans' hammerhead, the Errants' trident.
+    /// </summary>
+    static Canvas Rammer(Faction f)
+    {
+        var c = new Canvas(58, 72);
+        var k = KitOf(f, c);
+        // Struts from the boosters in to the root of the prow, the boosters, the short hull between them.
+        c.Raise(c.Pair((5, 27), (9, 24), (19, 38), (13, 46)), M.Plate, 3, 1.5f);
+        k.Pod(17, 34, 64, 5.5);
+        k.Spine(26, 66, 9);
+        Stern(c, 67, 8);
+        var prow = f switch
+        {
+            Faction.Klaed => c.Body((0.5, 3), (5, 8), (22, 27), (25, 34), (18, 36), (9, 33), (0.5, 35)),
+            Faction.Nairan => Canvas.Or(c.Body((0.5, 0), (2.5, 7), (4, 16), (6, 30), (0.5, 36)), c.Stroke((0, 21), (17, 21), (26, 6), 13, 3)),
+            Faction.Errant => Canvas.Or(c.Body((0.5, 0), (3, 6), (4.5, 16), (7, 31), (0.5, 36)), c.Stroke((0, 27), (23, 29), (21, 5), 11, 2.5)),
+            _ => Canvas.Or(c.Stroke((0, 11), (18, 8), (27, 24), 15, 9), c.Body((8, 10), (10, 20), (8, 34), (0.5, 36))),
+        };
+        c.Raise(prow, M.Plate, 8, 4);
+        c.Inset(prow, 3f, 1f);
+        // A second plate bolted on the first, then the keel that takes the blow.
+        var over = Canvas.And(prow, c.Body((0.5, 9), (8, 17), (12, 27), (6, 31), (0.5, 33)));
+        c.Raise(over, M.Hull, 10, 2);
+        k.Etch(over, 12, 10);
+        c.Dye(c.Front(prow, 2), M.Trim);
+        c.Raise(Canvas.And(prow, c.Rect(0, 0, 1.5, 33)), M.Trim, 11, 1);
+        if (f == Faction.Klaed)
+        {
+            // The tusks, forward of the wedge's shoulders.
+            var tusks = c.Pair((20, 30), (21, 10), (23, 6), (26, 30));
+            c.Raise(tusks, M.Trim, 7, 2);
+        }
+        // Warning lights down its shoulders, the reactor's slots behind it: all it has is thrust.
+        foreach (var (dx, y) in new[] { (9.0, 34.0), (13.0, 33.0), (17.0, 32.0) }) if (c.At((int)(c.Cx + dx), (int)y) != M.None) c.Glow(c.Rect(dx, y, dx + 2, y + 1), M.Accent, 1);
+        for (var y = 42; y < 58; y += 5) c.Glow(c.Rect(-3.5, y, 3.5, y + 1), M.Core, y == 47 ? 2 : 1);
+        k.Engines(67, 0, 6);
+        k.Engines(65, 17);
+        return c;
+    }
+
     // The Errants have no pack: their craft and warships are drawn here too, in their own hand,
     // sized as the packs' ships of the same class.
 
@@ -1464,6 +1507,7 @@ public static partial class ShipForge
     [
         ShipClass.Bulwark, ShipClass.Carrier, ShipClass.Titan, ShipClass.Leviathan, ShipClass.Colossus,
         ShipClass.Artillery, ShipClass.Corvette, ShipClass.Jammer, ShipClass.Stealth, ShipClass.EscapePod, ShipClass.Sentinel,
+        ShipClass.Rammer,
     ];
 
     /// <summary>The classes drawn here for a faction: those the packs lack, and every one for the Errants, who have no pack.</summary>
@@ -1529,6 +1573,7 @@ public static partial class ShipForge
             ShipClass.Corvette => (Corvette(faction), 0),
             ShipClass.Jammer => (Jammer(faction), 0),
             ShipClass.Stealth => (Stealth(faction), 1),
+            ShipClass.Rammer => (Rammer(faction), 0),
             ShipClass.EscapePod => (Pod(), 0),
             ShipClass.Sentinel => (Sentinel(faction), 1),
             _ => throw new ArgumentOutOfRangeException(nameof(cls)),
