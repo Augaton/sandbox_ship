@@ -8,7 +8,7 @@ public readonly record struct Rgb(float R, float G, float B)
     public Rgb To(Rgb o, float t) => new(R + (o.R - R) * t, G + (o.G - G) * t, B + (o.B - B) * t);
 }
 
-public sealed record Livery(Rgb Steel, Rgb Dark, Rgb Paint, Rgb Lamp, Rgb Flare);
+public sealed record Livery(Rgb Steel, Rgb Dark, Rgb Paint, Rgb Lamp, Rgb Flare, Rgb Stain, float Stained, float Mottle, float Streak, float Wear, float Gloss);
 
 public sealed class Slab
 {
@@ -149,6 +149,76 @@ public sealed class Slab
         var (h, b, s) = ((float)height, (float)bevel, (float)shade);
         Each(a, (i, d) => Set(i, h - Math.Max(0, b - d), m, s));
         return a;
+    }
+
+    public Zone Swell(Zone a, double height, double round, Metal m = Metal.Steel, double shade = 1)
+    {
+        var (h, r, s) = ((float)height, (float)round, (float)shade);
+        Each(a, (i, d) =>
+        {
+            var t = 1 - Math.Min(1, d / r);
+            Set(i, h - r * 0.8f * (1 - MathF.Sqrt(1 - t * t)), m, s);
+        });
+        return a;
+    }
+
+    public static (double X, double Y)[] Curve(params (double X, double Y)[] p)
+    {
+        const int Steps = 4;
+        var n = p.Length;
+        var made = new List<(double, double)>(n * Steps);
+        for (var i = 0; i < n; i++)
+        {
+            var (a, b, c, d) = (p[(i + n - 1) % n], p[i], p[(i + 1) % n], p[(i + 2) % n]);
+            for (var k = 0; k < Steps; k++)
+            {
+                var t = k / (double)Steps;
+                double At(double a, double b, double c, double d) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+                made.Add((At(a.X, b.X, c.X, d.X), At(a.Y, b.Y, c.Y, d.Y)));
+            }
+        }
+        return [.. made];
+    }
+
+    public Zone Smooth(params (double X, double Y)[] half) => Shape(false, Curve([.. half, .. half.Reverse().Where(p => p.X != 0).Select(p => (-p.X, p.Y))]));
+
+    public void Trace(Zone a, double inset, double width, double from, double to, Metal m, double power)
+    {
+        var (c, w, p) = ((float)inset, (float)(width / 2), (float)power);
+        Each(a, (i, d) =>
+        {
+            if (!Hard(mat[i]) || Math.Abs(d - c) > w) return;
+            var y = WorldY(i / gw);
+            if (y < from || y > to) return;
+            (mat[i], bright[i]) = (m, p);
+        });
+    }
+
+    public void Scales(Zone a, double step, double lean, double lift, double glow, double reach)
+    {
+        var (up, line) = ((float)lift, 0.8 * Pixel / step);
+        Each(a, (i, d) =>
+        {
+            if (!Hard(mat[i])) return;
+            var x = Math.Abs(WorldX(i % gw));
+            var s = (WorldY(i / gw) - lean * x) / step + 1000;
+            var f = s - Math.Floor(s);
+            z[i] += up * (float)(1 - f) - (f < line ? up * 0.7f : 0);
+            tone[i] *= 0.88f + 0.2f * (float)(1 - f);
+            if (glow > 0 && f > 1 - 1.5 * line && x < reach && (int)s % 2 == 0) (mat[i], bright[i]) = (Metal.Lamp, (float)(glow * (1 - 0.6 * x / reach)));
+        });
+    }
+
+    public void Rivets(Zone a, double inset, double step)
+    {
+        var (c, r) = ((float)inset, (float)(0.55 * Pixel));
+        var up = (float)(0.8 * Pixel);
+        Each(a, (i, d) =>
+        {
+            if (!Hard(mat[i]) || Math.Abs(d - c) > r) return;
+            var s = (WorldY(i / gw) + Math.Abs(WorldX(i % gw))) / step;
+            if (s - Math.Floor(s) < 1.4 * Pixel / step) z[i] += up;
+        });
     }
 
     public void Tube(double ax, double ay, double bx, double by, double r, double height, Metal m = Metal.Dark, double shade = 1)
@@ -388,9 +458,11 @@ public sealed class Slab
                     Metal.Void => new Rgb(0.03f, 0.032f, 0.04f),
                     _ => livery.Steel,
                 };
-                var body = baseTone * (tone[i] * (1 + 0.30f * mottle + 0.20f * streak + 0.10f * grain));
+                var body = baseTone * (tone[i] * (1 + livery.Mottle * mottle + livery.Streak * streak + 0.10f * grain));
+                var stain = livery.Stained * Ease(0.02f, 0.3f, mottle + 0.7f * streak) * (kind == Metal.Void ? 0 : 1);
+                body = body.To(livery.Stain * tone[i], stain);
                 var rise = (z[i] - near[i] / nearMask[i]) / u;
-                var worn = Ease(0.05f, 0.34f, rise) * (kind == Metal.Void ? 0 : 1);
+                var worn = livery.Wear * Ease(0.05f, 0.34f, rise) * (kind == Metal.Void ? 0 : 1);
                 if (paint[i] > 0)
                 {
                     var chip = Ease(0.02f, 0.10f, mottle + 0.35f * grain + 0.8f * worn - 0.12f);
@@ -409,6 +481,7 @@ public sealed class Slab
                 var lit = nx[i] * SunX + ny[i] * SunY + SunZ / len;
                 var sun = Math.Clamp(1 + Refine.Gain * (lit - SunZ), Refine.Darkest, Refine.Brightest);
                 var k = sun * (1 - crease) * (1 - shut);
+                k += livery.Gloss * Ease(0.75f, 1f, lit);
                 var g = halo[i] * 1.1f;
                 var glow = flame[i] > 0 ? default : livery.Lamp.To(livery.Flare, 0.5f) * Math.Min(0.6f, g);
                 (red[i], green[i], blue[i]) = (body.R * k + glow.R * 0.6f, body.G * k + glow.G * 0.6f, body.B * k + glow.B * 0.6f);
