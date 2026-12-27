@@ -282,12 +282,15 @@ public static class Battle
             foreach (var (size, body) in foeBySize) hit += body / foeTotal * w.Multipliers.Of(size);
             return Combat.Rate(w) * hit;
         }
+        // A ship made to ram has its hull for a weapon, which never catches craft.
+        double Charge() => RamRate * (foeTotal <= 0 ? 1 : foeBySize.Sum(kv => kv.Value / foeTotal * (kv.Key == SizeClass.Structure ? RamFixed : Combat.RamEffect(kv.Key))));
         double rate = 0;
         void Fire(World w, Entity e, int n)
         {
             if (e.Side != side || e.Launched) return;
             var mult = Combat.DamageMult(w, e) * (Moves(w, e) ? 1 : FixedRate) * n;
             foreach (var weapon in e.Weapons) rate += Against(weapon.Def) * mult;
+            if (e.Kind == EntityKind.Ship && Data.Ships.Defs[e.Cls].Prow > 0) rate += Charge() * mult;
             if (e.Hangar is not { } hangar) return;
             // A hangar keeps its craft up to its cap: the average of what it launches, that many times.
             rate += hangar.Def.Squadrons.Average(q => Data.Ships.Defs[q.Cls].Weapons.Sum(Against)) * hangar.Def.Cap * mult;
@@ -341,6 +344,12 @@ public static class Battle
 
     /// <summary>What a structure's hull and guns count for against a ship's, fitted on 2 211 battles (OutlookTests).</summary>
     const double FixedHull = 0.3, FixedRate = 0.5;
+
+    /// <summary>
+    /// What the blows of a ship made to ram come to a second on a hull its own size (Combat.RamEffect), its
+    /// approach included; and the share of it against structures. Fitted on 800 battles settled on their own.
+    /// </summary>
+    const double RamRate = 15, RamFixed = 0.2;
 
     /// <summary>
     /// The attacker's power over the defender's from which a battle looks unfavorable to it, even,
