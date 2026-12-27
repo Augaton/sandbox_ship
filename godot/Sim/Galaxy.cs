@@ -364,13 +364,21 @@ public static partial class Galaxies
     /// <summary>
     /// The Errants' planet: the farthest in lanes from every capital, then the farthest from them
     /// in distance. Never a capital, and next to one only on a map with nothing farther. A second
-    /// one is the farthest from the capitals and the first site alike.
+    /// one is the farthest from the capitals and the first site alike. A planet that would cut
+    /// capitals off from each other, the first site closed as well, is the last resort: behind
+    /// such a wall the AIs waited an hour for a fleet the cap hardly allows (PLAN.md).
     /// </summary>
     public static int? ErrantSite(Galaxy g, IReadOnlyList<int> capitals)
     {
         var hops = Hops(g, capitals);
+        bool Walls(Planet site)
+        {
+            var open = Hops(g, [capitals[0]], p => p.Id != site.Id && p.Owner != Faction.Errant);
+            return capitals.Any(c => g.Planets[c].Owner != Faction.Errant && !open.ContainsKey(c));
+        }
         return g.Planets.Where(p => !capitals.Contains(p.Id))
-            .OrderByDescending(p => hops.GetValueOrDefault(p.Id, int.MaxValue))
+            .OrderBy(Walls)
+            .ThenByDescending(p => hops.GetValueOrDefault(p.Id, int.MaxValue))
             .ThenByDescending(p => capitals.Min(c => Worlds.Dist(p, g.Planets[c])))
             .Select(p => (int?)p.Id).FirstOrDefault();
     }
