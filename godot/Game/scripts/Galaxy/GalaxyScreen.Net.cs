@@ -33,7 +33,7 @@ public partial class GalaxyScreen
     void NetFrame(double delta)
     {
         var net = Opts.Net!;
-        if (chat is null) AddChild(chat = new Ui.ChatBox(false));
+        if (chat is null) AddChild(chat = new Ui.ChatBox());
         if (net.Replica) net.Motion.Advance(Galaxy, delta);
         var clock = net.Clock;
         if (clock.Speed != Speed || clock.Paused != Paused)

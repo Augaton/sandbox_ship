@@ -153,8 +153,9 @@ public static class Protocol
     /// 40: a prerelease's (a skirmish's free port, withdrawn).
     /// 41: battle snapshots 23 (hulls that hit each other, a ship that rams).
     /// 42: battle snapshots 24 (the rammer, a ship class).
+    /// 43: the lobby's Swap request (two seats exchange their starting places).
     /// </summary>
-    public const int Version = 42;
+    public const int Version = 43;
     /// <summary>Where a host listens for players, unless told otherwise.</summary>
     public const int DefaultPort = 24680;
     /// <summary>Where hosts call out to the local network, and the join screen listens.</summary>
@@ -339,6 +340,7 @@ public static class Protocol
             case LobbyRequest.AddBot: w.Write((byte)6); break;
             case LobbyRequest.Remove x: w.Write((byte)7); w.Write7BitEncodedInt(x.Seat); break;
             case LobbyRequest.SetPersonality p: w.Write((byte)9); w.Write7BitEncodedInt(p.Seat); w.Write(p.Personality is { } known ? (byte)known : byte.MaxValue); break;
+            case LobbyRequest.Swap s: w.Write((byte)10); w.Write7BitEncodedInt(s.Seat); w.Write7BitEncodedInt(s.With); break;
             case LobbyRequest.Settings { Values: var v }:
                 w.Write((byte)8);
                 w.Write((byte)v.Map);
@@ -375,6 +377,7 @@ public static class Protocol
             r.ReadBoolean(), r.ReadVarint(), r.ReadVarint(), r.ReadBoolean(), r.ReadBoolean(), r.ReadEnum<TerrainDensity>(), r.ReadVarint(), r.ReadVarint(), r.ReadVarint(),
             r.ReadEnum<FleetCap>(), r.ReadEnum<NomadLevel>(), r.ReadBoolean())),
         9 => new LobbyRequest.SetPersonality(r.ReadVarint(), r.ReadEnumOrNone<Personality>()),
+        10 => new LobbyRequest.Swap(r.ReadVarint(), r.ReadVarint()),
         var tag => throw new InvalidDataException($"Demande inconnue : {tag}"),
     };
 

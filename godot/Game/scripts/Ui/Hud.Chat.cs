@@ -12,6 +12,6 @@ public partial class Hud
     /// <summary>Over the network: the chat, shown once.</summary>
     public void ShowChat()
     {
-        if (chat is null) AddChild(chat = new ChatBox(false, ChatClearance));
+        if (chat is null) AddChild(chat = new ChatBox(ChatClearance));
     }
 }
