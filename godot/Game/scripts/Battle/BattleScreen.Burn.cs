@@ -49,6 +49,9 @@ public partial class BattleScreen
     {
         public required Texture2D Page;
         public required Vector2[] Points, Uvs;
+        /// <summary>For the smooth drawing (WreckShader): 0 where the hull was torn, 1 as far as it gets from there; and how far that is, in the sprite's pixels.</summary>
+        public required float[] Whole;
+        public required float Half;
         public Vector2 At, Velocity;
         public double Turn, Spin, Born, Life, SmokeOwed;
         public float Size;
@@ -72,7 +75,11 @@ public partial class BattleScreen
     {
         // Under the ships, over the structures.
         wreckLayer = Layer(Depth.Ship - 1.2, "wrecks", DrawWrecks);
-        if (Assets.SmoothNow) wreckLayer.TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps;
+        if (Assets.SmoothNow)
+        {
+            wreckLayer.TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps;
+            wreckLayer.Material = new ShaderMaterial { Shader = new Shader { Code = WreckShader } };
+        }
         fumes = new Fumes { ZIndex = Depth.Z(Depth.Fx - 1), TextureFilter = SpriteBatch.Filter };
         worldRoot.AddChild(fumes);
     }
@@ -569,7 +576,10 @@ public partial class BattleScreen
         var ratio = Math.Max(box.Size.X, box.Size.Y) / (double)Math.Max(1, Math.Min(box.Size.X, box.Size.Y));
         var (most, least) = (Math.Clamp((int)Math.Round(ratio * 2), 2, 5), 2);
         var (cols, rows) = tall ? (least, most) : (most, least);
-        // The corners, the middles of the sides and of the pieces, each moved at random but shared by its neighbours.
+        // The corners, the middles of the sides and of the pieces, each moved at random but shared by its
+        // neighbours. Less where the tears are ragged by themselves: an outline that folds over shows a straight cut.
+        var torn = wreckLayer.Material is not null;
+        var stray = torn ? 0.3 : 0.45;
         var grid = new Vector2[2 * cols + 1, 2 * rows + 1];
         var step = new Vector2(box.Size.X / (2f * cols), box.Size.Y / (2f * rows));
         for (var j = 0; j <= 2 * rows; j++)
@@ -577,9 +587,11 @@ public partial class BattleScreen
             for (var i = 0; i <= 2 * cols; i++)
             {
                 var free = new Vector2(i == 0 || i == 2 * cols ? 0 : 1, j == 0 || j == 2 * rows ? 0 : 1);
-                grid[i, j] = box.Position + new Vector2(i, j) * step + new Vector2(fumes.Between(-0.45, 0.45), fumes.Between(-0.45, 0.45)) * step * free;
+                grid[i, j] = box.Position + new Vector2(i, j) * step + new Vector2(fumes.Between(-stray, stray), fumes.Between(-stray, stray)) * step * free;
             }
         }
+        // The lines between the pieces, where it tears: not round the box, where the hull ends by itself.
+        float Whole(int i, int j) => i % 2 == 0 && i > 0 && i < 2 * cols || j % 2 == 0 && j > 0 && j < 2 * rows ? 0 : 1;
         var l = v.Look.Layers[0];
         var scale = (float)v.Scale;
         var size = from.Page.GetSize();
@@ -591,6 +603,14 @@ public partial class BattleScreen
                 Vector2[] ring = [grid[u, w], grid[u - 1, w - 1], grid[u, w - 1], grid[u + 1, w - 1], grid[u + 1, w], grid[u + 1, w + 1], grid[u, w + 1], grid[u - 1, w + 1], grid[u - 1, w]];
                 // A corner of the sprite with next to no plating.
                 if (ring.Count(p => g.D(p.X, p.Y) < 0) < 3) continue;
+                float[] whole = [1, Whole(u - 1, w - 1), Whole(u, w - 1), Whole(u + 1, w - 1), Whole(u + 1, w), Whole(u + 1, w + 1), Whole(u, w + 1), Whole(u - 1, w + 1), Whole(u - 1, w)];
+                if (torn)
+                {
+                    // Past the line it broke along, which the tear eats back to; from the middle of its
+                    // outline, never close to a side of it: the tear would have no room there.
+                    ring[0] = ring.Skip(1).Aggregate((a, b) => a + b) / 8;
+                    for (var k = 1; k < 9; k++) if (whole[k] == 0) ring[k] = (ring[0] + (ring[k] - ring[0]) * TearRoom).Clamp(box.Position, box.End);
+                }
                 var middle = ring[0];
                 var local = (middle - new Vector2(g.W / 2f, g.H / 2f)) * scale + new Vector2((float)(l.X * v.Wear.Girth), (float)(l.Y * v.Wear.Girth));
                 var out_ = local.Rotated(v.Rotation);
@@ -598,6 +618,7 @@ public partial class BattleScreen
                 wrecks.Add(new Wreck
                 {
                     Page = from.Page, Points = [.. ring.Select(p => (p - middle) * scale)], Uvs = [.. ring.Select(p => (from.Corner + p) / size)],
+                    Whole = whole, Half = Math.Min(step.X, step.Y) * TearRoom,
                     At = v.Position + out_, Turn = v.Rotation, Spin = fumes.Between(-0.55, 0.55) * Math.Clamp(40 / radius, 0.35, 1.6),
                     Velocity = v.Wear.Velocity * 0.6f + out_ * fumes.Between(0.22, 0.42) + new Vector2(fumes.Between(-6, 6), fumes.Between(-6, 6)),
                     Born = flown, Life = fumes.Between(4, 6.5), Size = step.Length() * scale,
@@ -605,6 +626,43 @@ public partial class BattleScreen
             }
         }
     }
+
+    /// <summary>How far past the line it broke along a piece is drawn, for the tear to eat into, of its size.</summary>
+    const float TearRoom = 1.2f;
+    /// <summary>How bright a piece is as it breaks off, and once cold.</summary>
+    const float WreckHot = 0.8f, WreckCold = 0.38f;
+
+    /// <summary>
+    /// The pieces in the smooth drawing: torn rather than cut. A piece ends short of its outline, by a
+    /// noise that lies on the hull, wide on a big one; its plating is charred there, and glows until it
+    /// has cooled. Its color says how bright it is, how far from a tear (Wreck.Whole), how large (Wreck.Half) and how faded.
+    /// </summary>
+    static readonly string WreckShader = $$"""
+        shader_type canvas_item;
+        varying vec4 piece;
+        void vertex() { piece = COLOR; }
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float noise(vec2 p) {
+            vec2 i = floor(p), f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+        }
+        void fragment() {
+            // In the sprite's pixels: where it is on the hull, how large the piece is, how far the tear.
+            vec2 px = UV * vec2(textureSize(TEXTURE, 0)) / {{Refine.Fineness}}.0;
+            float across = piece.b * 128.0, fine = clamp(across / 12.0, 0.35, 1.0);
+            float ragged = 0.24 * across * noise(px * 2.2 / across) + fine * (1.7 * noise(px * 0.5) + 0.9 * noise(px * 1.3));
+            float left = piece.g * across - ragged;
+            float edge = max(0.35, 0.7 * fwidth(left));
+            vec4 c = texture(TEXTURE, UV);
+            float hot = clamp((piece.r - {{Plating.Num(WreckCold)}}) / {{Plating.Num(WreckHot - WreckCold)}}, 0.0, 1.0);
+            c.rgb *= piece.r * vec3(1.0, 0.96, 0.96) * mix(0.3, 1.0, smoothstep(0.0, 5.0 * fine, left));
+            // Brightest on the tear itself, a dull red further in.
+            float glow = hot * (1.0 - smoothstep(0.0, 2.6 * fine + edge, left)) * (0.4 + 0.6 * noise(px * 0.7 + 31.0));
+            c.rgb = mix(c.rgb, mix(vec3(0.45, 0.09, 0.03), vec3(1.0, 0.72, 0.34), glow), min(1.0, 1.5 * glow));
+            COLOR = vec4(c.rgb, c.a * piece.a * smoothstep(-edge, edge, left));
+        }
+        """;
 
     // Every piece in one call, a page at a time: nine points each, the first its middle.
     readonly Vector2[] wreckPoints = new Vector2[9 * MaxWrecks], wreckUvs = new Vector2[9 * MaxWrecks];
@@ -615,19 +673,20 @@ public partial class BattleScreen
     {
         if (Zoom < LodSimple) return;
         var held = 0;
+        var torn = g.Material is not null;
         for (var n = 0; n < wrecks.Count; n++)
         {
             var w = wrecks[n];
             var k = (flown - w.Born) / w.Life;
             var (s, c) = MathF.SinCos((float)w.Turn);
-            var cold = (float)(0.8 - 0.42 * Math.Min(1, k * 2.5));
+            var cold = (float)(WreckHot - (WreckHot - WreckCold) * Math.Min(1, k * 2.5));
             var tone = new Color(cold, cold * 0.96f, cold * 0.96f, (float)Math.Min(1, (1 - k) * 2.2));
             for (var i = 0; i < 9; i++)
             {
                 var p = w.Points[i];
                 wreckPoints[9 * held + i] = w.At + new Vector2(p.X * c - p.Y * s, p.X * s + p.Y * c);
                 wreckUvs[9 * held + i] = w.Uvs[i];
-                wreckTones[9 * held + i] = tone;
+                wreckTones[9 * held + i] = torn ? tone with { G = w.Whole[i], B = Math.Min(1, w.Half / 128) } : tone;
             }
             held++;
             if (n + 1 < wrecks.Count && ReferenceEquals(wrecks[n + 1].Page, w.Page)) continue;

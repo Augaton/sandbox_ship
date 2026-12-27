@@ -17,7 +17,7 @@ public static class Plating
     /// <summary>How strongly the sun lights and shades a hull drawn in pixels, and in how many steps.</summary>
     const string Gain = "1.15", Steps = "7.0";
     /// <summary>A number as a shader reads it, whatever the player's language.</summary>
-    static string Num(double v) => v.ToString("F3", System.Globalization.CultureInfo.InvariantCulture);
+    internal static string Num(double v) => v.ToString("F3", System.Globalization.CultureInfo.InvariantCulture);
     /// <summary>The blasts that light the hulls at a time.</summary>
     public const int Blazes = 6;
 
