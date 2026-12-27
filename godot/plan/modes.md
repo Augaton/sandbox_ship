@@ -74,3 +74,15 @@ Survie, contrôle de zone, assaut, régicide, chasse au Colosse, convoi, attriti
   tenait (ajouté puis retiré le 2026-12-26, à la demande de l'utilisateur). Code et mesures dans 87239e6 ; protocole et
   formats reviennent à leurs numéros d'avant (39, instantanés 21, rejeux 5, sauvegardes de bataille 1). La
   pré-version `dev-build` du 2026-12-26 a porté 40, 22, 6 et 2 avec le port : le prochain changement de format les saute.
+- Événements en pleine bataille (2026-12-27, choisi par l'utilisateur parmi quatre idées ; `Sim/Happenings.cs`) : escarmouche, régicide et
+  chasse au Colosse ; case « Événements » du salon, cochée par défaut. Le premier est annoncé à 4 min, les suivants 3 à 4 min après la fin du
+  précédent, 30 s d'avance, jamais deux fois le même de suite, tirés sur un générateur à part.
+  - Flotte à la dérive : tenir sa place (320) 12 s la donne, à 60 % de coque et sans bouclier. Placée loin des stations et à distance égale autant
+    que possible. Valeur 1 500 cr plus 100 par minute, 8 000 au plus ; perdue après 2 min si personne n'y est.
+  - Cargo des Errants, dès 8 min : un Transporteur et 1 à 5 frégates traversent la carte loin des stations, connu de tous ; la même valeur en crédits à qui l'abat.
+  - Éruption stellaire : tous les boucliers à zéro pendant 20 s, bâtiments compris.
+  - L'IA Normale et Difficile envoie un groupe vers la flotte ou le cargo si rien ne menace sa station ; la Facile reste chez elle. Aucune IA ne prépare l'éruption.
+  - Mesure (42 parties entre IA Normales avec raid, sans puis avec événements) : durée médiane 49 → 42 min, premières pertes 11,2 → 8,9 min ;
+    victoires Kla'ed 16 → 11, Nairan 13 → 14, Nautolan 13 → 17, trop peu de parties pour juger des races. Flottes saisies 97 fois sur 127 ;
+    cargos abattus 7 fois sur 88 : l'IA y va peu. `EVENTS=1` les active dans les bancs `BALANCE=1`.
+  - Protocole 45, instantanés 25, rediffusions 7, sauvegardes de bataille 3 (les anciennes se lisent encore, sans événements).

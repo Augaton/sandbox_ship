@@ -717,6 +717,11 @@ public partial class Menu
             Add("Raid", l.Raid ? $"Un Colosse neutre garde un coin de la carte : {Raids.Bounty:0} crédits à qui l'abat." : "Pas de Colosse neutre sur la carte.",
                 Row("raid", "Raid", yesNo, s => s.Raid, (s, v) => s with { Raid = v }));
         }
+        if (l.HasEvents)
+        {
+            Add("Événements", l.Events ? "Toutes les 3 à 4 min : flotte à la dérive, cargo à piller, éruption stellaire." : "Rien ne vient troubler la bataille.",
+                Row("events", "Événements", yesNo, s => s.Events, (s, v) => s with { Events = v }));
+        }
         if (l.HasFog)
         {
             Add("Brouillard", l.Fog ? "Tu ne vois que ce que voient tes vaisseaux et tes bâtiments." : "Toute la carte est visible.",
@@ -852,6 +857,7 @@ public partial class Menu
         if (l.Mode == LobbyMode.Campaign && !l.Resumed && !l.Control) more.Add("par élimination");
         if (l.Mode == LobbyMode.Campaign && !l.Resumed && l.FleetCap != FleetCap.Normal) more.Add(l.FleetCap == FleetCap.Low ? "flottes réduites" : "flottes élargies");
         if (l.HasRaid && l.Raid) more.Add("raid");
+        if (l.HasEvents && !l.Events) more.Add("sans événements");
         if (l.HasFog && !l.Fog) more.Add("sans brouillard");
         if (l.HasTerrain && l.Terrain != TerrainDensity.Light) more.Add(l.Terrain == TerrainDensity.None ? "sans terrain" : "terrain dense");
         if (l.Mode == LobbyMode.Sandbox) more.Add("IA coupée");

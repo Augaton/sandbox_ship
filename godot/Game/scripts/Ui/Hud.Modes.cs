@@ -32,13 +32,13 @@ public partial class Hud
 
     void BuildModes()
     {
-        if (World.Mode.Kind == BattleMode.Standard) return;
         modePanel = Ignore(Plate(14, 6));
         modePanel.AnchorLeft = modePanel.AnchorRight = 0.5f;
         modePanel.GrowHorizontal = Control.GrowDirection.Both;
         modePanel.OffsetTop = ModeTop;
         modeLines = Column(4);
         modePanel.AddChild(modeLines);
+        modePanel.Visible = World.Mode.Kind != BattleMode.Standard;
         root.AddChild(modePanel);
     }
 
@@ -46,13 +46,16 @@ public partial class Hud
     {
         if (modePanel is null) return;
         // The piloting banner makes room below the panel.
-        var below = ModeTop + modePanel.Size.Y + 6;
+        var below = modePanel.Visible ? ModeTop + modePanel.Size.Y + 6 : ModeTop;
         var banner = pilotBanner.GetParent<Control>();
         if (banner.OffsetTop != below) banner.OffsetTop = below;
         modeTimer -= delta;
         if (modeTimer > 0) return;
         modeTimer = RefreshMs;
-        Sync(modeLines, ModeParts());
+        var parts = ModeParts();
+        parts.AddRange(HappeningParts());
+        modePanel.Visible = parts.Count > 0;
+        Sync(modeLines, parts);
         // Back to the width of its content, centered, when a line gets shorter.
         modePanel.OffsetLeft = modePanel.OffsetRight = 0;
     }

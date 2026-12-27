@@ -105,7 +105,8 @@ public class NomadsManyTests
                     // No other camp band on, announced or on its way.
                     Assert.Single(x.Ongoing, i => i.Kind == IncidentKind.WarBand && x.Planets[i.Planet].Camp);
                     Assert.DoesNotContain(x.Fleets.Values, f => f.Side == Faction.Errant && !(f.At is int at && x.Planets[at].Owner == Faction.Errant)
-                        && !x.Ongoing.Exists(i => i.Kind == IncidentKind.Caravan && i.Fleet == f.Id));
+                        && !x.Ongoing.Exists(i => i.Kind == IncidentKind.Caravan && i.Fleet == f.Id)
+                        && !x.Events.OfType<IncidentStarted>().Any(s => s.Kind == IncidentKind.WarBand && s.Planet == f.At && !x.Planets[s.Planet].Camp));
                     seen.Add((x.Time, e.Planet, e.Other));
                 }
                 return false;

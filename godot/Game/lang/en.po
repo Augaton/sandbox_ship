@@ -2933,8 +2933,8 @@ msgid "Armes +22 %, boucliers −10 %"
 msgstr "Weapons +22%, shields −10%"
 
 #: Sim/Data/Units.cs
-msgid "Boucliers +40 %, coques −5 %"
-msgstr "Shields +40%, hulls −5%"
+msgid "Boucliers +40 %"
+msgstr "Shields +40%"
 
 #: Sim/Data/Units.cs
 msgid "Biomécanique"
@@ -12610,3 +12610,127 @@ msgstr "Sharpness"
 #: Game/scripts/Ui/Options.cs
 msgid "Le filtre de netteté de FSR (RCAS), en style « Lisse ». Toujours actif quand l'image est agrandie."
 msgstr "FSR's sharpening filter (RCAS), in the \"Smooth\" style. Always on when the picture is enlarged."
+
+#: Game/scripts/Battle/BattleScreen.Happenings.cs
+msgid "Flotte à la dérive dans {0} s : tiens la place pour la saisir"
+msgstr "Derelict fleet in {0} s: hold the spot to claim it"
+
+#: Game/scripts/Battle/BattleScreen.Happenings.cs
+msgid "Flotte à la dérive : elle est à qui tient la place"
+msgstr "Derelict fleet: it goes to whoever holds the spot"
+
+#: Game/scripts/Battle/BattleScreen.Happenings.cs
+msgid "Flotte à la dérive saisie : elle est à toi"
+msgstr "Derelict fleet claimed: it is yours"
+
+#: Game/scripts/Battle/BattleScreen.Happenings.cs
+msgid "Un allié a saisi la flotte à la dérive"
+msgstr "An ally claimed the derelict fleet"
+
+#: Game/scripts/Battle/BattleScreen.Happenings.cs
+msgid "Les {0} ont saisi la flotte à la dérive"
+msgstr "The {0} claimed the derelict fleet"
+
+#: Game/scripts/Battle/BattleScreen.Happenings.cs
+msgid "La flotte à la dérive s'est perdue dans le vide"
+msgstr "The derelict fleet was lost to the void"
+
+#: Game/scripts/Battle/BattleScreen.Happenings.cs
+msgid "Cargo des Errants dans {0} s : {1} crédits à qui l'abat"
+msgstr "Errant freighter in {0} s: {1} credits to whoever shoots it down"
+
+#: Game/scripts/Battle/BattleScreen.Happenings.cs
+msgid "Le cargo des Errants traverse la carte"
+msgstr "The Errant freighter is crossing the map"
+
+#: Game/scripts/Battle/BattleScreen.Happenings.cs
+msgid "Cargo abattu : +{0} crédits"
+msgstr "Freighter shot down: +{0} credits"
+
+#: Game/scripts/Battle/BattleScreen.Happenings.cs
+msgid "Un allié a abattu le cargo"
+msgstr "An ally shot the freighter down"
+
+#: Game/scripts/Battle/BattleScreen.Happenings.cs
+msgid "Les {0} ont abattu le cargo"
+msgstr "The {0} shot the freighter down"
+
+#: Game/scripts/Battle/BattleScreen.Happenings.cs
+msgid "Le cargo des Errants s'est échappé"
+msgstr "The Errant freighter got away"
+
+#: Game/scripts/Battle/BattleScreen.Happenings.cs
+msgid "Éruption stellaire dans {0} s : tous les boucliers vont tomber"
+msgstr "Stellar flare in {0} s: every shield will drop"
+
+#: Game/scripts/Battle/BattleScreen.Happenings.cs
+msgid "Éruption stellaire : plus aucun bouclier pendant {0} s"
+msgstr "Stellar flare: no shields for {0} s"
+
+#: Game/scripts/Battle/BattleScreen.Happenings.cs
+msgid "L'éruption est passée : les boucliers se rechargent"
+msgstr "The flare has passed: shields are recharging"
+
+#: Game/scripts/Ui/Hud.Happenings.cs
+msgid "Flotte à la dérive"
+msgstr "Derelict fleet"
+
+#: Game/scripts/Ui/Hud.Happenings.cs
+msgid "Cargo des Errants"
+msgstr "Errant freighter"
+
+#: Game/scripts/Ui/Hud.Happenings.cs
+msgid "Éruption stellaire"
+msgstr "Stellar flare"
+
+#: Game/scripts/Ui/Hud.Happenings.cs
+msgid "{0} crédits à qui l'abat"
+msgstr "{0} credits to whoever shoots it down"
+
+#: Game/scripts/Ui/Hud.Happenings.cs
+msgid "boucliers coupés"
+msgstr "shields down"
+
+#: Game/scripts/Ui/Hud.Happenings.cs
+msgid "les boucliers vont tomber"
+msgstr "shields are about to drop"
+
+#: Game/scripts/Ui/Hud.Happenings.cs
+msgid "place disputée"
+msgstr "spot contested"
+
+#: Game/scripts/Ui/Hud.Happenings.cs
+msgid "saisie {0}"
+msgstr "claiming {0}"
+
+#: Game/scripts/Ui/Hud.Happenings.cs
+msgid "à qui tient la place"
+msgstr "goes to whoever holds the spot"
+
+#: Game/scripts/Ui/Hud.Happenings.cs
+msgid "avant la fin"
+msgstr "until it ends"
+
+#: Game/scripts/Ui/Hud.Happenings.cs
+msgid "avant le début"
+msgstr "until it starts"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Événements"
+msgstr "Events"
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Toutes les 3 à 4 min : flotte à la dérive, cargo à piller, éruption stellaire."
+msgstr "Every 3 to 4 min: a derelict fleet, a freighter to raid, a stellar flare."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "Rien ne vient troubler la bataille."
+msgstr "Nothing disturbs the battle."
+
+#: Game/scripts/Ui/Menu.Lobby.cs
+msgid "sans événements"
+msgstr "no events"
+
+#: Game/scripts/Ui/Hud.Happenings.cs
+msgid "avant sa fuite"
+msgstr "until it escapes"

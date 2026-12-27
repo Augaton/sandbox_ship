@@ -33,6 +33,8 @@ seul contre l'IA ou jusqu'à six joueurs en réseau, par équipes.
   amiral), Chasse au Colosse (le premier à abattre un Colosse neutre gagne), Convoi (escorter
   un transporteur jusqu'à la station adverse, ou l'arrêter), Attrition (ni revenu ni
   construction, des renforts gratuits chaque minute).
+- **Événements de bataille** : une flotte à la dérive à saisir, un cargo des Errants à piller, une éruption
+  stellaire qui coupe tous les boucliers ; à cocher ou non dans le salon.
 - **Bac à sable** : IA coupée, crédits en abondance, on pose ce qu'on veut où on veut.
 - **Trois races** jouables, chacune avec son trait et trois héros : les Kla'ed (armes +22 %),
   les Nairan (boucliers +40 %), les Nautolan (coques qui se régénèrent). Les Errants, neutres,

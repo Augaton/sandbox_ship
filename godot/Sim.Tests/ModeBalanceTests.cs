@@ -23,6 +23,7 @@ public class ModeBalanceTests(ITestOutputHelper output)
     {
         o.Terrain = BalanceTests.Terrain;
         o.Raid = BalanceTests.Raid;
+        o.Events = BalanceTests.Events;
         var w = Scenario.CreateSkirmish(o);
         while (w.Winner is null && w.Time < Limit)
         {

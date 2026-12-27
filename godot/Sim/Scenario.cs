@@ -54,6 +54,7 @@ public sealed class SkirmishOptions
     public Difficulty Difficulty = Difficulty.Normal;
     /// <summary>A neutral colossus guards the far side of the map (not in the web version).</summary>
     public bool Raid;
+    public bool Events;
     /// <summary>Nebulae, asteroid belts and gravity wells (Terrain.cs, not in the web version).</summary>
     public TerrainDensity Terrain = TerrainDensity.None;
 }
@@ -194,6 +195,7 @@ public static class Scenario
     {
         var slots = SlotsOf(o);
         var raid = o.Raid && Modes.AllowsRaid(o.Mode);
+        var events = o.Events && Modes.AllowsEvents(o.Mode);
         if (slots.Select(s => s.Side).Distinct().Count() != slots.Count) throw new ArgumentException("Two slots share a side.");
         if (Modes.UsesErrant(o) && slots.Exists(s => s.Side == Faction.Errant)) throw new ArgumentException("That mode needs the Errants' side.");
         if (o.Mode != BattleMode.Standard && Check(o) is { Ok: false } bad) throw new ArgumentException(bad.Reason);
@@ -212,6 +214,7 @@ public static class Scenario
             GiveGuards(world, o);
             if (raid) Raids.Place(world);
             Modes.Setup(world, o);
+            if (events) Happenings.Setup(world, o.Seed);
             Terrains.Classic(world, o.Terrain, [.. world.Factions.Keys.Select(s => StationOf(world, s)).OfType<Entity>().Select(e => new Point(e.X, e.Y))]);
             world.Origin = o;
             return world;
@@ -225,6 +228,7 @@ public static class Scenario
         GiveGuards(world, o);
         if (raid) Raids.Place(world);
         Modes.Setup(world, o);
+        if (events) Happenings.Setup(world, o.Seed);
         // Last, on its own draws: the map without terrain stays the web version's.
         Terrains.Generate(world, o.Terrain, spots, o.Seed);
         world.Origin = o;

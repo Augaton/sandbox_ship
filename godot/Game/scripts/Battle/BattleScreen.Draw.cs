@@ -326,6 +326,7 @@ public partial class BattleScreen
         transientsTop.QueueRedraw();
         overlay.QueueRedraw();
         modeMarks?.QueueRedraw();
+        happeningMarks?.QueueRedraw();
         RedrawTerrain();
         fogVeil.Visible = World.Fog && !Reveal;
         // The light fog, chosen in the options even in the middle of a battle.
