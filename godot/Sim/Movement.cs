@@ -42,8 +42,10 @@ public static class Movement
     [ThreadStatic] static List<int>? heavyCells;
     static List<int> HeavyCells => heavyCells ??= [];
     /// <summary>The big ships and where they stood, gathered once for the ships' steering (Skirt): per thread, as above, and empty outside of it.</summary>
-    [ThreadStatic] static List<(double X, double Y, Entity Ship)>? bigHulls;
-    static List<(double X, double Y, Entity Ship)> BigHulls => bigHulls ??= [];
+    [ThreadStatic] static List<(double X, double Y, double Bow, Entity Ship)>? bigHulls;
+    static List<(double X, double Y, double Bow, Entity Ship)> BigHulls => bigHulls ??= [];
+    [ThreadStatic] static List<Entity>? underOrders;
+    static List<Entity> UnderOrders => underOrders ??= [];
 
     /// <summary>A fleet member this much further from its place than the leader is a straggler: it catches up at full speed.</summary>
     const double Straggler = 150;
@@ -108,20 +110,21 @@ public static class Movement
         var (ux, uy) = (dx / len, dy / len);
         var speed = Math.Max(e.Speed, 10);
         var firstAt = len;
-        foreach (var (ox, oy, o) in BigHulls)
+        var (bow, girth) = (e.Bow, e.Girth);
+        foreach (var (ox, oy, reach, o) in BigHulls)
         {
             var (rx, ry) = (ox - e.X, oy - e.Y);
             var along = rx * ux + ry * uy;
-            if (along <= 0 || along >= firstAt || o == e || along + o.Bow > len) continue;
+            if (along <= 0 || along >= firstAt || o == e || along + reach > len) continue;
             // How far off the path it lies, to starboard above 0. Too far whichever way it lies or goes: most of them, at a glance.
             var side = ry * ux - rx * uy;
-            if (Math.Abs(side) >= o.Bow + e.Girth + SkirtRoom || along - e.Bow - o.Bow > (speed + Math.Abs(o.Speed)) * Lookout) continue;
+            if (Math.Abs(side) >= reach + girth + SkirtRoom || along - bow - reach > (speed + Math.Abs(o.Speed)) * Lookout) continue;
             var (c, s) = (Math.Cos(o.Angle), Math.Sin(o.Angle));
             // Closing in on it, and soon there.
             var gain = speed - o.Speed * (c * ux + s * uy);
-            if (gain <= 0 || along - e.Bow - o.Bow > gain * Lookout) continue;
+            if (gain <= 0 || along - bow - reach > gain * Lookout) continue;
             // How much of the path it takes, by the way it lies across.
-            var room = o.Girth + (o.Beam > 0 ? (o.Bow - o.Beam) * Math.Abs(s * ux - c * uy) : 0) + e.Girth + SkirtRoom;
+            var room = o.Girth + (o.Beam > 0 ? (reach - o.Beam) * Math.Abs(s * ux - c * uy) : 0) + girth + SkirtRoom;
             if (Math.Abs(side) >= room) continue;
             if (o.Order?.Group is { } fleet && fleet == e.Order?.Group) continue;
             if (e.Ramming && Foes(world, e.Side, o.Side)) continue;
@@ -241,9 +244,9 @@ public static class Movement
         {
             g.At = world.Time;
             g.Lead = double.PositiveInfinity;
-            foreach (var m in world.Entities)
+            foreach (var m in UnderOrders)
             {
-                if (m.Kind == EntityKind.Ship && m.Order?.Group == g) g.Lead = Math.Min(g.Lead, Remaining(world, m, m.Order));
+                if (m.Order?.Group == g) g.Lead = Math.Min(g.Lead, Remaining(world, m, m.Order));
             }
         }
         var left = Remaining(world, e, o);
@@ -689,8 +692,15 @@ public static class Movement
     public static void UpdateShips(World world, double dt)
     {
         var big = BigHulls;
+        var ordered = UnderOrders;
         big.Clear();
-        foreach (var e in world.Entities) if (e.Kind == EntityKind.Ship && e.Size == SizeClass.Large) big.Add((e.X, e.Y, e));
+        ordered.Clear();
+        foreach (var e in world.Entities)
+        {
+            if (e.Kind != EntityKind.Ship) continue;
+            if (e.Size == SizeClass.Large) big.Add((e.X, e.Y, e.Bow, e));
+            if (e.Order is not null || e.Queue is { Count: > 0 }) ordered.Add(e);
+        }
         foreach (var e in world.Entities)
         {
             if (e.Kind != EntityKind.Ship) continue;
@@ -699,6 +709,7 @@ public static class Movement
             e.Y += Math.Sin(e.Angle) * e.Speed * dt;
         }
         big.Clear();
+        ordered.Clear();
     }
 
     /// <summary>Ships thrown aside (Entity.KnockX/Y) drift with it, and it dies out within a second or so.</summary>
@@ -731,9 +742,11 @@ public static class Movement
         // cells and in the same order, without the ships they would only pass over.
         var heavies = world.Heavies;
         var structures = StructureGrid;
+        var walls = Walls;
         var cellOf = HeavyCells;
         heavies.Clear();
         structures.Clear();
+        walls.Clear();
         cellOf.Clear();
         var bow = 0.0;
         foreach (var e in world.Entities)
@@ -743,7 +756,9 @@ public static class Movement
                 heavies.Add(e);
                 bow = Math.Max(bow, e.Bow);
             }
-            if (e.Kind == EntityKind.Structure) structures.Add(e);
+            if (e.Kind != EntityKind.Structure) continue;
+            structures.Add(e);
+            walls.Add(e);
         }
         structures.MaxRadius = world.Grid.MaxRadius;
         // As far as the longest bow reaches.
@@ -762,7 +777,10 @@ public static class Movement
             if (a.Kind != EntityKind.Ship) continue;
             if (a.Size == SizeClass.Small)
             {
-                foreach (var s in structures.Near(a.X, a.Y, a.Radius)) PushOut(a, s);
+                if (walls.Count > FewWalls || Touches(a, walls))
+                {
+                    foreach (var s in structures.Near(a.X, a.Y, a.Radius)) PushOut(a, s);
+                }
             }
             else
             {
@@ -832,6 +850,21 @@ public static class Movement
         }
         // Nothing of this world kept alive by the thread's grid once done.
         structures.Clear();
+        walls.Clear();
+    }
+
+    const int FewWalls = 24;
+    [ThreadStatic] static List<Entity>? wallList;
+    static List<Entity> Walls => wallList ??= [];
+
+    static bool Touches(Entity a, List<Entity> walls)
+    {
+        foreach (var s in walls)
+        {
+            var room = a.Bow + a.Radius + s.Radius + 1;
+            if (!(Math.Abs(a.X - s.X) > room || Math.Abs(a.Y - s.Y) > room)) return true;
+        }
+        return false;
     }
 
     /// <summary>What pushes in separation: structures and every ship but small craft.</summary>
