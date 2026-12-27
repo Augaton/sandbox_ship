@@ -9,7 +9,7 @@ namespace SandboxShip.Battle;
 
 public partial class BattleScreen
 {
-    static readonly Color FlareTint = new(1f, 0.55f, 0.2f), DerelictTint = new(0.5f, 0.55f, 0.62f, 0.85f);
+    static readonly Color FlareTint = new(1f, 0.55f, 0.2f), DerelictTint = new(0.3f, 0.34f, 0.42f), ShortTint = new(1f, 0.85f, 0.5f);
 
     void DrawHappening(DrawCanvas g)
     {
@@ -19,11 +19,10 @@ public partial class BattleScreen
         switch (h.Kind)
         {
             case HappeningKind.Derelict:
-                DrawDerelict(g, h, z, pulse);
+                DrawDerelict(g, h, z);
                 break;
             case HappeningKind.Cargo:
-                if (h.Begun && Happenings.Cargo(World) is { } cargo) Draw.Ring(g, cargo.X, cargo.Y, cargo.Radius + 40, Palette.Accent with { A = 0.4f + 0.4f * pulse }, 2 / z, z);
-                else if (!h.Begun) Draw.DashedRing(g, h.X, h.Y, 120, Palette.Accent with { A = 0.4f + 0.4f * pulse }, 3 / z, z);
+                DrawCargoSign(g, h, z);
                 break;
             case HappeningKind.Flare when h.Begun:
                 Draw.Rect(g, 0, 0, World.Width, World.Height, FlareTint with { A = 0.05f + 0.03f * pulse });
@@ -31,33 +30,105 @@ public partial class BattleScreen
         }
     }
 
-    void DrawDerelict(DrawCanvas g, HappeningState h, double z, float pulse)
+    void DrawCargoSign(DrawCanvas g, HappeningState h, double z)
     {
-        var r = Happenings.Radius;
-        if (!h.Begun)
+        if (h.Begun)
         {
-            Draw.DashedRing(g, h.X, h.Y, r, Palette.Accent with { A = 0.3f + 0.4f * pulse }, 2 / z, z);
+            if (Happenings.Cargo(World) is { } cargo) Beacon(g, cargo.X, cargo.Y - cargo.Radius - 26 / z, Palette.Accent, Blink(0), z);
             return;
         }
-        var color = h.Claim is Side by ? Palette.Of(World, by) : Palette.Accent;
-        Draw.Disc(g, h.X, h.Y, r, color with { A = 0.05f }, z);
-        Draw.Ring(g, h.X, h.Y, r, color with { A = 0.8f }, 2 / z, z);
-        if (h.Claim is Side c && h.Progress > 0) Draw.Arc(g, h.X, h.Y, r + 10 / z, -Math.PI / 2, -Math.PI / 2 + h.Progress * Math.Tau, 64, Palette.Of(World, c), 5 / z);
-        if (h.Contested) Draw.Ring(g, h.X, h.Y, r - 8 / z, Palette.Danger with { A = 0.4f + 0.5f * pulse }, 3 / z, z);
-        var race = Worlds.RaceOf(World, h.Claim ?? Opts.Player);
-        var ships = Happenings.Ships(h.Value);
-        var count = ships.Values.Sum();
-        var i = 0;
-        foreach (var (cls, n) in ships)
+        var heading = Math.Atan2(h.GoalY - h.Y, h.GoalX - h.X);
+        var (c, s) = (Math.Cos(heading), Math.Sin(heading));
+        for (var i = 0; i < 4; i++)
         {
-            for (var k = 0; k < n; k++, i++)
-            {
-                var a = i * Math.Tau / count;
-                var reach = count == 1 ? 0 : 170;
-                var layer = Assets.ShipLook(race, cls).Layers[0];
-                var scale = Ships.Defs[cls].Radius * 2 * layer.Size / Assets.OpaqueSize(layer.Key);
-                Draw.Sprite(g, Assets.Frame(layer.Key), h.X + Math.Cos(a) * reach, h.Y + Math.Sin(a) * reach, a + Math.Sin(Now / 3000 + i) * 0.1 + Facing, scale, DerelictTint);
-            }
+            var light = (float)Math.Pow(0.5 + 0.5 * Math.Cos(Now / 260 - i * 0.9), 3);
+            var (x, y) = (h.X + c * i * 46, h.Y + s * i * 46);
+            var color = Palette.Accent with { A = 0.15f + 0.75f * light };
+            Draw.Stroke(g, x - c * 14 - s * 18, y - s * 14 + c * 18, x, y, color, 4);
+            Draw.Stroke(g, x - c * 14 + s * 18, y - s * 14 - c * 18, x, y, color, 4);
+        }
+    }
+
+    static float Blink(double phase) => (float)Math.Pow(Math.Max(0, Math.Sin(Now / 420 + phase)), 6);
+
+    static void Beacon(DrawCanvas g, double x, double y, Color color, float light, double z)
+    {
+        Draw.Glow(g, x, y, 46, color with { A = 0.6f * light }, z);
+        Draw.Glow(g, x, y, 13, color.Lerp(Colors.White, 0.5f * light) with { A = 0.35f + 0.65f * light }, z);
+    }
+
+    void DrawDerelict(DrawCanvas g, HappeningState h, double z)
+    {
+        var claimed = h.Claim is not null;
+        var color = h.Claim is Side by ? Palette.Of(World, by) : Palette.Accent;
+        var shown = h.Begun ? 1f : (float)Math.Clamp(1 - (h.Until - World.Time) / Happenings.Warning, 0.15, 1);
+        var berths = Happenings.Berths(h);
+        DrawDebris(g, h, shown);
+        if (claimed && h.Begun) DrawTows(g, h, berths, color);
+        var race = Worlds.RaceOf(World, h.Claim ?? Opts.Player);
+        for (var i = 0; i < berths.Count; i++)
+        {
+            var (cls, x, y, angle) = berths[i];
+            var woken = (float)Math.Clamp(h.Progress * berths.Count - i, 0, 1);
+            var layer = Assets.ShipLook(race, cls).Layers[0];
+            var radius = Ships.Defs[cls].Radius;
+            var scale = radius * 2 * layer.Size / Assets.OpaqueSize(layer.Key);
+            var drift = (1 - woken) * Math.Sin(Now / 3000 + i * 1.7);
+            var (px, py) = (x + drift * 6, y + (1 - woken) * Math.Cos(Now / 3700 + i) * 6);
+            if (woken > 0) Draw.Glow(g, px, py, radius * 2.8, color with { A = 0.6f * woken }, z);
+            var tint = DerelictTint.Lerp(Colors.White, woken);
+            Draw.Sprite(g, Assets.Frame(layer.Key), px, py, angle + drift * 0.12 + Facing, scale, tint with { A = shown });
+            if (woken >= 1) continue;
+            var (ox, oy) = (Math.Cos(angle) * radius * 0.45, Math.Sin(angle) * radius * 0.45);
+            Beacon(g, px + ox, py + oy, Palette.Danger, Blink(i * 1.3) * shown, z);
+            var spark = Now / 90 + i * 37;
+            if (Math.Sin(spark * 0.13) > 0.8) Draw.Bit(g, px - ox + Math.Sin(spark) * 8, py - oy + Math.Cos(spark * 1.7) * 8, 5, ShortTint);
+        }
+        DrawBuoys(g, h, color, z);
+    }
+
+    static void DrawDebris(DrawCanvas g, HappeningState h, float shown)
+    {
+        for (var i = 0; i < 48; i++)
+        {
+            double Pick(int k) => Math.Abs(Math.Sin(h.X * 0.37 + h.Y * 0.11 + i * 12.9898 + k * 78.233) * 43758.5453) % 1;
+            var a = Pick(0) * Math.Tau + Now / 90000;
+            var reach = 40 + Math.Sqrt(Pick(1)) * (Happenings.Radius - 50);
+            var size = 4 + Math.Pow(Pick(2), 3) * 22;
+            var spin = Pick(3) * Math.Tau + Now / 2400 * (Pick(4) - 0.5);
+            var at = new Vector2((float)(h.X + Math.Cos(a) * reach), (float)(h.Y + Math.Sin(a) * reach));
+            var u = Vector2.FromAngle((float)spin) * (float)size;
+            var v = u.Orthogonal() * (float)(0.35 + 0.4 * Pick(5));
+            var lit = (float)(0.28 + 0.3 * Pick(6) + 0.12 * Math.Sin(spin * 2));
+            var metal = new Color(lit, lit * 1.04f, lit * 1.12f, 0.95f * shown);
+            Draw.Triangle(g, at - u, at + u * 0.8f + v, at + v * 0.3f - u * 0.2f - v, metal);
+            Draw.Triangle(g, at - u, at + u * 0.8f + v, at - u * 0.3f + v, metal.Darkened(0.45f));
+        }
+    }
+
+    void DrawTows(DrawCanvas g, HappeningState h, List<(ShipClass Cls, double X, double Y, double Angle)> berths, Color color)
+    {
+        var left = 8;
+        foreach (var e in World.Entities)
+        {
+            if (e.Kind != EntityKind.Ship || e.Launched || e.Pod || h.Claim is not Side by || !Worlds.Allies(World, e.Side, by) || !CanSee(e)) continue;
+            if (Worlds.Hypot(e.X - h.X, e.Y - h.Y) > Happenings.Radius) continue;
+            var to = berths[Math.Min(berths.Count - 1, (int)(h.Progress * berths.Count))];
+            var flicker = (float)(0.3 + 0.12 * Math.Sin(Now / 70 + e.Id));
+            Draw.Band(g, e.X, e.Y, to.X, to.Y, color with { A = flicker * 0.5f }, 9, color with { A = flicker });
+            if (--left == 0) return;
+        }
+    }
+
+    static void DrawBuoys(DrawCanvas g, HappeningState h, Color color, double z)
+    {
+        const int count = 12;
+        for (var i = 0; i < count; i++)
+        {
+            var a = i * Math.Tau / count - Math.PI / 2;
+            var (x, y) = (h.X + Math.Cos(a) * Happenings.Radius, h.Y + Math.Sin(a) * Happenings.Radius);
+            var lit = h.Contested ? (float)(0.5 + 0.5 * Math.Sin(Now / 110)) : h.Progress * count > i ? 1f : 0.6f * Blink(-i * 0.5);
+            Beacon(g, x, y, h.Contested ? Palette.Danger : color, lit, z);
         }
     }
 

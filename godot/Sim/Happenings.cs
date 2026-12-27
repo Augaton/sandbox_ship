@@ -243,21 +243,27 @@ public static class Happenings
         if (world.Time >= h.Until && !h.Contested && camp is null) End(world, h, HappeningPhase.Lost);
     }
 
+    public static List<(ShipClass Cls, double X, double Y, double Angle)> Berths(HappeningState h)
+    {
+        var ships = Ships(h.Value).SelectMany(s => Enumerable.Repeat(s.Key, s.Value)).ToList();
+        var berths = new List<(ShipClass, double, double, double)>(ships.Count);
+        var turn = (h.X + h.Y) % Math.Tau;
+        for (var i = 0; i < ships.Count; i++)
+        {
+            var a = turn + i * Math.Tau / ships.Count;
+            var reach = ships.Count == 1 ? 0 : 110 + 60 * (i % 2);
+            berths.Add((ships[i], h.X + Math.Cos(a) * reach, h.Y + Math.Sin(a) * reach, turn * 2 + i * 2.4));
+        }
+        return berths;
+    }
+
     static void Board(World world, HappeningState h, Side side)
     {
-        var i = 0;
-        var ships = Ships(h.Value);
-        var count = ships.Values.Sum();
-        foreach (var (cls, n) in ships)
+        foreach (var (cls, x, y, angle) in Berths(h))
         {
-            for (var k = 0; k < n; k++, i++)
-            {
-                var a = i * Math.Tau / count;
-                var reach = count == 1 ? 0 : 170;
-                var ship = SpawnShip(world, side, cls, h.X + Math.Cos(a) * reach, h.Y + Math.Sin(a) * reach, a);
-                ship.Hull = ship.MaxHull * DerelictHull;
-                ship.Shield = 0;
-            }
+            var ship = SpawnShip(world, side, cls, x, y, angle);
+            ship.Hull = ship.MaxHull * DerelictHull;
+            ship.Shield = 0;
         }
     }
 
