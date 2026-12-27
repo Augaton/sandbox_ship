@@ -8607,7 +8607,7 @@ msgid "Flottes, empire, journal, diplomatie"
 msgstr "Fleets, empire, log, diplomacy"
 
 #: Game/scripts/Ui/Menu.Lobby.cs
-msgid "Aucune attaque entre grands camps pendant ce temps."
+msgid "Aucune attaque entre grands camps d'ici là."
 msgstr "No attacks between great sides meanwhile."
 
 #: Game/scripts/Ui/Menu.Lobby.cs

@@ -1697,7 +1697,7 @@ public partial class Menu : Node
     {
         ClosePopover(false);
         // The screen's own look goes with what opens over it.
-        var shade = new Control { MouseFilter = Control.MouseFilterEnum.Stop, Theme = frame.Theme };
+        var shade = new Control { MouseFilter = Control.MouseFilterEnum.Stop, Theme = frame.Theme, TextureFilter = frame.TextureFilter };
         shade.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         var panel = new PanelContainer { ThemeTypeVariation = Popover };
         // A click outside closes it; one on its buttons passes up to here too, and is theirs.

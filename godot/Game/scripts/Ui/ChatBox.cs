@@ -44,6 +44,8 @@ public partial class ChatBox : CanvasLayer
     {
         var root = new Control { Theme = Lobby ? Menu.LobbyTheme : UiTheme.Get(), MouseFilter = Control.MouseFilterEnum.Ignore };
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        // As the lobby around it (Menu.Dress).
+        if (Lobby) root.TextureFilter = CanvasItem.TextureFilterEnum.Linear;
         AddChild(root);
         var column = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         column.AddThemeConstantOverride("separation", 6);

@@ -253,7 +253,11 @@ public partial class Menu
                     + "Sans elle, tout passe par le serveur en ligne, qui ne donne l'adresse de personne.", l.Direct, (s, on) => s with { Direct = on });
             }
         }
-        header.AddChild(row);
+        // It ends where the content does, as the footer.
+        var ended = new MarginContainer();
+        ended.AddThemeConstantOverride("margin_right", (int)Gutter);
+        ended.AddChild(row);
+        header.AddChild(ended);
         var note = Lines(NetTitle() ?? description, size: 16);
         note.CustomMinimumSize = new Vector2(280, 0);
         header.AddChild(note);
@@ -760,7 +764,7 @@ public partial class Menu
         // The campaign's: what each choice made does in a line, the rest told on its buttons.
         void CampaignRules()
         {
-            Add("Paix de départ", l.Peace == 0 ? "Les attaques sont permises dès le début." : "Aucune attaque entre grands camps pendant ce temps.",
+            Add("Paix de départ", l.Peace == 0 ? "Les attaques sont permises dès le début." : "Aucune attaque entre grands camps d'ici là.",
                 Row("peace", "Paix de départ", CampaignSetup.PeaceMinutes.Order().Select(v => (v, v == 0 ? "Aucune" : $"{v} min")), s => s.Peace, (s, v) => s with { Peace = v },
                     _ => "Aucune attaque entre grands camps pendant ce temps. Les planètes libres sont tenues par des indépendants à vaincre, "
                         + "et chaque capitale relève ses plateformes."));

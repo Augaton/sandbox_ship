@@ -101,6 +101,8 @@ public partial class Menu
     void Dress(bool lobby)
     {
         frame.Theme = lobby ? LobbyLook() : null;
+        // Scaled by a fraction (125 % in 1920×1080), letters read to the nearest pixel lose lines of them; the ships keep their own filter.
+        frame.TextureFilter = lobby ? CanvasItem.TextureFilterEnum.Linear : CanvasItem.TextureFilterEnum.ParentNode;
         frame.AddThemeConstantOverride("margin_top", lobby ? 22 : (int)PadTop);
         frame.AddThemeConstantOverride("margin_bottom", lobby ? 20 : (int)PadBottom);
         frame.GetChild<VBoxContainer>(0).AddThemeConstantOverride("separation", lobby ? 10 : 18);
