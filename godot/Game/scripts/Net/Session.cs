@@ -77,6 +77,7 @@ public sealed partial class Session : Node
     readonly ChatGate gate = new();
     /// <summary>How fast each player's lobby requests are taken: each one taken goes to every member, a flood would go to all.</summary>
     readonly ChatGate asks = new(ChatGate.AskBurst, ChatGate.AskEvery);
+    readonly ChatGate pauses = new(ChatGate.PauseBurst, ChatGate.PauseEvery);
     /// <summary>Host: peers sent off, and when their connection is cut: a moment after their Bye, so that they read it first.</summary>
     readonly Dictionary<int, double> sentOff = [];
     const double ByeGrace = 0.5;
@@ -86,7 +87,7 @@ public sealed partial class Session : Node
     /// </summary>
     string? password;
     /// <summary>Host: players who left the game under way, by name, and the seat kept for them until it ends.</summary>
-    readonly Dictionary<string, int> away = [];
+    readonly SeatKeys away = new();
     /// <summary>A player: it came only to watch.</summary>
     bool watching;
 
@@ -100,7 +101,7 @@ public sealed partial class Session : Node
     const int History = 12;
     double clock;
     /// <summary>This machine's player's name; for a player, the address it joined.</summary>
-    string name = "", target = "";
+    string name = "", target = "", place = "";
 
     /// <summary>
     /// Hosts a game of a lobby, playing in its host seat, on a port or (online) through the online
@@ -181,7 +182,7 @@ public sealed partial class Session : Node
     /// </summary>
     public static string? JoinOnline(int room, string game, string? password = null, bool watch = false, bool direct = false)
     {
-        var s = new Session { As = Role.Client, name = PlayerName, Me = -1, target = $"« {game} » par le serveur en ligne", password = Passwords.Clean(password), watching = watch };
+        var s = new Session { As = Role.Client, name = PlayerName, Me = -1, target = $"« {game} » par le serveur en ligne", password = Passwords.Clean(password), watching = watch, place = $"{MasterAddress}/{room}" };
         (Rejoin, RejoinName) = (() => JoinOnline(room, game, password, watch, direct), $"« {game} »");
         s.Status = $"Connexion à {s.target}…";
         s.relay = RelayTransport.Join(MasterAddress, room, direct, s.password, out var error);
@@ -197,7 +198,7 @@ public sealed partial class Session : Node
     /// </summary>
     public static string? Join(string address, int port, string? password = null, bool watch = false)
     {
-        var s = new Session { As = Role.Client, Port = port, name = PlayerName, Me = -1, target = $"{address}:{port}", password = Passwords.Clean(password), watching = watch };
+        var s = new Session { As = Role.Client, Port = port, name = PlayerName, Me = -1, target = $"{address}:{port}", password = Passwords.Clean(password), watching = watch, place = $"{address}:{port}" };
         (Rejoin, RejoinName) = (() => Join(address, port, password, watch), $"{address}:{port}");
         s.Status = $"Connexion à {s.target}…";
         s.net = Transport.Join(address, port, s.password, out var error)!;
@@ -293,7 +294,7 @@ public sealed partial class Session : Node
         if (Hosting) strangers[peer] = clock;
         else if (peer == Transport.HostPeer)
         {
-            net.Send(Transport.HostPeer, Protocol.Hello(Ui.Menu.Version, name, watching));
+            net.Send(Transport.HostPeer, Protocol.Hello(Ui.Menu.Version, name, watching, watching ? "" : ReturnKey.For(place)));
             Status = "Connecté, en attente de l'hôte…";
             Changes++;
         }
@@ -310,10 +311,12 @@ public sealed partial class Session : Node
         sentOff.Remove(peer);
         gate.Forget(peer);
         asks.Forget(peer);
+        pauses.Forget(peer);
         if (Room?.Members.Find(m => m.Peer == peer) is not { } member) return;
         // Gone from a game under way: its seat waits for it, under its name, until the game ends.
         if ((battle is not null || campaign is not null) && !member.Watches
-            && Room.Lobby.Seats.Find(s => s.Kind == SeatKind.Human && s.Peer == peer) is { } seat) away[member.Name] = seat.Id;
+            && Room.Lobby.Seats.Find(s => s.Kind == SeatKind.Human && s.Peer == peer) is { } seat) away.Left(peer, member.Name, seat.Id);
+        away.Forget(peer);
         Room.Leave(peer);
         Log($"{member.Name} a quitté la partie");
         PlayerLeft(peer, member.Name, member.Watches);
@@ -324,7 +327,7 @@ public sealed partial class Session : Node
     void Broken(int peer, Exception e)
     {
         GD.PushWarning($"Message illisible de {peer} : {e.Message}");
-        if (Hosting) Refuse(peer, "Message illisible : versions incompatibles ?");
+        if (Hosting) Refuse(peer, e is FloodException ? PeerIntake.TooMuch : "Message illisible : versions incompatibles ?");
     }
 
     void Received(int from, Message m)
@@ -347,7 +350,7 @@ public sealed partial class Session : Node
                 Refuse(from, why);
                 return;
             }
-            net.Send(from, new Message.Welcome(from, Game));
+            net.Send(from, new Message.Welcome(from, Game, hello.Watches ? "" : away.Issue(from)));
             // The chat's recent lines, for one who comes in on a conversation.
             foreach (var l in Chat.Lines.TakeLast(History)) net.Send(from, new Message.Said(l.Who, l.Text));
             Log(room.Watches(from) ? $"{room.NameOf(from)} regarde la partie" : $"{room.NameOf(from)} a rejoint la partie");
@@ -373,11 +376,12 @@ public sealed partial class Session : Node
             case Message.Back when from == room.Leader: BackToLobby(); break;
             case Message.Order order: Ordered(from, order.Command); break;
             case Message.Ack ack: (battle ?? fight)?.Acked(from, ack.Snapshot); break;
-            case Message.Pause pause: SetPause(pause.On, room.NameOf(from)); break;
+            case Message.Pause when room.Watches(from): net.Send(from, new Message.Refused("Tu regardes la bataille")); break;
+            case Message.Pause pause when pause.On != paused && pauses.Allow(from, clock): SetPause(pause.On, room.NameOf(from)); break;
             case Message.Plan plan: Planned(from, plan.Command); break;
-            case Message.Watch watch: Watched(from, watch); break;
+            case Message.Watch watch when asks.Allow(from, clock): Watched(from, watch); break;
             case Message.Say say: Heard(from, say.Text); break;
-            case Message.Spectate s: Spectated(from, s.Side); break;
+            case Message.Spectate s when asks.Allow(from, clock): Spectated(from, s.Side); break;
         }
     }
 
@@ -390,14 +394,14 @@ public sealed partial class Session : Node
         var room = Room!;
         if (hello.Watches) return room.Lobby.Mode == LobbyMode.Campaign ? "Une campagne ne se regarde pas en spectateur." : room.Watch(from, hello.Name);
         if (battle is null && campaign is null) return room.Join(from, hello.Name);
-        var name = LobbyRoom.CleanName(hello.Name);
-        if (!away.TryGetValue(name, out var seat))
+        if (away.Find(hello.Key) is not var (name, seat))
         {
+            if (away.Waits(LobbyRoom.CleanName(hello.Name))) return "Cette place est gardée pour le joueur qui l'a quittée.";
             return battle is not null ? "Une bataille est en cours : reviens à la fin, ou regarde-la en spectateur."
                 : "Une campagne est en cours : seuls ceux qui la jouent la rejoignent, sous le même nom.";
         }
         var why = room.Rejoin(from, name, seat);
-        if (why is null) away.Remove(name);
+        if (why is null) away.Returned(name);
         return why;
     }
 
@@ -465,6 +469,7 @@ public sealed partial class Session : Node
         {
             case Message.Welcome w:
                 (Me, Game, Status) = (w.Peer, w.Game, "");
+                if (!watching) ReturnKey.Keep(place, w.Key);
                 break;
             case Message.Bye bye:
                 Close(bye.Reason);
@@ -479,6 +484,7 @@ public sealed partial class Session : Node
                 if (!same) Changes++;
                 break;
             default:
+                if (Room is null) break;
                 if (!FromHostInCampaign(m)) FromHostInBattle(m);
                 break;
         }

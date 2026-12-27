@@ -39,11 +39,11 @@ public static class Options
     public static Page Shown { get; set; }
 
     /// <summary>What a level of quality sets.</summary>
-    readonly record struct Quality(EffectsAmount Effects, bool SmoothHulls, TurretsShown Turrets, FogQuality Fog)
+    readonly record struct Quality(EffectsAmount Effects, bool Lights, bool SmoothHulls, TurretsShown Turrets, FogQuality Fog)
     {
-        public static Quality Of(Settings s) => new(s.Effects, s.SmoothHulls, s.Turrets, s.Fog);
+        public static Quality Of(Settings s) => new(s.Effects, s.Lights, s.SmoothHulls, s.Turrets, s.Fog);
 
-        public void Set(Settings s) => (s.Effects, s.SmoothHulls, s.Turrets, s.Fog) = (Effects, SmoothHulls, Turrets, Fog);
+        public void Set(Settings s) => (s.Effects, s.Lights, s.SmoothHulls, s.Turrets, s.Fog) = (Effects, Lights, SmoothHulls, Turrets, Fog);
     }
 
     /// <summary>A page's settings, by group; a group without a heading has an empty name.</summary>
@@ -112,14 +112,15 @@ public static class Options
         [
             ("", [make.Choice("Qualité", Pic.Effects, () => "Règle d'un coup tout le détail ci-dessous.", Quality.Of, (s, v) => v.Set(s),
                 [
-                    (new(EffectsAmount.Light, false, TurretsShown.NotInCrowds, FogQuality.Light), "Basse"),
+                    (new(EffectsAmount.Light, false, false, TurretsShown.NotInCrowds, FogQuality.Light), "Basse"),
                     (Quality.Of(Settings.Defaults), "Équilibrée"),
-                    (new(EffectsAmount.Rich, true, TurretsShown.Always, FogQuality.Fine), "Maximale"),
+                    (new(EffectsAmount.Rich, true, true, TurretsShown.Always, FogQuality.Fine), "Maximale"),
                 ], Render.Plating.Smooth)]),
             ("Détail",
             [
                 make.Choice("Fumée, feu et débris", Pic.Effects, () => "Riches : pour une carte graphique dédiée.",
                     s => s.Effects, (s, v) => s.Effects = v, [(EffectsAmount.Light, "Réduits"), (EffectsAmount.Normal, "Normaux"), (EffectsAmount.Rich, "Riches")]),
+                make.Switch("Lueurs", Pic.Effects, () => "La lumière des moteurs, des tirs et des explosions.", s => s.Lights, (s, v) => s.Lights = v),
                 make.Choice("Style du dessin", Pic.Hulls, () => "Pixels : plus léger. Le changement n'est complet qu'une fois le jeu relancé.",
                     s => s.SmoothHulls, (s, v) => s.SmoothHulls = v, [(false, "Pixels"), (true, "Lisse")], Render.Plating.Smooth),
                 make.Choice("Tourelles de vaisseau", Pic.Turrets, () => $"Au-delà de {Crowd.Hide} vaisseaux moyens ou grands à l'écran, leurs tourelles ne sont plus dessinées. Elles reviennent sous {Crowd.Show}.",

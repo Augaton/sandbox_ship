@@ -225,6 +225,7 @@ public sealed partial class Session
             fight.Remove(from);
             return;
         }
+        if (fight.Peers.Contains(from)) return;
         fight.Add(from, Galaxies.Viewpoint(campaign.Galaxy, fought, side), watches: true);
         net.Send(from, new Message.Engage(fought.Id, false));
     }

@@ -42,6 +42,7 @@ public sealed class Settings
     /// loads follows what this was then: a change is complete only after a new start.
     /// </summary>
     public bool SmoothHulls { get; set; } = true;
+    public bool Lights { get; set; } = true;
     /// <summary>The player's ships use their abilities by themselves when it is worth it.</summary>
     public bool AutoAbilities { get; set; } = true;
     /// <summary>In the campaign, a battle the player is almost sure to win resolves on its own, without asking.</summary>

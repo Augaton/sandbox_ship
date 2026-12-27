@@ -376,7 +376,7 @@ public sealed class SecureChannel : IDisposable
 }
 
 /// <summary>What came from a peer, its channel's handshake or a message: bytes to send back, the peer now known, a message, or why it goes.</summary>
-public readonly record struct Arrival(byte[]? Reply = null, bool Came = false, byte[]? Message = null, string? Refused = null);
+public readonly record struct Arrival(byte[]? Reply = null, bool Came = false, byte[]? Message = null, string? Refused = null, bool Flooded = false);
 
 /// <summary>
 /// The sealed channels of one end, by peer, as a transport keeps them: a host's with each of its
@@ -393,6 +393,7 @@ public sealed class SecureLinks
     readonly string? password;
     readonly Dictionary<int, (SecureChannel Channel, double Since)> links = [];
     readonly Dictionary<int, double> refused = [];
+    readonly Dictionary<int, PeerIntake> intakes = [];
 
     SecureLinks(GameLock? game, string? password) => (this.game, this.password) = (game, password);
 
@@ -415,6 +416,7 @@ public sealed class SecureLinks
         byte[]? offer = null;
         var channel = game is not null ? SecureChannel.Host(game, out offer) : SecureChannel.Player(password);
         links[peer] = (channel, now);
+        if (Hosts) intakes[peer] = new PeerIntake();
         return offer;
     }
 
@@ -424,6 +426,13 @@ public sealed class SecureLinks
     public Arrival Received(int peer, byte[] packet, double now)
     {
         if (!links.TryGetValue(peer, out var l) || refused.ContainsKey(peer)) return default;
+        if (intakes.TryGetValue(peer, out var intake) && !intake.Flooded && !intake.Take(packet.Length, now))
+        {
+            if (l.Channel.Ready) return new Arrival(Flooded: true);
+            refused[peer] = now;
+            return new Arrival(Refused: PeerIntake.TooMuch);
+        }
+        if (intake is { Flooded: true }) return default;
         if (l.Channel.Ready) return l.Channel.Open(packet) is { } message ? new Arrival(Message: message) : default;
         var h = l.Channel.Take(packet);
         if (h.Refused is not null) refused[peer] = now;
@@ -438,6 +447,7 @@ public sealed class SecureLinks
     public bool Gone(int peer)
     {
         refused.Remove(peer);
+        intakes.Remove(peer);
         if (!links.Remove(peer, out var l)) return false;
         var known = l.Channel.Ready;
         l.Channel.Dispose();

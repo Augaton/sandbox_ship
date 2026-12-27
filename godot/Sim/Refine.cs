@@ -20,9 +20,9 @@ public static class Refine
     /// </summary>
     public const float Gain = 0.95f, Darkest = 0.35f, Brightest = 1.7f;
 
-    /// <summary>How far round it a fine pixel looks for its color, in pixels, and how sharply.</summary>
-    const int Reach = 2;
-    const double Sharpness = 0.62;
+    /// <summary>How far round it a fine pixel looks for its color, in fine pixels, and how sharply.</summary>
+    const int Reach = 3;
+    const double Sharpness = 1.2;
     /// <summary>How much the contour of a thick part is evened out, in pixels: long shallow stairs need it wide. Thin parts, which it would eat, keep a tight one.</summary>
     const double Even = 1.25, Tight = 0.6;
     /// <summary>How deep from its edge a hull is rounded, at most, in pixels; a small one by a share of its size.</summary>
@@ -73,7 +73,8 @@ public static class Refine
         Array.Fill(facing, Signed(0));
         var (solid, groove, tone, far) = Plates(rgba, w, h);
 
-        var (red, green, blue) = Spread(tone, far, w, h);
+        var from = Slant(tone, w, h);
+        var (red, green, blue) = Spread(tone, far, from, fw, fh);
         var cover = Contour(solid, w, h);
         var inside = new float[fn];
         for (var i = 0; i < fn; i++)
@@ -118,17 +119,19 @@ public static class Refine
         var depth = Depth(inside, fw, fh);
         var round = (float)Math.Clamp(Math.Min(w, h) * RoundShare, 2, Round);
         var raised = Blur(luma, fw, fh, 0.35 * K);
-        var sunk = Blur(Finer(groove, w, h), fw, fh, 0.4 * K);
+        var lines = new float[fn];
+        for (var i = 0; i < fn; i++) lines[i] = groove[from[i]] ? 1 : 0;
+        var sunk = Blur(lines, fw, fh, 0.4 * K);
         var height = new float[fn];
         for (var i = 0; i < fn; i++)
         {
             if (inside[i] == 0) continue;
             var t = 1 - Math.Min(1, depth[i] / round);
-            height[i] = round * 0.42f * MathF.Sqrt(1 - t * t) + raised[i] * (lit ? 1.4f : 1.75f) - sunk[i] * 0.35f;
+            height[i] = round * 0.42f * MathF.Sqrt(1 - t * t) + raised[i] * (lit ? 1.7f : 2.1f) - sunk[i] * 0.6f;
         }
         Panels(red, green, blue, height, raised, depth, glow, fw, fh, seed);
-        height = Blur(height, fw, fh, 0.3 * K);
-        var level = Blur(height, fw, fh, 1.3 * K);
+        height = Blur(height, fw, fh, 0.22 * K);
+        var (level, broad) = (Blur(height, fw, fh, 1.3 * K), Blur(height, fw, fh, 3.5 * K));
         (glowRed, glowGreen, glowBlue) = (Blur(glowRed, fw, fh, 1.3 * K), Blur(glowGreen, fw, fh, 1.3 * K), Blur(glowBlue, fw, fh, 1.3 * K));
 
         var gain = lit ? Gain / 2 : Gain;
@@ -145,7 +148,10 @@ public static class Refine
             var len = MathF.Sqrt(nx * nx + ny * ny + 1);
             var shown = (nx * (float)Relief.SunX + ny * (float)Relief.SunY + (float)Relief.SunZ) / len;
             // Lit from the sun, darker where it lies lower than what is round it.
-            var light = Math.Clamp(1 + gain * (shown - (float)Relief.SunZ), Darkest, Brightest) * Math.Clamp(1 - (level[i] - height[i]) * 0.28f, 0.6f, 1.1f);
+            var light = Math.Clamp(1 + gain * (shown - (float)Relief.SunZ), Darkest, Brightest) * Math.Clamp(1 - (level[i] - height[i]) * 0.42f - Math.Max(0, broad[i] - height[i]) * 0.1f, 0.42f, 1.14f);
+            var worn = Ramp(height[i] - level[i], 0.1f, 0.42f) * Ramp((float)Noise.At(Math.Abs(x - (fw - 1) / 2.0) * 0.45 / K, y * 0.45 / K, seed + 7), 0.45f, 0.62f) * 0.4f * plain;
+            var bare = 0.16f + 0.75f * Luma(red[i], green[i], blue[i]);
+            (red[i], green[i], blue[i]) = (red[i] + (bare - red[i]) * worn, green[i] + (bare - green[i]) * worn, blue[i] + (bare * 1.04f - blue[i]) * worn);
             light = light * plain + 1.05f * glow[i];
             color[i * 4] = Byte(red[i] * light + 0.4f * glowRed[i]);
             color[i * 4 + 1] = Byte(green[i] * light + 0.4f * glowGreen[i]);
@@ -219,65 +225,86 @@ public static class Refine
         return false;
     }
 
+    static int[] Slant(int[] tone, int w, int h)
+    {
+        const int K = Fineness;
+        var from = new int[w * h * K * K];
+        bool Same(int a, int b) => Math.Abs((tone[a] >> 16) - (tone[b] >> 16)) + Math.Abs((tone[a] >> 8 & 255) - (tone[b] >> 8 & 255)) + Math.Abs((tone[a] & 255) - (tone[b] & 255)) < 20;
+        for (var i = 0; i < w * h; i++)
+        {
+            var (x, y) = (i % w, i / w);
+            var (up, down) = (y > 0 ? i - w : i, y < h - 1 ? i + w : i);
+            var (left, right) = (x > 0 ? i - 1 : i, x < w - 1 ? i + 1 : i);
+            var alone = (up == i || !Same(i, up)) && (down == i || !Same(i, down)) && (left == i || !Same(i, left)) && (right == i || !Same(i, right));
+            var bent = !alone && !Same(up, down) && !Same(left, right);
+            for (var p = 0; p < K * K; p++)
+            {
+                var (across, along) = (p % K * 2 < K ? left : right, p / K * 2 < K ? up : down);
+                from[(y * K + p / K) * w * K + x * K + p % K] = bent && Same(across, along) ? along : i;
+            }
+        }
+        return from;
+    }
+
     /// <summary>
     /// The color of each fine pixel: of those round it, weighed by how near and how many they are,
     /// the most present wins nearly all, so that the line between two of them is a curve.
     /// </summary>
-    static (float[] R, float[] G, float[] B) Spread(int[] tone, int[] far, int w, int h)
+    static (float[] R, float[] G, float[] B) Spread(int[] tone, int[] far, int[] from, int fw, int fh)
     {
         const int K = Fineness, Side = 2 * Reach + 1;
-        var (fw, n) = (w * K, w * h * K * K);
-        var (red, green, blue) = (new float[n], new float[n], new float[n]);
-        var weights = new float[K * K, Side * Side];
-        for (var p = 0; p < K * K; p++)
+        var (red, green, blue) = (new float[from.Length], new float[from.Length], new float[from.Length]);
+        var known = new Dictionary<int, int>();
+        var tones = new List<int>();
+        var ids = new int[tone.Length];
+        for (var i = 0; i < tone.Length; i++)
         {
-            var (cx, cy) = ((p % K + 0.5) / K - 0.5, (p / K + 0.5) / K - 0.5);
-            for (var q = 0; q < Side * Side; q++)
+            if (!known.TryGetValue(tone[i], out var id))
             {
-                var (dx, dy) = (q % Side - Reach - cx, q / Side - Reach - cy);
-                weights[p, q] = (float)Math.Exp(-(dx * dx + dy * dy) / (2 * Sharpness * Sharpness));
+                known[tone[i]] = id = tones.Count;
+                tones.Add(tone[i]);
             }
+            ids[i] = id;
         }
-        Span<int> tones = stackalloc int[Side * Side];
-        Span<int> which = stackalloc int[Side * Side];
-        Span<float> share = stackalloc float[Side * Side];
-        for (var y = 0; y < h; y++)
+        var fine = new int[from.Length];
+        for (var i = 0; i < fine.Length; i++) fine[i] = ids[from[i]];
+        Span<float> weights = stackalloc float[Side * Side];
+        for (var q = 0; q < Side * Side; q++)
         {
-            for (var x = 0; x < w; x++)
+            var (dx, dy) = (q % Side - Reach, q / Side - Reach);
+            weights[q] = (float)Math.Exp(-(dx * dx + dy * dy) / (2 * Sharpness * Sharpness));
+        }
+        var share = new float[tones.Count];
+        Span<int> met = stackalloc int[Side * Side];
+        for (var i = 0; i < fine.Length; i++)
+        {
+            var (x, y) = (i % fw, i / fw);
+            if (far[y / K * (fw / K) + x / K] > 3) continue;
+            var count = 0;
+            for (var v = -Reach; v <= Reach; v++)
             {
-                if (far[y * w + x] > Reach + 1) continue;
-                var count = 0;
-                for (var q = 0; q < Side * Side; q++)
+                var row = Math.Clamp(y + v, 0, fh - 1) * fw;
+                for (var u = -Reach; u <= Reach; u++)
                 {
-                    var (u, v) = (Math.Clamp(x + q % Side - Reach, 0, w - 1), Math.Clamp(y + q / Side - Reach, 0, h - 1));
-                    var c = tone[v * w + u];
-                    var k = tones[..count].IndexOf(c);
-                    if (k < 0) tones[k = count++] = c;
-                    which[q] = k;
-                }
-                for (var p = 0; p < K * K; p++)
-                {
-                    var at = (y * K + p / K) * fw + x * K + p % K;
-                    if (count == 1)
-                    {
-                        (red[at], green[at], blue[at]) = ((tones[0] >> 16) / 255f, (tones[0] >> 8 & 255) / 255f, (tones[0] & 255) / 255f);
-                        continue;
-                    }
-                    share[..count].Clear();
-                    for (var q = 0; q < Side * Side; q++) share[which[q]] += weights[p, q];
-                    float r = 0, g = 0, b = 0, sum = 0;
-                    for (var k = 0; k < count; k++)
-                    {
-                        var s = share[k] * share[k];
-                        s *= s;
-                        sum += s;
-                        r += s * (tones[k] >> 16);
-                        g += s * (tones[k] >> 8 & 255);
-                        b += s * (tones[k] & 255);
-                    }
-                    (red[at], green[at], blue[at]) = (r / sum / 255, g / sum / 255, b / sum / 255);
+                    var id = fine[row + Math.Clamp(x + u, 0, fw - 1)];
+                    if (share[id] == 0) met[count++] = id;
+                    share[id] += weights[(v + Reach) * Side + u + Reach];
                 }
             }
+            float r = 0, g = 0, b = 0, sum = 0;
+            for (var k = 0; k < count; k++)
+            {
+                var c = tones[met[k]];
+                var s = share[met[k]];
+                share[met[k]] = 0;
+                s *= s;
+                s *= s;
+                sum += s;
+                r += s * (c >> 16);
+                g += s * (c >> 8 & 255);
+                b += s * (c & 255);
+            }
+            (red[i], green[i], blue[i]) = (r / sum / 255, g / sum / 255, b / sum / 255);
         }
         return (red, green, blue);
     }
@@ -345,18 +372,30 @@ public static class Refine
             var off = Math.Abs(x - middle);
             var s = strakes.FindIndex(p => off < p.End);
             var (end, shade, seam) = strakes[s];
+            var start = s > 0 ? strakes[s - 1].End : 0;
             var edge = end - off <= 1;
+            var plate = 0;
             for (var y = 1; y < fh - 1; y++)
             {
+                if (seam[y]) plate = y;
                 var i = y * fw + x;
                 if (depth[i] <= 1.2f) continue;
                 // Only where the sprite draws nothing of its own.
                 var (dx, dy) = ((luma[i + 1] - luma[i - 1]) * K / 2, (luma[i + fw] - luma[i - fw]) * K / 2);
                 var flat = Math.Max(0, 1 - MathF.Sqrt(dx * dx + dy * dy) / 0.08f) * Math.Min(1, depth[i] - 1.2f) * (1 - glow[i]);
-                var line = (edge ? 0.6f : seam[y] ? 0.8f : 0) * flat;
-                var soot = Math.Max(0, (float)Noise.At(x * 0.5 / K, y * 0.12 / K, seed) - 0.5f) * 0.3f * (1 - glow[i]);
-                var tint = (1 + 0.06f * shade[y] * flat - 0.2f * line) * (1 - soot);
-                height[i] -= line * 0.14f;
+                var line = (edge ? 0.8f : seam[y] ? 1f : 0) * flat;
+                var (across, along) = (off - start, y - plate);
+                var rivet = !edge && along % (3 * K) == K && (Math.Abs(across - 1.5) < 0.5 || Math.Abs(end - off - 2.5) < 0.5) ? flat : 0;
+                var kind = (int)(Math.Abs(shade[y]) * 1000) % 5;
+                var (wide, tall) = (across - 2 * K, along - 2 * K);
+                var inside = kind < 2 && wide >= 0 && end - off > 2 * K && tall >= 0 && tall < 5 * K;
+                var vent = inside && kind == 0 && tall % K == 0 ? flat : 0;
+                var hatch = inside && kind == 1 && (wide < 1 || end - off - 2 * K <= 1 || tall < 1 || tall >= 5 * K - 1) ? flat * 0.7f : 0;
+                var soot = Math.Max(0, (float)Noise.At(x * 0.5 / K, y * 0.12 / K, seed) - 0.45f) * 0.45f * (1 - glow[i]);
+                var grain = ((float)Noise.At(x * 1.7 / K, y * 0.5 / K, seed + 3) - 0.5f) * 0.12f * (1 - glow[i]);
+                var cut = Math.Max(line, Math.Max(vent, hatch));
+                var tint = (1 + 0.12f * shade[y] * flat + grain - 0.3f * cut) * (1 - soot);
+                height[i] += rivet * 0.22f - cut * 0.3f;
                 (red[i], green[i], blue[i]) = (red[i] * tint, green[i] * tint, blue[i] * tint);
             }
         }

@@ -5,6 +5,7 @@ using Godot;
 using SandboxShip.Battle;
 using SandboxShip.Core;
 using SandboxShip.Render;
+using SandboxShip.Sim;
 using SandboxShip.Sim.Data;
 
 namespace SandboxShip.Ui;
@@ -17,22 +18,15 @@ public sealed partial class ModeStage : Control
     /// <summary>How far the veils fade out: past the list, over the text.</summary>
     const float ListFade = 150, TextFade = 90;
 
-    static readonly Color Space = Palette.Hex(0x06090f);
-    /// <summary>The colors the galaxy's planet is lit in: as drawn, ochre, rust, violet, ice, ember.</summary>
-    static readonly Color[] Tints = [Colors.White, new(1.25f, 1, 0.7f), new(1.3f, 0.8f, 0.6f), new(1.1f, 0.8f, 1.25f), new(0.85f, 1.1f, 1.3f), new(1.45f, 0.65f, 0.55f)];
-    /// <summary>The sky's layers: the pack's shadows, warm and faint, then three frames of its stars laid together.</summary>
-    static readonly (string File, float Scale, Color Color)[] Sky =
-    [
-        ("fz-shadows", 3, new Color(0.9f, 0.75f, 0.45f, 0.35f)), ("fz-stars-0", 1, Colors.White), ("fz-stars-3", 1, Colors.White), ("fz-stars-6", 1, Colors.White),
-    ];
-    static readonly StringName Default = "default";
-    /// <summary>The sky's pictures, held here: what is drawn does not keep them, and once let go they show white.</summary>
-    readonly Texture2D[] sky = [.. Sky.Select(l => GD.Load<Texture2D>($"res://assets/backdrops/{l.File}.png"))];
+    static readonly PlanetKind[] Kinds = [PlanetKind.Terran, PlanetKind.Desert, PlanetKind.Lava, PlanetKind.Gas, PlanetKind.Ice, PlanetKind.Ocean];
+    const float PlanetRadius = 34;
+    static readonly SkyPaint Paint = Cosmos.Paints[BackdropPalette.Night] with { Light = 0.9f };
+    readonly SubViewport nebula = Cosmos.Nebula(Paint, 11), stars = Cosmos.Stars(Paint, 12, 34, 0.3f);
 
-    /// <summary>The scene: what lies under it, on `ground`, with the planets that turn by themselves (PlanetView), then the ships.</summary>
+    /// <summary>The scene: what lies under it, on `ground`, with the planets that turn by themselves (PlanetGlobe), then the ships.</summary>
     readonly Control ground, picture, veils, words;
-    /// <summary>The planets of the scene and their pieces; none in pixels, where the ships' layer draws them.</summary>
-    readonly List<(Node2D Ball, ScenePiece Piece)> balls = [];
+    /// <summary>The planets of the scene and their pieces.</summary>
+    readonly List<(PlanetGlobe Ball, ScenePiece Piece)> balls = [];
     ModeScene? scene;
     /// <summary>Where the scene goes, the list's right edge, the text's top.</summary>
     Rect2 room;
@@ -43,10 +37,12 @@ public sealed partial class ModeStage : Control
     public ModeStage()
     {
         MouseFilter = MouseFilterEnum.Ignore;
-        TextureFilter = TextureFilterEnum.Nearest;
+        TextureFilter = Cosmos.Filter;
         TextureRepeat = TextureRepeatEnum.Enabled;
         ClipContents = true;
         SetAnchorsPreset(LayoutPreset.FullRect);
+        AddChild(nebula);
+        AddChild(stars);
         ground = Layer(DrawGround);
         picture = Layer(DrawScene);
         veils = Layer(DrawVeils);
@@ -89,17 +85,15 @@ public sealed partial class ModeStage : Control
         foreach (var part in new[] { ground, picture, words }) fading.TweenProperty(part, "modulate:a", 1.0, FadeIn);
     }
 
-    /// <summary>The planets of a scene as balls that turn, each lit in its color; not in pixels.</summary>
+    /// <summary>The planets of a scene as balls that turn, each of its kind.</summary>
     void Planets(ModeScene next)
     {
         foreach (var (ball, _) in balls) ball.QueueFree();
         balls.Clear();
-        if (!Assets.SmoothNow) return;
         for (var i = 0; i < next.Pieces.Length; i++)
         {
             if (next.Pieces[i] is not { Kind: PieceKind.Planet } p) continue;
-            var ball = PlanetView.Make(i * 0.13, !Settings.Current.ReduceMotion);
-            ball.Modulate = Tints[p.Tint];
+            var ball = new PlanetGlobe(Kinds[p.Tint], i * 5 + 2, Kinds[p.Tint] == PlanetKind.Gas);
             ground.AddChild(ball);
             balls.Add((ball, p));
         }
@@ -142,12 +136,12 @@ public sealed partial class ModeStage : Control
 
     public override void _Draw()
     {
-        DrawRect(new Rect2(Vector2.Zero, Size), Space);
-        for (var i = 0; i < Sky.Length; i++)
+        var wide = Math.Max(2, (int)Math.Ceiling(Size.X / Cosmos.Tile)) * Cosmos.Tile;
+        foreach (var layer in new[] { nebula, stars })
         {
-            var (_, scale, color) = Sky[i];
+            var scale = wide / (float)layer.Size.X;
             DrawSetTransform(Vector2.Zero, 0, new Vector2(scale, scale));
-            DrawTextureRect(sky[i], new Rect2(Vector2.Zero, Size / scale), true, color);
+            DrawTextureRect(layer.GetTexture(), new Rect2(Vector2.Zero, Size / scale), true);
         }
         DrawSetTransform(Vector2.Zero, 0, Vector2.One);
     }
@@ -175,7 +169,11 @@ public sealed partial class ModeStage : Control
     void DrawGround()
     {
         var k = Fit;
-        foreach (var (ball, p) in balls) (ball.Visible, ball.Position, ball.Scale) = (k > 0, At(p.X, p.Y), new Vector2(p.Scale * k, p.Scale * k));
+        foreach (var (ball, p) in balls)
+        {
+            (ball.Visible, ball.Position) = (k > 0, At(p.X, p.Y));
+            if (k > 0) ball.Size(PlanetRadius * p.Scale * k, 1.5);
+        }
         if (scene is null || k <= 0) return;
         for (var i = 0; i < scene.Marks.Length; i++) if (scene.Marks[i].Kind is not (MarkKind.Crown or MarkKind.Box)) Under(scene.Marks[i], k, Clock, i);
     }
@@ -184,7 +182,7 @@ public sealed partial class ModeStage : Control
     {
         var k = Fit;
         if (scene is null || k <= 0) return;
-        for (var i = 0; i < scene.Pieces.Length; i++) if (scene.Pieces[i].Kind != PieceKind.Planet || balls.Count == 0) Piece(scene.Pieces[i], k, Clock, i);
+        for (var i = 0; i < scene.Pieces.Length; i++) if (scene.Pieces[i].Kind != PieceKind.Planet) Piece(scene.Pieces[i], k, Clock, i);
         picture.DrawSetTransform(Vector2.Zero, 0, Vector2.One);
         foreach (var m in scene.Marks)
         {
@@ -203,18 +201,15 @@ public sealed partial class ModeStage : Control
     {
         if (!Assets.Has(p.Key)) return;
         var tex = Assets.Frame(p.Key);
-        if (p.Kind == PieceKind.Planet && Assets.Frames(p.Key) is > 1 and var frames)
-            tex = Assets.Anim(p.Key, true).GetFrameTexture(Default, (int)(t * 5 + i * 13) % frames);
         var size = tex.GetSize();
         // A ship turns about the middle of its hull, not of the empty room around it.
-        var middle = p.Kind is PieceKind.Still or PieceKind.Planet || Assets.OpaqueBox(p.Key) is not { } box ? size / 2 : box.Position + (Vector2)box.Size / 2;
+        var middle = p.Kind is PieceKind.Still || Assets.OpaqueBox(p.Key) is not { } box ? size / 2 : box.Position + (Vector2)box.Size / 2;
         // Whole pixels, or the sprite would shimmer.
         var lift = p.Kind == PieceKind.Ship ? (float)Math.Round(-2 + 2 * Math.Cos((t / 6 + i % 3 / 3.0) * Math.Tau)) : 0;
         var color = p.Kind switch
         {
             PieceKind.Wreck => new Color(0.3f, 0.3f, 0.32f),
             PieceKind.Ghost => new Color(1, 1, 1, 0.5f),
-            PieceKind.Planet => Tints[p.Tint],
             _ => Colors.White,
         };
         picture.DrawSetTransform(At(p.X, p.Y) + new Vector2(0, lift), Mathf.DegToRad(p.Turn), new Vector2(p.Scale * k, p.Scale * k));

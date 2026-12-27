@@ -164,6 +164,8 @@ public static class Combat
     /// <summary>The most a target's damage raises its Promise by: a target all but destroyed.</summary>
     const double Finish = 1.6;
 
+    const double Slack = 1 - 1e-12;
+
     /// <summary>
     /// What an escape pod is worth as a target against a ship of its size (Rescues.cs): unarmed, it
     /// draws the fire of what has nothing better in reach, not of what fights a warship.
@@ -234,27 +236,41 @@ public static class Combat
         Entity? best = null;
         var bestScore = 0.0;
         Pressure? p = null;
-        var current = world.Entities.Get(e.TargetId) is { } was ? OwnerOf(world, was) : null;
+        var was = world.Entities.Get(e.TargetId);
+        var current = was is not null ? OwnerOf(world, was) : null;
         // Vision.IsVisible for a foe, with what it looks up taken once: whom e's side sees, and
         // which sides are foes (by side id, 1 foe, -1 not, 0 not asked yet).
         var seen = world.Fog ? world.Visible.GetValueOrDefault(e.Side) : null;
         Span<sbyte> foes = stackalloc sbyte[8];
         // Out of guns, it looks for something to ram (Movement.Prey): craft fly over it.
         var rams = e.Guns == 0;
+        if (was is not null) Weigh(was, effect, foes);
         foreach (var t in near.Near(e.X, e.Y, range, SpatialGrid.Others(e.Side)))
         {
-            if (t.Side == e.Side) continue;
-            var d = Reach(e, t);
-            if (rams && t.Size == SizeClass.Small) continue;
-            // A pod is shot in passing, within reach, never chased: fleeing home, it would drag its hunters under its station's guns.
-            if (d >= range || (d >= e.Range && t.Pod)) continue;
-            var beat = best is null ? 0 : bestScore / edge;
+            if (t != was) Weigh(t, effect, foes);
+        }
+        return best;
+
+        void Weigh(Entity t, ReadOnlySpan<double> effect, Span<sbyte> foes)
+        {
+            if (t.Side == e.Side || (rams && t.Size == SizeClass.Small)) return;
+            var beat = best is null ? 0 : bestScore / edge * Slack;
+            var most = effect[(int)t.Size] * Finish;
+            if (most < beat) return;
+            var middle = Hypot(e.X - t.X, e.Y - t.Y);
+            var d = middle - Math.Max(t.Radius, t.Beam);
+            if (t.Beam > 0)
+            {
+                if (d >= range + 1 || most * (1 - 0.5 * Math.Clamp((d - 1) / range, 0, 1)) < beat) return;
+                d = Reach(e, t);
+            }
+            if (d >= range || (d >= e.Range && t.Pod)) return;
             var s = Promise(world, t, d, range, effect, beat, out var owner, out var left);
-            if (best is not null && s < beat) continue;
+            if (best is not null && s < beat) return;
             var side = t.Side.Id;
             var foe = side < foes.Length ? (foes[side] != 0 ? foes[side] > 0 : (foes[side] = Foes(world, e.Side, t.Side) ? (sbyte)1 : (sbyte)-1) > 0)
                 : Foes(world, e.Side, t.Side);
-            if (!foe || Vision.Cloaked(t) || (world.Fog && seen?.Contains(t.Id) != true)) continue;
+            if (!foe || Vision.Cloaked(t) || (world.Fog && seen?.Contains(t.Id) != true)) return;
             s = Score(world, e, t, s, owner, left, p ??= Gather(world), current, sharp);
             if (best is null || s > bestScore || (s == bestScore && t.Id < best.Id))
             {
@@ -262,7 +278,6 @@ public static class Combat
                 best = t;
             }
         }
-        return best;
     }
 
     /// <summary>
@@ -465,6 +480,7 @@ public static class Combat
         var bestD = double.PositiveInfinity;
         foreach (var p in world.Pressure.Threats)
         {
+            if (Math.Abs(p.X - e.X) > range || Math.Abs(p.Y - e.Y) > range) continue;
             if (p.Ttl <= 0 || p.Aimed >= p.Hp || Allies(world, p.Side, e.Side) || Hypot(p.X - e.X, p.Y - e.Y) > range) continue;
             double d;
             // A shell fired at a spot threatens what is about where it lands, within the gun's reach.
@@ -760,9 +776,9 @@ public static class Combat
             foreach (var t in (near ??= world.Grid.Bound()).Near(e.X, e.Y, repair.Range, AlliesOf(world, e.Side)))
             {
                 // What is already lost this step is not brought back.
-                if (t == e || !Operational(t) || t.Hull <= 0 || !Allies(world, t.Side, e.Side)) continue;
                 var ratio = t.Hull / t.MaxHull;
-                if (ratio < bestRatio && Gap(t, e.X, e.Y) <= repair.Range)
+                if (!(ratio < bestRatio) || t == e || !Operational(t) || t.Hull <= 0 || !Allies(world, t.Side, e.Side)) continue;
+                if (Gap(t, e.X, e.Y) <= repair.Range)
                 {
                     bestRatio = ratio;
                     best = t;

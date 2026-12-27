@@ -353,6 +353,8 @@ jobs:
           pattern: sandbox-ship*
           merge-multiple: true
           path: dist
+      - name: Sommes de contrôle
+        run: cd dist && sha256sum -- * > "$RUNNER_TEMP/SHA256SUMS" && mv "$RUNNER_TEMP/SHA256SUMS" .
       - name: Release GitHub
         env:
           GH_TOKEN: ${{ github.token }}

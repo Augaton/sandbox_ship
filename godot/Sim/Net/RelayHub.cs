@@ -13,6 +13,8 @@
 // told where another is unless both ends accepted the direct link (Introduce).
 
 using System.Net;
+using System.Net.Sockets;
+using System.Security.Cryptography;
 
 namespace SandboxShip.Sim.Net;
 
@@ -52,6 +54,7 @@ public sealed class RelayHub
     {
         public readonly int Id = id;
         public readonly string Address = address;
+        public readonly string Network = NetworkOf(address);
         public readonly double Since = now;
         /// <summary>The port the server sees it from, and the relay format it speaks (that of its first frame).</summary>
         public int Port, Wire = Relay.MinWire;
@@ -126,7 +129,7 @@ public sealed class RelayHub
         var c = new Conn(conn, address, now) { Port = port };
         conns[conn] = c;
         if (conns.Count > limits.Connections) Close(c, "Le serveur en ligne est saturé : réessaie dans un moment.");
-        else if (conns.Values.Count(o => o.Address == address) > limits.ConnectionsPerAddress) Close(c, "Trop de connexions depuis ton adresse.");
+        else if (conns.Values.Count(o => o.Network == c.Network) > limits.ConnectionsPerAddress) Close(c, "Trop de connexions depuis ton adresse.");
     }
 
     /// <summary>A connection went by itself (or after being let go): its game closes, or its host hears of it.</summary>
@@ -227,7 +230,7 @@ public sealed class RelayHub
             Close(c, $"Le serveur en ligne est complet ({limits.Rooms} parties) : réessaie plus tard.");
             return;
         }
-        if (rooms.Values.Count(r => r.Host.Address == c.Address) >= limits.RoomsPerAddress)
+        if (rooms.Values.Count(r => r.Host.Network == c.Network) >= limits.RoomsPerAddress)
         {
             Close(c, "Trop de parties ouvertes depuis ton adresse.");
             return;
@@ -241,6 +244,13 @@ public sealed class RelayHub
         Send(c, new RelayFrame.Opened(room.Id));
         log(o.Public ? $"Serveur dédié {room.Id} « {o.Game.Name} » inscrit à {address} ({o.Game.Mode}, version {o.Game.Version})"
             : $"Partie {room.Id} « {o.Game.Name} » ouverte par {c.Address} ({o.Game.Mode}, {o.Game.Taken}/{o.Game.Seats}, version {o.Game.Version})");
+    }
+
+    static string NetworkOf(string address)
+    {
+        if (!IPAddress.TryParse(address, out var ip)) return address;
+        if (ip.IsIPv4MappedToIPv6) return ip.MapToIPv4().ToString();
+        return ip.AddressFamily == AddressFamily.InterNetworkV6 ? Convert.ToHexString(ip.GetAddressBytes(), 0, 8) : address;
     }
 
     /// <summary>Loopback or a private network's address.</summary>
@@ -288,7 +298,7 @@ public sealed class RelayHub
         var host = room.Host;
         if (!room.Game.Direct || !player.Direct || player.Met || host.Wire < 3 || player.Wire < 3 || host.Port == 0 || player.Port == 0) return;
         player.Met = true;
-        var token = Random.Shared.Next(1, int.MaxValue);
+        var token = RandomNumberGenerator.GetInt32(1, int.MaxValue);
         Send(host, new RelayFrame.Meet(number, player.Address, player.Port, token));
         Send(player, new RelayFrame.Meet(1, host.Address, host.Port, token));
     }
