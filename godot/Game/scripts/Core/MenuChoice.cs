@@ -192,7 +192,7 @@ public static class Dev
     public static string? Panel;
     /// <summary>
     /// --input="FRAME:ACTION;...": what a player would do, at that process frame (DevInput): key:Escape, click:TEXT (the middle of the
-    /// visible button with that text) or click:X,Y, snap:NAME (a capture into the --snap folder).
+    /// visible button with that text) or click:X,Y, dclick:X,Y (a double click), snap:NAME (a capture into the --snap folder).
     /// </summary>
     public static string? Input;
     /// <summary>--coach=N: the campaign tutorial (--start=campaign-tutorial) starts at its step N (CampaignTutorial.DevSkip); the battle's (--start=tutorial) too.</summary>
