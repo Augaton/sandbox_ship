@@ -28,16 +28,16 @@ public static class Techs
 
     public static readonly IReadOnlyDictionary<TechId, TechDef> Defs = new Dictionary<TechId, TechDef>
     {
-        [TechId.Weapons] = new(TechId.Weapons, "Armement", "+10 % de dégâts par niveau", [600, 1200, 2000, 3500, 5500], [30, 45, 60, 80, 100]),
-        [TechId.Shields] = new(TechId.Shields, "Boucliers", "+15 % de bouclier et de recharge par niveau", [600, 1200, 2000, 3500, 5500], [30, 45, 60, 80, 100]),
-        [TechId.Armor] = new(TechId.Armor, "Blindage", "+10 % de coque par niveau", [600, 1200, 2000, 3500, 5500], [30, 45, 60, 80, 100]),
-        [TechId.Engines] = new(TechId.Engines, "Propulsion", "+10 % de vitesse par niveau", [400, 800, 1400, 2400], [25, 35, 50, 65]),
-        [TechId.Mining] = new(TechId.Mining, "Extraction", "+20 % de revenu des mines par niveau", [500, 1000, 1600, 2800], [25, 35, 50, 65]),
-        [TechId.Hangars] = new(TechId.Hangars, "Hangars", "+2 appareils par hangar et lancements 15 % plus rapides, par niveau", [500, 1000, 1600], [25, 35, 50]),
-        [TechId.Logistics] = new(TechId.Logistics, "Logistique", "Vaisseaux construits 7 % plus vite par niveau", [500, 1000, 1600, 2800], [25, 35, 50, 65]),
-        [TechId.Repair] = new(TechId.Repair, "Réparation", "+25 % de réparation par niveau : soutiens, docks, flottes au repos", [400, 800, 1400, 2400], [25, 35, 50, 65]),
-        [TechId.Fortification] = new(TechId.Fortification, "Défenses", "+10 % de dégâts des stations et plateformes par niveau", [500, 1000, 1600, 2800], [25, 35, 50, 65]),
-        [TechId.Energy] = new(TechId.Energy, "Énergie", "Capacités des vaisseaux rechargées 12 % plus vite par niveau", [600, 1200, 2000, 3500], [30, 45, 60, 80]),
+        [TechId.Weapons] = new(TechId.Weapons, "Armement", "+10 % de dégâts par niveau", [900, 1800, 3000, 5500, 9000], [45, 70, 90, 120, 150]),
+        [TechId.Shields] = new(TechId.Shields, "Boucliers", "+15 % de bouclier et de recharge par niveau", [900, 1800, 3000, 5500, 9000], [45, 70, 90, 120, 150]),
+        [TechId.Armor] = new(TechId.Armor, "Blindage", "+10 % de coque par niveau", [900, 1800, 3000, 5500, 9000], [45, 70, 90, 120, 150]),
+        [TechId.Engines] = new(TechId.Engines, "Propulsion", "+10 % de vitesse par niveau", [600, 1200, 2100, 3800], [40, 55, 75, 100]),
+        [TechId.Mining] = new(TechId.Mining, "Extraction", "+20 % de revenu des mines par niveau", [750, 1500, 2400, 4400], [40, 55, 75, 100]),
+        [TechId.Hangars] = new(TechId.Hangars, "Hangars", "+2 appareils par hangar et lancements 15 % plus rapides, par niveau", [750, 1500, 2400], [40, 55, 75]),
+        [TechId.Logistics] = new(TechId.Logistics, "Logistique", "Vaisseaux construits 7 % plus vite par niveau", [750, 1500, 2400, 4400], [40, 55, 75, 100]),
+        [TechId.Repair] = new(TechId.Repair, "Réparation", "+25 % de réparation par niveau : soutiens, docks, flottes au repos", [600, 1200, 2100, 3800], [40, 55, 75, 100]),
+        [TechId.Fortification] = new(TechId.Fortification, "Défenses", "+10 % de dégâts des stations et plateformes par niveau", [750, 1500, 2400, 4400], [40, 55, 75, 100]),
+        [TechId.Energy] = new(TechId.Energy, "Énergie", "Capacités des vaisseaux rechargées 12 % plus vite par niveau", [900, 1800, 3000, 5500], [45, 70, 90, 120]),
     };
 
     /// <summary>Bonus per level of the techs that scale a stat.</summary>

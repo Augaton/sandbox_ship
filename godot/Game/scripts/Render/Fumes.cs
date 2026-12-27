@@ -184,25 +184,48 @@ public partial class Fumes : Node2D
     }
 }
 
-/// <summary>Pictures of the fire and smoke sheet gathered into one list of triangles, sent with a single call (see ShapeBatch).</summary>
+/// <summary>Pictures of the fire and smoke sheet, or of another page (Take), gathered into one list of triangles, sent with a single call (see ShapeBatch).</summary>
 public sealed class SpriteBatch
 {
     static ImageTexture? sheet;
+    /// <summary>How the sheet is read: between its pixels when it is drawn soft.</summary>
+    public static CanvasItem.TextureFilterEnum Filter { get; private set; } = CanvasItem.TextureFilterEnum.Nearest;
     Vector2[] points = new Vector2[4096], uvs = new Vector2[4096];
     Color[] colors = new Color[4096];
     int[] indices = new int[6144];
     int count;
+    /// <summary>The page the pictures are cut from when it is not the sheet, and the size of either.</summary>
+    Texture2D? page;
+    Vector2 extent = new(FxFrames.Width, FxFrames.Height);
+
+    /// <summary>From now on the pictures are cut from `from`: those already gathered from another page are sent first.</summary>
+    public void Take(CanvasItem g, Texture2D from)
+    {
+        if (ReferenceEquals(from, page)) return;
+        Flush(g);
+        (page, extent) = (from, from.GetSize());
+    }
 
     /// <summary>The sheet's bytes made into a texture, on the main thread (Assets.Load).</summary>
     public static void Load(byte[] rgba)
     {
-        using var img = Image.CreateFromData(FxFrames.Width, FxFrames.Height, false, Image.Format.Rgba8, rgba);
+        // Drawn soft or in pixels as the game starts (Assets.Smooth): its size says which.
+        var fine = rgba.Length == FxFrames.Width * FxFrames.Height * 4 ? 1 : FxFrames.Fineness;
+        using var img = Image.CreateFromData(FxFrames.Width * fine, FxFrames.Height * fine, false, Image.Format.Rgba8, rgba);
+        if (fine > 1)
+        {
+            Filter = CanvasItem.TextureFilterEnum.LinearWithMipmaps;
+            img.GenerateMipmaps();
+        }
         sheet = ImageTexture.CreateFromImage(img);
         if (Core.Dev.Dump is string into) img.SavePng($"{into}/fx-sheet.png");
     }
 
-    /// <summary>Four corners in turn, each with its place on the sheet (in its pixels) and its color.</summary>
-    public void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Rect2 from, Color start, Color end)
+    /// <summary>Four corners in turn over a part of the sheet, `start` the color of the first and the last, `end` that of the two others.</summary>
+    public void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Rect2 from, Color start, Color end) => Quad(a, b, c, d, from, start, end, end, start);
+
+    /// <summary>Four corners in turn, each with its place on the page (in its pixels) and its color.</summary>
+    public void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Rect2 from, Color ca, Color cb, Color cc, Color cd)
     {
         if (count + 4 > points.Length)
         {
@@ -213,11 +236,11 @@ public sealed class SpriteBatch
         }
         var i = count / 4 * 6;
         (indices[i], indices[i + 1], indices[i + 2], indices[i + 3], indices[i + 4], indices[i + 5]) = (count, count + 1, count + 2, count, count + 2, count + 3);
-        var (u0, v0, u1, v1) = (from.Position.X / FxFrames.Width, from.Position.Y / FxFrames.Height, from.End.X / FxFrames.Width, from.End.Y / FxFrames.Height);
-        (points[count], uvs[count], colors[count++]) = (a, new Vector2(u0, v0), start);
-        (points[count], uvs[count], colors[count++]) = (b, new Vector2(u1, v0), end);
-        (points[count], uvs[count], colors[count++]) = (c, new Vector2(u1, v1), end);
-        (points[count], uvs[count], colors[count++]) = (d, new Vector2(u0, v1), start);
+        var (u0, v0, u1, v1) = (from.Position.X / extent.X, from.Position.Y / extent.Y, from.End.X / extent.X, from.End.Y / extent.Y);
+        (points[count], uvs[count], colors[count++]) = (a, new Vector2(u0, v0), ca);
+        (points[count], uvs[count], colors[count++]) = (b, new Vector2(u1, v0), cb);
+        (points[count], uvs[count], colors[count++]) = (c, new Vector2(u1, v1), cc);
+        (points[count], uvs[count], colors[count++]) = (d, new Vector2(u0, v1), cd);
     }
 
     public void Sprite(int column, int row, float x, float y, float size, float turn, Color color)
@@ -227,11 +250,18 @@ public sealed class SpriteBatch
             new Rect2(column * FxFrames.Cell, row * FxFrames.Cell, FxFrames.Cell, FxFrames.Cell), color, color);
     }
 
-    /// <summary>A plain stroke, fading to its end.</summary>
+    /// <summary>A stroke fading to its end, and to its sides in the smooth drawing.</summary>
     public void Stroke(Vector2 from, Vector2 to, float width, Color color)
     {
-        var side = (to - from).Orthogonal().Normalized() * width / 2;
-        Quad(from + side, to + side, to - side, from - side, new Rect2(Solid, Vector2.Zero), color, color with { A = 0 });
+        var side = (to - from).Orthogonal().Normalized() * width;
+        var (white, none) = (new Rect2(Solid, Vector2.Zero), color with { A = 0 });
+        if (Filter == CanvasItem.TextureFilterEnum.Nearest)
+        {
+            Quad(from + side / 2, to + side / 2, to - side / 2, from - side / 2, white, color, none);
+            return;
+        }
+        Quad(from + side, to + side, to, from, white, none, none, none, color);
+        Quad(from, to, to - side, from - side, white, color, none, none, none);
     }
 
     /// <summary>A spot of the sheet that is plain white.</summary>
@@ -239,10 +269,10 @@ public sealed class SpriteBatch
 
     public void Flush(CanvasItem g)
     {
-        if (count == 0 || sheet is null) return;
+        if (count == 0 || (page ?? sheet) is not { } from) return;
         RenderingServer.CanvasItemAddTriangleArray(g.GetCanvasItem(), new ReadOnlySpan<int>(indices, 0, count / 4 * 6),
             new ReadOnlySpan<Vector2>(points, 0, count), new ReadOnlySpan<Color>(colors, 0, count), new ReadOnlySpan<Vector2>(uvs, 0, count),
-            ReadOnlySpan<int>.Empty, ReadOnlySpan<float>.Empty, sheet.GetRid(), -1);
+            ReadOnlySpan<int>.Empty, ReadOnlySpan<float>.Empty, from.GetRid(), -1);
         count = 0;
     }
 }

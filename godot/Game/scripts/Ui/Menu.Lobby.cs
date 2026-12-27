@@ -937,7 +937,8 @@ public partial class Menu
     {
         if (Palette.Marked) Draw.Mark(g, side, at.X, at.Y, 6, color, 1);
         else g.DrawRect(new Rect2(at.X - 5, at.Y - 5, 10, 10), color);
-        var pos = new Vector2(Math.Min(at.X + 8, g.Size.X - 10), Math.Max(at.Y - 4, 12));
+        // On a whole pixel: smoothed between two, the number would be soft.
+        var pos = new Vector2(Math.Min(at.X + 8, g.Size.X - 10), Math.Max(at.Y - 4, 12)).Round();
         g.DrawStringOutline(Bold, pos, text, HorizontalAlignment.Left, -1, 13, 4, Palette.Bg);
         g.DrawString(Bold, pos, text, HorizontalAlignment.Left, -1, 13, color);
     }

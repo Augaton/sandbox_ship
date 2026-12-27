@@ -116,7 +116,7 @@ public class AncientsAiTests
     public void The_AI_builds_the_Sentinel_once_it_has_studied_it_and_can_pay_it()
     {
         var g = Ruined();
-        g.Planets[Id("Vesper")].Station = 3;
+        g.Planets[Id("Vesper")].Station = Ancients.SentinelStation;
         Mine(g).Done.AddRange([AncientTech.SentinelPlans, AncientTech.SentinelShip]);
         g.Factions[K].Credits = Ships.Defs[ShipClass.Sentinel].Cost - 1;
         Think(g);

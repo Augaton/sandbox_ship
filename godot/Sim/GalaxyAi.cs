@@ -289,7 +289,7 @@ public static partial class GalaxyAi
         var yard = yards.Find(p => !clumsy && (p.Special == PlanetSpecial.Shipyard || p.Academy > 0) && !crowded) ?? yards.FirstOrDefault();
         // A light ship wanted before the fleet filled up is given up.
         if (crowded && ai.Want is ShipClass light && Ships.Defs[light].Size != SizeClass.Large) ai.Want = null;
-        // Up to level 3 (the dreadnoughts and titans), counting the levels already queued: the nearest to it first.
+        // Up to level 3 (the dreadnoughts), counting the levels already queued: the nearest to it first.
         static int Planned(Planet p) => p.Station + p.Buildings.Count(q => q.Kind == GalaxyBuildKind.Station);
         if (crowded && byFront.Where(p => p.Station > 0 && Planned(p) < 3).OrderByDescending(Planned).FirstOrDefault() is { } works)
             ships.Add(At(works, GalaxyBuild.Of(GalaxyBuildKind.Station)));
@@ -339,14 +339,19 @@ public static partial class GalaxyAi
     }
 
     /// <summary>
-    /// The big project the AI saves for, beyond what its turns of spending ever gather: a star
-    /// lance, once it has a station at the top level. None for the easy AI.
+    /// The big project the AI saves for, beyond what its turns of spending ever gather: its best
+    /// station's next level, once it has a lab, then a star lance at the top level. None for the easy AI.
+    /// Before 2026-12-26 it saved for the lance alone: 5 sides in 45 ever saw level 3, none level 4.
     /// </summary>
     static Wish? Project(Galaxy g, Side side)
     {
         if (Clumsy(g.Factions[side].AI!) || HasLance(g, side)) return null;
-        var site = g.Planets.Where(p => p.Owner == side && p.Station >= Station.Levels.Count).OrderBy(p => p.Id).FirstOrDefault();
-        return site is null ? null : new Wish(site.Id, GalaxyBuild.Of(GalaxyBuildKind.StarLance));
+        var own = g.Planets.Where(p => p.Owner == side).ToList();
+        var site = own.OrderByDescending(p => p.Station).ThenBy(p => p.Id).FirstOrDefault();
+        if (site is null || site.Station == 0) return null;
+        if (site.Station >= Station.Levels.Count) return new Wish(site.Id, GalaxyBuild.Of(GalaxyBuildKind.StarLance));
+        var raising = site.Buildings.Exists(q => q.Kind == GalaxyBuildKind.Station);
+        return raising || !own.Exists(p => p.Lab > 0) ? null : new Wish(site.Id, GalaxyBuild.Of(GalaxyBuildKind.Station));
     }
 
     /// <summary>What a wish costs right now.</summary>

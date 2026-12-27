@@ -16,11 +16,11 @@ public sealed record Layer(string Key, double Size, double X = 0, double Y = 0);
 /// <summary>
 /// How an entity is drawn: its layers, its engine flames (ships), whether it takes its
 /// side's color. Drawn structures add a part that turns over them (`Gun`: aimed where
-/// they shoot, or `Spin`ning, a mine's drill), and lamps that live in battle (`Lamps`, their
-/// places and `LampSize` in radii of the entity).
+/// they shoot, or `Spin`ning, a mine's drill), a `Rig` that moves on its own (ShipForge.BuildingRig),
+/// and lamps that live in battle (`Lamps`, their places and `LampSize` in radii of the entity).
 /// </summary>
 public sealed record Look(IReadOnlyList<Layer> Layers, string? Engine, bool Tint,
-    Layer? Gun = null, bool Spin = false, IReadOnlyList<ShipForge.Lamp>? Lamps = null, double LampSize = 0);
+    Layer? Gun = null, bool Spin = false, IReadOnlyList<ShipForge.Lamp>? Lamps = null, double LampSize = 0, Layer? Rig = null);
 
 public static class Assets
 {
@@ -62,6 +62,7 @@ public static class Assets
     static readonly Dictionary<(Faction, WeaponKind), (string Key, bool Tint)> projectiles = [];
 
     public static IReadOnlyList<string> Asteroids { get; private set; } = [];
+    public static string Planet { get; private set; } = "";
 
     static bool loaded;
 
@@ -84,7 +85,8 @@ public static class Assets
         // Stations, parts and buildings too, in the same batch.
         var works = StructureWorks();
         // The battle's fire and smoke too (Sim/FxFrames.cs).
-        var fire = Task.Run(FxFrames.Sheet);
+        var fire = Task.Run(() => FxFrames.Sheet(Smooth));
+        var globe = Task.Run(() => Smooth ? Globe.Map() : []);
         var built = new ShipForge.Built?[works.Count];
         var total = jobs.Length + works.Count;
         var done = 0;
@@ -138,6 +140,7 @@ public static class Assets
             }
         }
         Asteroids = root.GetProperty("asteroids").EnumerateArray().Select(a => a.GetString()!).ToList();
+        Planet = root.GetProperty("planet").GetString()!;
         MakeEffects();
         while (!forging.IsCompleted)
         {
@@ -147,6 +150,7 @@ public static class Assets
         await forging;
         tree.Root.TreeExiting -= StopForge;
         SpriteBatch.Load(await fire);
+        if (Smooth) PlanetView.Load(await globe);
         // Textures are made here, on the main thread; they replace the packs' looks of those classes.
         for (var i = 0; i < jobs.Length; i++) Forged(jobs[i].F, jobs[i].C, forged[i]);
         foreach (var f in Enum.GetValues<Faction>())
@@ -166,12 +170,14 @@ public static class Assets
         StructureLooks(works, built);
         await HullFields(NextFrame);
         Flames();
+        await Reliefs(NextFrame);
         foreach (var ((f, _), look) in ships) if (f != Faction.Errant) Icon(look, f);
         // Drawn in each race's own colors: none of these takes a side's.
         foreach (var look in stations.Values.Concat(buildings.Values).Concat(lances.Values)) Icon(look, Faction.Errant);
-        await Reliefs(NextFrame);
+        if (Smooth) SoftShots();
         Pack();
         reliefs.Clear();
+        fines.Clear();
         // The pixels and the reliefs are of no more use: .NET would keep their room reserved (as Music does after its render).
         GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
         foreach (var img in pixels.Values) img.Dispose();
@@ -213,6 +219,7 @@ public static class Assets
                     var key = $"gen-{race}-{Ids.Of(t).ToLowerInvariant()}-{l}";
                     works.Add(new(key, () => ShipForge.Building(f, t, l), f, "building", l, Type: t));
                     works.Add(new($"{key}-gun", () => ShipForge.BuildingGun(f, t, l), f, "gun", l, Type: t));
+                    works.Add(new($"{key}-rig", () => ShipForge.BuildingRig(f, t, l), f, "rig", l, Type: t));
                 }
             }
         }
@@ -231,7 +238,7 @@ public static class Assets
         for (var i = 0; i < works.Count; i++)
         {
             var w = works[i];
-            if (built[i] is not { } b || w.Kind == "gun") continue;
+            if (built[i] is not { } b || w.Kind is "gun" or "rig") continue;
             var radius = w.Kind switch
             {
                 "station" => Station.Radius,
@@ -249,9 +256,10 @@ public static class Assets
                     break;
                 default:
                     var gun = strips.ContainsKey($"{w.Key}-gun") ? Sized($"{w.Key}-gun", radius) : null;
+                    var rig = strips.ContainsKey($"{w.Key}-rig") ? Sized($"{w.Key}-rig", radius) with { Y = ShipForge.RigAt(w.Type) } : null;
                     // A mine stays on its rock: the pack's asteroid under the rig.
                     List<Layer> layers = w.Type == BuildableType.Mine && structures.TryGetValue("mine", out var mine) ? [mine.Layers[0], Sized(w.Key, radius)] : [Sized(w.Key, radius)];
-                    buildings[(w.F, w.Type, w.Level)] = new Look(layers, null, false, gun, w.Type == BuildableType.Mine, InRadii(b, radius), size);
+                    buildings[(w.F, w.Type, w.Level)] = new Look(layers, null, false, gun, w.Type == BuildableType.Mine, InRadii(b, radius), size, rig);
                     break;
             }
         }
@@ -318,26 +326,33 @@ public static class Assets
     /// <summary>
     /// A look's picture for the production buttons: the first frames of its layers laid as in
     /// battle, cropped to what shows, then brought near IconSize at a whole scale (each pixel
-    /// repeated, or each block of them averaged) so that the pixel art stays sharp. A look that
-    /// takes its side's color takes its race's.
+    /// repeated, or each block of them averaged) so that the pixel art stays sharp; from the smooth
+    /// drawings, at whatever scale fits. A look that takes its side's color takes its race's.
     /// </summary>
     static void Icon(Look look, Faction race)
     {
         if (icons.ContainsKey(look)) return;
         var main = look.Layers[^1];
-        IEnumerable<Layer> layers = look.Gun is { } gun ? [.. look.Layers, gun] : look.Layers;
+        List<Layer> layers = [.. look.Layers];
+        if (look.Rig is { } rig) layers.Add(rig);
+        if (look.Gun is { } gun) layers.Add(gun);
         if (layers.Any(l => !pixels.ContainsKey(l.Key))) return;
         // Each layer's texture pixels against the main one's, as LayerScale sizes them in battle.
         var unit = main.Size / OpaqueSize(main.Key);
         var placed = new List<(Image Image, int X, int Y)>();
+        var smoothed = layers.All(l => fines.ContainsKey(l.Key));
+        // The images' pixels per pixel of the sprites.
+        var density = smoothed ? Refine.Fineness : 1;
         foreach (var l in layers)
         {
             var s = strips[l.Key];
-            var img = pixels[l.Key].GetRegion(new Rect2I(0, 0, s.FrameW, s.FrameH));
+            using var whole = smoothed ? Image.CreateFromData(pixels[l.Key].GetWidth() * density, pixels[l.Key].GetHeight() * density, false, Image.Format.Rgba8, fines[l.Key].Color) : null;
+            var (fw, fh) = (s.FrameW * density, s.FrameH * density);
+            var img = (whole ?? pixels[l.Key]).GetRegion(new Rect2I(0, 0, fw, fh));
             var k = l.Size / OpaqueSize(l.Key) / unit;
-            if (Math.Abs(k - 1) > 0.01) img.Resize(Math.Max(1, (int)Math.Round(s.FrameW * k)), Math.Max(1, (int)Math.Round(s.FrameH * k)), Image.Interpolation.Nearest);
+            if (Math.Abs(k - 1) > 0.01) img.Resize(Math.Max(1, (int)Math.Round(fw * k)), Math.Max(1, (int)Math.Round(fh * k)), smoothed ? Image.Interpolation.Bilinear : Image.Interpolation.Nearest);
             // Offsets are in radii; a main texture pixel is 2 * main.Size / OpaqueSize radii.
-            placed.Add((img, (int)Math.Round(l.X / (2 * unit)), (int)Math.Round(l.Y / (2 * unit))));
+            placed.Add((img, (int)Math.Round(l.X / (2 * unit) * density), (int)Math.Round(l.Y / (2 * unit) * density)));
         }
         var w = placed.Max(p => p.Image.GetWidth() + 2 * Math.Abs(p.X));
         var h = placed.Max(p => p.Image.GetHeight() + 2 * Math.Abs(p.Y));
@@ -353,7 +368,14 @@ public static class Assets
         var icon = canvas.GetRegion(used);
         if (look.Tint) Tint(icon, Core.Palette.Hex(Factions.Defs[race].Color));
         var side = Math.Max(icon.GetWidth(), icon.GetHeight());
-        if (side <= IconSize)
+        if (smoothed)
+        {
+            // What is clear is black: its color comes from what is round it, or the shrunk edges would darken.
+            icon.FixAlphaEdges();
+            var fit = IconSize / (double)side;
+            icon.Resize(Math.Max(1, (int)Math.Round(icon.GetWidth() * fit)), Math.Max(1, (int)Math.Round(icon.GetHeight() * fit)), Image.Interpolation.Lanczos);
+        }
+        else if (side <= IconSize)
         {
             var up = IconSize / side;
             if (up > 1) icon.Resize(icon.GetWidth() * up, icon.GetHeight() * up, Image.Interpolation.Nearest);
@@ -420,7 +442,7 @@ public static class Assets
 
     /// <summary>How a race's station, or one of its buildings, looks at a level; null where none was drawn.</summary>
     public static Look? StationLook(Faction f, int level) => stations.GetValueOrDefault((f, level));
-    public static Look? BuildingLook(Faction f, BuildableType type, int level) => buildings.GetValueOrDefault((f, type, level));
+    public static Look? BuildingLook(Faction f, BuildableType type, int level) => type == BuildableType.StarLance ? lances.GetValueOrDefault(f) : buildings.GetValueOrDefault((f, type, level));
 
     /// <summary>How a ship's part looks outside the battle (the codex): its race's, by its role and its first weapon; null if none was drawn.</summary>
     public static Look? PartLook(Faction f, HardpointRole role, WeaponDef? weapon) => parts.GetValueOrDefault((f, role, ShipForge.GunOf(weapon, role)));
@@ -431,8 +453,26 @@ public static class Assets
 
     public static int Frames(string key) => strips.TryGetValue(key, out var s) ? s.Frames : 1;
 
-    /// <summary>The first frame of a sprite, alone.</summary>
-    public static Texture2D Frame(string key)
+    /// <summary>The smooth drawing of each hull, part and building, as a texture of its sprite's size (CoverPage).</summary>
+    static readonly Dictionary<string, AtlasTexture> smooth = [];
+    /// <summary>
+    /// Whether the smooth drawings were made: with Settings.SmoothHulls off as the game starts, they are
+    /// not, which spares a modest machine their time and 110 MB; turned on then, it takes a new start.
+    /// </summary>
+    static readonly bool Smooth = Core.Settings.Current.SmoothHulls;
+    /// <summary>Whether hulls are drawn smooth now.</summary>
+    public static bool SmoothNow => Smooth && Core.Settings.Current.SmoothHulls;
+
+    /// <summary>The first frame of a sprite, alone: a hull's smooth drawing, unless the player wants pixels.</summary>
+    public static Texture2D Frame(string key) =>
+        SmoothNow && smooth.TryGetValue(key, out var t) ? t : Plated(key);
+
+    /// <summary>How a sprite is best read when it is not drawn at its own size: a smooth hull between its pixels, pixel art one pixel at a time.</summary>
+    public static CanvasItem.TextureFilterEnum Filter(string key) =>
+        SmoothNow && smooth.ContainsKey(key) ? CanvasItem.TextureFilterEnum.LinearWithMipmaps : CanvasItem.TextureFilterEnum.Nearest;
+
+    /// <summary>The first frame of a sprite on its page, for what is drawn with the page's material (Plate): it finds the smooth drawing by itself.</summary>
+    public static Texture2D Plated(string key)
     {
         if (frame0.TryGetValue(key, out var t)) return t;
         var s = strips[key];
@@ -453,6 +493,51 @@ public static class Assets
         for (var i = 0; i < s.Frames; i++) a.AddFrame("default", new AtlasTexture { Atlas = s.Texture, Region = s.FrameRect(i) });
         anims[name] = a;
         return a;
+    }
+
+    /// <summary>The shots drawn soft (Sim/Bolts.cs), by the key of their strip, all on one texture.</summary>
+    static readonly Dictionary<string, SpriteFrames> softShots = [];
+
+    /// <summary>A shot's frames, as the drawing style wants them, and how they are read.</summary>
+    public static (SpriteFrames Frames, CanvasItem.TextureFilterEnum Filter) Shot(string key) =>
+        SmoothNow && softShots.TryGetValue(key, out var soft) ? (soft, CanvasItem.TextureFilterEnum.LinearWithMipmaps) : (Anim(key, true), CanvasItem.TextureFilterEnum.Nearest);
+
+    /// <summary>
+    /// Every shot's strip drawn soft, one under the other on a texture of their own, which passes
+    /// for one of the strips' scale (SetSizeOverride): a shot keeps its size and its middle.
+    /// </summary>
+    static void SoftShots()
+    {
+        const int K = Bolts.Fineness, Room = 2 * Bolts.Margin;
+        var drawn = new List<(string Key, Strip Strip, Image Img)>();
+        foreach (var ((_, kind), (key, _)) in projectiles)
+        {
+            if (!pixels.TryGetValue(key, out var img) || drawn.Exists(d => d.Key == key)) continue;
+            var st = strips[key];
+            if (img.GetFormat() != Image.Format.Rgba8) img.Convert(Image.Format.Rgba8);
+            using var strip = img.GetRegion(new Rect2I(0, 0, st.FrameW * st.Frames, st.FrameH));
+            var shape = kind switch { WeaponKind.Torpedo => BoltShape.Torpedo, WeaponKind.Ray => BoltShape.Ray, _ => BoltShape.Drop };
+            drawn.Add((key, st, Image.CreateFromData((st.FrameW + Room) * st.Frames * K, (st.FrameH + Room) * K, false, Image.Format.Rgba8,
+                Bolts.Build(strip.GetData(), st.FrameW, st.FrameH, st.Frames, shape, drawn.Count))));
+        }
+        using var sheet = Image.CreateEmpty(drawn.Max(d => d.Img.GetWidth()), drawn.Sum(d => d.Img.GetHeight()), false, Image.Format.Rgba8);
+        var texture = new ImageTexture();
+        var top = 0;
+        foreach (var (key, st, img) in drawn)
+        {
+            sheet.BlitRect(img, new Rect2I(Vector2I.Zero, img.GetSize()), new Vector2I(0, top * K));
+            var frames = softShots[key] = new SpriteFrames();
+            frames.SetAnimationLoopMode("default", SpriteFrames.LoopMode.Linear);
+            frames.SetAnimationSpeed("default", 12);
+            for (var i = 0; i < st.Frames; i++)
+                frames.AddFrame("default", new AtlasTexture { Atlas = texture, Region = new Rect2(i * (st.FrameW + Room), top, st.FrameW + Room, st.FrameH + Room) });
+            top += st.FrameH + Room;
+            img.Dispose();
+        }
+        if (Core.Dev.Dump is string into) sheet.SavePng($"{into}/shots.png");
+        sheet.GenerateMipmaps();
+        texture.SetImage(sheet);
+        texture.SetSizeOverride(sheet.GetSize() / K);
     }
 
     /// <summary>A hull's distance field (Sim/DistanceField.cs) and its texture, one byte a pixel.</summary>
@@ -495,11 +580,13 @@ public static class Assets
 
     /// <summary>The relief of the sprites of hulls, parts and buildings (Sim/Relief.cs), kept until Pack lays them on their page.</summary>
     static readonly Dictionary<string, byte[]> reliefs = [];
+    /// <summary>The same sprites drawn smooth, and the way they face (Sim/Refine.cs), kept as long.</summary>
+    static readonly Dictionary<string, (byte[] Color, byte[] Facing)> fines = [];
 
     /// <summary>
     /// The relief of every sprite of one frame that ships, parts and structures are drawn with, but
-    /// not their flames; worked out on the other cores. The forge draws its hulls lit from the sun,
-    /// the packs draw theirs lit from above.
+    /// not their flames, and their smooth drawing; worked out on the other cores. The forge draws its
+    /// hulls lit from the sun, the packs draw theirs lit from above.
     /// </summary>
     static async Task Reliefs(Func<Task> nextFrame)
     {
@@ -507,7 +594,7 @@ public static class Assets
         var seen = new HashSet<string>();
         foreach (var look in ships.Values.Concat(parts.Values).Concat(hardpoints.Values).Concat(stations.Values).Concat(buildings.Values).Concat(lances.Values).Concat(structures.Values).Concat(Rocks()))
         {
-            foreach (var key in look.Layers.Select(l => l.Key).Append(look.Gun?.Key))
+            foreach (var key in look.Layers.Select(l => l.Key).Append(look.Gun?.Key).Append(look.Rig?.Key))
             {
                 if (key is null || !strips.TryGetValue(key, out var st) || st.Frames != 1 || !pixels.TryGetValue(key, out var img) || !seen.Add(key)) continue;
                 if (img.GetFormat() != Image.Format.Rgba8) img.Convert(Image.Format.Rgba8);
@@ -515,14 +602,24 @@ public static class Assets
             }
         }
         var built = new byte[sprites.Count][];
-        var work = Task.Run(() => Parallel.For(0, sprites.Count, i => built[i] = Relief.Build(sprites[i].Rgba, sprites[i].W, sprites[i].H, sprites[i].Key.StartsWith("gen-", StringComparison.Ordinal), i)));
+        var fine = new (byte[] Color, byte[] Facing)[Smooth ? sprites.Count : 0];
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var work = Task.Run(() => Parallel.For(0, sprites.Count, i =>
+        {
+            var (key, rgba, w, h) = sprites[i];
+            var lit = key.StartsWith("gen-", StringComparison.Ordinal);
+            built[i] = Relief.Build(rgba, w, h, lit, i);
+            if (Smooth) fine[i] = Refine.Build(rgba, w, h, lit, i);
+        }));
         while (!work.IsCompleted) await nextFrame();
         await work;
         for (var i = 0; i < sprites.Count; i++)
         {
             reliefs[sprites[i].Key] = built[i];
+            if (Smooth) fines[sprites[i].Key] = fine[i];
             Plating.KeepBurn(sprites[i].Key, built[i], sprites[i].W);
         }
+        if (Core.Dev.Measure || Core.Dev.Start == "stress") GD.Print($"hulls: relief{(Smooth ? " and smooth drawing" : "")} of {sprites.Count} sprites in {clock.ElapsedMilliseconds} ms");
     }
 
     /// <summary>The material a sprite of a battle is drawn with, lit and charred (Plating): its page's.</summary>
@@ -530,8 +627,9 @@ public static class Assets
 
     public static Material? StillPlate(string key) => strips.TryGetValue(key, out var s) ? Plating.Still(s.Texture) : null;
 
-    /// <summary>The texture a sprite's first frame is in, and its corner there, in pixels.</summary>
-    public static (Texture2D Page, Vector2 Corner)? PageOf(string key) => strips.TryGetValue(key, out var s) ? (s.Texture, new Vector2(s.X, s.Y)) : null;
+    /// <summary>The texture a sprite's first frame is in (Frame), and its corner there, in pixels.</summary>
+    public static (Texture2D Page, Vector2 Corner)? PageOf(string key) =>
+        !strips.TryGetValue(key, out var s) ? null : (Frame(key) is AtlasTexture a ? a.Atlas : s.Texture, new Vector2(s.X, s.Y));
 
     /// <summary>A frame's size, in pixels.</summary>
     public static int? FrameHeight(string key) => strips.TryGetValue(key, out var s) ? s.FrameH : null;
@@ -584,7 +682,7 @@ public static class Assets
     /// <summary>
     /// Each ship's engine flames found while the pixels are at hand: the pixels its strip draws,
     /// in any frame, where its hull draws nothing; each nozzle a run of columns, its top where its
-    /// flame first shows.
+    /// flame first shows. With Smooth, the strip is then drawn again (Sim/Plume.cs).
     /// </summary>
     static void Flames()
     {
@@ -639,6 +737,8 @@ public static class Assets
             }
             if (nozzles.Count == 0 || end <= top) continue;
             flames[ek] = new Flame(top, end, nozzles);
+            // Drawn again as jets, before Pack lays them on their page.
+            if (Smooth) eng.SetData(eng.GetWidth(), h, false, Image.Format.Rgba8, Plume.Build(eng.GetData(), w, h, eng.GetWidth() / w, tops));
         }
     }
 
@@ -671,11 +771,12 @@ public static class Assets
             foreach (var l in look.Layers) Want(l.Key);
             Want(look.Engine);
             Want(look.Gun?.Key);
+            Want(look.Rig?.Key);
         }
         foreach (var (key, _) in projectiles.Values) Want(key);
-        // Shelves, the tallest sprites first: each strip a block of rows of frames. A sprite of one
-        // frame was drawn whole, whatever frame size it declares: it goes whole. Those with a relief
-        // before the others, on shelves of their own: the relief's texture stops after them.
+        // The tallest first, each as high up as it finds room: each strip a block of rows of frames. A
+        // sprite of one frame was drawn whole, whatever frame size it declares: it goes whole. Those
+        // with a relief before the others, on rows of their own: the relief's texture stops after them.
         var blocks = keys.Select(k =>
         {
             var st = strips[k];
@@ -686,27 +787,36 @@ public static class Assets
         }).Where(b => b.H <= PageSize).OrderByDescending(b => reliefs.ContainsKey(b.Key)).ThenByDescending(b => b.H).ThenBy(b => b.Key, StringComparer.Ordinal).ToList();
         var pages = new List<List<(string Key, Strip Strip, int Columns, int X, int Y)>>();
         var heights = new List<int>();
-        int x = 0, y = 0, shelf = 0;
+        // How far down the page is taken, by columns of `Grain` pixels.
+        const int Grain = 4;
+        var taken = new int[PageSize / Grain];
         var raised = true;
         foreach (var b in blocks)
         {
-            var ends = raised && !reliefs.ContainsKey(b.Key);
-            raised &= !ends;
-            if (x + b.W > PageSize || ends)
+            if (raised && !reliefs.ContainsKey(b.Key))
             {
-                (x, y) = (0, y + shelf);
-                shelf = 0;
+                raised = false;
+                Array.Fill(taken, taken.Max());
+            }
+            var wide = (b.W + Grain - 1) / Grain;
+            var (at, y) = (0, int.MaxValue);
+            for (var i = 0; i + wide <= taken.Length; i++)
+            {
+                var top = taken.AsSpan(i, wide);
+                var under = 0;
+                foreach (var t in top) under = Math.Max(under, t);
+                if (under < y) (at, y) = (i, under);
             }
             if (pages.Count == 0 || y + b.H > PageSize)
             {
                 pages.Add([]);
                 heights.Add(0);
-                (x, y, shelf) = (0, 0, 0);
+                Array.Clear(taken);
+                (at, y) = (0, 0);
             }
-            pages[^1].Add((b.Key, b.Strip, b.Columns, x + PagePadding, y + PagePadding));
+            pages[^1].Add((b.Key, b.Strip, b.Columns, at * Grain + PagePadding, y + PagePadding));
             heights[^1] = Math.Max(heights[^1], y + b.H);
-            shelf = Math.Max(shelf, b.H);
-            x += b.W;
+            Array.Fill(taken, y + b.H, at, wide);
         }
         var replaced = blocks.Select(b => b.Strip.Texture).ToHashSet();
         for (var p = 0; p < pages.Count; p++)
@@ -720,7 +830,7 @@ public static class Assets
                     page.BlitRect(img, new Rect2I(i * st.FrameW, 0, st.FrameW, st.FrameH), new Vector2I(px + i % columns * st.FrameW, py + i / columns * st.FrameH));
             }
             var texture = ImageTexture.CreateFromImage(page);
-            CoverPage(texture, pages[p].Where(b => reliefs.ContainsKey(b.Key)).Select(b => (reliefs[b.Key], b.Strip.FrameW, b.Strip.FrameH, b.X, b.Y)).ToList());
+            CoverPage(texture, pages[p].Where(b => reliefs.ContainsKey(b.Key)).Select(b => (b.Key, b.Strip.FrameW, b.Strip.FrameH, b.X, b.Y)).ToList());
             foreach (var (key, st, columns, px, py) in pages[p])
             {
                 strips[key] = st with { Texture = texture, X = px, Y = py, Columns = columns };
@@ -737,16 +847,50 @@ public static class Assets
             GD.Print($"atlas: {blocks.Count} sprites of {keys.Count}, {blocks.Sum(b => (double)b.W * b.H) / 1e6:F1} Mpx, in {pages.Count} pages of {PageSize} x {string.Join(", ", heights)}; {replaced.Count} textures let go");
     }
 
-    /// <summary>The reliefs of a page's sprites laid out as they are on it, down to the last one and a row of flat below.</summary>
-    static void CoverPage(Texture2D page, List<(byte[] Relief, int W, int H, int X, int Y)> sprites)
+    /// <summary>
+    /// The reliefs of a page's sprites and their smooth drawings, laid out as they are on it, down to
+    /// the last one and a row of flat below. The smooth ones pass for textures of the page's scale
+    /// (SetSizeOverride): what is drawn with them keeps its size.
+    /// </summary>
+    static void CoverPage(Texture2D page, List<(string Key, int W, int H, int X, int Y)> sprites)
     {
+        const int K = Refine.Fineness;
         var rows = sprites.Count == 0 ? 1 : sprites.Max(s => s.Y + s.H) + 1;
-        var bytes = new byte[PageSize * rows * 4];
-        for (var i = 0; i < bytes.Length; i += 4) Relief.Flat.CopyTo(bytes, i);
-        foreach (var (relief, w, h, x, y) in sprites)
-            for (var row = 0; row < h; row++) Array.Copy(relief, row * w * 4, bytes, ((y + row) * PageSize + x) * 4, w * 4);
-        using var img = Image.CreateFromData(PageSize, rows, false, Image.Format.Rgba8, bytes);
-        Plating.Cover(page, img);
+        ImageTexture Fine(Color empty, Image.Format format, Func<string, byte[]> of)
+        {
+            using var img = Image.CreateEmpty(PageSize * K, rows * K, false, format);
+            img.Fill(empty);
+            foreach (var (key, w, h, x, y) in sprites)
+            {
+                using var one = Image.CreateFromData(w * K, h * K, false, format, of(key));
+                img.BlitRect(one, new Rect2I(0, 0, w * K, h * K), new Vector2I(x * K, y * K));
+            }
+            img.GenerateMipmaps();
+            return ImageTexture.CreateFromImage(img);
+        }
+        var bumps = new byte[PageSize * rows * 4];
+        for (var i = 0; i < bumps.Length; i += 4) Relief.Flat.CopyTo(bumps, i);
+        foreach (var (key, w, h, x, y) in sprites)
+            for (var row = 0; row < h; row++) Array.Copy(reliefs[key], row * w * 4, bumps, ((y + row) * PageSize + x) * 4, w * 4);
+        // When a hull burns, carried a pixel past its edge: read between pixels, it must not turn there
+        // into what never burns. Nothing is drawn there, so nothing else sees it.
+        var turns = (byte[])bumps.Clone();
+        for (var i = PageSize + 1; i < PageSize * (rows - 1) - 1; i++)
+        {
+            if (turns[i * 4 + 3] < 255) continue;
+            var near = Math.Min(Math.Min(turns[i * 4 - 1], turns[i * 4 + 7]), Math.Min(turns[(i - PageSize) * 4 + 3], turns[(i + PageSize) * 4 + 3]));
+            bumps[i * 4 + 3] = near;
+        }
+        using var relief = Image.CreateFromData(PageSize, rows, false, Image.Format.Rgba8, bumps);
+        if (!Smooth)
+        {
+            Plating.Cover(page, relief);
+            return;
+        }
+        var fine = Fine(Colors.Transparent, Image.Format.Rgba8, key => fines[key].Color);
+        Plating.Cover(page, relief, fine, Fine(Color.Color8(128, 128, 0), Image.Format.Rg8, key => fines[key].Facing));
+        fine.SetSizeOverride(new Vector2I(PageSize, rows));
+        foreach (var (key, w, h, x, y) in sprites) smooth[key] = new AtlasTexture { Atlas = fine, Region = new Rect2(x, y, w, h) };
     }
 
     static void Add(string key, Image img, int frameW, int frameH, int frames)

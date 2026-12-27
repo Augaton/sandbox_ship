@@ -516,8 +516,8 @@ public partial class BattleScreen : Node
     /// <summary>
     /// --start=levels: the structures' levels at a glance. The player's station at level 3, its
     /// doctrine still to pick and its fourth level under way; a platform, a mine, a laboratory, a
-    /// repair dock and an ion cannon at each of their levels, a platform taking its next, and the
-    /// platforms and mines selected (the group's upgrade). --start=levels5: the citadel instead, a
+    /// repair dock, an ion cannon and an outpost at each of their levels and one of each going up, a
+    /// platform taking its next, and the platforms and mines selected (the group's upgrade). --start=levels5: the citadel instead, a
     /// fortress, its siege shield up.
     /// </summary>
     void Levels(bool citadel)
@@ -547,7 +547,7 @@ public partial class BattleScreen : Node
         var dx = (double)Math.Sign(World.Width / 2 - station.X);
         var (x0, y0) = (station.X + dx * 300, station.Y - 260);
         var row = 0;
-        foreach (var type in new[] { BuildableType.Platform, BuildableType.Mine, BuildableType.Lab, BuildableType.RepairDock, BuildableType.IonCannon })
+        foreach (var type in new[] { BuildableType.Platform, BuildableType.Mine, BuildableType.Lab, BuildableType.RepairDock, BuildableType.IonCannon, BuildableType.Outpost })
         {
             var levels = 1 + (Buildables.Defs[type].Tiers?.Count ?? 0);
             for (var level = 1; level <= levels; level++)
@@ -556,6 +556,8 @@ public partial class BattleScreen : Node
                 for (var t = 1; t < level; t++) Structures.ApplyTier(World, b);
                 if (type is BuildableType.Platform or BuildableType.Mine && level < levels) Selected.Add(b.Id);
             }
+            // One more of each, going up.
+            Worlds.SpawnStructure(World, me, type, x0 + dx * 4 * 95, y0 + row * 95, false).Build = 0.3 + 0.1 * row;
             row++;
         }
         // A platform taking its second level, halfway.
@@ -626,6 +628,7 @@ public partial class BattleScreen : Node
         t = StressProbe.Start();
         StartFlow(delta);
         SyncViews(delta);
+        SyncWorks();
         SyncShields();
         SyncAbilities(delta);
         SyncStrikes(delta);

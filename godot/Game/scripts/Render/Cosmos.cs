@@ -49,11 +49,13 @@ public static class Cosmos
         """;
 
     const string Dither = """
+        uniform bool smooth_look = false;
         float bayer(vec2 at) {
             ivec2 p = ivec2(at) & ivec2(3);
             int m[16] = int[](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
             return (float(m[p.y * 4 + p.x]) + 0.5) / 16.0 - 0.5;
         }
+        float steps(float v, float n, vec2 px) { return smooth_look ? v : floor(v * n + bayer(px) + 0.5) / n; }
         """;
 
     const string NebulaCode = $$"""
@@ -82,10 +84,11 @@ public static class Cosmos
             float dust = smoothstep(0.5, 0.72, fbm(uv + far * 0.4, 5, 6, s + 2800));
             float gas = clamp(mass * smoothstep(0.3, 0.85, cloud) * 0.95 + mass * thread * 0.35, 0.0, 1.0) * density;
             float grain = fbm(uv + far * 0.5, 9, 6, s + 4000);
-            float step_ = bayer(px) / 52.0;
+            float fine = smooth_look ? 255.0 : 52.0;
+            float step_ = bayer(px) / fine;
             if (wisps) {
                 float a = clamp(gas - 0.18, 0.0, 1.0) * 0.55;
-                a = floor((a + step_) * 52.0 + 0.5) / 52.0;
+                a = floor((a + step_) * fine + 0.5) / fine;
                 COLOR = vec4(mix(deep, other, clamp(cloud * 1.3 - 0.3, 0.0, 1.0)), clamp(a, 0.0, 1.0));
             } else {
                 float tone = fbm(uv + warp * 0.2, 2, 3, s + 3200);
@@ -95,7 +98,7 @@ public static class Cosmos
                 c = mix(c, hot, smoothstep(0.55, 1.05, gas + thread * mass * 0.3) * 0.5);
                 c *= 1.0 - 0.62 * dust * mass;
                 c *= light * (0.45 + 1.1 * smoothstep(0.25, 0.8, grain));
-                c = floor((c + step_) * 52.0 + 0.5) / 52.0;
+                c = floor((c + step_) * fine + 0.5) / fine;
                 vec2 at = uv * 190.0;
                 ivec2 id = ivec2(floor(at));
                 float luck = cell(id, 190, s + 3600);
@@ -117,10 +120,12 @@ public static class Cosmos
         uniform vec3 star;
         uniform int cells = 40;
         uniform float chance = 0.3;
+        uniform bool smooth_look = false;
         {{Noise}}
         void fragment() {
-            vec2 px = floor(UV * {{TileText}});
-            float wide = {{TileText}} / float(cells);
+            float side = {{TileText}} * (smooth_look ? 2.0 : 1.0);
+            vec2 px = floor(UV * side);
+            float wide = side / float(cells);
             ivec2 id = ivec2(floor(px / wide));
             float luck = cell(id, cells, seed * 77);
             COLOR = vec4(0.0);
@@ -134,10 +139,18 @@ public static class Cosmos
                 float reach = big > 0.86 ? 4.0 : big > 0.6 ? 2.0 : big > 0.35 ? 1.0 : 0.0;
                 float line = min(d.x, d.y), far = max(d.x, d.y);
                 float a = 0.0;
-                if (far == 0.0) a = mix(0.4, 1.0, sqrt(k));
-                else if (line == 0.0 && far <= reach) a = 0.62 * (1.0 - far / (reach + 1.0));
-                else if (reach >= 4.0 && d.x + d.y <= 2.0) a = 0.3;
-                COLOR = vec4(mix(tint, vec3(1.0), far == 0.0 ? 0.5 : 0.0), a);
+                if (smooth_look) {
+                    vec2 f = (px - floor(vec2(id) * wide) - home) * 0.5;
+                    float e = length(f);
+                    a = mix(0.45, 1.0, sqrt(k)) * exp(-e * e / mix(0.35, 1.5, big)) + 0.3 * big * exp(-e * 0.55);
+                    if (reach >= 2.0) a += 0.45 * big * (exp(-abs(f.x) * 2.2 - abs(f.y) * 0.45) + exp(-abs(f.y) * 2.2 - abs(f.x) * 0.45));
+                    COLOR = vec4(mix(tint, vec3(1.0), exp(-e * 0.9) * 0.6), clamp(a, 0.0, 1.0) * smoothstep(wide * 0.24, wide * 0.12, max(d.x, d.y)));
+                } else {
+                    if (far == 0.0) a = mix(0.4, 1.0, sqrt(k));
+                    else if (line == 0.0 && far <= reach) a = 0.62 * (1.0 - far / (reach + 1.0));
+                    else if (reach >= 4.0 && d.x + d.y <= 2.0) a = 0.3;
+                    COLOR = vec4(mix(tint, vec3(1.0), far == 0.0 ? 0.5 : 0.0), a);
+                }
             }
         }
         """;
@@ -167,7 +180,7 @@ public static class Cosmos
         {{Dither}}
         void fragment() {
             vec2 px = floor(UV * pixels);
-            vec2 p = (px + 0.5) / pixels * 2.0 - 1.0;
+            vec2 p = smooth_look ? UV * 2.0 - 1.0 : (px + 0.5) / pixels * 2.0 - 1.0;
             float r = length(p), a = atan(p.y, p.x) / TAU + 0.5;
             float t = TIME * 0.02 * motion;
             float ray = fbm(vec2(a, 0.13 * r - t), 9, 4, seed);
@@ -176,7 +189,7 @@ public static class Cosmos
             float spike = exp(-abs(p.x) * 90.0) * exp(-abs(p.y) * 5.0) + exp(-abs(p.y) * 90.0) * exp(-abs(p.x) * 5.0);
             float disc = smoothstep(core * 1.12, core * 0.85, r);
             float light = halo * 0.85 + spike * 0.6 * edge;
-            light = floor((light + bayer(px) / 18.0) * 18.0 + 0.5) / 18.0;
+            light = steps(light, 18.0, px);
             vec3 c = tint * max(light, 0.0) + mix(tint, vec3(1.0), 0.75) * disc;
             COLOR = vec4(c, 1.0);
         }
@@ -204,7 +217,7 @@ public static class Cosmos
         }
         void fragment() {
             vec2 px = floor(UV * pixels);
-            vec2 p = (px + 0.5) / pixels * 2.0 - 1.0;
+            vec2 p = smooth_look ? UV * 2.0 - 1.0 : (px + 0.5) / pixels * 2.0 - 1.0;
             p = mat2(vec2(0.95, -0.31), vec2(0.31, 0.95)) * p;
             float r = length(p), t = TIME * 0.02 * motion;
             vec4 c = vec4(0.0);
@@ -217,7 +230,7 @@ public static class Cosmos
             if (p.y < 0.0) c = vec4(flat_.rgb + c.rgb * (1.0 - flat_.a * 0.6), max(c.a, flat_.a));
             if (r < 0.235) c = vec4(0.0, 0.0, 0.0, 1.0);
             if (p.y >= 0.0) c = vec4(flat_.rgb + c.rgb * (1.0 - flat_.a), max(c.a, flat_.a));
-            c = floor((c + bayer(px) / 16.0) * 16.0 + 0.5) / 16.0;
+            c = vec4(steps(c.r, 16.0, px), steps(c.g, 16.0, px), steps(c.b, 16.0, px), steps(c.a, 16.0, px));
             COLOR = clamp(c, vec4(0.0), vec4(1.0));
         }
         """;
@@ -237,15 +250,19 @@ public static class Cosmos
     public static ShaderMaterial Material(string code)
     {
         if (!shaders.TryGetValue(code, out var shader)) shaders[code] = shader = new Shader { Code = code };
-        return new ShaderMaterial { Shader = shader };
+        var m = new ShaderMaterial { Shader = shader };
+        m.SetShaderParameter("smooth_look", Assets.SmoothNow);
+        return m;
     }
 
     public static Vector3 Rgb(Color c) => new(c.R, c.G, c.B);
 
-    static SubViewport Baked(ShaderMaterial m)
+    public static CanvasItem.TextureFilterEnum Filter => Assets.SmoothNow ? CanvasItem.TextureFilterEnum.Linear : CanvasItem.TextureFilterEnum.Nearest;
+
+    static SubViewport Baked(ShaderMaterial m, int side = Tile)
     {
-        var view = new SubViewport { Size = new Vector2I(Tile, Tile), Disable3D = true, TransparentBg = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Once };
-        view.AddChild(new ColorRect { Size = new Vector2(Tile, Tile), Material = m });
+        var view = new SubViewport { Size = new Vector2I(side, side), Disable3D = true, TransparentBg = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Once };
+        view.AddChild(new ColorRect { Size = new Vector2(side, side), Material = m });
         return view;
     }
 
@@ -271,7 +288,7 @@ public static class Cosmos
         m.SetShaderParameter("star", Rgb(paint.Star));
         m.SetShaderParameter("cells", cells);
         m.SetShaderParameter("chance", chance);
-        return Baked(m);
+        return Baked(m, Assets.SmoothNow ? Tile * 2 : Tile);
     }
 
     public static ShaderMaterial Twinkle(int cells, float pulse)

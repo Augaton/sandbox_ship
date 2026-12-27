@@ -108,17 +108,17 @@ public partial class Backdrop(BackdropKind kind, int seed, Vector2 mapMiddle, bo
     void Tiled(SubViewport picture, double factor, (double X, double Y) start, Material? material)
     {
         AddChild(picture);
-        var s = new Sprite2D { Texture = picture.GetTexture(), RegionEnabled = true, TextureRepeat = CanvasItem.TextureRepeatEnum.Enabled, Material = material };
+        var s = new Sprite2D { Texture = picture.GetTexture(), RegionEnabled = true, TextureFilter = Cosmos.Filter, TextureRepeat = CanvasItem.TextureRepeatEnum.Enabled, Material = material };
         AddChild(s);
         var origin = new Vector2((float)start.X, (float)start.Y);
         parts.Add(new Part(s, (shift, zoom, view) =>
         {
-            var texel = Math.Max(2, (int)Math.Ceiling(view.X / Cosmos.Tile));
+            var texel = Math.Max(2, (int)Math.Ceiling(view.X / Cosmos.Tile)) * Cosmos.Tile / (float)picture.Size.X;
             var scale = (float)(LayerZoom(zoom, factor) * texel);
             var side = view / scale;
             s.Position = view / 2;
             s.Scale = new Vector2(scale, scale);
-            s.RegionRect = new Rect2(origin + shift * (float)(factor / texel) - side / 2, side);
+            s.RegionRect = new Rect2(origin * picture.Size.X / Cosmos.Tile + shift * (float)(factor / texel) - side / 2, side);
         }));
     }
 

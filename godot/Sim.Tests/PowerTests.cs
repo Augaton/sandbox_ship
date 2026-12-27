@@ -1,7 +1,8 @@
 // The prices and powers found by the automatic search of 2026-12-24 (PLAN.md, « Prix et puissances ») : what the table says, what
 // the four capital classes are made of once their power is applied, and that the hangars of the ships that derive from the
 // Carrier's did not follow its own. The Bomber's, the Battlecruiser's and the Carrier's prices were set again the next day,
-// in mixed fleets, and the Dreadnought's the day after.
+// in mixed fleets, and the Dreadnought's the day after; that same day every ship rose by a quarter, which leaves them as they
+// were against each other, and the four biggest by more, to be rare.
 using SandboxShip.Sim.Data;
 using Xunit;
 
@@ -10,16 +11,16 @@ namespace SandboxShip.Sim.Tests;
 public class PowerTests
 {
     [Theory]
-    [InlineData(ShipClass.Scout, 390)]
-    [InlineData(ShipClass.Fighter, 290)]
-    [InlineData(ShipClass.Bomber, 360)]
-    [InlineData(ShipClass.Corvette, 680)]
-    [InlineData(ShipClass.Torpedo, 330)]
-    [InlineData(ShipClass.Frigate, 690)]
-    [InlineData(ShipClass.Battlecruiser, 1800)]
-    [InlineData(ShipClass.Carrier, 3200)]
-    [InlineData(ShipClass.Dreadnought, 3600)]
-    public void Prices_are_the_ones_the_search_found(ShipClass cls, double cost) => Assert.Equal(cost, Ships.Defs[cls].Cost);
+    [InlineData(ShipClass.Scout, 490)]
+    [InlineData(ShipClass.Fighter, 360)]
+    [InlineData(ShipClass.Bomber, 450)]
+    [InlineData(ShipClass.Corvette, 850)]
+    [InlineData(ShipClass.Torpedo, 410)]
+    [InlineData(ShipClass.Frigate, 860)]
+    [InlineData(ShipClass.Battlecruiser, 2250)]
+    [InlineData(ShipClass.Carrier, 4000)]
+    [InlineData(ShipClass.Dreadnought, 4500)]
+    public void Prices_are_the_ones_the_search_found_and_a_quarter_more(ShipClass cls, double cost) => Assert.Equal(cost, Ships.Defs[cls].Cost);
 
     [Theory]
     [InlineData(ShipClass.Battlecruiser, 1100, 600, 1.15)]
@@ -33,6 +34,19 @@ public class PowerTests
         Assert.Equal(power, Ships.PowerOf(cls));
         Assert.Equal(hull * power, Ships.Defs[cls].Hull, 6);
         Assert.Equal(shield * power, Ships.Defs[cls].Shield, 6);
+    }
+
+    [Fact]
+    public void A_ship_priced_to_be_rare_weighs_what_it_is_worth_in_a_fight()
+    {
+        ShipClass[] rare = [ShipClass.Titan, ShipClass.Leviathan, ShipClass.Colossus, ShipClass.Sentinel];
+        foreach (var cls in Ships.Warships)
+        {
+            var priced = Ships.UnitValue(cls) * Ships.PowerOf(cls);
+            if (rare.Contains(cls)) Expect.Less(Ships.Weight(cls), priced);
+            else Assert.Equal(priced, Ships.Weight(cls), 6);
+        }
+        Assert.Equal(17500 * 2.6, Ships.Weight(ShipClass.Titan), 6);
     }
 
     [Fact]

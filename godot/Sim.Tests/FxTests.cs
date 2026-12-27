@@ -59,35 +59,49 @@ public sealed class FxTests
     }
 
     /// <summary>The share of a picture of the sheet that is drawn, and whether its border is clear.</summary>
-    static (double Share, bool Clear) Picture(byte[] sheet, int column, int row)
+    static (double Share, bool Clear) Picture(byte[] sheet, bool soft, int column, int row)
     {
+        var fine = soft ? FxFrames.Fineness : 1;
+        var cell = FxFrames.Cell * fine;
         var (drawn, clear) = (0, true);
-        for (var y = 0; y < FxFrames.Cell; y++)
+        for (var y = 0; y < cell; y++)
         {
-            for (var x = 0; x < FxFrames.Cell; x++)
+            for (var x = 0; x < cell; x++)
             {
-                if (sheet[((row * FxFrames.Cell + y) * FxFrames.Width + column * FxFrames.Cell + x) * 4 + 3] == 0) continue;
+                if (sheet[((row * cell + y) * FxFrames.Width * fine + column * cell + x) * 4 + 3] == 0) continue;
                 drawn++;
-                if (x == 0 || y == 0 || x == FxFrames.Cell - 1 || y == FxFrames.Cell - 1) clear = false;
+                if (x == 0 || y == 0 || x == cell - 1 || y == cell - 1) clear = false;
             }
         }
-        return (drawn / (double)(FxFrames.Cell * FxFrames.Cell), clear);
+        return (drawn / (double)(cell * cell), clear);
     }
 
-    [Fact]
-    public void Smoke_and_fire_swell_then_die_out_within_their_picture()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Smoke_and_fire_swell_then_die_out_within_their_picture(bool soft)
     {
-        var sheet = FxFrames.Sheet();
-        Assert.Equal(FxFrames.Width * FxFrames.Height * 4, sheet.Length);
-        Assert.Equal(sheet, FxFrames.Sheet());
+        var sheet = FxFrames.Sheet(soft);
+        var fine = soft ? FxFrames.Fineness : 1;
+        Assert.Equal(FxFrames.Width * fine * FxFrames.Height * fine * 4, sheet.Length);
+        Assert.Equal(sheet, FxFrames.Sheet(soft));
         for (var row = 0; row < FxFrames.FlameRow; row++)
         {
-            var shares = Enumerable.Range(0, FxFrames.Frames).Select(f => Picture(sheet, f, row)).ToList();
+            var shares = Enumerable.Range(0, FxFrames.Frames).Select(f => Picture(sheet, soft, f, row)).ToList();
             Assert.All(shares, s => Assert.True(s.Clear, $"row {row} is cut by its picture's edge"));
             Assert.True(shares[0].Share > 0.05, $"row {row} starts with something: {shares[0].Share}");
             Assert.True(shares.Max(s => s.Share) > 0.2, $"row {row} swells: {shares.Max(s => s.Share)}");
             Assert.True(shares[^1].Share < shares.Max(s => s.Share) * 0.6, $"row {row} thins out: {shares[^1].Share}");
         }
-        for (var f = 0; f < FxFrames.Frames; f++) Assert.InRange(Picture(sheet, f, FxFrames.ShardRow).Share, 0.01, 0.5);
+        for (var f = 0; f < FxFrames.Frames; f++) Assert.InRange(Picture(sheet, soft, f, FxFrames.ShardRow).Share, 0.01, 0.5);
+    }
+
+    /// <summary>Few tones in pixels, many once soft: what tells one from the other.</summary>
+    [Fact]
+    public void Soft_smoke_and_fire_fade_where_pixels_step()
+    {
+        static int Tones(byte[] sheet) => sheet.Chunk(4).Select(p => p[3]).Distinct().Count();
+        Assert.InRange(Tones(FxFrames.Sheet(false)), 2, 12);
+        Assert.InRange(Tones(FxFrames.Sheet(true)), 60, 256);
     }
 }

@@ -154,7 +154,7 @@ public class StructureLevelsTests
         Assert.Equal(shield * StationDoctrines.FortressShield, station.MaxShield, 3);
         Assert.Equal(regen * StationDoctrines.FortressRegen, station.ShieldRegen, 3);
         Assert.Equal(reach * StationDoctrines.FortressRange, turret.Range, 3);
-        Assert.Equal(450, Structures.BuildCost(w, Faction.Klaed, BuildableType.Platform));
+        Assert.Equal(Js.Round(Buildables.Defs[BuildableType.Platform].Cost * StationDoctrines.FortressPlatformCost), Structures.BuildCost(w, Faction.Klaed, BuildableType.Platform));
         Assert.Equal(Buildables.Defs[BuildableType.Mine].Cost, Structures.BuildCost(w, Faction.Klaed, BuildableType.Mine));
         // The next level keeps the fortress's shield.
         Upgrade(w, Faction.Klaed);
@@ -205,10 +205,11 @@ public class StructureLevelsTests
         var platforms = Enumerable.Range(0, 3).Select(i => SpawnStructure(w, Faction.Klaed, BuildableType.Platform, 1300 + i * 120, 2400)).ToList();
         var ids = platforms.Select(p => p.Id).Prepend(StationOf(w, Faction.Klaed)!.Id).ToArray();
         var f = w.Factions[Faction.Klaed];
-        // Two platforms' levels (900 each) and not the station's (18 000), nor the third.
-        f.Credits = 1900;
+        // Two platforms' levels and not the station's, far dearer, nor the third.
+        var level = Buildables.Defs[BuildableType.Platform].Tiers![0].Cost;
+        f.Credits = 2 * level + 100;
         var (ready, paid, cost) = Structures.PlanUpgrades(w, Faction.Klaed, ids);
-        Assert.Equal((4, 2, 1800.0), (ready, paid, cost));
+        Assert.Equal((4, 2, 2 * level), (ready, paid, cost));
         Assert.True(Commands.Apply(w, Faction.Klaed, new Command.UpgradeStructures(ids)).Ok);
         Assert.Equal(100, f.Credits);
         Assert.Equal(2, f.BuildQueue.Count(q => q.Kind == QueueKind.Tier));
@@ -225,7 +226,7 @@ public class StructureLevelsTests
         Assert.Equal(Station.Levels[2].UpgradeCost, p.Cost);
         Assert.Contains(p.Gains, g => g is { Label: "Revenu", Before: "8", After: "10" });
         Assert.Contains("Cuirassé", p.Unlocks);
-        Assert.Contains("Titan", p.Unlocks);
+        Assert.DoesNotContain("Titan", p.Unlocks);
         Assert.Contains("Canon ionique", p.Unlocks);
         Assert.Contains("Recherche niveau 3", p.Unlocks);
         Assert.Contains("Doctrine de la station", p.Unlocks);

@@ -28,6 +28,11 @@ public partial class BattleScreen
         public Node2D? Gun;
         public bool Spin;
         public float GunRotation;
+        /// <summary>What moves over a building on its own (ShipForge.BuildingRig), and how much of the building was last shown up.</summary>
+        public Node2D? Rig;
+        public float Raised = 1;
+        /// <summary>Its next level going up over it (BattleScreen.Works.cs).</summary>
+        public Site? Site;
         // What the nodes were last given: a write that changes nothing still costs a call into
         // the engine and a transform update, for every entity every frame. Node defaults first.
         public Vector2 Position;
@@ -89,7 +94,7 @@ public partial class BattleScreen
     bool crowded;
 
     /// <summary>Something shown for a moment: drawn every frame with its progress, 0 to 1.</summary>
-    sealed record Transient(double Start, double Duration, Action<CanvasItem, double> Paint, Action? Done = null);
+    sealed record Transient(double Start, double Duration, Action<DrawCanvas, double> Paint, Action? Done = null);
 
     /// <summary>Sprites face up; a sim angle of 0 points right.</summary>
     const double Facing = Math.PI / 2;
@@ -224,6 +229,7 @@ public partial class BattleScreen
         heatLayer = Layer(Depth.Fx - 0.5, "heat", DrawHeat);
         heatLayer.Material = new ShaderMaterial { Shader = new Shader { Code = HeatShader } };
         craftTrails = Layer(Depth.Craft - 0.1, "trails", g => DrawTrails(g, true));
+        trails.TextureFilter = craftTrails.TextureFilter = SpriteBatch.Filter;
         // Over the structures and under their parts; over the parts and under the ships.
         lamps = Layer(Depth.Structure + 1, "lamps", g => DrawLamps(g, false));
         partLamps = Layer(Depth.Hardpoint + 0.5, "lamps", g => DrawLamps(g, true));
@@ -236,6 +242,8 @@ public partial class BattleScreen
             PaintTransients(g, fxList);
             PaintSparks(g);
         });
+        // Hulls drawn apart from their own material: a swarm withering, a jump's hologram.
+        if (Assets.SmoothNow) transientsFx.TextureFilter = jumps.TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps;
         transientsTop = Layer(Depth.Overlay, "transients", g => PaintTransients(g, topList));
         overlay = Layer(Depth.Overlay, "overlay", DrawOverlay);
         BuildModeView();
@@ -309,7 +317,6 @@ public partial class BattleScreen
         craftTrails.QueueRedraw();
         jumps.QueueRedraw();
         riftLayer.QueueRedraw();
-        worksLayer.QueueRedraw();
         heatLayer.QueueRedraw();
         abilityLights.QueueRedraw();
         abilityDebris.QueueRedraw();
@@ -355,7 +362,7 @@ public partial class BattleScreen
                 var tone = (float)(grain ? 0.6 : 0.85 + Rnd() * 0.25);
                 var rock = new Sprite2D
                 {
-                    Texture = Assets.Frame(key), Position = new Vector2((float)(f.X + Math.Cos(a) * d), (float)(f.Y + Math.Sin(a) * d)), Material = Assets.StillPlate(key),
+                    Texture = Assets.Plated(key), Position = new Vector2((float)(f.X + Math.Cos(a) * d), (float)(f.Y + Math.Sin(a) * d)), Material = Assets.StillPlate(key),
                     Rotation = (float)rotation, Scale = new Vector2((float)scale, (float)scale), ZIndex = Depth.Z(Depth.Field), SelfModulate = new Color(tone, tone, tone),
                 };
                 worldRoot.AddChild(rock);
@@ -380,7 +387,7 @@ public partial class BattleScreen
             a.Play();
             s = a;
         }
-        else s = new Sprite2D { Texture = Assets.Frame(key) };
+        else s = new Sprite2D { Texture = Assets.Plated(key) };
         s.Material = Assets.Plate(key);
         ((Node2D)s).Scale = new Vector2((float)scale, (float)scale);
         if (tint is Color c) s.Modulate = c;
@@ -409,7 +416,7 @@ public partial class BattleScreen
             foreach (var l in look.Layers)
                 shadow.AddChild(new Sprite2D
                 {
-                    Texture = Assets.Frame(l.Key), Material = Assets.Plate(l.Key), Position = new Vector2((float)(l.X * e.Radius), (float)(l.Y * e.Radius)),
+                    Texture = Assets.Plated(l.Key), Material = Assets.Plate(l.Key), Position = new Vector2((float)(l.X * e.Radius), (float)(l.Y * e.Radius)),
                     Scale = Vector2.One * (float)LayerScale(e, l.Key, l.Size),
                 });
             root.AddChild(shadow);
@@ -425,13 +432,19 @@ public partial class BattleScreen
             root.AddChild(s);
             hull.Add(s);
         }
+        var rig = look.Rig is { } r ? (Node2D)Sprite(r.Key, LayerScale(e, r.Key, r.Size), tint) : null;
+        if (rig is not null)
+        {
+            rig.Position = new Vector2(0, (float)(look.Rig!.Y * e.Radius));
+            root.AddChild(rig);
+        }
         var gun = look.Gun is { } g ? (Node2D)Sprite(g.Key, LayerScale(e, g.Key, g.Size), tint) : null;
         if (gun is not null) root.AddChild(gun);
         viewsRoot.AddChild(root);
         var view = new View
         {
             Root = root, Engine = engine, Look = look, Scale = scale, Level = e.Level, ShipPart = e.Kind == EntityKind.Hardpoint && parent?.Kind == EntityKind.Ship,
-            Gun = gun, Spin = look.Spin, Shadow = shadow,
+            Gun = gun, Spin = look.Spin, Rig = rig, Shadow = shadow,
         };
         view.Hull.AddRange(hull);
         view.Wear.Seed = (float)(e.Id * 0.618034 % 1);
@@ -552,8 +565,9 @@ public partial class BattleScreen
     double Sweep(Entity e) => 0.5 * Math.Sin(Now / 1000 * 0.35 + e.Id * 1.7);
 
     /// <summary>
-    /// The lamps of the structures in view, or of their parts: each a lit pixel in a faint halo,
-    /// blinking or breathing on its own beat. Not from afar, nor on what is not seen now.
+    /// The lamps of the structures in view, or of their parts: each a small light in a faint halo,
+    /// breathing on its own beat, or blinking: those are its position lights, in its side's color
+    /// (two sides may be of one race). Not from afar, nor on what is not seen now.
     /// </summary>
     void DrawLamps(CanvasItem g, bool onParts)
     {
@@ -565,15 +579,29 @@ public partial class BattleScreen
             if (!views.TryGetValue(e.Id, out var v) || !v.Shown || v.ShipPart || v.Look.Lamps is not { Count: > 0 } lamps || !CanSee(e)) continue;
             var (r, size) = (e.Radius * v.Grow, v.Look.LampSize * e.Radius * v.Grow);
             var (c, s) = (Math.Cos(v.Rotation), Math.Sin(v.Rotation));
+            var side = Palette.Of(World, e.Side).Lightened(0.25f);
             foreach (var l in lamps)
             {
+                var color = l.Blink ? side : l.Color;
                 var k = l.Blink ? ((now * 0.7 + l.Phase) % 1 < 0.5 ? 1 : 0.1) : 0.55 + 0.45 * Math.Sin((now * 0.8 + l.Phase) * Math.Tau);
                 var (x, y) = (l.X * r, l.Y * r);
                 var (wx, wy) = (e.X + x * c - y * s, e.Y + x * s + y * c);
-                Draw.Rect(g, wx - size * 1.5, wy - size * 1.5, size * 3, size * 3, l.Color with { A = (float)(0.16 * k) });
-                Draw.Rect(g, wx - size / 2, wy - size / 2, size, size, l.Color with { A = (float)(0.95 * k) });
+                Spot(g, wx, wy, size, size * 3, color with { A = (float)(0.95 * k) }, (l.Blink ? 0.3 : 0.16) * k);
             }
         }
+    }
+
+    /// <summary>A small light, `size` across in a halo of `halo`: a lit pixel in a square, as the pixel art has them, or round and soft on smooth hulls.</summary>
+    void Spot(CanvasItem g, double x, double y, double size, double halo, Color color, double faint)
+    {
+        if (Assets.SmoothNow)
+        {
+            Draw.Glow(g, x, y, halo * 0.75, color with { A = (float)Math.Min(1, faint * 2.2) }, Zoom);
+            Draw.Disc(g, x, y, size * 0.5, color, Zoom);
+            return;
+        }
+        Draw.Rect(g, x - halo / 2, y - halo / 2, halo, halo, color with { A = (float)faint });
+        Draw.Rect(g, x - size / 2, y - size / 2, size, size, color);
     }
 
     static void Show(View v, bool shown)
@@ -671,7 +699,7 @@ public partial class BattleScreen
             var cloaked = Vision.Cloaked(e);
             // A stealth cruiser that has not fired shows faint to the eyes it hides from: a foe sees it only up close.
             var veiled = !cloaked && Vision.Veiled(World, e);
-            var alpha = remembered ? 0.45 : cloaked ? CloakAlpha(e) : veiled ? 0.55 : e.Build < 1 ? 0.4 + 0.4 * e.Build : 1;
+            var alpha = remembered ? 0.45 : cloaked ? CloakAlpha(e) : veiled ? 0.55 : 1;
             // Stunned, a ship and its parts go dim.
             var stunned = seen && (e.Kind == EntityKind.Ship ? Stunned(e) : v.ShipPart && World.Entities.Get(e.ParentId) is { } stunHull && Stunned(stunHull));
             var dark = stunned ? (float)StunDark : 0f;
@@ -709,6 +737,7 @@ public partial class BattleScreen
                 (v.Alpha, v.Dark) = ((float)alpha, dark);
                 v.Root.Modulate = new Color(1 - dark, 1 - dark, 1 - dark, (float)alpha);
             }
+            if (e.Kind == EntityKind.Structure) SyncRise(e, v, seen);
             // Off when stunned, or when its afterburner draws the flame instead.
             var engineOn = e.Speed > 5 && !simple && !stunned && v.Fx is not { Burning: true };
             if (v.Engine is not null && engineOn != v.EngineOn)
@@ -831,7 +860,7 @@ public partial class BattleScreen
                     var (key, tint) = Assets.Projectile(race, p.Kind);
                     var img = shotPool.Count > 0 ? shotPool.Pop() : NewShot();
                     img.Visible = true;
-                    img.SpriteFrames = Assets.Anim(key, true);
+                    (img.SpriteFrames, img.TextureFilter) = Assets.Shot(key);
                     img.Play();
                     // This version's: missiles are small torpedoes, ion bolts pale blue lasers.
                     var rail = IsRailRound(p);
@@ -886,9 +915,9 @@ public partial class BattleScreen
 
     // Moments: markers, ripples, booms, sparks, callouts.
 
-    void Add(List<Transient> list, double ms, Action<CanvasItem, double> paint, Action? done = null) => list.Add(new Transient(Now, ms, paint, done));
+    void Add(List<Transient> list, double ms, Action<DrawCanvas, double> paint, Action? done = null) => list.Add(new Transient(Now, ms, paint, done));
 
-    static void PaintTransients(CanvasItem g, List<Transient> list)
+    static void PaintTransients(DrawCanvas g, List<Transient> list)
     {
         var now = Now;
         for (var i = list.Count - 1; i >= 0; i--)
@@ -1029,10 +1058,12 @@ public partial class BattleScreen
         sparkList.RemoveRange(kept, sparkList.Count - kept);
         if (sparkList.Count == 0) return;
         var tex = Assets.Frame("ph-spark");
+        var r = tex.GetWidth() / 2f;
         foreach (var (x, y, start) in sparkList)
         {
             var k = Math.Max(0, (now - start) / SparkMs);
-            Draw.Sprite(g, tex, x, y, 0, 1.5 - k, new Color(1, 1, 1, (float)(1 - k)));
+            if (Assets.SmoothNow) Draw.Dot(g, new Vector2((float)x, (float)y), new Vector2(r * (float)(1.5 - k), 0), new Vector2(0, r * (float)(1.5 - k)), new Color(1, 1, 1, (float)(1 - k)), 0.15f);
+            else Draw.Sprite(g, tex, x, y, 0, 1.5 - k, new Color(1, 1, 1, (float)(1 - k)));
         }
     }
 
@@ -1053,8 +1084,19 @@ public partial class BattleScreen
             var (ex, ey) = (kx + (from.X - kx) / len * to.Girth * 0.7, ky + (from.Y - ky) / len * to.Girth * 0.7);
             var throb = (float)(0.7 + 0.3 * Math.Sin(now / 40 + b.From));
             var color = Palette.Of(World, b.Side);
-            Draw.Line(g, from.X, from.Y, ex, ey, color with { A = 0.3f * throb }, Math.Max(2 / z, 4.5 * throb));
-            Draw.Line(g, from.X, from.Y, ex, ey, new Color(1, 1, 1, 0.8f * throb), Math.Max(1 / z, 1.4));
+            if (Assets.SmoothNow)
+            {
+                // The air it lights, its light, its core; a flash where it leaves the gun.
+                Draw.Band(g, from.X, from.Y, ex, ey, color with { A = 0.3f * throb }, Math.Max(6 / z, 9 * throb));
+                Draw.Band(g, from.X, from.Y, ex, ey, color.Lerp(Colors.White, 0.25f) with { A = 0.9f * throb }, Math.Max(2.5 / z, 3.6 * throb));
+                Draw.Band(g, from.X, from.Y, ex, ey, new Color(1, 1, 1, 0.95f * throb), Math.Max(1.5 / z, 1.7));
+                Draw.Glow(g, from.X, from.Y, Math.Max(5 / z, 7 * throb), color.Lerp(Colors.White, 0.5f), z);
+            }
+            else
+            {
+                Draw.Line(g, from.X, from.Y, ex, ey, color with { A = 0.3f * throb }, Math.Max(2 / z, 4.5 * throb));
+                Draw.Line(g, from.X, from.Y, ex, ey, new Color(1, 1, 1, 0.8f * throb), Math.Max(1 / z, 1.4));
+            }
             BeamEnd(g, new Vector2((float)ex, (float)ey), to, color, Math.Atan2(from.Y - ky, from.X - kx), z);
         }
     }
@@ -1070,7 +1112,7 @@ public partial class BattleScreen
         DrawBeams(g, z, now);
     }
 
-    void DrawOverlay(CanvasItem g)
+    void DrawOverlay(DrawCanvas g)
     {
         var z = Zoom;
         var rect = ViewRect();
@@ -1105,9 +1147,6 @@ public partial class BattleScreen
             // A hero wears its star on its hull (BattleScreen.Abilities.cs); its name shows while it is selected.
             if (e.Hero is HeroId hero && sel && (z >= LodIcons || e.Size != SizeClass.Small))
                 Draw.Text(g, UiTheme.Mono, Heroes.Defs[hero].Name, e.X, e.Y - Above(e) - 14 / z, 13, amber, z);
-            // Structures and station parts wear their side's ring; ship parts go without, their ship shows.
-            var fixedPart = e.Kind == EntityKind.Structure || (e.Kind == EntityKind.Hardpoint && World.Entities.Get(e.ParentId)?.Kind != EntityKind.Ship);
-            if (fixedPart) Draw.Ring(g, e.X, e.Y, e.Radius + 2 / z, Palette.Of(World, e.Side, 0.45f), 1.5 / z, z);
             // A pod's edge in its side's color: its forged hull is the same pale one for every side.
             if (e.Pod) Draw.Ring(g, e.X, e.Y, e.Radius + 1 / z, Palette.Of(World, e.Side, 0.85f), 1.5 / z, z);
             if (sel)
@@ -1119,9 +1158,11 @@ public partial class BattleScreen
             if ((e.Rank > 0 || e.Pod) && e.Kind == EntityKind.Ship) RankMark(g, e, z);
             if (e.Mending && e.Side == player) MendMark(g, e, z);
             if (e.Ramming && e.Side == player) RamMark(g, e, z);
+            // Work under way, a building going up or its next level, shows how far it is to all who see it.
+            if (e.Kind == EntityKind.Structure && WorkOn(e) is double work) WorkBar(g, e, work, z);
             // Bars for what is selected or under the cursor, less on the screen; the option shows them all.
             // A pod always shows its bars: its few points of hull are all its crew has.
-            if (!sel && pointed?.Id != e.Id && e.Build >= 1 && !Settings.Current.AlwaysBars && !e.Pod) continue;
+            if (!sel && pointed?.Id != e.Id && !Settings.Current.AlwaysBars && !e.Pod) continue;
             Bars(g, e, z);
             // With adapted colors, whose it is shows by a shape too, left of the bars; a part shows its ship's.
             if (Palette.Marked && e.Kind != EntityKind.Hardpoint)
@@ -1169,9 +1210,10 @@ public partial class BattleScreen
         }
         var station = Worlds.StationOf(World, player);
         var ghost = ctl.PlacementGhost();
-        if (ctl.Mode is PlaceMode pm && pm.Type != BuildableType.Mine)
+        if (ctl.Mode is PlaceMode pm)
         {
-            foreach (var zone in Structures.BuildZones(World, player, pm.Type)) Draw.Ring(g, zone.X, zone.Y, zone.R, amber with { A = 0.35f }, 1.5 / z, z);
+            if (pm.Type == BuildableType.Mine) FreeFields(g, amber with { A = 0.7f }, z);
+            else ZonesOutline(g, Structures.BuildZones(World, player, pm.Type), amber with { A = 0.45f }, z);
         }
         else if (station is not null && Selected.Contains(station.Id))
         {
@@ -1184,12 +1226,7 @@ public partial class BattleScreen
             Draw.Disc(g, f.RallyX, f.RallyY, 5 / z, green with { A = 0.8f }, z);
         }
         DrawDeployGhost(g, z);
-        if (ghost is { } gh)
-        {
-            var c = gh.Ok ? green : red;
-            Draw.Disc(g, gh.X, gh.Y, gh.Radius, c with { A = 0.2f }, z);
-            Draw.Ring(g, gh.X, gh.Y, gh.Radius, c with { A = 0.9f }, 2 / z, z);
-        }
+        if (ghost is { } gh) DrawPlacement(g, gh, gh.Ok ? green : red, z);
         if (ctl.Box is Rect2 b)
         {
             var box = b.Abs();
@@ -1226,7 +1263,7 @@ public partial class BattleScreen
     /// Bombarding a zone under the cursor: the area reach of each selected gun; from the nearest, how
     /// far off its shells may land (dashed) and their blast; past its reach, that it will close in first.
     /// </summary>
-    void DrawBombardAim(CanvasItem g, double z)
+    void DrawBombardAim(DrawCanvas g, double z)
     {
         var h = Controls.Hover;
         var guns = Controls.Gunners();
@@ -1327,7 +1364,7 @@ public partial class BattleScreen
         }
     }
 
-    /// <summary>Hull bar (green to red), shield bar above it, construction progress below.</summary>
+    /// <summary>Hull bar (green to red), shield bar above it, the levels below.</summary>
     static void Bars(CanvasItem g, Entity e, double z)
     {
         var w = Math.Max(28 / z, e.Radius * 1.6);
@@ -1346,12 +1383,6 @@ public partial class BattleScreen
             Draw.Rect(g, x, y, w * (e.Shield / e.MaxShield), h, Palette.Hex(0x5aa9e6));
             // Knocked down: the bar shows the time before the shield starts to come back, in red.
             if (e.ShieldDown > 0) Draw.Rect(g, x, y, w * Math.Min(1, e.ShieldDown / Worlds.ShieldBreak(e.Size)), h, Palette.Hex(0xe05a4a, 0.8f));
-        }
-        if (e.Build < 1)
-        {
-            var by = e.Y + Above(e) + 6 / z;
-            Draw.Rect(g, x, by, w, h, back);
-            Draw.Rect(g, x, by, w * e.Build, h, Palette.Hex(0xe8a13a));
         }
         LevelMarks(g, e, x + w / 2, hullY + h + 5 / z, z);
     }

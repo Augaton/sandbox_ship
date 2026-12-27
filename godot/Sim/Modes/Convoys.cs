@@ -42,7 +42,7 @@ public static class Convoys
     /// 2 games of 18 without it; 15 of 24 with 2, 17 of 24 with 3, 14 of 18 with 8, 18 of 18 with
     /// 25 (2026-11-24). The balance tips fast: measure again when the AI's economy changes.
     /// </summary>
-    public const double EscortIncome = 2;
+    public const double EscortIncome = 2.5;
     /// <summary>The escort's AI keeps its idle warships this far ahead of the transport.</summary>
     const double Lead = 250;
     /// <summary>

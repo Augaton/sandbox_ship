@@ -22,9 +22,11 @@ public sealed partial class ModeStage : Control
     const float PlanetRadius = 34;
     static readonly SkyPaint Paint = Cosmos.Paints[BackdropPalette.Night] with { Light = 0.9f };
     readonly SubViewport nebula = Cosmos.Nebula(Paint, 11), stars = Cosmos.Stars(Paint, 12, 34, 0.3f);
-    readonly List<(PlanetGlobe Globe, ScenePiece Piece)> globes = [];
 
-    readonly Control lanes, picture, veils, words;
+    /// <summary>The scene: what lies under it, on `ground`, with the planets that turn by themselves (PlanetGlobe), then the ships.</summary>
+    readonly Control ground, picture, veils, words;
+    /// <summary>The planets of the scene and their pieces.</summary>
+    readonly List<(PlanetGlobe Ball, ScenePiece Piece)> balls = [];
     ModeScene? scene;
     /// <summary>Where the scene goes, the list's right edge, the text's top.</summary>
     Rect2 room;
@@ -35,13 +37,13 @@ public sealed partial class ModeStage : Control
     public ModeStage()
     {
         MouseFilter = MouseFilterEnum.Ignore;
-        TextureFilter = TextureFilterEnum.Nearest;
+        TextureFilter = Cosmos.Filter;
         TextureRepeat = TextureRepeatEnum.Enabled;
         ClipContents = true;
         SetAnchorsPreset(LayoutPreset.FullRect);
         AddChild(nebula);
         AddChild(stars);
-        lanes = Layer(DrawLanes);
+        ground = Layer(DrawGround);
         picture = Layer(DrawScene);
         veils = Layer(DrawVeils);
         words = Layer(DrawWords);
@@ -72,31 +74,34 @@ public sealed partial class ModeStage : Control
     public void Play(ModeScene next)
     {
         scene = next;
-        foreach (var (globe, _) in globes) globe.QueueFree();
-        globes.Clear();
-        foreach (var p in next.Pieces.Where(p => p.Kind == PieceKind.Planet))
-        {
-            var globe = new PlanetGlobe(Kinds[p.Tint], globes.Count * 5 + 2, Kinds[p.Tint] == PlanetKind.Gas);
-            lanes.AddChild(globe);
-            globes.Add((globe, p));
-        }
+        picture.TextureFilter = Assets.Filter(Assets.ShipLook(Faction.Nairan, ShipClass.Frigate).Layers[0].Key);
+        Planets(next);
         Redraw();
         fading?.Kill();
-        lanes.Modulate = picture.Modulate = words.Modulate = Colors.White;
+        ground.Modulate = picture.Modulate = words.Modulate = Colors.White;
         if (Settings.Current.ReduceMotion || !IsInsideTree()) return;
-        lanes.Modulate = picture.Modulate = words.Modulate = Colors.White with { A = 0 };
+        ground.Modulate = picture.Modulate = words.Modulate = Colors.White with { A = 0 };
         fading = CreateTween().SetParallel();
-        foreach (var part in new[] { lanes, picture, words }) fading.TweenProperty(part, "modulate:a", 1.0, FadeIn);
+        foreach (var part in new[] { ground, picture, words }) fading.TweenProperty(part, "modulate:a", 1.0, FadeIn);
+    }
+
+    /// <summary>The planets of a scene as balls that turn, each of its kind.</summary>
+    void Planets(ModeScene next)
+    {
+        foreach (var (ball, _) in balls) ball.QueueFree();
+        balls.Clear();
+        for (var i = 0; i < next.Pieces.Length; i++)
+        {
+            if (next.Pieces[i] is not { Kind: PieceKind.Planet } p) continue;
+            var ball = new PlanetGlobe(Kinds[p.Tint], i * 5 + 2, Kinds[p.Tint] == PlanetKind.Gas);
+            ground.AddChild(ball);
+            balls.Add((ball, p));
+        }
     }
 
     void Redraw()
     {
-        foreach (var (globe, p) in globes)
-        {
-            globe.Position = At(p.X, p.Y);
-            globe.Size(Math.Max(1, PlanetRadius * p.Scale * Fit), 1.5);
-        }
-        lanes.QueueRedraw();
+        ground.QueueRedraw();
         picture.QueueRedraw();
         words.QueueRedraw();
     }
@@ -123,6 +128,7 @@ public sealed partial class ModeStage : Control
     {
         if (!Visible || Settings.Current.ReduceMotion || (beat += delta) < Beat) return;
         beat = 0;
+        ground.QueueRedraw();
         picture.QueueRedraw();
     }
 
@@ -130,10 +136,13 @@ public sealed partial class ModeStage : Control
 
     public override void _Draw()
     {
-        var scale = Math.Max(2, (int)Math.Ceiling(Size.X / Cosmos.Tile));
-        DrawSetTransform(Vector2.Zero, 0, new Vector2(scale, scale));
-        DrawTextureRect(nebula.GetTexture(), new Rect2(Vector2.Zero, Size / scale), true);
-        DrawTextureRect(stars.GetTexture(), new Rect2(Vector2.Zero, Size / scale), true);
+        var wide = Math.Max(2, (int)Math.Ceiling(Size.X / Cosmos.Tile)) * Cosmos.Tile;
+        foreach (var layer in new[] { nebula, stars })
+        {
+            var scale = wide / (float)layer.Size.X;
+            DrawSetTransform(Vector2.Zero, 0, new Vector2(scale, scale));
+            DrawTextureRect(layer.GetTexture(), new Rect2(Vector2.Zero, Size / scale), true);
+        }
         DrawSetTransform(Vector2.Zero, 0, Vector2.One);
     }
 
@@ -154,19 +163,26 @@ public sealed partial class ModeStage : Control
     /// <summary>Where a point of the scene is on the screen, the scene in the middle of its room.</summary>
     Vector2 At(float x, float y) => (room.Position + (room.Size - new Vector2(ModeScenes.Width, ModeScenes.Height) * Fit) / 2).Round() + new Vector2(x, y) * Fit;
 
-    void DrawLanes()
+    static double Clock => Settings.Current.ReduceMotion ? 0 : Time.GetTicksMsec() / 1000.0;
+
+    /// <summary>What lies under the ships, and where the planets go.</summary>
+    void DrawGround()
     {
-        if (scene is null || Fit <= 0) return;
-        foreach (var m in scene.Marks) if (m.Kind == MarkKind.Lane) lanes.DrawLine(At(m.X, m.Y), At(m.A, m.B), Ink(m.Ink), 2);
+        var k = Fit;
+        foreach (var (ball, p) in balls)
+        {
+            (ball.Visible, ball.Position) = (k > 0, At(p.X, p.Y));
+            if (k > 0) ball.Size(PlanetRadius * p.Scale * k, 1.5);
+        }
+        if (scene is null || k <= 0) return;
+        for (var i = 0; i < scene.Marks.Length; i++) if (scene.Marks[i].Kind is not (MarkKind.Crown or MarkKind.Box)) Under(scene.Marks[i], k, Clock, i);
     }
 
     void DrawScene()
     {
         var k = Fit;
         if (scene is null || k <= 0) return;
-        var t = Settings.Current.ReduceMotion ? 0 : Time.GetTicksMsec() / 1000.0;
-        for (var i = 0; i < scene.Marks.Length; i++) if (scene.Marks[i].Kind is not (MarkKind.Crown or MarkKind.Box or MarkKind.Lane)) Under(scene.Marks[i], k, t, i);
-        for (var i = 0; i < scene.Pieces.Length; i++) Piece(scene.Pieces[i], k, t, i);
+        for (var i = 0; i < scene.Pieces.Length; i++) if (scene.Pieces[i].Kind != PieceKind.Planet) Piece(scene.Pieces[i], k, Clock, i);
         picture.DrawSetTransform(Vector2.Zero, 0, Vector2.One);
         foreach (var m in scene.Marks)
         {
@@ -183,7 +199,7 @@ public sealed partial class ModeStage : Control
 
     void Piece(ScenePiece p, float k, double t, int i)
     {
-        if (p.Kind == PieceKind.Planet || !Assets.Has(p.Key)) return;
+        if (!Assets.Has(p.Key)) return;
         var tex = Assets.Frame(p.Key);
         var size = tex.GetSize();
         // A ship turns about the middle of its hull, not of the empty room around it.
@@ -208,11 +224,14 @@ public sealed partial class ModeStage : Control
         var to = At(m.A, m.B);
         switch (m.Kind)
         {
+            case MarkKind.Lane:
+                ground.DrawLine(from, to, color, 2);
+                break;
             case MarkKind.Route or MarkKind.Trail:
                 Dashes(from, to, color, (float)(t * 20 % 14));
                 if (m.Kind == MarkKind.Trail) break;
                 var back = (from - to).Normalized() * 11;
-                picture.DrawPolyline([to + back.Rotated(0.5f), to, to + back.Rotated(-0.5f)], color, 2);
+                ground.DrawPolyline([to + back.Rotated(0.5f), to, to + back.Rotated(-0.5f)], color, 2);
                 break;
             case MarkKind.Shot:
                 // A bolt that flies from the gun to its target, then a rest, each shot in its turn; halfway, with calmer motion asked for.
@@ -221,21 +240,21 @@ public sealed partial class ModeStage : Control
                 var way = to - from;
                 var bolt = way.Normalized() * Math.Min(way.Length(), 26 * k);
                 var tip = from + (way - bolt) * u;
-                picture.DrawLine(tip, tip + bolt, color.Lightened(0.45f), 3);
+                ground.DrawLine(tip, tip + bolt, color.Lightened(0.45f), 3);
                 break;
             case MarkKind.Streak:
                 var none = color with { A = 0 };
-                picture.DrawPolylineColors([from, to], [none, color.Lightened(0.3f) with { A = 0.7f }], 3);
+                ground.DrawPolylineColors([from, to], [none, color.Lightened(0.3f) with { A = 0.7f }], 3);
                 break;
             case MarkKind.Ring:
-                picture.DrawArc(from, m.A * k, 0, Mathf.Tau, 64, color, 2, true);
+                ground.DrawArc(from, m.A * k, 0, Mathf.Tau, 64, color, 2, true);
                 break;
             case MarkKind.Zone:
                 // As a beacon in battle (BattleScreen.DrawBeacons).
-                picture.DrawCircle(from, m.A * k, color with { A = 0.1f });
-                picture.DrawArc(from, m.A * k, 0, Mathf.Tau, 96, color with { A = 0.8f }, 2, true);
-                picture.DrawArc(from, 26 * k, 0, Mathf.Tau, 32, color with { A = 0.9f }, 3, true);
-                Text(picture, m.Text, from, k > 0.7f ? 20 : 15, Palette.Text);
+                ground.DrawCircle(from, m.A * k, color with { A = 0.1f });
+                ground.DrawArc(from, m.A * k, 0, Mathf.Tau, 96, color with { A = 0.8f }, 2, true);
+                ground.DrawArc(from, 26 * k, 0, Mathf.Tau, 32, color with { A = 0.9f }, 3, true);
+                Text(ground, m.Text, from, k > 0.7f ? 20 : 15, Palette.Text);
                 break;
         }
     }
@@ -249,7 +268,7 @@ public sealed partial class ModeStage : Control
         for (var d = phase - Step; d < length; d += Step)
         {
             var (a, b) = (Math.Max(0, d), Math.Min(length, d + Dash));
-            if (b > a) picture.DrawLine(from + way * a, from + way * b, color, 2);
+            if (b > a) ground.DrawLine(from + way * a, from + way * b, color, 2);
         }
     }
 

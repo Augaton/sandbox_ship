@@ -39,6 +39,9 @@ public partial class PlanetGlobe : Sprite2D
         uniform vec3 ring_tint = vec3(0.8, 0.7, 0.55);
         uniform float tilt = 0.35;
         uniform float turn = 0.05;
+        uniform bool smooth_look = false;
+        uniform int detail = 5;
+        float steps(float v, float n, float dots) { return smooth_look ? v : floor(v * n + 0.5 + dots) / n; }
         float hash(vec3 p) {
             p = fract(p * 0.3183099 + 0.1);
             p *= 17.0;
@@ -74,14 +77,15 @@ public partial class PlanetGlobe : Sprite2D
         void vertex() { shade = COLOR; }
         void fragment() {
             vec2 px = floor(UV * pixels);
-            vec2 p = ((px + 0.5) / pixels * 2.0 - 1.0) * extent;
+            vec2 p = ((smooth_look ? UV : (px + 0.5) / pixels) * 2.0 - 1.0) * extent;
+            float wide = smooth_look ? fwidth(p.x) : 0.0;
             float dots = bayer(px);
             float r = length(p);
             vec3 light = normalize(sun);
             vec4 c = vec4(0.0);
             float side = dot(p / max(r, 0.001), light.xy / length(light.xy));
-            if (r < 1.0) {
-                vec3 n = vec3(p, sqrt(1.0 - r * r));
+            if (r < 1.0 + wide) {
+                vec3 n = vec3(p, sqrt(max(0.0, 1.0 - r * r)));
                 float ct = cos(tilt), st = sin(tilt);
                 vec3 q = vec3(n.x * ct + n.y * st, n.y * ct - n.x * st, n.z);
                 float spin = TIME * turn + seed;
@@ -96,13 +100,15 @@ public partial class PlanetGlobe : Sprite2D
                     vec2 storm = vec2(atan(g.z, g.x) - 1.0, (g.y - 0.32) * 2.6);
                     h = mix(h, 0.05, smoothstep(0.34, 0.2, length(storm)) * 0.8);
                 } else {
-                    h = fbm(at + 0.7 * fbm(at * 1.6, 3), 5);
+                    h = fbm(at + 0.7 * fbm(at * 1.6, 3), detail);
                     h = clamp((h - 0.5) * 2.0 + 0.5, 0.0, 1.0);
                 }
                 float bump = 0.0;
-                if (bands <= 0.0 && h > sea) bump = (h - clamp((fbm(at + 0.7 * fbm(at * 1.6, 3) + vec3(-0.09, -0.09, 0.03), 5) - 0.5) * 2.0 + 0.5, 0.0, 1.0)) * 1.6;
+                if (bands <= 0.0 && h > sea) bump = (h - clamp((fbm(at + 0.7 * fbm(at * 1.6, 3) + vec3(-0.09, -0.09, 0.03), detail) - 0.5) * 2.0 + 0.5, 0.0, 1.0)) * 1.6;
                 bool water = h < sea;
-                vec3 ground = water ? mix(c0, c1, smoothstep(sea - 0.22, sea, h)) : ramp(sea > 0.0 ? 0.3 + 0.7 * (h - sea) / (1.0 - sea) : h);
+                vec3 ground = ramp(sea > 0.0 ? 0.3 + 0.7 * max(0.0, h - sea) / (1.0 - sea) : h);
+                float shore = smooth_look ? 0.015 : 0.00001;
+                if (sea > 0.0) ground = mix(mix(c0, c1, smoothstep(sea - 0.22, sea, h)), ground, smoothstep(sea - shore, sea + shore, h));
                 float ice = smoothstep(caps - 0.03, caps + 0.03, abs(g.y) + (h - 0.5) * 0.25);
                 ground = mix(ground, vec3(0.88, 0.94, 1.0), ice);
                 float day = dot(n, light) + bump;
@@ -113,41 +119,43 @@ public partial class PlanetGlobe : Sprite2D
                     cover = smoothstep(0.72 - clouds * 0.32, 0.86 - clouds * 0.2, fbm(drift + 0.6 * fbm(drift * 2.0, 3), 4));
                 }
                 float lit = smoothstep(-0.18, 0.85, day);
-                lit = clamp(floor((lit + dots / 9.0) * 9.0 + 0.5) / 9.0, 0.0, 1.0);
+                lit = clamp(steps(lit, 9.0, dots), 0.0, 1.0);
                 vec3 warm = mix(vec3(0.75, 0.4, 0.45), vec3(1.0), smoothstep(0.05, 0.5, lit));
                 vec3 col = (ground + gleam) * (0.05 + 1.12 * lit * warm);
                 vec3 veil = mix(vec3(0.96, 0.97, 1.0), air, 0.18) * (0.06 + 1.05 * lit * warm);
-                col = mix(col, veil, floor(cover * 0.85 * 4.0 + 0.5 + dots) / 4.0);
+                col = mix(col, veil, steps(cover * 0.85, 4.0, dots));
                 if (fire > 0.0) {
                     float crack = pow(1.0 - abs(2.0 * fbm(at * 1.7 + 4.0, 4) - 1.0), 9.0);
                     crack = max(crack, smoothstep(0.36, 0.22, h));
-                    crack = floor(crack * 5.0 + 0.5 + dots) / 5.0;
+                    crack = steps(crack, 5.0, dots);
                     col += mix(vec3(0.75, 0.13, 0.03), vec3(1.0, 0.72, 0.25), crack) * crack * fire * (1.0 - 0.35 * lit);
                 }
                 float rim = pow(1.0 - n.z, 3.0) * smoothstep(-0.35, 0.6, dot(n, light));
-                col += air * floor(rim * 0.75 * 8.0 + 0.5 + dots) / 8.0;
+                col += air * steps(rim * 0.75, 8.0, dots);
                 if (ring > 0.0) {
                     vec2 e = vec2(p.x * ct + p.y * st, (p.y * ct - p.x * st) / 0.28) - light.xy * 0.35;
                     float er = length(e);
                     col *= 1.0 - 0.45 * smoothstep(1.35, 1.45, er) * smoothstep(2.15, 2.0, er) * step(e.y, 0.0);
                 }
                 c = vec4(col, 1.0);
-            } else {
+            }
+            float ball = smooth_look ? clamp((1.0 - r) / wide + 0.5, 0.0, 1.0) : step(r, 0.99999);
+            if (ball < 1.0) {
                 float halo = exp(-(r - 1.0) * 15.0) * (0.2 + 0.8 * smoothstep(-0.6, 0.8, side)) * 0.6 * smoothstep(extent, 1.0, r);
-                halo = floor(halo * 10.0 + 0.5 + dots) / 10.0;
-                c = vec4(air, clamp(halo, 0.0, 1.0));
+                halo = steps(halo, 10.0, dots);
+                c = mix(vec4(air, clamp(halo, 0.0, 1.0)), c, ball);
             }
             if (ring > 0.0) {
                 float ct = cos(tilt), st = sin(tilt);
                 vec2 e = vec2(p.x * ct + p.y * st, (p.y * ct - p.x * st) / 0.28);
                 float er = length(e);
                 if (er > 1.35 && er < 2.15 && (r >= 1.0 || e.y > 0.0)) {
-                    float grain = 0.55 + 0.45 * sin(er * 46.0 + seed) * sin(er * 17.0);
+                    float grain = 0.55 + 0.45 * sin(er * 46.0 + seed) * sin(er * 17.0) * (1.0 - 0.85 * smoothstep(0.012, 0.04, wide));
                     float gap = smoothstep(0.0, 0.03, abs(er - 1.82));
                     float a = grain * gap * smoothstep(1.35, 1.42, er) * smoothstep(2.15, 2.02, er) * ring;
-                    a = clamp(floor(a * 7.0 + 0.5 + dots) / 7.0, 0.0, 1.0);
+                    a = clamp(steps(a, 7.0, dots), 0.0, 1.0);
                     vec2 back = p - light.xy / length(light.xy) * dot(p, light.xy / length(light.xy));
-                    float dark = dot(p, light.xy) < 0.0 && length(back) < 1.0 && r >= 1.0 ? 0.25 : 1.0;
+                    float dark = dot(p, light.xy) < 0.0 && r >= 1.0 ? mix(0.25, 1.0, smoothstep(0.9, 1.04, length(back))) : 1.0;
                     c = vec4(mix(c.rgb * c.a, ring_tint * dark, a) / max(mix(c.a, 1.0, a), 0.001), mix(c.a, 1.0, a));
                 }
             }
@@ -157,14 +165,20 @@ public partial class PlanetGlobe : Sprite2D
 
     readonly ShaderMaterial look;
     readonly float extent;
+    readonly bool earth;
 
     public PlanetGlobe() : this(PlanetKind.Terran, 1) { }
 
     public PlanetGlobe(PlanetKind kind, int seed, bool ringed = false, Color? hue = null)
     {
         var l = looks[kind];
-        extent = ringed ? 2.2f : 1.35f;
         look = Cosmos.Material(Code);
+        if (kind == PlanetKind.Terran && !ringed && hue is null && PlanetView.On(this, seed * 0.13 % 1, !Core.Settings.Current.ReduceMotion) is { } map)
+        {
+            (earth, Texture) = (true, map);
+            return;
+        }
+        extent = ringed ? 2.2f : 1.35f;
         Color Shade(string hex) => hue is { } h ? new Color(hex).Lerp(h * new Color(hex).Luminance * 1.55f, 0.75f) : new Color(hex);
         string[] ramp = [l.Low, l.Coast, l.Ground, l.High, l.Peak];
         for (var i = 0; i < ramp.Length; i++) look.SetShaderParameter($"c{i}", Cosmos.Rgb(Shade(ramp[i])));
@@ -189,8 +203,14 @@ public partial class PlanetGlobe : Sprite2D
 
     public void Size(double radius, double pixel = 2)
     {
+        if (earth)
+        {
+            Scale = Vector2.One * (float)(radius / PlanetView.Radius);
+            return;
+        }
         var side = (float)(radius * 2 * extent);
         Scale = new Vector2(side, side);
         look.SetShaderParameter("pixels", Mathf.Max(8, Mathf.Round(side / (float)pixel)));
+        if (Assets.SmoothNow) look.SetShaderParameter("detail", Math.Clamp((int)Math.Round(Math.Log2(radius / 2.5)), 2, 6));
     }
 }

@@ -37,6 +37,18 @@ public static class Names
         _ => "arme",
     };
 
+    /// <summary>What a building is for, in a sentence: what its button's tooltip opens with.</summary>
+    public static string BuildingRole(BuildableType type) => type switch
+    {
+        BuildableType.Platform => "Défend la zone autour d'elle, vaisseaux et missiles.",
+        BuildableType.Mine => "Rapporte des crédits. Se pose sur un champ d'astéroïdes.",
+        BuildableType.Outpost => "Ouvre une zone de construction loin de la base.",
+        BuildableType.RepairDock => "Répare tes vaisseaux à sa portée.",
+        BuildableType.IonCannon => "Tire de très loin et abat les boucliers.",
+        BuildableType.Lab => "La recherche n'avance que si l'un d'eux est debout.",
+        _ => "Frappe n'importe où sur la carte. Une seule par camp.",
+    };
+
     static readonly Dictionary<ShipClass, string> armaments = [];
 
     /// <summary>

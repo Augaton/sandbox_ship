@@ -117,7 +117,7 @@ public partial class BattleScreen
     void BuildTerrainView()
     {
         clouds = new DrawCanvas { ZIndex = Depth.Z(Depth.Field) - 2, TextureFilter = CanvasItem.TextureFilterEnum.Linear, OnDraw = PaintClouds };
-        rocks = new DrawCanvas { ZIndex = Depth.Z(Depth.Field) - 1, OnDraw = PaintRocks };
+        rocks = new DrawCanvas { ZIndex = Depth.Z(Depth.Field) - 1, TextureFilter = Assets.Filter(Assets.Asteroids[0]), OnDraw = PaintRocks };
         worldRoot.AddChild(clouds);
         worldRoot.AddChild(rocks);
     }

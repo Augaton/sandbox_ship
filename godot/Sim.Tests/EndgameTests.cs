@@ -31,7 +31,7 @@ public class EndgameTests
         Assert.Equal("Station niveau 5 requise", CheckPlacement(w, Faction.Klaed, BuildableType.StarLance, 700, 1550).Reason);
         w = NewWorld();
         Assert.True(PlaceStructure(w, Faction.Klaed, BuildableType.StarLance, 700, 1550).Ok);
-        Assert.Equal(200000 - 30000, w.Factions[Faction.Klaed].Credits);
+        Assert.Equal(200000 - Buildables.Defs[BuildableType.StarLance].Cost, w.Factions[Faction.Klaed].Credits);
         Assert.Equal("Une seule Lance stellaire", CheckPlacement(w, Faction.Klaed, BuildableType.StarLance, 700, 2450).Reason);
     }
 
@@ -113,7 +113,7 @@ public class EndgameTests
         Assert.True(EnqueueShip(w, Faction.Klaed, ShipClass.Colossus).Ok);
         Assert.Equal(200000 - Ships.Cost(ShipClass.Colossus, Faction.Klaed), w.Factions[Faction.Klaed].Credits);
         Assert.Equal(Ships.Defs[ShipClass.Colossus].LimitReason, CanBuildShip(w, Faction.Klaed, ShipClass.Colossus).Reason);
-        Assert.Equal("Station niveau 4 requise", CanBuildShip(NewWorld(3), Faction.Klaed, ShipClass.Colossus).Reason);
+        Assert.Equal("Station niveau 5 requise", CanBuildShip(NewWorld(4), Faction.Klaed, ShipClass.Colossus).Reason);
 
         var built = SpawnShip(w, Faction.Klaed, ShipClass.Colossus, 3000, 2000);
         built.LastHitBy = Faction.Nairan;
@@ -132,6 +132,8 @@ public class EndgameTests
         Assert.True(Rate(ShipClass.Dreadnought) < Rate(ShipClass.Titan));
         Assert.True(Rate(ShipClass.Titan) < Rate(ShipClass.Leviathan));
         Assert.True(Rate(ShipClass.Leviathan) < Rate(ShipClass.Colossus));
-        Assert.Equal(14000, Ships.Defs[ShipClass.Titan].Cost);
+        Assert.Equal(28000, Ships.Defs[ShipClass.Titan].Cost);
+        // The biggest are the endgame's: a titan waits for the fourth station level, a leviathan and a colossus for the last.
+        Assert.Equal((4, 5, 5), (Ships.Defs[ShipClass.Titan].MinStationLevel, Ships.Defs[ShipClass.Leviathan].MinStationLevel, Ships.Defs[ShipClass.Colossus].MinStationLevel));
     }
 }

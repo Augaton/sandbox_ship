@@ -29,7 +29,7 @@ Ce que font les vaisseaux, les pièces, les capacités, les structures et le ter
   équipage dans une capsule de sauvetage ; recueilli par une station ou un Transporteur allié, il fait
   sortir au rang 2 le prochain vaisseau de sa classe (`Rescues.cs`, « Équipage rescapé », 2026-12-02).
 - Nouvelles classes : Rempart (tank, « Provocation »), Transporteur (deux grands hangars,
-  « Catapultes »), Léviathan (au-dessus du Titan, station niveau 4, un seul).
+  « Catapultes »), Léviathan (au-dessus du Titan, station niveau 4, puis 5 depuis le 2026-12-26, un seul).
 - Vaisseaux capitaux longs (coque en capsule le long du cap : `ShipDef.Beam`, `Worlds.Keel` et
   `Worlds.Gap` ; portée, impacts, collisions, vision, zones des capacités, clic, anneaux, bouclier
   et terrain la suivent), du plus fin au plus massif. Titan : 380 sur 110, une lame à quille
@@ -104,6 +104,7 @@ Ce que font les vaisseaux, les pièces, les capacités, les structures et le ter
 - Station : quatrième niveau, plus solide à chaque niveau ; améliorations bien plus chères
   (4 000, 9 000, 18 000). L'IA épargne la moitié de son revenu pour le niveau suivant et attaque
   par vagues plus grosses : parties d'environ 24 min en médiane entre IA, jusqu'à près d'une heure.
+  Depuis le 2026-12-26 : 6 000, 14 000, 30 000 et 50 000 (entrée « Niveaux plus longs et tout plus cher » d'equilibrage.md).
 - Les Errants sont une vraie faction, toujours neutre et non jouable : trait « Gardiens » (bouclier et
   coque ×1,2, vitesse ×0,8) et une flotte entière à eux (toutes les classes), forgée par `ShipForge`
   dans une palette bronze, or et turquoise.
@@ -119,13 +120,15 @@ Ce que font les vaisseaux, les pièces, les capacités, les structures et le ter
 - Économie : les gros vaisseaux coûtent bien plus cher et se construisent plus lentement (croiseur
   2 000 cr / 34 s, Rempart 2 600 / 40 s, Transporteur 3 600 / 50 s, cuirassé 4 800 / 60 s, Titan
   14 000 / 120 s, Léviathan 32 000 / 200 s ; depuis le 2026-12-25, croiseur 1 800, Rempart 2 000, Transporteur 3 200 ;
-  depuis le 2026-12-26, cuirassé 3 600) ;
+  depuis le 2026-12-26, cuirassé 3 600, puis tout un quart plus cher, le Titan au niveau 4 pour 28 000 et le
+  Léviathan au niveau 5 pour 55 000 : entrée « Niveaux plus longs et tout plus cher » d'equilibrage.md) ;
   les petits gardaient leur prix et restaient la réponse économique plus longtemps (prix des petits et puissance des gros revus le 2026-12-24 : entrée « Prix et puissances »).
 - Fin de partie : la Lance stellaire (station niveau 4, 30 000 cr, une par faction) charge 4 min
   une fois construite, puis frappe n'importe où sur la carte après 5 s d'alerte visible de tous :
   9 000 dégâts dans un grand rayon. Sa charge se voit autour d'elle et en haut de l'écran ; la
   détruire l'arrête. L'IA la construit et vise ce qui vaut le plus. Le Colosse devient le vaisseau
-  ultime (station niveau 4, 60 000 cr, un seul) ; seul celui des Errants paie la prime de raid.
+  ultime (station niveau 4, 60 000 cr, un seul ; niveau 5 et 100 000 cr depuis le 2026-12-26, la Lance
+  à 50 000) ; seul celui des Errants paie la prime de raid.
 - Tir concentré (tous modes) : les tourelles d'un vaisseau tirent sur la cible qu'on lui a ordonné d'attaquer dès
   qu'elle est à leur portée, et non plus sur l'ennemi le plus proche.
 - Rangs de bataille (2026-12-01, validés par l'utilisateur sur maquette ; branche `rangs-bataille`) : des rangs qui se
@@ -556,7 +559,7 @@ Ce que font les vaisseaux, les pièces, les capacités, les structures et le ter
   - Avec les collisions (fusionnées juste avant) : un Titan qui charge n'éperonne pas, il s'arrête comme les autres. Poussé pendant qu'il vise, il ramène sa proue : le tir part toujours, au plus tard en 8,2 s pour un quart de tour sous deux Titans éperonneurs, contre 5,2 s sans gêne (24 cas mesurés).
   - Vérification : quatre tests dans `AbilitiesTests`, capture sans écran d'un tir à 63° de la proue. Pas essayé en réseau ni en pilotage manuel à l'écran.
 - Éperonneur et effets de collision (2026-12-26, demande « améliorer les effets de collisions et ajouter le vaisseau "rammer", qui fonce exclusivement sur les autres » ; branche `collisions`, reprise depuis `dev` 5a8e2e0).
-  - Classe `ShipClass.Rammer` (« Éperonneur », la dernière de l'énumération, pour que les autres gardent leur numéro) : moyen, coque 1 000, bouclier 300, vitesse 95, 1 000 crédits, 24 s, station de niveau 2, aucune arme, capacité Surcharge. `ShipDef.Prow` (1,4) dit qu'il est fait pour éperonner : il naît avec `Guns` à 0 et suit donc les règles de l'éperonnage déjà en place (`Movement.Prey`, `Ram`), posture et ordres compris.
+  - Classe `ShipClass.Rammer` (« Éperonneur », la dernière de l'énumération, pour que les autres gardent leur numéro) : moyen, coque 1 000, bouclier 300, vitesse 95, 1 000 crédits (1 250 depuis la fusion de `tiers-longs`), 24 s, station de niveau 2, aucune arme, capacité Surcharge. `ShipDef.Prow` (1,4) dit qu'il est fait pour éperonner : il naît avec `Guns` à 0 et suit donc les règles de l'éperonnage déjà en place (`Movement.Prey`, `Ram`), posture et ordres compris.
   - Proue (`Collisions.Prow`) : à moins de 60° de son cap, il donne 1,4 fois le choc et en reçoit 1,4 fois moins ; de flanc ou de poupe, rien de plus qu'un autre. Deux Éperonneurs proue à proue s'annulent. `Collided.Damage` est désormais ce que perd le plus touché des deux.
   - Visée (`Movement.Ram`), pour tous les éperonneurs : l'avance sur la cible se compte à la vitesse de rapprochement. Comptée sur la seule vitesse de l'éperonneur, deux d'entre eux proue à proue se visaient trop loin et s'évitaient.
   - Piloté à la main, un vaisseau sans arme charge moteurs à fond tant que le tir est tenu.
