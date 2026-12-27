@@ -302,6 +302,20 @@ public static partial class ShipForge
         static Color[] R(params uint[] rgb) => [.. rgb.Select(c => new Color(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f))];
         var plate = R(0x1c151d, 0x2e222f, 0x3e3546, 0x625565, 0x7f708a);
         var core = R(0xae2334, 0xe83b3b, 0xff9b8a);
+        if (Assets.Military && f != Faction.Errant)
+        {
+            var (hull, trim, accent, light) = f switch
+            {
+                Faction.Klaed => (R(0x1b1a19, 0x2f2d2b, 0x4a4744, 0x6d6965, 0x969089), R(0x32120d, 0x55190f, 0x842515, 0xa8341f, 0xc4523a), R(0xb35a1c, 0xffa04a, 0xffe2b0), R(0xe08a3a, 0xffc070, 0xffffff)),
+                Faction.Nairan => (R(0x181b1f, 0x2b3036, 0x464d55, 0x67707a, 0x919aa5), R(0x0d1f33, 0x153657, 0x215688, 0x3473ad, 0x5b97cc), R(0x2a6ea8, 0x62bdf5, 0xd4f0ff), R(0x4aa8e0, 0x9adcff, 0xffffff)),
+                _ => (R(0x191b18, 0x2d302a, 0x484d44, 0x6a7064, 0x949a8b), R(0x13240f, 0x213f1a, 0x376629, 0x4f8a3c, 0x78ad62), R(0x3f8f3a, 0x86e07c, 0xe0ffd8), R(0x5cc85a, 0xa8f5a0, 0xffffff)),
+            };
+            return new()
+            {
+                [M.Hull] = hull, [M.Trim] = trim, [M.Plate] = R(0x131416, 0x212327, 0x363a3f, 0x545a61, 0x7a8189), [M.Accent] = accent, [M.Light] = light,
+                [M.Glass] = R(0x1c2a3a, 0x35506b, 0x7fa6c4), [M.Engine] = light, [M.Core] = core,
+            };
+        }
         return f switch
         {
             Faction.Klaed => new()

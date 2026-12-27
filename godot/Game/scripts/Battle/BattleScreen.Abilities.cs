@@ -239,6 +239,9 @@ public partial class BattleScreen
     /// <summary>An engine's flame color, by race, as their packs draw it.</summary>
     static Color EngineTint(Faction f) => f switch
     {
+        Faction.Klaed when Assets.Military => C8(255, 140, 61),
+        Faction.Nairan when Assets.Military => C8(92, 189, 255),
+        Faction.Nautolan when Assets.Military => C8(128, 255, 133),
         Faction.Klaed => C8(127, 240, 224),
         Faction.Nairan => C8(255, 181, 58),
         Faction.Nautolan => C8(110, 240, 150),

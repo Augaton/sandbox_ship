@@ -12555,6 +12555,62 @@ msgstr "change"
 msgid "IA"
 msgstr "AI"
 
+#: Game/scripts/Ui/Options.cs
+msgid "Halo lumineux"
+msgstr "Bloom"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Ce qui brille déborde autour, comme à travers un objectif."
+msgstr "Bright things spill over around them, as through a lens."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Style des vaisseaux"
+msgstr "Ship style"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Militaires : métal nu, blindage et peu de peinture. D'origine : les dessins colorés d'avant. Pris en compte au prochain lancement du jeu."
+msgstr "Military: bare metal, armor and little paint. Original: the colorful drawings from before. Takes effect the next time the game starts."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Militaires"
+msgstr "Military"
+
+#: Game/scripts/Ui/Options.cs
+msgid "D'origine"
+msgstr "Original"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Résolution (AMD FSR 1)"
+msgstr "Resolution (AMD FSR 1)"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Rendu de la bataille"
+msgstr "Battle rendering"
+
+#: Game/scripts/Ui/Options.cs
+msgid "En dessous de 100 %, l'image est calculée plus petite puis agrandie par FSR 1 : plus fluide, un peu moins fin. 150 % : plus fin, pour une carte graphique puissante. Marche sur toutes les cartes."
+msgstr "Below 100%, the picture is rendered smaller, then enlarged by FSR 1: smoother, a little less fine. 150%: finer, for a powerful graphics card. Works on every card."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Équilibré (59 %)"
+msgstr "Balanced (59%)"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Qualité (67 %)"
+msgstr "Quality (67%)"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Suréchantillonné (150 %)"
+msgstr "Supersampled (150%)"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Netteté"
+msgstr "Sharpness"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Le filtre de netteté de FSR (RCAS), en style « Lisse ». Toujours actif quand l'image est agrandie."
+msgstr "FSR's sharpening filter (RCAS), in the \"Smooth\" style. Always on when the picture is enlarged."
+
 #: Game/scripts/Battle/BattleScreen.Happenings.cs
 msgid "Flotte à la dérive dans {0} s : tiens la place pour la saisir"
 msgstr "Derelict fleet in {0} s: hold the spot to claim it"

@@ -16,6 +16,10 @@ public enum TurretsShown { Always, NotInCrowds }
 /// </summary>
 public enum FogQuality { Fine, Light }
 
+public enum ShipStyle { Military, Classic }
+
+public enum RenderSize { Native, Performance, Balanced, Quality, Super }
+
 /// <summary>How much smoke, fire, debris and wakes a battle shows at once, and how long it stays (Fumes, BattleScreen.Burn).</summary>
 public enum EffectsAmount { Light, Normal, Rich }
 
@@ -42,7 +46,11 @@ public sealed class Settings
     /// loads follows what this was then: a change is complete only after a new start.
     /// </summary>
     public bool SmoothHulls { get; set; } = true;
+    public ShipStyle Ships { get; set; } = ShipStyle.Military;
     public bool Lights { get; set; } = true;
+    public RenderSize Render { get; set; } = RenderSize.Native;
+    public bool Bloom { get; set; } = true;
+    public bool Sharpen { get; set; } = true;
     /// <summary>The player's ships use their abilities by themselves when it is worth it.</summary>
     public bool AutoAbilities { get; set; } = true;
     /// <summary>In the campaign, a battle the player is almost sure to win resolves on its own, without asking.</summary>
@@ -141,6 +149,8 @@ public sealed class Settings
         if (!Enum.IsDefined(Colors)) Colors = d.Colors;
         if (!Enum.IsDefined(Turrets)) Turrets = d.Turrets;
         if (!Enum.IsDefined(Fog)) Fog = d.Fog;
+        if (!Enum.IsDefined(Render)) Render = d.Render;
+        if (!Enum.IsDefined(Ships)) Ships = d.Ships;
         if (!Enum.IsDefined(Effects)) Effects = d.Effects;
         Sync = FramePace.Read(VSync, Sync);
         WindowWidth = Math.Clamp(WindowWidth, 640, 7680);
