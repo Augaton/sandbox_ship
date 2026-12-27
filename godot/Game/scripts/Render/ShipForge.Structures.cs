@@ -991,6 +991,9 @@ public static partial class ShipForge
                 // (fore and aft, abeam: the platform's own parts, as on a station).
                 if (level >= 4) h.Ring(cy, r * 1.02, 4);
                 h.Hub(cy, r * (0.62 + Math.Min(level, 3) * 0.06));
+                // Position lights at the ends of its legs, in its side's color in battle.
+                y.Lamp(0, cy - r * 1.12, M.Light, true);
+                y.Lamp(r * 0.95, cy + r * 0.55, M.Light, true);
                 if (level >= 3) foreach (var s in new[] { -1.0, 1.0 }) k.Mount(r * 0.55, cy + s * r * 0.3, 3);
                 if (level >= 4)
                 {
@@ -1029,13 +1032,23 @@ public static partial class ShipForge
                 }
                 break;
             case BuildableType.Outpost:
-                // A small station: a hub, docks either side, an aerial; a ring from level 2, solar wings at 3.
-                if (level >= 2) h.Ring(cy, r * 0.95, 4);
-                h.Spar(r * 0.9, cy, 0, cy, 4);
-                h.Module(r * 0.9, cy, r * 0.22, r * 0.3);
-                if (level >= 3) foreach (var s in new[] { -1.0, 1.0 }) h.Panel(r * 0.62, cy + s * r * 0.82, r * 0.25, r * 0.14);
-                h.Hub(cy, r * 0.62);
-                h.Dish(0, cy - r * 0.72, r * 0.22);
+                // A port on a long keel: berths down both sides of it, a pair more at level 2, a radar
+                // turning on its bow (BuildingRig); great solar wings abeam at level 3.
+                h.Spar(0, cy - r * 1.05, 0, cy + r * 1.05, 5);
+                foreach (var t in level >= 2 ? new[] { -0.52, 0.55, 0.95 } : [0.72])
+                {
+                    h.Spar(0, cy + r * t, r * 0.55, cy + r * t, 3);
+                    h.Module(r * 0.6, cy + r * t, r * 0.2, r * 0.13);
+                    y.Lamp(r * 0.76, cy + r * t, M.Accent, true);
+                }
+                if (level >= 3)
+                {
+                    h.Spar(0, cy, r * 1.1, cy, 3);
+                    h.Panel(r * 0.88, cy, r * 0.3, r * 0.24);
+                }
+                h.Hub(cy, r * 0.46);
+                h.Module(0, cy - r * 0.86, r * 0.17, r * 0.17);
+                h.Module(0, cy + r * 1.02, r * 0.24, r * 0.12);
                 break;
             case BuildableType.RepairDock:
                 // A cradle: two arms round an open berth, mending arms lit green, a crane across;
@@ -1051,8 +1064,7 @@ public static partial class ShipForge
                 }
                 h.Module(arm, cy - r * 0.85, r * 0.2, r * 0.18);
                 h.Module(0, cy + r * 0.82, r * (level >= 2 ? 0.42 : 0.3), r * 0.18);
-                c.Raise(c.Rect(-arm, cy - r * 0.62, arm, cy - r * 0.5), M.Trim, 7, 1);
-                y.Lamp(0, cy - r * 0.56, M.Accent, false);
+                // Its crane runs along the arms (BuildingRig).
                 if (level >= 2)
                 {
                     c.Raise(c.Rect(-arm, cy + r * 0.48, arm, cy + r * 0.58), M.Trim, 7, 1);
@@ -1061,8 +1073,9 @@ public static partial class ShipForge
                 }
                 break;
             case BuildableType.IonCannon:
-                // A heavy foundation, four capacitors humming at its corners; at level 2 each in a
-                // glowing coil, and banks along its flanks feeding them.
+                // A heavy foundation braced crosswise, four capacitors humming at the ends of its
+                // braces; at level 2 each in a glowing coil, and banks along its flanks feeding them.
+                foreach (var s in new[] { -1.0, 1.0 }) h.Spar(0, cy, r * 0.72, cy + s * r * 0.72, 5);
                 if (level >= 2)
                 {
                     c.Raise(c.Rect(r * 0.84, cy - r * 0.62, r * 1.06, cy + r * 0.62), M.Plate, 5, 1.2f);
@@ -1077,36 +1090,27 @@ public static partial class ShipForge
                     c.Glow(c.Oval(r * 0.72, cy + s * r * 0.72, r * 0.11, r * 0.11), M.Glass, level >= 2 ? 2 : 1);
                     y.Lamp(r * 0.72, cy + s * r * 0.72, M.Glass, false);
                 }
-                h.Hub(cy, r * 0.78);
+                h.Hub(cy, r * 0.58);
+                foreach (var s in new[] { -1.0, 1.0 }) y.Lamp(r * 0.94, cy + s * r * 0.94, M.Light, true);
                 break;
             default:
-                // The lab: a hub under a glass dome, modules either side, dishes; at level 2 two
-                // smaller domes and masts on its modules, at level 3 a wing of domes more and
-                // a great array astern.
-                if (level >= 3)
-                {
-                    h.Spar(r * 0.3, cy + r * 0.3, r * 0.82, cy + r * 0.82, 4);
-                    h.Spar(0, cy + r * 0.5, 0, cy + r * 0.95, 4);
-                    h.Dish(0, cy + r * 1.0, r * 0.26);
-                }
-                h.Spar(r * 0.95, cy, 0, cy, 4);
-                h.Module(r * 0.95, cy, r * 0.2, r * 0.32);
-                if (level >= 2)
-                {
-                    c.Raise(c.Line(r * 0.95, cy - r * 0.3, r * 0.95, cy - r * 0.82, 1.5), M.Trim, 8, 1);
-                    y.Lamp(r * 0.95, cy - r * 0.84, M.Light, true);
-                }
-                h.Hub(cy, r * 0.66);
+                // The lab: a great glass dome in the middle of an accelerator's ring, which turns
+                // round it (BuildingRig), a dish on a mast ahead; at level 2 two smaller domes
+                // astern, at level 3 two more abeam and a great array.
+                h.Spar(0, cy, 0, cy - r * 0.95, 4);
+                h.Dish(0, cy - r * 1.02, r * (level >= 3 ? 0.3 : 0.22));
+                if (level >= 2) h.Spar(0, cy, r * 0.62, cy + r * 0.98, 4);
+                if (level >= 3) h.Spar(0, cy, r * 1.02, cy + r * 0.1, 4);
+                h.Hub(cy, r * 0.56);
                 void Dome(double dx, double dy, double rr)
                 {
                     c.Raise(c.Oval(dx, dy, rr, rr), M.Plate, 8, 1.5f);
                     c.Glow(c.Oval(dx, dy, rr * 0.78, rr * 0.78), M.Glass, 1);
                     c.Glow(c.Oval(dx - rr * 0.22, dy - rr * 0.28, rr * 0.28, rr * 0.28), M.Glass, 2);
                 }
-                Dome(0, cy, r * 0.36);
-                if (level >= 2) Dome(r * 0.4, cy + r * 0.42, r * 0.18);
-                if (level >= 3) Dome(r * 0.82, cy + r * 0.82, r * 0.2);
-                h.Dish(r * 0.42, cy - r * 0.48, r * 0.2);
+                Dome(0, cy, r * 0.44);
+                if (level >= 2) Dome(r * 0.62, cy + r * 0.98, r * 0.2);
+                if (level >= 3) Dome(r * 1.04, cy + r * 0.1, r * 0.18);
                 break;
         }
         return y.Paint();
@@ -1147,7 +1151,8 @@ public static partial class ShipForge
             return y.Paint();
         }
         if (gun is not Gun g) return null;
-        var size = type == BuildableType.IonCannon ? r * 0.75 : r * (0.45 + level * 0.06);
+        // The ion cannon is all gun; an outpost's sits on its narrow hub.
+        var size = type switch { BuildableType.IonCannon => r * 0.88, BuildableType.Outpost => r * (0.3 + level * 0.04), _ => r * (0.45 + level * 0.06) };
         // The ion cannon's second level holds its projector farther out, in capacitor rings.
         var reach = type == BuildableType.IonCannon && level >= 2 ? 1.3 : 1;
         var yard = new Yard((int)Math.Ceiling(size * 1.1) + 1, (int)Math.Ceiling(size * (reach > 1 ? 2.8 : 2.2)) + 1, f, 950 + (int)type * 5 + level);
@@ -1155,6 +1160,66 @@ public static partial class ShipForge
         else Weapon(yard, g, yard.Cy, size, type == BuildableType.IonCannon || level >= 3, reach);
         if (type == BuildableType.Platform && level >= 4) yard.C.Dye(yard.C.Rect(-0.5, yard.Cy - size * 0.2, 0.5, yard.Cy + size * 0.5), M.Trim);
         return yard.Paint();
+    }
+
+    /// <summary>How a building's rig moves over it: it turns, or runs to and fro along the building.</summary>
+    public enum RigMotion { Turn, Run }
+
+    /// <summary>What each building's rig does: its motion, how fast, and how far it runs, in radii.</summary>
+    public static (RigMotion Motion, double Pace, double Reach) RigOf(BuildableType type) => type switch
+    {
+        BuildableType.RepairDock => (RigMotion.Run, 0.35, 0.42),
+        BuildableType.Outpost => (RigMotion.Turn, 0.9, 0),
+        _ => (RigMotion.Turn, 0.22, 0),
+    };
+
+    /// <summary>Where a building's rig sits along it, in radii from its middle, down the sprite.</summary>
+    public static double RigAt(BuildableType type) => type switch { BuildableType.Outpost => -0.86, BuildableType.RepairDock => -0.12, _ => 0 };
+
+    /// <summary>
+    /// What moves over a building without aiming: the ring that turns round a laboratory's dome, an
+    /// outpost's radar, the crane that runs along a dock's arms; null for the others.
+    /// </summary>
+    public static Built? BuildingRig(Faction f, BuildableType type, int level)
+    {
+        var r = P(Buildables.Defs[type].Radius);
+        var half = (int)Math.Ceiling(r * 1.05) + 2;
+        var y = new Yard(half, half, f, 1300 + (int)type * 5 + level);
+        var (c, h, cy) = (y.C, y.H, y.Cy);
+        switch (type)
+        {
+            case BuildableType.Lab:
+                // The ring, thin, and its magnets: four, six at the last level, lit in turn.
+                h.Ring(cy, r * 0.8, 3);
+                var magnets = level >= 3 ? 6 : 4;
+                for (var i = 0; i < magnets; i++)
+                {
+                    var a = -Math.PI / 2 + i * Math.Tau / magnets;
+                    if (Math.Cos(a) < -1e-6) continue;
+                    var (x, yy) = (Math.Cos(a) * r * 0.8, cy + Math.Sin(a) * r * 0.8);
+                    c.Raise(c.Oval(x, yy, 2.6, 2.6), M.Plate, 9, 1.2f);
+                    c.Glow(c.Oval(x, yy, 1, 1), M.Glass, 2);
+                }
+                return y.Paint();
+            case BuildableType.Outpost:
+                // A radar: a long curved reflector on its mast, its feed held out ahead.
+                var wide = r * (0.3 + level * 0.04);
+                c.Raise(c.Rect(-wide, cy - 0.5, wide, cy + 1.5), M.Plate, 9, 1);
+                c.Raise(c.Rect(wide - 1, cy - 1.5, wide + 1, cy + 0.5), M.Trim, 10, 1);
+                c.Raise(c.Line(0, cy, 0, cy - r * 0.2, 1), M.Trim, 10, 1);
+                c.Glow(c.Rect(-0.5, cy - r * 0.2 - 1, 0.5, cy - r * 0.2), M.Light, 2);
+                return y.Paint();
+            case BuildableType.RepairDock:
+                // The crane: a girder across the berth, a carriage at either end, its trolley in the middle.
+                var arm = level >= 2 ? r * 0.98 : r * 0.8;
+                c.Raise(c.Rect(-arm, cy - 1.5, arm, cy + 1.5), M.Trim, 9, 1);
+                for (var dx = 2.0; dx < arm - 2; dx += 4) c.Carve(c.Rect(dx, cy - 0.5, dx + 2, cy + 0.5), 1.5f);
+                c.Raise(c.Rect(arm - 2, cy - 3, arm + 2, cy + 3), M.Plate, 10, 1);
+                c.Raise(c.Rect(-2.5, cy - 2.5, 2.5, cy + 2.5), M.Plate, 11, 1);
+                c.Glow(c.Rect(-0.5, cy - 0.5, 0.5, cy + 0.5), M.Accent, 2);
+                return y.Paint();
+            default: return null;
+        }
     }
 
     /// <summary>The third platform's guns: two heavy barrels side by side in one cradle, banded, pointing up from (0, cy), `r` round.</summary>

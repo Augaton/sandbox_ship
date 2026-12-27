@@ -7141,8 +7141,8 @@ msgid "[b]Réserve.[/b] Chaque vaisseau construit attend en réserve, dans le pa
 msgstr "[b]Reserve.[/b] Every ship built waits in reserve, in the panel above the groups. Drag it onto the map, near your buildings or your line ships, far from enemy buildings: it arrives through hyperspace. A squadron arrives all at once; a right click on its card sends them all to the rally point (right click on the map, station selected)."
 
 #: Game/scripts/Ui/Hud.Dialogs.cs
-msgid "[b]Construction.[/b] Autour de la station et des avant-postes. Un avant-poste se pose loin de la base, à 1 500 au moins de ta station et de tes autres avant-postes, là où un de tes vaisseaux tient la position, hors combat ; il ouvre une nouvelle zone de construction. Plateformes et docks se construisent aussi près de tes mines. Sélectionne une plateforme ou un avant-poste pour l'améliorer : chaque bâtiment s'améliore en même temps que les autres, sans file d'attente. Au niveau 4 (station niveau 3), une plateforme devient un bastion à quatre tourelles."
-msgstr "[b]Construction.[/b] Around the station and the outposts. An outpost goes far from the base, at least 1,500 from your station and your other outposts, where one of your ships holds the position, out of combat; it opens a new construction area. Platforms and docks can also be built near your mines. Select a platform or an outpost to upgrade it: each building upgrades at the same time as the others, with no queue. At level 4 (station level 3), a platform becomes a bastion with four turrets."
+msgid "[b]Construction.[/b] Autour de la station et des avant-postes. Un avant-poste se pose loin de la base, à 1 500 au moins de ta station et de tes autres avant-postes, là où un de tes vaisseaux tient la position, hors combat ; il ouvre une nouvelle zone de construction. Plateformes et docks se construisent aussi près de tes mines. Pour améliorer un bâtiment, sélectionne-le, ou clique sur le niveau affiché à côté de son bouton dans l'onglet Bâtiments : chaque bâtiment s'améliore en même temps que les autres, sans file d'attente. Au niveau 4 (station niveau 3), une plateforme devient un bastion à quatre tourelles."
+msgstr "[b]Construction.[/b] Around the station and the outposts. An outpost goes far from the base, at least 1,500 from your station and your other outposts, where one of your ships holds the position, out of combat; it opens a new construction area. Platforms and docks can also be built near your mines. To upgrade a building, select it, or click the level shown beside its button in the Buildings tab: each building upgrades at the same time as the others, with no queue. At level 4 (station level 3), a platform becomes a bastion with four turrets."
 
 #: Game/scripts/Ui/Hud.Selection.cs
 msgid "Niveau {0} dans {1} s"
@@ -11799,20 +11799,20 @@ msgid "Riches : pour une carte graphique dédiée."
 msgstr "Rich: for a dedicated graphics card."
 
 #: Game/scripts/Ui/Options.cs
-msgid "Contours des vaisseaux"
-msgstr "Ship outlines"
+msgid "Style du dessin"
+msgstr "Drawing style"
 
 #: Game/scripts/Ui/Options.cs
-msgid "Bruts"
-msgstr "Raw"
+msgid "Pixels"
+msgstr "Pixels"
 
 #: Game/scripts/Ui/Options.cs
-msgid "Lissés"
-msgstr "Smoothed"
+msgid "Lisse"
+msgstr "Smooth"
 
 #: Game/scripts/Ui/Options.cs
-msgid "Lissés : moins d'escaliers sur une coque de biais."
-msgstr "Smoothed: fewer jagged steps on a hull at an angle."
+msgid "Pixels : plus léger. Le changement n'est complet qu'une fois le jeu relancé."
+msgstr "Pixels: lighter. The change is only complete once the game is restarted."
 
 #: Game/scripts/Ui/Options.cs
 msgid "Matériel"
@@ -11889,3 +11889,43 @@ msgstr "Ramming the enemy"
 #: Game/scripts/Ui/Loading.cs
 msgid "Un vaisseau sans plus une tourelle éperonne l'ennemi, moteurs à fond : tiens-le à l'écart par un ordre de déplacement."
 msgstr "A ship with no turret left rams the enemy, engines at full power: keep it out with a move order."
+
+#: Game/scripts/Ui/Hud.cs
+msgid "Niv. {0}"
+msgstr "Lv. {0}"
+
+#: Game/scripts/Ui/Hud.cs
+msgid "Maj + clic : tous ceux que tes crédits permettent. Clic droit : les montrer sur la carte."
+msgstr "Shift + click: all those your credits allow. Right click: show them on the map."
+
+#: Game/scripts/Ui/Hud.cs
+msgid "trop serré"
+msgstr "no room"
+
+#: Game/scripts/Ui/Names.cs
+msgid "Défend la zone autour d'elle, vaisseaux et missiles."
+msgstr "Defends the area around it, against ships and missiles."
+
+#: Game/scripts/Ui/Names.cs
+msgid "Rapporte des crédits. Se pose sur un champ d'astéroïdes."
+msgstr "Brings in credits. Goes on an asteroid field."
+
+#: Game/scripts/Ui/Names.cs
+msgid "Ouvre une zone de construction loin de la base."
+msgstr "Opens a construction area away from the base."
+
+#: Game/scripts/Ui/Names.cs
+msgid "Répare tes vaisseaux à sa portée."
+msgstr "Repairs your ships within its range."
+
+#: Game/scripts/Ui/Names.cs
+msgid "Tire de très loin et abat les boucliers."
+msgstr "Fires from very far and brings down shields."
+
+#: Game/scripts/Ui/Names.cs
+msgid "La recherche n'avance que si l'un d'eux est debout."
+msgstr "Research only moves on while one of them stands."
+
+#: Game/scripts/Ui/Names.cs
+msgid "Frappe n'importe où sur la carte. Une seule par camp."
+msgstr "Strikes anywhere on the map. Only one per side."

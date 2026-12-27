@@ -380,7 +380,7 @@ public partial class Hud
         "[b]Réserve.[/b] Chaque vaisseau construit attend en réserve, dans le panneau au-dessus des groupes. Glisse-le sur la carte, près de tes bâtiments ou de tes vaisseaux de ligne, loin des bâtiments ennemis : " +
         "il arrive par l'hyperespace. Une escadrille arrive d'un bloc ; un clic droit sur sa carte les envoie tous au point de ralliement (clic droit sur la carte, station sélectionnée).",
         "[b]Construction.[/b] Autour de la station et des avant-postes. Un avant-poste se pose loin de la base, à 1 500 au moins de ta station et de tes autres avant-postes, là où un de tes vaisseaux tient la position, hors combat ; il ouvre une nouvelle zone de construction. " +
-        "Plateformes et docks se construisent aussi près de tes mines. Sélectionne une plateforme ou un avant-poste pour l'améliorer : chaque bâtiment s'améliore en même temps que les autres, sans file d'attente. " +
+        "Plateformes et docks se construisent aussi près de tes mines. Pour améliorer un bâtiment, sélectionne-le, ou clique sur le niveau affiché à côté de son bouton dans l'onglet Bâtiments : chaque bâtiment s'améliore en même temps que les autres, sans file d'attente. " +
         "Au niveau 4 (station niveau 3), une plateforme devient un bastion à quatre tourelles.",
         "[b]Collisions.[/b] Deux vaisseaux ennemis qui se percutent s'abîment tous les deux, d'autant plus qu'ils sont lourds et rapides ; les alliés s'écartent sans dommage. " +
         "Un vaisseau qui a perdu toutes ses tourelles fonce sur l'ennemi, moteurs à fond, et l'éperonne. Pour le garder, donne-lui un ordre de déplacement, ou la posture « Tenir » ou « Passive ».",

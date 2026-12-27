@@ -72,7 +72,8 @@ public partial class BattleScreen
     {
         // Under the ships, over the structures.
         wreckLayer = Layer(Depth.Ship - 1.2, "wrecks", DrawWrecks);
-        fumes = new Fumes { ZIndex = Depth.Z(Depth.Fx - 1) };
+        if (Assets.SmoothNow) wreckLayer.TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps;
+        fumes = new Fumes { ZIndex = Depth.Z(Depth.Fx - 1), TextureFilter = SpriteBatch.Filter };
         worldRoot.AddChild(fumes);
     }
 
@@ -437,7 +438,8 @@ public partial class BattleScreen
 
     /// <summary>
     /// Where a beam bites: the target's own pixels, white at the middle, in the beam's color around
-    /// it, those at the edge coming and going; sparks thrown back towards the ship that fires.
+    /// it, those at the edge coming and going, or, drawn smooth, a light that wavers; sparks thrown
+    /// back towards the ship that fires.
     /// </summary>
     void BeamEnd(CanvasItem g, Vector2 at, Entity target, Color color, double back, double z)
     {
@@ -445,7 +447,13 @@ public partial class BattleScreen
         var (s, c) = MathF.SinCos(known ? v!.Rotation : 0);
         var ps = (float)Math.Max(known ? v!.Scale : 1, 1.2 / z);
         var (ux, uy) = (new Vector2(c, s) * ps, new Vector2(-s, c) * ps);
-        for (var j = -2; j <= 2; j++)
+        if (Assets.SmoothNow)
+        {
+            var flare = ps * (0.85 + 0.3 * random.NextDouble());
+            Draw.Glow(g, at.X, at.Y, 9 * flare, color with { A = 0.75f }, z);
+            Draw.Glow(g, at.X, at.Y, 4 * flare, Colors.White, z);
+        }
+        else for (var j = -2; j <= 2; j++)
         {
             for (var i = -2; i <= 2; i++)
             {

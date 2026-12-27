@@ -182,6 +182,21 @@ public static class Draw
         else g.DrawLine(new Vector2((float)x0, (float)y0), new Vector2((float)x1, (float)y1), color, (float)width);
     }
 
+    /// <summary>A soft stroke: `color` along its middle, nothing `half` away on either side.</summary>
+    public static void Band(CanvasItem g, double x0, double y0, double x1, double y1, Color color, double half)
+    {
+        var (from, to) = (new Vector2((float)x0, (float)y0), new Vector2((float)x1, (float)y1));
+        var side = (to - from).Orthogonal().Normalized() * (float)half;
+        if (BatchOf(g) is { } b)
+        {
+            b.Band(from, to, side, color);
+            return;
+        }
+        var rim = color with { A = 0 };
+        g.DrawPolygon([from, to, to + side, from + side], [color, color, rim, rim]);
+        g.DrawPolygon([from, to, to - side, from - side], [color, color, rim, rim]);
+    }
+
     public static void Rect(CanvasItem g, double x, double y, double w, double h, Color color)
     {
         if (BatchOf(g) is { } b) b.Rect(new Rect2((float)x, (float)y, (float)w, (float)h), color);
@@ -339,6 +354,23 @@ public sealed class ShapeBatch
     {
         var t = (from - to).Orthogonal().Normalized() * width * 0.5f;
         Quad(from + t, to + t, to - t, from - t, color);
+    }
+
+    /// <summary>A stroke fading to nothing `side` away from its middle, both ways (Draw.Band).</summary>
+    public void Band(Vector2 from, Vector2 to, Vector2 side, Color color)
+    {
+        var i = Reserve(6, 12);
+        var rim = color with { A = 0 };
+        Point(from + side, rim);
+        Point(from, color);
+        Point(from - side, rim);
+        Point(to + side, rim);
+        Point(to, color);
+        Point(to - side, rim);
+        Tri(i, i + 1, i + 4);
+        Tri(i, i + 4, i + 3);
+        Tri(i + 1, i + 2, i + 5);
+        Tri(i + 1, i + 5, i + 4);
     }
 
     public void Rect(Rect2 r, Color color)

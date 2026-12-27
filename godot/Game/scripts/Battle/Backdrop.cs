@@ -174,15 +174,8 @@ public partial class Backdrop(BackdropKind kind, int seed, Vector2 mapMiddle) : 
             decor = new Sprite2D { Texture = Assets.Frame(d), Scale = new Vector2(0.6f, 0.6f), Modulate = new Color(1, 1, 1, 0.45f) };
             AddChild(decor);
         }
-        var key2 = Assets.Planet;
-        var size = (float)(PlanetSize / Assets.OpaqueSize(key2));
-        if (Assets.Frames(key2) > 1)
-        {
-            var a = new AnimatedSprite2D { SpriteFrames = Assets.Anim(key2, true, 8), Scale = new Vector2(size, size) };
-            a.Play();
-            planet = a;
-        }
-        else planet = new Sprite2D { Texture = Assets.Frame(key2), Scale = new Vector2(size, size) };
+        planet = PlanetView.Make();
+        planet.Scale = Vector2.One * (float)(PlanetSize / Assets.OpaqueSize(Assets.Planet));
         AddChild(planet);
     }
 
@@ -205,7 +198,7 @@ public partial class Backdrop(BackdropKind kind, int seed, Vector2 mapMiddle) : 
             .OrderBy(x => x.Item1);
         foreach (var (_, tile, p) in items)
         {
-            Add(tile >= 0 ? Tiled(shader, tile, c.Layout, paint, light) : p is not null ? Single(shader, p, c.Layout, paint, light) : BigPlanet(shader, c.Layout, light));
+            Add(tile >= 0 ? Tiled(shader, tile, c.Layout, paint, light) : p is not null ? Single(shader, p, c.Layout, paint, light) : BigPlanet(c.Layout));
         }
     }
 
@@ -297,12 +290,11 @@ public partial class Backdrop(BackdropKind kind, int seed, Vector2 mapMiddle) : 
         });
     }
 
-    Part BigPlanet(Shader shader, BackdropLayout layout, double light)
+    /// <summary>The planet of its recipe, whose sky is fully light: nothing darkens it.</summary>
+    static Part BigPlanet(BackdropLayout layout)
     {
-        var key = Assets.Planet;
-        var a = new AnimatedSprite2D { SpriteFrames = Assets.Anim(key, true, 8), Material = Look(shader, AsDrawn, Colors.Black, light) };
-        if (!Settings.Current.ReduceMotion) a.Play();
-        var size = BigPlanetSize / Assets.Frame(key).GetWidth();
+        var a = PlanetView.Make(turning: !Settings.Current.ReduceMotion);
+        var size = BigPlanetSize / Assets.Frame(Assets.Planet).GetWidth();
         var spot = layout.Spot + PlanetSpot;
         return new Part(a, (shift, zoom, view, _) =>
         {

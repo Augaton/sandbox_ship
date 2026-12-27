@@ -424,21 +424,12 @@ public partial class GalaxyScreen : Node
         AddChild(map);
         under = new DrawCanvas { OnDraw = DrawUnder };
         map.AddChild(under);
-        var key2 = Assets.Planet;
-        var frames = Assets.Frames(key2);
         foreach (var p in Galaxy.Planets)
         {
             var tint = Palette.Hex(Tints[p.Id % Tints.Length]);
-            Node2D sprite;
-            if (frames > 1)
-            {
-                var a = new AnimatedSprite2D { SpriteFrames = Assets.Anim(key2, true, 8), Modulate = tint };
-                a.Play();
-                // Each planet starts its rotation at a different frame.
-                a.Frame = p.Id * 11 % frames;
-                sprite = a;
-            }
-            else sprite = new Sprite2D { Texture = Assets.Frame(key2), Modulate = tint };
+            // Each planet starts its rotation elsewhere.
+            var sprite = PlanetView.Make(p.Id * 11 % 77 / 77.0);
+            sprite.Modulate = tint;
             map.AddChild(sprite);
             planets.Add(sprite);
             var emblem = new Sprite2D { Visible = false, Scale = new Vector2(0.6f, 0.6f) };

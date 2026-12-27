@@ -377,6 +377,7 @@ public partial class BattleScreen
         var material = new ShaderMaterial { Shader = shader };
         material.SetShaderParameter(ScaleParam, v.Scale);
         material.SetShaderParameter(SeedParam, (float)(e.Id * 0.37 % 10));
+        material.SetShaderParameter(SoftParam, Assets.SmoothNow);
         var sprite = new Sprite2D
         {
             Texture = Assets.Field(l.Key)!.Texture, Material = material, TextureFilter = CanvasItem.TextureFilterEnum.Linear,
@@ -774,7 +775,13 @@ public partial class BattleScreen
         if (on != fx.Cloaked)
         {
             fx.Cloaked = on;
-            foreach (var s in v.Hull) s.Material = on ? fx.Cloak : Assets.Plate(v.Look.Layers[0].Key);
+            for (var i = 0; i < v.Hull.Count; i++)
+            {
+                var key = v.Look.Layers[i].Key;
+                v.Hull[i].Material = on ? fx.Cloak : Assets.Plate(key);
+                // The ripple reads the texture as it is; the page's material finds the smooth drawing by itself.
+                if (v.Hull[i] is Sprite2D s) (s.Texture, s.TextureFilter) = on ? (Assets.Frame(key), Assets.Filter(key)) : (Assets.Plated(key), CanvasItem.TextureFilterEnum.ParentNode);
+            }
         }
         if (on) fx.Cloak!.SetShaderParameter(WaveParam, (float)(CloakWave * amp));
     }
@@ -799,8 +806,9 @@ public partial class BattleScreen
         }
         if (fx.Burner is null)
         {
-            fx.Burner = new DrawCanvas { OnDraw = c => PaintBurner(c, v, false) };
-            fx.BurnerGlow = new DrawCanvas { OnDraw = c => PaintBurner(c, v, true), Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } };
+            var filter = Assets.SmoothNow ? CanvasItem.TextureFilterEnum.Linear : CanvasItem.TextureFilterEnum.Nearest;
+            fx.Burner = new DrawCanvas { OnDraw = c => PaintBurner(c, v, false), TextureFilter = filter };
+            fx.BurnerGlow = new DrawCanvas { OnDraw = c => PaintBurner(c, v, true), TextureFilter = filter, Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } };
             v.Root.AddChild(fx.Burner);
             v.Root.AddChild(fx.BurnerGlow);
             // Where the engine is, under the hull.
@@ -1307,7 +1315,9 @@ public partial class BattleScreen
             for (var i = 0; i < n; i++)
             {
                 var (a, b) = (from.Lerp(at, (float)i / n), from.Lerp(at, (float)(i + 1) / n));
-                Draw.Line(g, a.X, a.Y, b.X, b.Y, Alpha(red, (0.03 + 0.52 * (i + 0.5) / n) * MarkBeam), Math.Max(0.8, 1.2 / z));
+                var (faint, wide) = (Alpha(red, (0.03 + 0.52 * (i + 0.5) / n) * MarkBeam), Math.Max(0.8, 1.2 / z));
+                if (Assets.SmoothNow) Draw.Band(g, a.X, a.Y, b.X, b.Y, faint, wide);
+                else Draw.Line(g, a.X, a.Y, b.X, b.Y, faint, wide);
             }
         }
         Strobe(g, at, red, MarkGlow * (0.85 + 0.15 * Math.Sin(t * 40)), MarkSize * 0.4, MarkSize * 5.5, z);

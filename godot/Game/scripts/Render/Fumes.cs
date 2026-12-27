@@ -176,6 +176,8 @@ public partial class Fumes : Node2D
 public sealed class SpriteBatch
 {
     static ImageTexture? sheet;
+    /// <summary>How the sheet is read: between its pixels when it is drawn soft.</summary>
+    public static CanvasItem.TextureFilterEnum Filter { get; private set; } = CanvasItem.TextureFilterEnum.Nearest;
     Vector2[] points = new Vector2[4096], uvs = new Vector2[4096];
     Color[] colors = new Color[4096];
     int[] indices = new int[6144];
@@ -184,7 +186,14 @@ public sealed class SpriteBatch
     /// <summary>The sheet's bytes made into a texture, on the main thread (Assets.Load).</summary>
     public static void Load(byte[] rgba)
     {
-        using var img = Image.CreateFromData(FxFrames.Width, FxFrames.Height, false, Image.Format.Rgba8, rgba);
+        // Drawn soft or in pixels as the game starts (Assets.Smooth): its size says which.
+        var fine = rgba.Length == FxFrames.Width * FxFrames.Height * 4 ? 1 : FxFrames.Fineness;
+        using var img = Image.CreateFromData(FxFrames.Width * fine, FxFrames.Height * fine, false, Image.Format.Rgba8, rgba);
+        if (fine > 1)
+        {
+            Filter = CanvasItem.TextureFilterEnum.LinearWithMipmaps;
+            img.GenerateMipmaps();
+        }
         sheet = ImageTexture.CreateFromImage(img);
         if (Core.Dev.Dump is string into) img.SavePng($"{into}/fx-sheet.png");
     }

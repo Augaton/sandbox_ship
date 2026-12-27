@@ -283,6 +283,7 @@ public partial class Menu
             else if (art is not null && Assets.Has(art))
             {
                 sprite = Assets.Frame(art);
+                TextureFilter = Assets.Filter(art);
                 var big = Math.Max(sprite.GetSize().X, sprite.GetSize().Y);
                 scale = Math.Max(1, (int)(256 / big));
             }

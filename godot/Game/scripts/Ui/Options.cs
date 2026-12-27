@@ -140,13 +140,13 @@ public static class Options
                     Changed();
                 });
                 Add("Fumée, feu et débris", effects, "Riches : pour une carte graphique dédiée.");
-                hulls = Chips("Contours des vaisseaux", ["Bruts", "Lissés"], s.SmoothHulls ? 1 : 0, focus, i =>
+                hulls = Chips("Style du dessin", ["Pixels", "Lisse"], s.SmoothHulls ? 1 : 0, focus, i =>
                 {
                     s.SmoothHulls = i == 1;
                     Render.Plating.Smooth();
                     Changed();
                 });
-                Add("Contours des vaisseaux", hulls, "Lissés : moins d'escaliers sur une coque de biais.");
+                Add("Style du dessin", hulls, "Pixels : plus léger. Le changement n'est complet qu'une fois le jeu relancé.");
                 turrets = TurretChips(Changed);
                 Turrets(turrets);
                 fog = Chips("Qualité du brouillard", ["Fine", "Allégée"], (int)s.Fog, focus, i =>
