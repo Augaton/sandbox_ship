@@ -69,9 +69,36 @@ public static partial class Snapshot
         replica.Winner = (flags & 4) != 0 ? r.ReadSide() : null;
         replica.LastDamage = r.ReadDouble();
         ReadMode(r, replica.Mode);
+        ReadHappening(r, replica);
         ReadSides(r, replica);
         ReadFields(r, replica);
         ReadTerrain(r, replica);
+    }
+
+    static Side? SideOrNone(BinaryReader r) =>
+        r.ReadVarint() is var id && id > 0 ? id - 1 <= Lobby.MaxSeats ? new Side(id - 1) : throw new InvalidDataException($"Camp inconnu : {id - 1}") : null;
+
+    static int HappeningValue(BinaryReader r) =>
+        r.ReadVarint() is var v && v is >= 0 and <= Happenings.MaxValue ? v : throw new InvalidDataException($"Valeur {v}");
+
+    static void ReadHappening(BinaryReader r, World replica)
+    {
+        var kind = r.ReadEnum<HappeningKind>();
+        var h = replica.Happening ??= new HappeningState();
+        if (kind == HappeningKind.None)
+        {
+            (h.Kind, h.Begun, h.Contested, h.Claim, h.Progress, h.Cargo) = (kind, false, false, null, 0, -1);
+            return;
+        }
+        var flags = r.ReadByte();
+        h.Kind = kind;
+        (h.Begun, h.Contested) = ((flags & 1) != 0, (flags & 2) != 0);
+        (h.X, h.Y, h.GoalX, h.GoalY) = (Finite(r), Finite(r), Finite(r), Finite(r));
+        h.Until = r.ReadDouble() is var until && double.IsFinite(until) ? until : throw new InvalidDataException("Événement mal formé");
+        h.Value = HappeningValue(r);
+        h.Claim = SideOrNone(r);
+        h.Progress = Math.Clamp(Finite(r), 0, 1);
+        h.Cargo = r.ReadVarint() - 1;
     }
 
     /// <summary>After the shots (see WriteTail): the beams, the zones, the strikes, the events.</summary>
@@ -758,6 +785,7 @@ public static partial class Snapshot
         Tag.FlagshipLost => new FlagshipLost(r.ReadSide(), r.ReadSingle(), r.ReadSingle()),
         Tag.ClockWarning => new ClockWarning(r.ReadSingle()),
         Tag.Collided => new Collided(Finite(r), Finite(r), r.ReadVarint(), r.ReadVarint(), Amount(r)),
+        Tag.HappeningNews => new HappeningNews(r.ReadEnum<HappeningKind>(), r.ReadEnum<HappeningPhase>(), Finite(r), Finite(r), HappeningValue(r), SideOrNone(r)),
         Tag.Intercepted => new Intercepted(r.ReadSingle(), r.ReadSingle(), r.ReadSide()),
         Tag.Promoted => new Promoted(r.ReadVarint(), r.ReadSide(), r.ReadByte() is var rank && rank is >= 1 and <= Veterans.MaxRank ? rank : throw new InvalidDataException($"Rang {rank}")),
         Tag.CrewNews => new CrewNews(r.ReadVarint(), r.ReadSide(), Crew(r), r.ReadEnum<CrewFate>()),

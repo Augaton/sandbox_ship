@@ -91,7 +91,9 @@ public static class Modes
     public static bool AnyColossus(BattleMode mode) => AllowsRaid(mode) || Quarry(mode);
 
     /// <summary>Whether the set-up calls for the Errants' side (3): survival's waves, the hunt's colossus, or a raid turned on.</summary>
-    public static bool UsesErrant(SkirmishOptions o) => o.Mode == BattleMode.Survival || Quarry(o.Mode) || (o.Raid && AllowsRaid(o.Mode));
+    public static bool UsesErrant(SkirmishOptions o) => o.Mode == BattleMode.Survival || Quarry(o.Mode) || (o.Raid && AllowsRaid(o.Mode)) || (o.Events && AllowsEvents(o.Mode));
+
+    public static bool AllowsEvents(BattleMode mode) => mode is BattleMode.Standard or BattleMode.Regicide or BattleMode.ColossusHunt;
 
     /// <summary>Whether sides earn credits: from their station, their mines and the ships they bring down. Not in attrition.</summary>
     public static bool HasEconomy(BattleMode mode) => mode != BattleMode.Attrition;
@@ -197,7 +199,7 @@ public static class Modes
     /// colossus, the convoy's transport. Out of sight, a replica gets it by its place and its hull (Snapshot).
     /// </summary>
     public static bool Known(World world, Entity e) =>
-        e.Kind == EntityKind.Ship && (world.Mode.Flagships.ContainsValue(e.Id) || e.Id == world.Mode.Convoy
+        e.Kind == EntityKind.Ship && (Happenings.Known(world, e) || world.Mode.Flagships.ContainsValue(e.Id) || e.Id == world.Mode.Convoy
             || (Quarry(world.Mode.Kind) && e.Type == "colossus" && e.Race == Faction.Errant));
 
     /// <summary>Ships the mode's AI keeps for itself, out of the standard AI's errands (waves, escorts): a flagship and its escort, the convoy's transport.</summary>
@@ -210,11 +212,12 @@ public static class Modes
     }
 
     /// <summary>A ship whose loss loses the battle (a flagship, the convoy's transport): out of guns, it is not thrown at a foe unless told to.</summary>
-    public static bool Precious(World world, Entity e) => world.Mode.Flagships.ContainsValue(e.Id) || e.Id == world.Mode.Convoy;
+    public static bool Precious(World world, Entity e) => Happenings.Known(world, e) || world.Mode.Flagships.ContainsValue(e.Id) || e.Id == world.Mode.Convoy;
 
     /// <summary>A ship or structure down, before it leaves the world: what the mode counts of it.</summary>
     public static void Downed(World world, Entity e)
     {
+        Happenings.Downed(world, e);
         if (world.Mode.Kind == BattleMode.Survival) Survival.Downed(world, e);
         else if (world.Mode.Kind == BattleMode.ColossusHunt) ColossusHunt.Downed(world, e);
     }
@@ -222,6 +225,7 @@ public static class Modes
     /// <summary>After each of its thoughts, what a skirmish AI does for the mode.</summary>
     public static void Think(World world, FactionState f)
     {
+        Happenings.Think(world, f);
         switch (world.Mode.Kind)
         {
             case BattleMode.Survival: Survival.Think(world, f); break;

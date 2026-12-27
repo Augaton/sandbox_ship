@@ -59,7 +59,7 @@ public static partial class Snapshot
     /// 23: two hulls that hit each other (Collided), and a ship of the viewer's that rams, in its stance's byte.
     /// 24: the rammer (a ship class).
     /// </summary>
-    public const ushort Version = 24;
+    public const ushort Version = 25;
     /// <summary>In a stance's byte: the ship is falling back to be repaired (Mending). The flags have no bit left, and few ships are.</summary>
     const byte MendingBit = 0x80;
     /// <summary>In a stance's byte too: the ship is out of guns and rams (Ramming).</summary>
@@ -106,7 +106,7 @@ public static partial class Snapshot
     {
         Destroyed = 1, Hit, Built, Delivered, Researched, AbilityUsed, StrikeLanded, Rebuilt, Victory, RaidWon, LanceOnline,
         WaveIncoming, WaveCleared, BeaconTaken, BeaconLost, FlagshipLost, ClockWarning, Intercepted, Promoted, CrewNews,
-        Collided,
+        Collided, HappeningNews,
     }
 
     /// <summary>
@@ -118,7 +118,7 @@ public static partial class Snapshot
     /// </summary>
     public static bool Vital(World world, SimEvent ev) => ev switch
     {
-        Victory or RaidWon or WaveIncoming or WaveCleared or BeaconTaken or BeaconLost or FlagshipLost or ClockWarning or LanceOnline => true,
+        Victory or RaidWon or HappeningNews or WaveIncoming or WaveCleared or BeaconTaken or BeaconLost or FlagshipLost or ClockWarning or LanceOnline => true,
         Destroyed d => d.EntityType == "station",
         AbilityUsed a => a.Id == AbilityId.StarLance,
         Built b => world.Entities.Get(b.Id) is { Type: "starLance" },
@@ -163,6 +163,7 @@ public static partial class Snapshot
         var mode = ModeBytes(world.Mode);
         w.Write7BitEncodedInt(mode.Length);
         w.Write(mode);
+        WriteHappening(world.Happening, w);
         WriteSides(world, viewer, w);
         w.Write7BitEncodedInt(world.Fields.Count);
         foreach (var f in world.Fields)
@@ -174,6 +175,22 @@ public static partial class Snapshot
             w.Write7BitEncodedInt(f.MineId ?? -1);
         }
         WriteTerrain(world, w, whole);
+    }
+
+    static void WriteHappening(HappeningState? h, BinaryWriter w)
+    {
+        w.Write((byte)(h?.Kind ?? HappeningKind.None));
+        if (h is null || h.Kind == HappeningKind.None) return;
+        w.Write((byte)((h.Begun ? 1 : 0) | (h.Contested ? 2 : 0)));
+        w.Write((float)h.X);
+        w.Write((float)h.Y);
+        w.Write((float)h.GoalX);
+        w.Write((float)h.GoalY);
+        w.Write(h.Until);
+        w.Write7BitEncodedInt(h.Value);
+        w.Write7BitEncodedInt(h.Claim is Side c ? c.Id + 1 : 0);
+        w.Write((float)h.Progress);
+        w.Write7BitEncodedInt(h.Cargo + 1);
     }
 
     /// <summary>
@@ -821,7 +838,7 @@ public static partial class Snapshot
         AbilityUsed a => a.Id == AbilityId.StarLance || Allies(world, a.Side, viewer) || shown.Contains(a.EntityId),
         // A siege shell's burst only for its gun's team, even in the fog, and where the team sees it: not what it hit.
         StrikeLanded { Strike: { Kind: StrikeKind.Shell } s } => Allies(world, s.Side, viewer) || sight.Sees(s.X, s.Y),
-        StrikeLanded or Victory or RaidWon => true,
+        StrikeLanded or Victory or RaidWon or HappeningNews => true,
         // The battle modes' news: waves, beacons, flagships and the assault's clock are everyone's.
         WaveIncoming or WaveCleared or BeaconTaken or BeaconLost or FlagshipLost or ClockWarning => true,
         Rebuilt r => Allies(world, r.Side, viewer),
@@ -953,6 +970,15 @@ public static partial class Snapshot
             case ClockWarning cw:
                 w.Write((byte)Tag.ClockWarning);
                 w.Write((float)cw.Left);
+                break;
+            case HappeningNews n:
+                w.Write((byte)Tag.HappeningNews);
+                w.Write((byte)n.Kind);
+                w.Write((byte)n.Phase);
+                w.Write((float)n.X);
+                w.Write((float)n.Y);
+                w.Write7BitEncodedInt(n.Value);
+                w.Write7BitEncodedInt(n.Side is Side by ? by.Id + 1 : 0);
                 break;
             case Collided c:
                 w.Write((byte)Tag.Collided);

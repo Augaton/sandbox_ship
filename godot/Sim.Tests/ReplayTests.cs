@@ -214,11 +214,14 @@ public class ReplayTests
         // it and under format 3, the file is one of the last version, whose waves were the usual.
         var usual = Bytes(100);
         var at = Enumerable.Range(0, usual.Length).First(i => usual[i] != fierce[i]);
-        var format3 = Format4(usual[..at].Concat(usual[(at + 4)..]).ToArray());
+        var format3 = Format4(usual[..at].Concat(usual[(at + 5)..]).ToArray());
         BitConverter.GetBytes(3).CopyTo(format3, 4);
         var old = Replays.Read(new MemoryStream(format3));
         Assert.Equal((100, BattleMode.Survival, 5), (old.Options.WaveStrength, old.Options.Mode, old.Options.Seed));
         Assert.Equal(Replays.Read(new MemoryStream(usual)).Commands.Count, old.Commands.Count);
+        var format5 = usual[..(at + 4)].Concat(usual[(at + 5)..]).ToArray();
+        BitConverter.GetBytes(5).CopyTo(format5, 4);
+        Assert.False(Replays.Read(new MemoryStream(format5)).Options.Events);
     }
 
     [Fact]

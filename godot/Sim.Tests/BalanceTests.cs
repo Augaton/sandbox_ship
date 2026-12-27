@@ -22,6 +22,7 @@ public class BalanceTests(ITestOutputHelper output)
         Enum.TryParse<TerrainDensity>(Environment.GetEnvironmentVariable("TERRAIN"), true, out var t) ? t : TerrainDensity.None;
     /// <summary>Whether every measured game has the raid's colossus, where its mode allows one: RAID=1.</summary>
     internal static readonly bool Raid = Environment.GetEnvironmentVariable("RAID") == "1";
+    internal static readonly bool Events = Environment.GetEnvironmentVariable("EVENTS") == "1";
 
     [Measure("BALANCE")]
     public void Measures_the_factions_against_each_other()
@@ -61,7 +62,7 @@ public class BalanceTests(ITestOutputHelper output)
     /// <summary>One skirmish between two AIs: who won, when, what got built and how fast each side grew.</summary>
     static (Faction A, Faction B, int Seed, Faction? Winner, double Time, Dictionary<string, int> Built, List<Pace.Track> Tracks) Play(Faction a, Faction b, int seed)
     {
-        var w = Scenario.CreateSkirmish(new SkirmishOptions { Player = a, Enemies = [b], EnemyAI = true, Seed = seed * 101, Terrain = Terrain, Raid = Raid });
+        var w = Scenario.CreateSkirmish(new SkirmishOptions { Player = a, Enemies = [b], EnemyAI = true, Seed = seed * 101, Terrain = Terrain, Raid = Raid, Events = Events });
         w.Factions[a].AI = Worlds.NewAI();
         w.Factions[a].AutoAbilities = true;
         var tracks = new Dictionary<Side, Pace.Track> { [a] = new(), [b] = new() };

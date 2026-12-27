@@ -31,10 +31,10 @@ public abstract record LobbyRequest
 /// <summary>A lobby's map and rules: everything but its mode and its seats; whether it takes spectators, offers the direct link, and its terrain.</summary>
 public sealed record LobbySettings(MapKind Map, MapSize Size, int Seed, bool Raid, bool Fog, int ZoneTarget, int AssaultMinutes, bool Spectators = true,
     bool Direct = false, TerrainDensity Terrain = TerrainDensity.Light, int Credits = (int)Scenario.StartCredits, int WaveStrength = 100, int Peace = 10,
-    FleetCap FleetCap = FleetCap.Normal, NomadLevel Nomads = NomadLevel.Few, bool Control = true)
+    FleetCap FleetCap = FleetCap.Normal, NomadLevel Nomads = NomadLevel.Few, bool Control = true, bool Events = true)
 {
     public static LobbySettings Of(Lobby l) =>
-        new(l.Map, l.Size, l.Seed, l.Raid, l.Fog, l.ZoneTarget, l.AssaultMinutes, l.Spectators, l.Direct, l.Terrain, l.Credits, l.WaveStrength, l.Peace, l.FleetCap, l.Nomads, l.Control);
+        new(l.Map, l.Size, l.Seed, l.Raid, l.Fog, l.ZoneTarget, l.AssaultMinutes, l.Spectators, l.Direct, l.Terrain, l.Credits, l.WaveStrength, l.Peace, l.FleetCap, l.Nomads, l.Control, l.Events);
 
     /// <summary>
     /// The map and the rules this lobby's mode starts with, on the same seed. Who may watch and the
@@ -117,8 +117,8 @@ public static class LobbyRules
                 return leads && At(s.Seat) is { } one && At(s.With) is { } other && l.Swap(one, other);
             case LobbyRequest.Settings { Values: var v }:
                 if (!leads || !v.Sane) return false;
-                (l.Map, l.Size, l.Seed, l.Raid, l.Fog, l.ZoneTarget, l.AssaultMinutes, l.Spectators, l.Terrain, l.Credits, l.WaveStrength, l.Peace, l.FleetCap, l.Nomads, l.Control) =
-                    (v.Map, v.Size, v.Seed, v.Raid, v.Fog, v.ZoneTarget, v.AssaultMinutes, v.Spectators, v.Terrain, v.Credits, v.WaveStrength, v.Peace, v.FleetCap, v.Nomads, v.Control);
+                (l.Map, l.Size, l.Seed, l.Raid, l.Fog, l.ZoneTarget, l.AssaultMinutes, l.Spectators, l.Terrain, l.Credits, l.WaveStrength, l.Peace, l.FleetCap, l.Nomads, l.Control, l.Events) =
+                    (v.Map, v.Size, v.Seed, v.Raid, v.Fog, v.ZoneTarget, v.AssaultMinutes, v.Spectators, v.Terrain, v.Credits, v.WaveStrength, v.Peace, v.FleetCap, v.Nomads, v.Control, v.Events);
                 // The direct link shows the host's address: its own consent, never a player's, leader or not.
                 if (peer == Lobby.Host) l.Direct = v.Direct;
                 l.Fit();

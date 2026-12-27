@@ -74,6 +74,7 @@ public sealed class Lobby
     public int Seed { get; set; } = 1;
     /// <summary>A neutral colossus to raid, where the mode has one (HasRaid).</summary>
     public bool Raid { get; set; } = true;
+    public bool Events { get; set; } = true;
     /// <summary>The battle's terrain (Terrain.cs), in the battles that have it (HasTerrain).</summary>
     public TerrainDensity Terrain { get; set; } = TerrainDensity.Light;
     /// <summary>Fog of war, in the battles that have it (HasFog).</summary>
@@ -134,6 +135,8 @@ public sealed class Lobby
     public bool TeamsLocked => Mode == LobbyMode.Survival;
     [JsonIgnore]
     public bool HasRaid => Mode is not (LobbyMode.Campaign or LobbyMode.Sandbox) && Modes.AllowsRaid(Rules);
+    [JsonIgnore]
+    public bool HasEvents => Mode is not (LobbyMode.Campaign or LobbyMode.Sandbox) && Modes.AllowsEvents(Rules);
     /// <summary>
     /// The battles where every side starts on even terms: an assault has its fortress and its
     /// bridgehead, survival its records, the sandbox and the campaign their own credits.
@@ -335,7 +338,7 @@ public sealed class Lobby
     public SkirmishOptions Skirmish() => new()
     {
         Mode = Rules, ZoneTarget = ZoneTarget, AssaultMinutes = AssaultMinutes, Slots = Slots(), Seed = Seed, Map = Map, Size = Size,
-        Fog = HasFog && Fog, Raid = HasRaid && Raid, Terrain = HasTerrain ? Terrain : TerrainDensity.None,
+        Fog = HasFog && Fog, Raid = HasRaid && Raid, Events = HasEvents && Events, Terrain = HasTerrain ? Terrain : TerrainDensity.None,
         Credits = HasCredits ? Credits : Scenario.StartCredits, WaveStrength = Mode is LobbyMode.Survival or LobbyMode.Attrition ? WaveStrength : 100,
     };
 
