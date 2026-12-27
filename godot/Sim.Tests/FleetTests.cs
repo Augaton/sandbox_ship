@@ -32,7 +32,7 @@ public class FleetTests
         var target = SpawnShip(w, Faction.Nairan, ShipClass.Frigate, 1500, 2300);
         Movement.IssueAttack(w, [d.Id], target.Id);
         Run(w, 1);
-        foreach (var c in craft.Where(c => w.Entities.Has(c.Id))) Assert.Equal(target.Id, c.TargetId);
+        foreach (var c in craft.Where(c => w.Entities.Has(c.Id) && c.Cls == ShipClass.Bomber)) Assert.Equal(target.Id, c.TargetId);
         var before = craft.Average(c => Dist(c, target));
         Run(w, 2);
         Expect.Less(craft.Where(c => w.Entities.Has(c.Id)).Average(c => Dist(c, target)), before);

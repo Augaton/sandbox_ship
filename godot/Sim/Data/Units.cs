@@ -288,7 +288,7 @@ public static class Ships
         [ShipClass.Bomber] = new(ShipClass.Bomber, "Bombardier", SizeClass.Small,
             Hull: 70, Shield: 0, ShieldRegen: 0, Speed: 190, Accel: 260, TurnRate: 3.5, Radius: 12,
             FromHangar: false, Cost: 450, BuildTime: 15, MinStationLevel: 1,
-            Weapons: [Weapons.Torpedo with { Range = 260, Damage = 30, Cooldown = 3, Mult = new SizeMult(Small: 0.2, Large: 1.5, Structure: 1.8) }],
+            Weapons: [Weapons.Torpedo with { Range = 260, Damage = 30, Cooldown = 5.8, Burst = 2, BurstGap = 0.2, Mult = new SizeMult(Small: 0.2, Large: 1.5, Structure: 1.8) }],
             Squad: 3),
         [ShipClass.Support] = new(ShipClass.Support, "Soutien", SizeClass.Medium,
             Hull: 220, Shield: 80, ShieldRegen: 4, Speed: 120, Accel: 120, TurnRate: 2, Radius: 18,
@@ -344,8 +344,8 @@ public static class Ships
             // the shield generator on the island.
             Hardpoints: [
                 new(HardpointRole.Turret, 50, 0, Hull: 250, Radius: 8, Weapons: [Weapons.Flak]),
-                new(HardpointRole.Hangar, 32, -28, Hull: 450, Radius: 10, Hangar: CarrierHangar with { Cap = 8, Interval = 17.5 }),
-                new(HardpointRole.Hangar, 32, 28, Hull: 450, Radius: 10, Hangar: CarrierHangar with { Cap = 8, Interval = 17.5 }),
+                new(HardpointRole.Hangar, 32, -28, Hull: 450, Radius: 10, Hangar: CarrierHangar with { Cap = 7, Interval = 26 }),
+                new(HardpointRole.Hangar, 32, 28, Hull: 450, Radius: 10, Hangar: CarrierHangar with { Cap = 7, Interval = 26 }),
                 new(HardpointRole.Shield, -35, 0, Hull: 350, Radius: 8),
                 new(HardpointRole.Engine, -55, -28),
                 new(HardpointRole.Engine, -55, 28),
