@@ -369,7 +369,9 @@ public partial class Menu
     (bool Wide, bool Low) lobbyRoom;
 
     /// <summary>The seats' column; what the chat keeps under them at least; the map's plate; the names of the rules.</summary>
-    const float SeatsWidth = 340, ChatRoom = 116, MapWidth = 400, MapHeight = 258, RuleName = 116;
+    const float SeatsWidth = 340, ChatRoom = 116, MapWidth = 400, RuleName = 116;
+    /// <summary>The map's height: a short window keeps the room the rules need under it.</summary>
+    float MapHeight => lobbyRoom.Low ? 242 : 258;
 
     /// <summary>Whether the seats stand beside the map and the rules, or over them in a narrow window; whether it is a short one, whose rules stand closer.</summary>
     (bool Wide, bool Low) LobbyRoom => (WidthOf(Screen.Lobby) >= Wide, root.Size.Y < 760);
@@ -397,7 +399,7 @@ public partial class Menu
         left.AddThemeConstantOverride("separation", 10);
         PlayersPane(l, shown, left);
 
-        right.AddThemeConstantOverride("separation", lobbyRoom.Low ? 10 : 16);
+        right.AddThemeConstantOverride("separation", lobbyRoom.Low ? 4 : 16);
         var top = new HBoxContainer();
         top.AddThemeConstantOverride("separation", 16);
         top.AddChild(MapPane(l, shown));
@@ -408,7 +410,7 @@ public partial class Menu
         if (lobbyRoom.Wide)
         {
             stack = new VBoxContainer();
-            stack.AddThemeConstantOverride("separation", lobbyRoom.Low ? 10 : 16);
+            stack.AddThemeConstantOverride("separation", lobbyRoom.Low ? 4 : 16);
             right.AddChild(ruleList = Rolling(stack));
             ruleList.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
         }
@@ -965,7 +967,7 @@ public partial class Menu
 
         var pane = new VBoxContainer();
         pane.AddThemeConstantOverride("separation", 0);
-        var head = new HBoxContainer { CustomMinimumSize = new Vector2(0, 32) };
+        var head = new HBoxContainer { CustomMinimumSize = new Vector2(0, lobbyRoom.Low ? 28 : 32) };
         head.AddThemeConstantOverride("separation", 12);
         head.AddChild(Head("Règles"));
         var count = UiTheme.Text(!Leads ? "Choisies par l'hôte" : changed == 0 ? "Toutes par défaut" : changed == 1 ? "1 réglage changé, en ambre" : $"{changed} réglages changés, en ambre", Palette.Muted);
@@ -982,7 +984,7 @@ public partial class Menu
         foreach (var rule in rules)
         {
             pane.AddChild(new ColorRect { Color = Palette.Hex(0x1f2a39), CustomMinimumSize = new Vector2(0, 1), MouseFilter = Control.MouseFilterEnum.Ignore });
-            var row = new HBoxContainer { CustomMinimumSize = new Vector2(0, lobbyRoom.Low ? 33 : 39) };
+            var row = new HBoxContainer { CustomMinimumSize = new Vector2(0, lobbyRoom.Low ? 32 : 39) };
             row.AddThemeConstantOverride("separation", 12);
             var name = UiTheme.Text(rule.Name, size: 16);
             name.CustomMinimumSize = new Vector2(RuleName, 0);
