@@ -242,6 +242,8 @@ public partial class BattleScreen
             PaintTransients(g, fxList);
             PaintSparks(g);
         });
+        // Hulls drawn apart from their own material: a swarm withering, a jump's hologram.
+        if (Assets.SmoothNow) transientsFx.TextureFilter = jumps.TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps;
         transientsTop = Layer(Depth.Overlay, "transients", g => PaintTransients(g, topList));
         overlay = Layer(Depth.Overlay, "overlay", DrawOverlay);
         BuildModeView();
@@ -1041,10 +1043,12 @@ public partial class BattleScreen
         sparkList.RemoveRange(kept, sparkList.Count - kept);
         if (sparkList.Count == 0) return;
         var tex = Assets.Frame("ph-spark");
+        var r = tex.GetWidth() / 2f;
         foreach (var (x, y, start) in sparkList)
         {
             var k = Math.Max(0, (now - start) / SparkMs);
-            Draw.Sprite(g, tex, x, y, 0, 1.5 - k, new Color(1, 1, 1, (float)(1 - k)));
+            if (Assets.SmoothNow) Draw.Dot(g, new Vector2((float)x, (float)y), new Vector2(r * (float)(1.5 - k), 0), new Vector2(0, r * (float)(1.5 - k)), new Color(1, 1, 1, (float)(1 - k)), 0.15f);
+            else Draw.Sprite(g, tex, x, y, 0, 1.5 - k, new Color(1, 1, 1, (float)(1 - k)));
         }
     }
 

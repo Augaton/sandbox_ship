@@ -110,6 +110,32 @@ public static class Draw
         else Disc(g, x, y, r * 0.5, color with { A = color.A * 0.5f }, zoom);
     }
 
+    /// <summary>A bit of an effect, a spark, an ember, a pixel of light, `size` across: a square in pixels, a round light as strong in the smooth drawing.</summary>
+    public static void Bit(CanvasItem g, double x, double y, double size, Color color)
+    {
+        if (Assets.SmoothNow) Dot(g, new Vector2((float)x, (float)y), new Vector2((float)size, 0), new Vector2(0, (float)size), color);
+        else Rect(g, x - size / 2, y - size / 2, size, size, color);
+    }
+
+    /// <summary>
+    /// A small light, an ellipse of half axes `ux` and `uy`: `color` over the `core` share of it, nothing
+    /// at its rim. Lights a radius apart add up to an even one: a grid of them shows no cells. Batched
+    /// only, for the many; a plain disc on a canvas without a batch.
+    /// </summary>
+    public static void Dot(CanvasItem g, Vector2 c, Vector2 ux, Vector2 uy, Color color, float core = 0)
+    {
+        if (color.A <= 0.004f) return;
+        if (BatchOf(g) is { } b) b.Dot(c, ux, uy, color, core);
+        else Disc(g, c.X, c.Y, ux.Length() * 0.6, color, 1);
+    }
+
+    /// <summary>A stroke of light `width` wide, `end` its color at its far end if it changes: hard-edged in pixels, fading to its sides in the smooth drawing.</summary>
+    public static void Stroke(CanvasItem g, double x0, double y0, double x1, double y1, Color color, double width, Color? end = null)
+    {
+        if (Assets.SmoothNow) Band(g, x0, y0, x1, y1, color, width, end);
+        else Line(g, x0, y0, x1, y1, color, width);
+    }
+
     /// <summary>A soft band of light between two radii: nothing at `r0` and `r1`, `color` at `mid`. Batched only.</summary>
     public static void GlowRing(CanvasItem g, double x, double y, double r0, double mid, double r1, Color color, double zoom)
     {
@@ -182,19 +208,20 @@ public static class Draw
         else g.DrawLine(new Vector2((float)x0, (float)y0), new Vector2((float)x1, (float)y1), color, (float)width);
     }
 
-    /// <summary>A soft stroke: `color` along its middle, nothing `half` away on either side.</summary>
-    public static void Band(CanvasItem g, double x0, double y0, double x1, double y1, Color color, double half)
+    /// <summary>A soft stroke: `color` along its middle, going to `end` if given, nothing `half` away on either side.</summary>
+    public static void Band(CanvasItem g, double x0, double y0, double x1, double y1, Color color, double half, Color? end = null)
     {
         var (from, to) = (new Vector2((float)x0, (float)y0), new Vector2((float)x1, (float)y1));
         var side = (to - from).Orthogonal().Normalized() * (float)half;
         if (BatchOf(g) is { } b)
         {
-            b.Band(from, to, side, color);
+            b.Band(from, to, side, color, end ?? color);
             return;
         }
-        var rim = color with { A = 0 };
-        g.DrawPolygon([from, to, to + side, from + side], [color, color, rim, rim]);
-        g.DrawPolygon([from, to, to - side, from - side], [color, color, rim, rim]);
+        var last = end ?? color;
+        Color[] colors = [color, last, last with { A = 0 }, color with { A = 0 }];
+        g.DrawPolygon([from, to, to + side, from + side], colors);
+        g.DrawPolygon([from, to, to - side, from - side], colors);
     }
 
     public static void Rect(CanvasItem g, double x, double y, double w, double h, Color color)
@@ -330,6 +357,29 @@ public sealed class ShapeBatch
         }
     }
 
+    /// <summary>The corners of a small light, enough to pass for round at its size.</summary>
+    static readonly Vector2[] Round = [.. Enumerable.Range(0, 8).Select(k => new Vector2(Mathf.Cos(k * Mathf.Tau / 8), Mathf.Sin(k * Mathf.Tau / 8)))];
+
+    /// <summary>A small light (Draw.Dot): its middle, a ring round its core if it has one, its rim.</summary>
+    public void Dot(Vector2 c, Vector2 ux, Vector2 uy, Color color, float core)
+    {
+        var n = Round.Length;
+        var rings = core > 0 ? 2 : 1;
+        var i = Reserve(1 + rings * n, n * (rings == 2 ? 9 : 3));
+        Point(c, color);
+        if (core > 0) foreach (var d in Round) Point(c + (ux * d.X + uy * d.Y) * core, color);
+        var rim = color with { A = 0 };
+        foreach (var d in Round) Point(c + ux * d.X + uy * d.Y, rim);
+        for (var k = 0; k < n; k++)
+        {
+            var (a, b) = (i + 1 + k, i + 1 + (k + 1) % n);
+            Tri(i, a, b);
+            if (rings == 1) continue;
+            Tri(a, a + n, b + n);
+            Tri(a, b + n, b);
+        }
+    }
+
     /// <summary>Three rings of points, the middle one alone lit (Draw.GlowRing).</summary>
     public void GlowRing(Vector2 c, float r0, float mid, float r1, Color color, int n)
     {
@@ -361,16 +411,16 @@ public sealed class ShapeBatch
     }
 
     /// <summary>A stroke fading to nothing `side` away from its middle, both ways (Draw.Band).</summary>
-    public void Band(Vector2 from, Vector2 to, Vector2 side, Color color)
+    public void Band(Vector2 from, Vector2 to, Vector2 side, Color color, Color end)
     {
         var i = Reserve(6, 12);
-        var rim = color with { A = 0 };
+        var (rim, far) = (color with { A = 0 }, end with { A = 0 });
         Point(from + side, rim);
         Point(from, color);
         Point(from - side, rim);
-        Point(to + side, rim);
-        Point(to, color);
-        Point(to - side, rim);
+        Point(to + side, far);
+        Point(to, end);
+        Point(to - side, far);
         Tri(i, i + 1, i + 4);
         Tri(i, i + 4, i + 3);
         Tri(i + 1, i + 2, i + 5);

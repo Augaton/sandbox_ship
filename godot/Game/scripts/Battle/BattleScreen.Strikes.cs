@@ -52,6 +52,14 @@ public partial class BattleScreen
     static double Bay(int gx, int gy) => (Bayer[((gy & 3) << 2) | (gx & 3)] + 0.5) / 16;
     static Color RampAt(double h, int gx, int gy) => Ramp[Math.Clamp((int)Math.Floor(Math.Clamp(h, 0, 1) * 7 + Bay(gx, gy)), 0, 7)];
 
+    /// <summary>The ramp without its steps, for the smooth drawing.</summary>
+    static Color RampOf(double h)
+    {
+        var v = Math.Clamp(h, 0, 1) * 7;
+        var i = Math.Min(6, (int)v);
+        return Ramp[i].Lerp(Ramp[i + 1], (float)(v - i));
+    }
+
     /// <summary>An integer hash in [0, 1): what flickers in every cell, every frame.</summary>
     static double Ih(int x, int y, int t)
     {
@@ -73,10 +81,10 @@ public partial class BattleScreen
 
     /// <summary>
     /// The cells' helpers, as the workshop has them: the hash, the dither, the ramp. With `soft`, the
-    /// smooth drawing (Assets.SmoothNow), what they draw is continuous: no cells, no dither.
+    /// smooth drawing (Assets.SmoothNow), what they draw is continuous: no cells, no dither. The shader
+    /// that takes them declares it.
     /// </summary>
     const string CellLib = """
-        uniform bool soft = false;
         float ih(int x, int y, int t) {
             uint h = uint(x) * 374761393u + uint(y) * 668265263u + uint(t) * 1274126177u;
             h = (h ^ (h >> 13u)) * 1103515245u;
@@ -119,6 +127,7 @@ public partial class BattleScreen
     const string ZoneShader = """
         shader_type canvas_item;
         render_mode blend_premul_alpha;
+        uniform bool soft = false;
         uniform vec2 center;
         uniform float radius = 420.0;
         uniform float cell = 3.0;
@@ -198,6 +207,7 @@ public partial class BattleScreen
     const string ColumnShader = """
         shader_type canvas_item;
         render_mode blend_add;
+        uniform bool soft = false;
         uniform int n = 100;
         uniform int m = 1;
         uniform float cell = 3.0;
@@ -244,6 +254,7 @@ public partial class BattleScreen
     const string BeamShader = """
         shader_type canvas_item;
         render_mode blend_add;
+        uniform bool soft = false;
         uniform int n = 600;
         uniform int m = 22;
         uniform float cell = 2.0;
@@ -304,7 +315,7 @@ public partial class BattleScreen
         uniform float heat = 0.0;
         uniform float clock = 0.0;
         void fragment() {
-            vec2 px = soft ? UV / TEXTURE_PIXEL_SIZE : pixel(UV, TEXTURE_PIXEL_SIZE);
+            vec2 px = pixel(UV, TEXTURE_PIXEL_SIZE);
             float d = DIST(px);
             vec2 s = px - MARGIN;
             int x = int(floor(s.x)), y = int(floor(s.y));
@@ -349,7 +360,7 @@ public partial class BattleScreen
         uniform vec2 nrm = vec2(0.0, 1.0);
         uniform float hw = 2.0;
         void fragment() {
-            vec2 px = soft ? UV / TEXTURE_PIXEL_SIZE : pixel(UV, TEXTURE_PIXEL_SIZE);
+            vec2 px = pixel(UV, TEXTURE_PIXEL_SIZE);
             float d = DIST(px);
             vec2 s = px - MARGIN;
             float dd = abs(dot(s - p0, nrm));
@@ -364,7 +375,7 @@ public partial class BattleScreen
         }
         """;
 
-    /// <summary>A jammed hull: lines of interference along its rows of pixels, and snow, as long as it stays jammed.</summary>
+    /// <summary>A jammed hull: lines of interference along its rows of pixels, and snow, as long as it stays jammed; soft lines and round grains in the smooth drawing.</summary>
     static readonly string StaticShader = Additive(FieldCommon) + """
         uniform float clock = 0.0;
         void fragment() {
@@ -375,6 +386,13 @@ public partial class BattleScreen
             float row = floor(px.y);
             float band = step(0.84, hash(vec2(row * 0.37 + seed, tick))) * step(0.35, hash(vec2(floor(px.x / 5.0) + tick * 1.3, row)));
             float snow = step(0.95, hash(floor(px) + vec2(tick * 1.7, tick * 0.31) + seed));
+            if (soft) {
+                band = smoothstep(0.7, 0.92, noise(vec2(px.y * 0.9 + seed * 31.0, tick * 7.3))) * smoothstep(0.3, 0.6, noise(vec2(px.x * 0.16 + tick * 5.3, px.y * 0.35)));
+                // A grain here and there, off the middle of its cell.
+                vec2 spot = floor(px * 0.8), beat = vec2(tick * 1.7, tick * 0.31) + seed;
+                vec2 off = fract(px * 0.8) - 0.5 - 0.5 * (vec2(hash(spot + beat + 5.3), hash(spot + beat + 9.1)) - 0.5);
+                snow = step(0.93, hash(spot + beat)) * smoothstep(0.26, 0.05, length(off));
+            }
             float a = inside * amount * (band * 0.85 + snow * 0.6);
             COLOR = vec4(mix(vec3(0.588, 0.784, 1.0), vec3(1.0), 0.55), clamp(a, 0.0, 1.0));
         }
@@ -1218,7 +1236,7 @@ public partial class BattleScreen
                 var (h1, h2, h3) = (Fr(seed + i * 1.37 + tick * 7.13), Fr(seed + i * 2.71 + tick * 3.17), Fr(seed + i * 0.91 + tick));
                 var (rr, a) = (r * Math.Pow(h1, 0.75), h2 * Math.Tau);
                 var c = h3 > 0.7 ? C8(240, 246, 255, (1 - u) * JamGlow) : C8(130, 180, 255, 0.6 * (1 - u) * JamGlow);
-                Draw.Rect(g, x + Math.Cos(a) * rr - size / 2, y + Math.Sin(a) * rr - size / 2, size, size, c);
+                Draw.Bit(g, x + Math.Cos(a) * rr, y + Math.Sin(a) * rr, size, c);
             }
         }
     }
@@ -1281,8 +1299,17 @@ public partial class BattleScreen
             var drain = fired < 0.35 ? 1 - fired / 0.35 : 0;
             if (drain > 0) c = 0;
             var g1 = Math.Min(1, ChargeGlow);
+            var smooth = Assets.SmoothNow;
             var lensH = ready ? 1 - 0.1 * ChargePulse * (0.5 + 0.5 * Math.Sin(now * 3)) : (c - 0.12) / 0.88 * 0.9;
-            for (var y = 45; y < 57; y++)
+            if (smooth)
+            {
+                // The lens, one glass: dark when spent, hotter in its middle as it heats.
+                Color Glass(double h) => c < 0.12 && drain <= 0 ? C8(12, 10, 18, 0.8 * (1 - c / 0.12)) : Alpha(RampOf(h), Math.Min(1, 0.4 + c) * g1);
+                var heat = drain > 0 ? 0.5 * drain : lensH;
+                Draw.Dot(g, p.At(Lens), p.Ux * 6.5f, p.Uy * 6.5f, Glass(heat * 0.8), 0.85f);
+                if (c >= 0.12 || drain > 0) Draw.Dot(g, p.At(Lens), p.Ux * 5, p.Uy * 5, Glass(Math.Min(1, heat * 1.15)));
+            }
+            else for (var y = 45; y < 57; y++)
             {
                 for (var x = 45; x < 57; x++)
                 {
@@ -1301,7 +1328,8 @@ public partial class BattleScreen
                 var blink = ready ? 1 - ChargePulse * 0.8 * (now * 1.2 % 1 < 0.5 ? 0 : 1) : 1;
                 var port = Ports[q];
                 var pc = Alpha(lit ? C8(255, 190, 90) : C8(170, 110, 60), blink * g1);
-                for (var y = (int)Math.Floor(port.Y - 2.3); y <= Math.Ceiling(port.Y + 2.3); y++)
+                if (smooth) Draw.Dot(g, p.At(port), p.Ux * 2.8f, p.Uy * 2.8f, pc, 0.7f);
+                else for (var y = (int)Math.Floor(port.Y - 2.3); y <= Math.Ceiling(port.Y + 2.3); y++)
                 {
                     for (var x = (int)Math.Floor(port.X - 2.3); x <= Math.Ceiling(port.X + 2.3); x++)
                     {
@@ -1309,6 +1337,25 @@ public partial class BattleScreen
                     }
                 }
                 var conduit = Conduits[q];
+                if (smooth)
+                {
+                    // Its light runs in waves along it, from the porthole to the ring.
+                    var way = (Lens - port).Normalized();
+                    var (near, far) = (port + way * 3.6f, Lens - way * 12.4f);
+                    Color At(double u)
+                    {
+                        var wave = 0.5 + 0.5 * Math.Cos((u * conduit.Length - now * sp) / 6 * Math.Tau);
+                        return Alpha(C8(200, 110, 44).Lerp(C8(255, 236, 190), (float)wave), (0.55 + 0.4 * wave) * (drain > 0 ? drain : 1) * g1);
+                    }
+                    const int parts = 14;
+                    for (var i = 0; i < parts * fill; i++)
+                    {
+                        var (u0, u1) = ((double)i / parts, Math.Min(fill, (i + 1.0) / parts));
+                        var (a, b) = (p.At(near.Lerp(far, (float)u0)), p.At(near.Lerp(far, (float)u1)));
+                        Draw.Band(g, a.X, a.Y, b.X, b.Y, At(u0), p.Pixel * 1.3, At(u1));
+                    }
+                    continue;
+                }
                 for (var i = 0; i < conduit.Length; i++)
                 {
                     var (cx, cy, u) = conduit[i];
