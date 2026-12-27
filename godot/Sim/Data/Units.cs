@@ -144,7 +144,7 @@ public static class Factions
         // unit prices and powers of 2026-12-24 took them under half the skirmishes; ten points more
         // damage are worth about nine more wins in a hundred, ten more shields nothing measurable.
         [Faction.Klaed] = new("Kla'ed", 0xe0563b, new("Assaut", "Armes +22 %, boucliers −10 %", Damage: 1.22, Shield: 0.9)),
-        [Faction.Nairan] = new("Nairan", 0x4fa3e0, new("Technologie", "Boucliers +40 %, coques −5 %", Shield: 1.4, Hull: 0.95)),
+        [Faction.Nairan] = new("Nairan", 0x4fa3e0, new("Technologie", "Boucliers +40 %", Shield: 1.4)),
         [Faction.Nautolan] = new("Nautolan", 0x7bd36a, new(
             "Biomécanique", "Les coques se régénèrent (1 % par seconde), vaisseaux 10 % moins chers",
             Cost: 0.9, HullRegen: 0.01)),
@@ -274,7 +274,7 @@ public static class Ships
     {
         [ShipClass.Scout] = new(ShipClass.Scout, "Éclaireur", SizeClass.Small,
             Hull: 60, Shield: 20, ShieldRegen: 2, Speed: 230, Accel: 300, TurnRate: 4, Radius: 10,
-            FromHangar: false, Cost: 490, BuildTime: 10, MinStationLevel: 1,
+            FromHangar: false, Cost: 380, BuildTime: 10, MinStationLevel: 1,
             Weapons: [new(WeaponKind.Bullet, 220, 4, 0.4, 650)],
             Ability: AbilityId.Sprint, Squad: 3),
         // Hangars launch them, and here (not in the web version) the shipyard builds them too.
@@ -515,7 +515,7 @@ public static class Ships
         // Two to an order, quick, flak and point defense: the fleet's screen against craft, torpedoes and shells.
         [ShipClass.Corvette] = new(ShipClass.Corvette, "Corvette", SizeClass.Small,
             Hull: 220, Shield: 80, ShieldRegen: 3, Speed: 190, Accel: 220, TurnRate: 3, Radius: 14,
-            FromHangar: false, Cost: 850, BuildTime: 14, MinStationLevel: 1,
+            FromHangar: false, Cost: 725, BuildTime: 14, MinStationLevel: 1,
             Weapons: [Weapons.Flak with { Range = 300, Damage = 5 }, Weapons.Flak with { Range = 300, Damage = 5 }],
             Ability: AbilityId.Salvo, Squad: 2),
         // Hardly armed: its jamming cuts the enemy's reach and stops its shields recharging.
@@ -571,7 +571,7 @@ public static class Ships
         // it hits, big hulls first; craft fly over it. Its shield is there to get it as far as the blow.
         [ShipClass.Rammer] = new(ShipClass.Rammer, "Éperonneur", SizeClass.Medium,
             Hull: 1000, Shield: 300, ShieldRegen: 4, Speed: 95, Accel: 90, TurnRate: 1.3, Radius: 28,
-            FromHangar: false, Cost: 1250, BuildTime: 24, MinStationLevel: 2,
+            FromHangar: false, Cost: 1500, BuildTime: 24, MinStationLevel: 2,
             Weapons: [], Ability: AbilityId.Overcharge, Prow: 1.4),
     });
 

@@ -412,3 +412,25 @@ Prix, puissances, traits de race et modes, réglés sur des mesures entre IA. En
   - **À surveiller.** Les IA ne sortent plus de Titan en escarmouche : il devient une affaire de joueur, ou de partie très longue. Son prix dépasse ce qu'il vaut au combat (28 000 contre 17 500) ; le renforcer reste à décider. Les IA rallient deux fois moins d'indépendants (4 graines sur 40, contre 8 sur 36).
   - Pas mesuré : Zones, Attrition, Régicide, chasse au Colosse, et les parties contre un joueur. Les rediffusions d'avant divergent, et le disent.
   - Vérification : suite complète, 1 386 tests réussis, 0 échec ; jeu compilé sans avertissement, `lang.py --check` à 0. Trois tests d'IA qui tenaient à une graine n'en dépendent plus, ou en jouent six. Pas joué à l'écran.
+- Races, trois prix, Assaut et Régicide (2026-12-27, demande « regarde l'équilibrage » ; depuis `dev` fd7027f). Mesuré entre IA de difficulté normale, sans terrain, chaque paire de races dans les deux sens.
+  - **Changements.**
+    - Nairan : plus de malus de coque (−5 % avant), boucliers +40 % inchangés.
+    - Éclaireur 490 → 380 les trois, Corvette 850 → 725 les deux, Éperonneur 1 250 → 1 500.
+    - Assaut : un troisième Croiseur dans la flotte d'attaque.
+    - Amirale nairane : coque ×1,6 → ×1,8, dégâts ×1,4 → ×1,6. Mère-nef nautolane : coque ×2,2 → ×1,9, toujours la plus grande.
+    - Survie : l'Éclaireur garde son ancien poids dans les vagues (`Survival.Weight`), elles ne changent donc pas.
+  - **Avant et après, sur les mêmes graines, neuves** (2001 à 2060 ; Régicide 3001 à 3050) :
+
+    | | Parties | Kla'ed | Nairan | Nautolan |
+    | --- | --- | --- | --- | --- |
+    | Escarmouche | 360 | 53 → 44 % | 37 → 52 % | 60 → 53 % |
+    | Zones | 360 | 50 → 44 % | 48 → 52 % | 53 → 54 % |
+    | Assaut | 360 | 57 → 60 % | 41 → 43 % | 52 → 47 % |
+    | Régicide | 300 | 58 → 52 % | 36 → 48 % | 56 → 50 % |
+
+    Bruit : environ 3 points. Assaut, victoires de la défense : 236 → 166 sur 360. Les trois premières lignes sont mesurées avant le réglage des amiraux ; avec lui, 180 escarmouches (3001 à 3030) donnent 55, 48 et 46 %.
+  - **Flotte mixte** (un quart du budget, 0 vaut la flotte de base ; graines différentes avant et après) : Éclaireur −0,32 → −0,25, Corvette −0,24 → −0,06, Éperonneur +0,15 → +0,07.
+  - **Écartés.** Régénération nautolane à 0,8 % : rien de net en escarmouche. Boucliers nairans à +50 % (mesuré sur `main`) : l'avantage passe aux Nairan. Assaut avec 5 torpilleurs en plus du Croiseur : défense 79 sur 216.
+  - **À surveiller.** Les Kla'ed à l'Assaut (60 %) et un peu bas en escarmouche et en Zones. Personnalités, 160 parties de chaque côté, réglages d'IA inchangés : équilibrée 69 → 81 %, économe 63 → 47, technologique 47 → 42, agressive 34 → 45, défensive 36 → 34 (± 6). L'équilibrée, hors du tirage au hasard, domine. Le Croiseur furtif et le Brouilleur perdent toujours en ligne, quels que soient le prix ou la coque essayés : ce sont des outils.
+  - Tests : les références de la version web tiennent compte des Nairan et des deux amiraux ; `NomadsManyTests` admet qu'une bande d'Errants ordinaire s'annonce dans la même seconde qu'un raid de camp.
+  - Pas mesuré : campagne, Survie, Convoi, Attrition, chasse au Colosse, terrain, parties contre un joueur. Les rediffusions d'avant divergent.

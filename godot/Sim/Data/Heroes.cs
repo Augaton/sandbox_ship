@@ -46,10 +46,10 @@ public static class Heroes
         Hero(Faction.Klaed, HeroRole.Admiral, AbilityId.OrbitalStrike, "Vorrak", "Amiral", "Cuirassé de commandement aux canons renforcés. Appelle un bombardement orbital.", d => d with { Damage = 1.7 }),
         Hero(Faction.Klaed, HeroRole.Ace, AbilityId.HuntMark, "Kesh", "As", "Éclaireur d'élite. Marque une proie que toute la flotte achève."),
         Hero(Faction.Klaed, HeroRole.Engineer, AbilityId.FieldTurret, "Ondra", "Ingénieure", "Répare en continu et déploie des tourelles en pleine bataille."),
-        Hero(Faction.Nairan, HeroRole.Admiral, AbilityId.ShieldDome, "Selis Vaun", "Amirale", "Cuirassé aux boucliers presque impénétrables. Couvre sa flotte d'un dôme.", d => d with { Shield = 2.2 }),
+        Hero(Faction.Nairan, HeroRole.Admiral, AbilityId.ShieldDome, "Selis Vaun", "Amirale", "Cuirassé aux boucliers presque impénétrables. Couvre sa flotte d'un dôme.", d => d with { Hull = 1.8, Shield = 2.2, Damage = 1.6 }),
         Hero(Faction.Nairan, HeroRole.Ace, AbilityId.Cloak, "Ilo Fenn", "As", "Pilote de chasse plus rapide que tout. Disparaît pour frapper par surprise.", d => d with { Speed = 1.5 }),
         Hero(Faction.Nairan, HeroRole.Engineer, AbilityId.Emp, "Tavi Qor", "Ingénieur", "Spécialiste des boucliers : son impulsion paralyse les vaisseaux ennemis."),
-        Hero(Faction.Nautolan, HeroRole.Admiral, AbilityId.Swarm, "Ysh'ra", "Mère-nef", "Cuirassé vivant, à la coque immense, qui enfante des essaims.", d => d with { Hull = 2.2 }),
+        Hero(Faction.Nautolan, HeroRole.Admiral, AbilityId.Swarm, "Ysh'ra", "Mère-nef", "Cuirassé vivant, à la coque immense, qui enfante des essaims.", d => d with { Hull = 1.9 }),
         Hero(Faction.Nautolan, HeroRole.Ace, AbilityId.Spores, "Kael", "Rôdeur", "Chasseur organique et tenace. Ses spores rongent les coques.", d => d with { Hull = 16 }),
         Hero(Faction.Nautolan, HeroRole.Engineer, AbilityId.Graft, "Om", "Greffeur", "Fait repousser les coques de toute une flotte."),
     ];

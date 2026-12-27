@@ -70,7 +70,7 @@ public class CrossTests
             Assert.True(Math.Abs(t.GetProperty("y").GetDouble() - e.Y) <= tolerance, $"{label}: y {e.Y} vs {t.GetProperty("y").GetDouble()}");
             // Stations are sturdier here on purpose.
             if (e.Type != "station")
-                Assert.True(Math.Abs(t.GetProperty("hull").GetDouble() - e.Hull) <= Math.Max(tolerance, 1e-6) * 10, $"{label}: hull {e.Hull} vs {t.GetProperty("hull").GetDouble()}");
+                Assert.True(Math.Abs(t.GetProperty("hull").GetDouble() - e.Hull * (e.Side == Faction.Nairan ? 0.95 : 1)) <= Math.Max(tolerance, 1e-6) * 10, $"{label}: hull {e.Hull} vs {t.GetProperty("hull").GetDouble()}");
             Assert.Equal(t.GetProperty("level").GetInt32(), e.Level);
         }
         var factions = j.GetProperty("factions");

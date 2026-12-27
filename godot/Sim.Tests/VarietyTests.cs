@@ -153,7 +153,7 @@ public class VarietyTests
         var n = SpawnShip(w, Faction.Nairan, ShipClass.Frigate, 0, 200);
         var t = SpawnShip(w, Faction.Nautolan, ShipClass.Frigate, 0, 400);
         Expect.Greater(n.MaxShield, k.MaxShield);
-        Expect.Less(n.MaxHull, k.MaxHull);
+        Assert.Equal(k.MaxHull, n.MaxHull);
         Expect.Less(Ships.Cost(ShipClass.Frigate, Faction.Nautolan), Ships.Cost(ShipClass.Frigate, Faction.Klaed));
         t.Hull = t.MaxHull / 2;
         Run(w, 10);
