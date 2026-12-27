@@ -112,7 +112,7 @@ public partial class BattleScreen
 
     /// <summary>
     /// Draw order, as the web version's depths, with a band of its own for the craft flying over the ships.
-    /// The craft and the shots sit above the hull of the biggest ship (the Colossus, radius 310: z 1 620),
+    /// The craft and the shots sit above the hull of the biggest ship (the Colossus),
     /// or they would fly under it.
     /// </summary>
     static class Depth

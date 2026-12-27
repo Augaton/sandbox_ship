@@ -94,7 +94,7 @@ public static class Movement
     }
 
     /// <summary>Room a big hull leaves between itself and another it goes around, and how many seconds ahead it looks for one.</summary>
-    const double SkirtRoom = 20, Lookout = 5;
+    const double SkirtRoom = 20, Lookout = 5, WideRoom = 0.75;
 
     /// <summary>
     /// Where a big ship heading for `way` steers instead to go around the first big hull across its
@@ -111,6 +111,7 @@ public static class Movement
         var speed = Math.Max(e.Speed, 10);
         var firstAt = len;
         var (bow, girth) = (e.Bow, e.Girth);
+        var skirt = Math.Max(SkirtRoom, e.Beam * WideRoom);
         foreach (var (ox, oy, reach, o) in BigHulls)
         {
             var (rx, ry) = (ox - e.X, oy - e.Y);
@@ -118,13 +119,13 @@ public static class Movement
             if (along <= 0 || along >= firstAt || o == e || along + reach > len) continue;
             // How far off the path it lies, to starboard above 0. Too far whichever way it lies or goes: most of them, at a glance.
             var side = ry * ux - rx * uy;
-            if (Math.Abs(side) >= reach + girth + SkirtRoom || along - bow - reach > (speed + Math.Abs(o.Speed)) * Lookout) continue;
+            if (Math.Abs(side) >= reach + girth + skirt || along - bow - reach > (speed + Math.Abs(o.Speed)) * Lookout) continue;
             var (c, s) = (Math.Cos(o.Angle), Math.Sin(o.Angle));
             // Closing in on it, and soon there.
             var gain = speed - o.Speed * (c * ux + s * uy);
             if (gain <= 0 || along - bow - reach > gain * Lookout) continue;
             // How much of the path it takes, by the way it lies across.
-            var room = o.Girth + (o.Beam > 0 ? (reach - o.Beam) * Math.Abs(s * ux - c * uy) : 0) + girth + SkirtRoom;
+            var room = o.Girth + (o.Beam > 0 ? (reach - o.Beam) * Math.Abs(s * ux - c * uy) : 0) + girth + skirt;
             if (Math.Abs(side) >= room) continue;
             if (o.Order?.Group is { } fleet && fleet == e.Order?.Group) continue;
             if (e.Ramming && Foes(world, e.Side, o.Side)) continue;

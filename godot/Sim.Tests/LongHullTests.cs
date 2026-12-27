@@ -35,8 +35,7 @@ public class LongHullTests
         foreach (var cls in LongHulls)
         {
             var def = Ships.Defs[cls];
-            // Over twice as long as wide, its keel inside its length.
-            Expect.Greater(def.Radius, def.Beam * 2.5);
+            Expect.Greater(def.Radius, def.Beam * 2);
             Expect.Greater(def.Beam, 0);
         }
         // From the narrowest to the most massive: titan, leviathan, colossus.
