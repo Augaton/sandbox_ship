@@ -37,7 +37,7 @@ public partial class BattleScreen
     }
 
     /// <summary>A beacon: a disc and ring in its holder's color, its capture as an arc in the taker's, a red pulse while contested, its letter.</summary>
-    void DrawBeacons(CanvasItem g)
+    void DrawBeacons(DrawCanvas g)
     {
         var z = Zoom;
         var pulse = 0.5 + 0.5 * Math.Sin(Now / 200);
