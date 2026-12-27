@@ -243,7 +243,7 @@ public static class ModeScenes
 
     static ScenePiece Rock(float x, float y, float turn, float scale) => new(Assets.Asteroids[0], x, y, turn, scale, PieceKind.Still);
 
-    static ScenePiece Planet(float x, float y, float scale, int tint) => new(Assets.Planet, x, y, 0, scale, PieceKind.Planet, tint);
+    static ScenePiece Planet(float x, float y, float scale, int tint) => new("", x, y, 0, scale, PieceKind.Planet, tint);
 
     static SceneMark Lane(float x, float y, float a, float b) => new(MarkKind.Lane, SceneInk.Lane, x, y, a, b);
     static SceneMark Route(SceneInk ink, float x, float y, float a, float b) => new(MarkKind.Route, ink, x, y, a, b);

@@ -94,6 +94,7 @@ public partial class BattleScreen
     /// <summary>After the views: what is in the air moves on.</summary>
     void SyncFumes()
     {
+        SpinRocks();
         fumes.View = ViewRect();
         fumes.Visible = Zoom >= LodSimple;
         fumes.Step(flow);

@@ -11595,6 +11595,22 @@ msgid "Lissés"
 msgstr "Smoothed"
 
 #: Game/scripts/Ui/Options.cs
+msgid "Lueurs"
+msgstr "Glow"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Coupées"
+msgstr "Off"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Actives"
+msgstr "On"
+
+#: Game/scripts/Ui/Options.cs
+msgid "La lumière des moteurs, des tirs et des explosions."
+msgstr "The light of engines, shots and explosions."
+
+#: Game/scripts/Ui/Options.cs
 msgid "Lissés : moins d'escaliers sur une coque de biais."
 msgstr "Smoothed: fewer jagged steps on a hull at an angle."
 

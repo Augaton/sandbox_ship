@@ -62,9 +62,6 @@ public static class Assets
     static readonly Dictionary<(Faction, WeaponKind), (string Key, bool Tint)> projectiles = [];
 
     public static IReadOnlyList<string> Asteroids { get; private set; } = [];
-    public static string Planet { get; private set; } = "";
-    public static IReadOnlyList<(string Key, double Factor)> BackdropTiles { get; private set; } = [];
-    public static string? BackdropDecor { get; private set; }
 
     static bool loaded;
 
@@ -141,10 +138,6 @@ public static class Assets
             }
         }
         Asteroids = root.GetProperty("asteroids").EnumerateArray().Select(a => a.GetString()!).ToList();
-        Planet = root.GetProperty("planet").GetString()!;
-        var b = root.GetProperty("backdrop");
-        BackdropTiles = b.GetProperty("tiles").EnumerateArray().Select(t => (t.GetProperty("key").GetString()!, t.GetProperty("factor").GetDouble())).ToList();
-        BackdropDecor = b.GetProperty("decor").ValueKind == JsonValueKind.String ? b.GetProperty("decor").GetString() : null;
         MakeEffects();
         while (!forging.IsCompleted)
         {
@@ -512,7 +505,7 @@ public static class Assets
     {
         var sprites = new List<(string Key, byte[] Rgba, int W, int H)>();
         var seen = new HashSet<string>();
-        foreach (var look in ships.Values.Concat(parts.Values).Concat(hardpoints.Values).Concat(stations.Values).Concat(buildings.Values).Concat(lances.Values).Concat(structures.Values))
+        foreach (var look in ships.Values.Concat(parts.Values).Concat(hardpoints.Values).Concat(stations.Values).Concat(buildings.Values).Concat(lances.Values).Concat(structures.Values).Concat(Rocks()))
         {
             foreach (var key in look.Layers.Select(l => l.Key).Append(look.Gun?.Key))
             {
@@ -534,6 +527,8 @@ public static class Assets
 
     /// <summary>The material a sprite of a battle is drawn with, lit and charred (Plating): its page's.</summary>
     public static Material? Plate(string key) => strips.TryGetValue(key, out var s) ? Plating.Of(s.Texture) : null;
+
+    public static Material? StillPlate(string key) => strips.TryGetValue(key, out var s) ? Plating.Still(s.Texture) : null;
 
     /// <summary>The texture a sprite's first frame is in, and its corner there, in pixels.</summary>
     public static (Texture2D Page, Vector2 Corner)? PageOf(string key) => strips.TryGetValue(key, out var s) ? (s.Texture, new Vector2(s.X, s.Y)) : null;
@@ -653,6 +648,8 @@ public static class Assets
     /// <summary>Transparent pixels between two sprites of a page.</summary>
     const int PagePadding = 2;
 
+    static IEnumerable<Look> Rocks() => [new Look([.. Asteroids.Select(k => new Layer(k, 1))], null, false)];
+
     /// <summary>
     /// What a battle draws by the hundred, gathered into a few large textures: the layers, engine
     /// flames and guns of every ship, part and structure, and the shots. The renderer draws a run
@@ -669,7 +666,7 @@ public static class Assets
         {
             if (key is not null && strips.TryGetValue(key, out var st) && pixels.TryGetValue(key, out var img) && (st.Frames == 1 ? img.GetWidth() : st.FrameW) + 2 * PagePadding <= PageSize && seen.Add(key)) keys.Add(key);
         }
-        foreach (var look in ships.Values.Concat(parts.Values).Concat(hardpoints.Values).Concat(stations.Values).Concat(buildings.Values).Concat(lances.Values).Concat(structures.Values))
+        foreach (var look in ships.Values.Concat(parts.Values).Concat(hardpoints.Values).Concat(stations.Values).Concat(buildings.Values).Concat(lances.Values).Concat(structures.Values).Concat(Rocks()))
         {
             foreach (var l in look.Layers) Want(l.Key);
             Want(look.Engine);

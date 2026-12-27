@@ -132,6 +132,18 @@ public partial class Fumes : Node2D
 
     public void Clear() => fumes.Clear();
 
+    public void Lights(GlowBatch halos, Color tint)
+    {
+        var view = View.Grow(60);
+        foreach (ref readonly var f in System.Runtime.InteropServices.CollectionsMarshal.AsSpan(fumes))
+        {
+            if (f.Kind is not (FumeKind.Fire or FumeKind.Flame) || f.Age < 0 || !view.HasPoint(new Vector2(f.X, f.Y))) continue;
+            var k = f.Age / f.Life;
+            var size = (f.From + (f.To - f.From) * MathF.Sqrt(k)) * FxFrames.Cell;
+            halos.Spot(new Vector2(f.X, f.Y), size * 1.25f, tint with { A = (f.Kind == FumeKind.Fire ? 0.34f : 0.16f) * (1 - k) });
+        }
+    }
+
     public override void _Draw()
     {
         var t = Battle.StressProbe.Start();

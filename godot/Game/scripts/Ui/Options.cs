@@ -124,13 +124,13 @@ public static class Options
             case Page.Graphics:
             {
                 // What the battle view draws, lighter for a modest machine or richer for a strong one: all at once, or one by one.
-                HBoxContainer quality = null!, effects = null!, hulls = null!, turrets = null!, fog = null!;
+                HBoxContainer quality = null!, effects = null!, lights = null!, hulls = null!, turrets = null!, fog = null!;
                 void Changed() => Light(quality, Array.IndexOf(Qualities, Quality.Of(s)));
                 quality = Chips("Qualité", ["Basse", "Équilibrée", "Maximale"], Array.IndexOf(Qualities, Quality.Of(s)), focus, i =>
                 {
-                    (s.Effects, s.SmoothHulls, s.Turrets, s.Fog) = (Qualities[i].Effects, Qualities[i].SmoothHulls, Qualities[i].Turrets, Qualities[i].Fog);
+                    (s.Effects, s.Lights, s.SmoothHulls, s.Turrets, s.Fog) = (Qualities[i].Effects, Qualities[i].Lights, Qualities[i].SmoothHulls, Qualities[i].Turrets, Qualities[i].Fog);
                     Render.Plating.Smooth();
-                    foreach (var (row, on) in new[] { (effects, (int)s.Effects), (hulls, s.SmoothHulls ? 1 : 0), (turrets, (int)s.Turrets), (fog, (int)s.Fog) }) Light(row, on);
+                    foreach (var (row, on) in new[] { (effects, (int)s.Effects), (lights, s.Lights ? 1 : 0), (hulls, s.SmoothHulls ? 1 : 0), (turrets, (int)s.Turrets), (fog, (int)s.Fog) }) Light(row, on);
                 });
                 Add("Qualité", quality, "Règle d'un coup tout ce qui suit.");
                 Head("Détail");
@@ -140,6 +140,12 @@ public static class Options
                     Changed();
                 });
                 Add("Fumée, feu et débris", effects, "Riches : pour une carte graphique dédiée.");
+                lights = Chips("Lueurs", ["Coupées", "Actives"], s.Lights ? 1 : 0, focus, i =>
+                {
+                    s.Lights = i == 1;
+                    Changed();
+                });
+                Add("Lueurs", lights, "La lumière des moteurs, des tirs et des explosions.");
                 hulls = Chips("Contours des vaisseaux", ["Bruts", "Lissés"], s.SmoothHulls ? 1 : 0, focus, i =>
                 {
                     s.SmoothHulls = i == 1;
@@ -179,17 +185,17 @@ public static class Options
     }
 
     /// <summary>What a level of quality sets.</summary>
-    readonly record struct Quality(EffectsAmount Effects, bool SmoothHulls, TurretsShown Turrets, FogQuality Fog)
+    readonly record struct Quality(EffectsAmount Effects, bool Lights, bool SmoothHulls, TurretsShown Turrets, FogQuality Fog)
     {
-        public static Quality Of(Settings s) => new(s.Effects, s.SmoothHulls, s.Turrets, s.Fog);
+        public static Quality Of(Settings s) => new(s.Effects, s.Lights, s.SmoothHulls, s.Turrets, s.Fog);
     }
 
     /// <summary>The levels offered, light first; the middle one is what the settings start as.</summary>
     static readonly Quality[] Qualities =
     [
-        new(EffectsAmount.Light, false, TurretsShown.NotInCrowds, FogQuality.Light),
+        new(EffectsAmount.Light, false, false, TurretsShown.NotInCrowds, FogQuality.Light),
         Quality.Of(new Settings()),
-        new(EffectsAmount.Rich, true, TurretsShown.Always, FogQuality.Fine),
+        new(EffectsAmount.Rich, true, true, TurretsShown.Always, FogQuality.Fine),
     ];
 
     /// <summary>

@@ -95,7 +95,8 @@ public static class Plating
 
     static readonly StringName ReliefParam = "relief", SpanParam = "span", PageParam = "page", SmoothParam = "smooth_edges", RollParam = "roll", BurnParam = "burn", SeedParam = "seed", BlazesParam = "blazes";
     static Shader? shader;
-    static readonly Dictionary<Texture2D, ShaderMaterial> materials = [];
+    static readonly Dictionary<Texture2D, ShaderMaterial> materials = [], stills = [];
+    static Shader? stillShader;
     /// <summary>When each pixel of a hull's sprite burns (Relief's alpha), row by row, and the sprite's width.</summary>
     static readonly Dictionary<string, (byte[] Burn, int W)> burns = [];
 
@@ -105,28 +106,36 @@ public static class Plating
     /// </summary>
     public static void Cover(Texture2D page, Image relief)
     {
-        var m = new ShaderMaterial { Shader = shader ??= new Shader { Code = Code } };
+        materials[page] = Dressed(shader ??= new Shader { Code = Code }, page, relief);
+        stills[page] = Dressed(stillShader ??= new Shader { Code = Code.Replace("instance uniform", "const") }, page, relief);
+    }
+
+    static ShaderMaterial Dressed(Shader code, Texture2D page, Image relief)
+    {
+        var m = new ShaderMaterial { Shader = code };
         m.SetShaderParameter(ReliefParam, ImageTexture.CreateFromImage(relief));
         m.SetShaderParameter(SpanParam, page.GetHeight() / (float)relief.GetHeight());
         m.SetShaderParameter(PageParam, page);
         m.SetShaderParameter(SmoothParam, Core.Settings.Current.SmoothHulls);
-        materials[page] = m;
+        return m;
     }
 
     /// <summary>Settings.SmoothHulls changed.</summary>
     public static void Smooth()
     {
-        foreach (var m in materials.Values) m.SetShaderParameter(SmoothParam, Core.Settings.Current.SmoothHulls);
+        foreach (var m in materials.Values.Concat(stills.Values)) m.SetShaderParameter(SmoothParam, Core.Settings.Current.SmoothHulls);
     }
 
     /// <summary>The blasts of now: x, y, reach, brightness.</summary>
     public static void Light(Vector4[] blazes)
     {
-        foreach (var m in materials.Values) m.SetShaderParameter(BlazesParam, blazes);
+        foreach (var m in materials.Values.Concat(stills.Values)) m.SetShaderParameter(BlazesParam, blazes);
     }
 
     /// <summary>The material of the sprites of a texture page; none for a texture that is not one.</summary>
     public static Material? Of(Texture2D page) => materials.GetValueOrDefault(page);
+
+    public static Material? Still(Texture2D page) => stills.GetValueOrDefault(page);
 
     public static void KeepBurn(string key, byte[] relief, int w)
     {

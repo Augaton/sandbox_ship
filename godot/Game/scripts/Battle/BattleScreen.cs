@@ -136,7 +136,7 @@ public partial class BattleScreen : Node
             Settings.Current.BackdropTurn = Backdrops.Next(turn);
             Settings.Current.Save();
         }
-        backdrop = new Backdrop(Dev.Backdrop ?? Backdrops.At(turn), o.Seed ?? World.Seed, new Vector2((float)World.Width / 2, (float)World.Height / 2));
+        backdrop = new Backdrop(Dev.Backdrop ?? Backdrops.At(turn), o.Seed ?? World.Seed, new Vector2((float)World.Width / 2, (float)World.Height / 2), clearLeft: o.Demo);
         AddChild(backdrop);
         BuildWorldView();
         camera = new Camera2D();

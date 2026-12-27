@@ -5,6 +5,7 @@ using Godot;
 using SandboxShip.Battle;
 using SandboxShip.Core;
 using SandboxShip.Render;
+using SandboxShip.Sim;
 using SandboxShip.Sim.Data;
 
 namespace SandboxShip.Ui;
@@ -17,19 +18,13 @@ public sealed partial class ModeStage : Control
     /// <summary>How far the veils fade out: past the list, over the text.</summary>
     const float ListFade = 150, TextFade = 90;
 
-    static readonly Color Space = Palette.Hex(0x06090f);
-    /// <summary>The colors the galaxy's planet is lit in: as drawn, ochre, rust, violet, ice, ember.</summary>
-    static readonly Color[] Tints = [Colors.White, new(1.25f, 1, 0.7f), new(1.3f, 0.8f, 0.6f), new(1.1f, 0.8f, 1.25f), new(0.85f, 1.1f, 1.3f), new(1.45f, 0.65f, 0.55f)];
-    /// <summary>The sky's layers: the pack's shadows, warm and faint, then three frames of its stars laid together.</summary>
-    static readonly (string File, float Scale, Color Color)[] Sky =
-    [
-        ("fz-shadows", 3, new Color(0.9f, 0.75f, 0.45f, 0.35f)), ("fz-stars-0", 1, Colors.White), ("fz-stars-3", 1, Colors.White), ("fz-stars-6", 1, Colors.White),
-    ];
-    static readonly StringName Default = "default";
-    /// <summary>The sky's pictures, held here: what is drawn does not keep them, and once let go they show white.</summary>
-    readonly Texture2D[] sky = [.. Sky.Select(l => GD.Load<Texture2D>($"res://assets/backdrops/{l.File}.png"))];
+    static readonly PlanetKind[] Kinds = [PlanetKind.Terran, PlanetKind.Desert, PlanetKind.Lava, PlanetKind.Gas, PlanetKind.Ice, PlanetKind.Ocean];
+    const float PlanetRadius = 34;
+    static readonly SkyPaint Paint = Cosmos.Paints[BackdropPalette.Night] with { Light = 0.9f };
+    readonly SubViewport nebula = Cosmos.Nebula(Paint, 11), stars = Cosmos.Stars(Paint, 12, 34, 0.3f);
+    readonly List<(PlanetGlobe Globe, ScenePiece Piece)> globes = [];
 
-    readonly Control picture, veils, words;
+    readonly Control lanes, picture, veils, words;
     ModeScene? scene;
     /// <summary>Where the scene goes, the list's right edge, the text's top.</summary>
     Rect2 room;
@@ -44,6 +39,9 @@ public sealed partial class ModeStage : Control
         TextureRepeat = TextureRepeatEnum.Enabled;
         ClipContents = true;
         SetAnchorsPreset(LayoutPreset.FullRect);
+        AddChild(nebula);
+        AddChild(stars);
+        lanes = Layer(DrawLanes);
         picture = Layer(DrawScene);
         veils = Layer(DrawVeils);
         words = Layer(DrawWords);
@@ -74,17 +72,31 @@ public sealed partial class ModeStage : Control
     public void Play(ModeScene next)
     {
         scene = next;
+        foreach (var (globe, _) in globes) globe.QueueFree();
+        globes.Clear();
+        foreach (var p in next.Pieces.Where(p => p.Kind == PieceKind.Planet))
+        {
+            var globe = new PlanetGlobe(Kinds[p.Tint], globes.Count * 5 + 2, Kinds[p.Tint] == PlanetKind.Gas);
+            lanes.AddChild(globe);
+            globes.Add((globe, p));
+        }
         Redraw();
         fading?.Kill();
-        picture.Modulate = words.Modulate = Colors.White;
+        lanes.Modulate = picture.Modulate = words.Modulate = Colors.White;
         if (Settings.Current.ReduceMotion || !IsInsideTree()) return;
-        picture.Modulate = words.Modulate = Colors.White with { A = 0 };
+        lanes.Modulate = picture.Modulate = words.Modulate = Colors.White with { A = 0 };
         fading = CreateTween().SetParallel();
-        foreach (var part in new[] { picture, words }) fading.TweenProperty(part, "modulate:a", 1.0, FadeIn);
+        foreach (var part in new[] { lanes, picture, words }) fading.TweenProperty(part, "modulate:a", 1.0, FadeIn);
     }
 
     void Redraw()
     {
+        foreach (var (globe, p) in globes)
+        {
+            globe.Position = At(p.X, p.Y);
+            globe.Size(Math.Max(1, PlanetRadius * p.Scale * Fit), 1.5);
+        }
+        lanes.QueueRedraw();
         picture.QueueRedraw();
         words.QueueRedraw();
     }
@@ -118,13 +130,10 @@ public sealed partial class ModeStage : Control
 
     public override void _Draw()
     {
-        DrawRect(new Rect2(Vector2.Zero, Size), Space);
-        for (var i = 0; i < Sky.Length; i++)
-        {
-            var (_, scale, color) = Sky[i];
-            DrawSetTransform(Vector2.Zero, 0, new Vector2(scale, scale));
-            DrawTextureRect(sky[i], new Rect2(Vector2.Zero, Size / scale), true, color);
-        }
+        var scale = Math.Max(2, (int)Math.Ceiling(Size.X / Cosmos.Tile));
+        DrawSetTransform(Vector2.Zero, 0, new Vector2(scale, scale));
+        DrawTextureRect(nebula.GetTexture(), new Rect2(Vector2.Zero, Size / scale), true);
+        DrawTextureRect(stars.GetTexture(), new Rect2(Vector2.Zero, Size / scale), true);
         DrawSetTransform(Vector2.Zero, 0, Vector2.One);
     }
 
@@ -145,12 +154,18 @@ public sealed partial class ModeStage : Control
     /// <summary>Where a point of the scene is on the screen, the scene in the middle of its room.</summary>
     Vector2 At(float x, float y) => (room.Position + (room.Size - new Vector2(ModeScenes.Width, ModeScenes.Height) * Fit) / 2).Round() + new Vector2(x, y) * Fit;
 
+    void DrawLanes()
+    {
+        if (scene is null || Fit <= 0) return;
+        foreach (var m in scene.Marks) if (m.Kind == MarkKind.Lane) lanes.DrawLine(At(m.X, m.Y), At(m.A, m.B), Ink(m.Ink), 2);
+    }
+
     void DrawScene()
     {
         var k = Fit;
         if (scene is null || k <= 0) return;
         var t = Settings.Current.ReduceMotion ? 0 : Time.GetTicksMsec() / 1000.0;
-        for (var i = 0; i < scene.Marks.Length; i++) if (scene.Marks[i].Kind is not (MarkKind.Crown or MarkKind.Box)) Under(scene.Marks[i], k, t, i);
+        for (var i = 0; i < scene.Marks.Length; i++) if (scene.Marks[i].Kind is not (MarkKind.Crown or MarkKind.Box or MarkKind.Lane)) Under(scene.Marks[i], k, t, i);
         for (var i = 0; i < scene.Pieces.Length; i++) Piece(scene.Pieces[i], k, t, i);
         picture.DrawSetTransform(Vector2.Zero, 0, Vector2.One);
         foreach (var m in scene.Marks)
@@ -168,20 +183,17 @@ public sealed partial class ModeStage : Control
 
     void Piece(ScenePiece p, float k, double t, int i)
     {
-        if (!Assets.Has(p.Key)) return;
+        if (p.Kind == PieceKind.Planet || !Assets.Has(p.Key)) return;
         var tex = Assets.Frame(p.Key);
-        if (p.Kind == PieceKind.Planet && Assets.Frames(p.Key) is > 1 and var frames)
-            tex = Assets.Anim(p.Key, true).GetFrameTexture(Default, (int)(t * 5 + i * 13) % frames);
         var size = tex.GetSize();
         // A ship turns about the middle of its hull, not of the empty room around it.
-        var middle = p.Kind is PieceKind.Still or PieceKind.Planet || Assets.OpaqueBox(p.Key) is not { } box ? size / 2 : box.Position + (Vector2)box.Size / 2;
+        var middle = p.Kind is PieceKind.Still || Assets.OpaqueBox(p.Key) is not { } box ? size / 2 : box.Position + (Vector2)box.Size / 2;
         // Whole pixels, or the sprite would shimmer.
         var lift = p.Kind == PieceKind.Ship ? (float)Math.Round(-2 + 2 * Math.Cos((t / 6 + i % 3 / 3.0) * Math.Tau)) : 0;
         var color = p.Kind switch
         {
             PieceKind.Wreck => new Color(0.3f, 0.3f, 0.32f),
             PieceKind.Ghost => new Color(1, 1, 1, 0.5f),
-            PieceKind.Planet => Tints[p.Tint],
             _ => Colors.White,
         };
         picture.DrawSetTransform(At(p.X, p.Y) + new Vector2(0, lift), Mathf.DegToRad(p.Turn), new Vector2(p.Scale * k, p.Scale * k));
@@ -196,9 +208,6 @@ public sealed partial class ModeStage : Control
         var to = At(m.A, m.B);
         switch (m.Kind)
         {
-            case MarkKind.Lane:
-                picture.DrawLine(from, to, color, 2);
-                break;
             case MarkKind.Route or MarkKind.Trail:
                 Dashes(from, to, color, (float)(t * 20 % 14));
                 if (m.Kind == MarkKind.Trail) break;

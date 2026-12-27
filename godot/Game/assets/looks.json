@@ -523,17 +523,6 @@
  "asteroids": [
   "foozle-2ds0015-void-environmentpack-foozle-2ds0015-void-environmentpack-asteroids-pngs-asteroid-01-base"
  ],
- "planet": "foozle-2ds0015-void-environmentpack-foozle-2ds0015-void-environmentpack-planets-pngs-earth-like-planet",
- "backdrop": {
-  "tiles": [
-   {
-    "key": "space-breaker-asset-space-breaker-asset-background-stars-texture",
-    "frame": 0,
-    "factor": 0.03
-   }
-  ],
-  "decor": "space-breaker-asset-space-breaker-asset-background-galaxy"
- },
  "parts": [
   "space-breaker-asset-space-breaker-asset-others-stations-station",
   "space-breaker-asset-space-breaker-asset-others-towers-tower01-pixart-128",
@@ -918,24 +907,6 @@
    "file": "sprites/foozle-2ds0015-void-environmentpack-foozle-2ds0015-void-environmentpack-asteroids-pngs-asteroid-01-base.png",
    "frameW": 96,
    "frameH": 96,
-   "frames": 1
-  },
-  "foozle-2ds0015-void-environmentpack-foozle-2ds0015-void-environmentpack-planets-pngs-earth-like-planet": {
-   "file": "sprites/foozle-2ds0015-void-environmentpack-foozle-2ds0015-void-environmentpack-planets-pngs-earth-like-planet.png",
-   "frameW": 96,
-   "frameH": 96,
-   "frames": 77
-  },
-  "space-breaker-asset-space-breaker-asset-background-galaxy": {
-   "file": "sprites/space-breaker-asset-space-breaker-asset-background-galaxy.png",
-   "frameW": 2048,
-   "frameH": 2048,
-   "frames": 1
-  },
-  "space-breaker-asset-space-breaker-asset-background-stars-texture": {
-   "file": "sprites/space-breaker-asset-space-breaker-asset-background-stars-texture.png",
-   "frameW": 2048,
-   "frameH": 2048,
    "frames": 1
   },
   "space-breaker-asset-space-breaker-asset-bonus-body-01b": {

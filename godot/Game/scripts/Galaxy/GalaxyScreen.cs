@@ -24,8 +24,6 @@ public partial class GalaxyScreen : Node
     const double AutosaveMs = 20000;
     /// <summary>Time the galaxy may take per frame, in milliseconds.</summary>
     const double StepBudgetMs = 12;
-    /// <summary>Planet tints, so that the placeholder planets do not all look alike.</summary>
-    static readonly uint[] Tints = [0xffffff, 0xffd2a8, 0xc8f0c8, 0xffc0c0, 0xd8ccff, 0xfff0b0];
 
     /// <summary>
     /// The campaign's saves (SaveSlots): the automatic one and those the player names; "Continuer
@@ -65,10 +63,10 @@ public partial class GalaxyScreen : Node
     double saveTimer;
     bool pointerInside = true;
 
-    readonly List<(Sprite2D Sprite, float Scale)> stars = [];
-    double starScroll;
-    DrawCanvas under = null!, over = null!;
-    readonly List<Node2D> planets = [];
+    Battle.Backdrop sky = null!;
+    double drift;
+    DrawCanvas under = null!, over = null!, glow = null!;
+    readonly List<PlanetGlobe> planets = [];
     /// <summary>Owner emblem next to each planet.</summary>
     readonly List<Sprite2D> emblems = [];
     /// <summary>Screen scale and offset of the map, and the screen size they were fitted to.</summary>
@@ -404,43 +402,21 @@ public partial class GalaxyScreen : Node
     /// <summary>The map's layers: the stars behind, the planets, what is drawn under and over them; then the HUD.</summary>
     void Build()
     {
-        var back = new CanvasLayer { Layer = -1 };
-        AddChild(back);
-        foreach (var (key, _) in Assets.BackdropTiles)
-        {
-            var tex = Assets.Frame(key);
-            // Small pixel-art layers are doubled so that their stars do not look like dust.
-            var scale = tex.GetWidth() < 512 ? 2f : 1f;
-            var sprite = new Sprite2D
-            {
-                Texture = tex, Centered = false, RegionEnabled = true, TextureRepeat = CanvasItem.TextureRepeatEnum.Enabled,
-                Scale = new Vector2(scale, scale),
-            };
-            back.AddChild(sprite);
-            stars.Add((sprite, scale));
-        }
+        sky = new Battle.Backdrop(BackdropKind.Seeded, Galaxy.Planets.Count + Galaxy.Lanes.Count, Vector2.Zero, bare: true);
+        AddChild(sky);
 
         var map = new CanvasLayer { Layer = 0 };
         AddChild(map);
         under = new DrawCanvas { OnDraw = DrawUnder };
         map.AddChild(under);
-        var key2 = Assets.Planet;
-        var frames = Assets.Frames(key2);
+        glow = new DrawCanvas { OnDraw = DrawTerritories, Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add }, TextureFilter = CanvasItem.TextureFilterEnum.Linear };
+        map.AddChild(glow);
+        map.MoveChild(glow, 0);
         foreach (var p in Galaxy.Planets)
         {
-            var tint = Palette.Hex(Tints[p.Id % Tints.Length]);
-            Node2D sprite;
-            if (frames > 1)
-            {
-                var a = new AnimatedSprite2D { SpriteFrames = Assets.Anim(key2, true, 8), Modulate = tint };
-                a.Play();
-                // Each planet starts its rotation at a different frame.
-                a.Frame = p.Id * 11 % frames;
-                sprite = a;
-            }
-            else sprite = new Sprite2D { Texture = Assets.Frame(key2), Modulate = tint };
-            map.AddChild(sprite);
-            planets.Add(sprite);
+            var globe = new PlanetGlobe(KindOf(p), p.Id * 7 + 3, RingedAt(p));
+            map.AddChild(globe);
+            planets.Add(globe);
             var emblem = new Sprite2D { Visible = false, Scale = new Vector2(0.6f, 0.6f) };
             map.AddChild(emblem);
             emblems.Add(emblem);
@@ -504,7 +480,7 @@ public partial class GalaxyScreen : Node
     double Sy(double y) => oy + y * s;
 
     /// <summary>Screen radius: richer planets look bigger.</summary>
-    double Radius(Planet p) => Math.Max(10, (14 + p.Income * 3) * s);
+    double Radius(Planet p) => Math.Max(12, (18 + p.Income * 3.4) * s);
 
     int? Pick(Vector2 at)
     {
@@ -939,12 +915,9 @@ public partial class GalaxyScreen : Node
         if (saveTimer >= AutosaveMs) Save();
         // The pointer left the map for a panel, or the window: no planet summary.
         if (!pointerInside || GetViewport().GuiGetHoveredControl() is not null) Hud.Tooltip(null, Vector2.Zero);
-        starScroll += delta * 1000;
-        for (var i = 0; i < stars.Count; i++)
-        {
-            var (sprite, scale) = stars[i];
-            sprite.RegionRect = new Rect2(new Vector2((float)(starScroll * 0.002 * (i + 1)), 0), size / scale);
-        }
+        drift += delta;
+        sky.Sync(new Vector2((float)(cx * s * 0.6 + drift * 6), (float)(cy * s * 0.6)), 1);
+        glow.QueueRedraw();
         SyncSprites();
         under.QueueRedraw();
         over.QueueRedraw();
@@ -969,6 +942,37 @@ public partial class GalaxyScreen : Node
             if (badge.Visible) badge.Texture = GalaxyHud.EmblemTexture(Galaxy, p.Owner!.Value);
         }
     }
+
+    static readonly PlanetKind[] Kinds =
+    [
+        PlanetKind.Terran, PlanetKind.Desert, PlanetKind.Ocean, PlanetKind.Gas, PlanetKind.Ice, PlanetKind.Barren, PlanetKind.Lava, PlanetKind.Terran, PlanetKind.Toxic, PlanetKind.Desert, PlanetKind.Ocean,
+    ];
+
+    static PlanetKind KindOf(Planet p) => Kinds[p.Id * 4 % Kinds.Length];
+
+    static bool RingedAt(Planet p) => KindOf(p) == PlanetKind.Gas || p.Id % 9 == 5;
+
+    void DrawTerritories(DrawCanvas d)
+    {
+        var g = Galaxy;
+        Color Tint(Planet p, float a) => (p.Owner is Side o && o != Galaxies.Independent ? Palette.Of(g, o) : Neutral) with { A = a };
+        Vector2 At(Planet p) => new((float)Sx(p.X), (float)Sy(p.Y));
+        foreach (var (a, b) in g.Lanes)
+        {
+            var (pa, pb) = (g.Planets[a], g.Planets[b]);
+            var held = pa.Owner is Side o && o != Galaxies.Independent && pb.Owner == o;
+            halos.Band(At(pa), At(pb), held ? 9 : 6, Tint(pa, held ? 0.42f : 0.22f), Tint(pb, held ? 0.42f : 0.22f));
+        }
+        foreach (var p in g.Planets)
+        {
+            var r = (float)Radius(p);
+            var owned = p.Owner is Side o && o != Galaxies.Independent;
+            halos.Spot(At(p), r * (owned ? 5f : 2.6f), Tint(p, owned ? 0.42f : 0.2f));
+        }
+        halos.Flush(d);
+    }
+
+    readonly GlowBatch halos = new();
 
     void DrawUnder(DrawCanvas u)
     {

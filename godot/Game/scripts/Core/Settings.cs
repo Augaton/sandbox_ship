@@ -41,6 +41,7 @@ public sealed class Settings
     /// It costs an integrated graphics chip 1.3 ms a frame in a big battle at 1920x1080.
     /// </summary>
     public bool SmoothHulls { get; set; } = true;
+    public bool Lights { get; set; } = true;
     /// <summary>The player's ships use their abilities by themselves when it is worth it.</summary>
     public bool AutoAbilities { get; set; } = true;
     /// <summary>In the campaign, a battle the player is almost sure to win resolves on its own, without asking.</summary>

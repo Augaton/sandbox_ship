@@ -114,13 +114,11 @@ public partial class GalaxyScreen
         oy = Clamp(mid.Y - cy * s, free.Position.Y, free.End.Y, g.H * s);
         cx = (mid.X - ox) / s;
         cy = (mid.Y - oy) / s;
-        var opaque = Assets.OpaqueSize(Assets.Planet);
         foreach (var p in g.Planets)
         {
             var r = Radius(p);
-            var scale = (float)(r * 2 / opaque);
             planets[p.Id].Position = new Vector2((float)Sx(p.X), (float)Sy(p.Y));
-            planets[p.Id].Scale = new Vector2(scale, scale);
+            planets[p.Id].Size(r, 1.5);
             emblems[p.Id].Position = new Vector2((float)(Sx(p.X) - r - 6), (float)(Sy(p.Y) - r - 6));
         }
     }
