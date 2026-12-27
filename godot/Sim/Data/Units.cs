@@ -571,7 +571,7 @@ public static class Ships
         // it hits, big hulls first; craft fly over it. Its shield is there to get it as far as the blow.
         [ShipClass.Rammer] = new(ShipClass.Rammer, "Éperonneur", SizeClass.Medium,
             Hull: 1000, Shield: 300, ShieldRegen: 4, Speed: 95, Accel: 90, TurnRate: 1.3, Radius: 28,
-            FromHangar: false, Cost: 1000, BuildTime: 24, MinStationLevel: 2,
+            FromHangar: false, Cost: 1250, BuildTime: 24, MinStationLevel: 2,
             Weapons: [], Ability: AbilityId.Overcharge, Prow: 1.4),
     });
 
