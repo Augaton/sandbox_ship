@@ -376,3 +376,38 @@ Prix, puissances, traits de race et modes, réglés sur des mesures entre IA. En
     sur 240 parties) ; à confirmer sur des graines neuves avant de toucher à quoi que ce soit. Le Rempart (−0,41, 4 %) est maintenant le
     plus faible des vaisseaux de ligne. L'amiral vaut 2,2 Cuirassés au lieu de 1,7.
   - Banc, mode d'emploi et résultats : `~/Documents/perso/sandbox_ship_banc/cuirasse`. Pas mesuré : les Zones, une campagne jusqu'au bout.
+- Niveaux plus longs et tout plus cher (2026-12-26 et 27, demande « allonger chaque tier et rendre tout plus chère ? (pour rendre les titan et colosse rare et trés endgame et prolonger le early game et chaque stage) » ; branche `tiers-longs`, depuis `dev` e70dd6a).
+  - **Station.** Les quatre niveaux passent de 4 000, 9 000, 18 000 et 30 000 crédits à **6 000, 14 000, 30 000 et 50 000**, et de 60, 90, 120 et 150 s à **90, 150, 210 et 270 s**.
+  - **Vaisseaux.** Tous les vaisseaux ordinaires prennent 25 %, l'Éperonneur compris : leur rang entre eux ne change pas. Les héros aussi (10 000, 1 900 et 2 250). Temps de chantier inchangés.
+  - **Fin de partie.**
+
+    | | Prix | Chantier | Station |
+    | --- | --- | --- | --- |
+    | Titan | 14 000 → 28 000 | 120 → 240 s | 3 → 4 |
+    | Léviathan | 32 000 → 55 000 | 200 → 360 s | 4 → 5 |
+    | Colosse | 60 000 → 100 000 | 300 → 540 s | 4 → 5 |
+    | Sentinelle ancienne | 24 000 → 42 000 | 150 → 300 s | 3 → 4 |
+    | Lance stellaire (bataille) | 30 000 → 50 000 | 180 → 300 s | 5 |
+
+  - **Bâtiments et recherches.** Bâtiments : 25 à 30 % de plus, leurs niveaux 50 %. Recherches : environ la moitié en plus, prix et durée. Campagne : station 2 200, laboratoire 1 000, académie 6 000, 14 000 et 30 000, Lance de campagne 20 000 → 30 000 (120 → 180 s).
+  - **La valeur au combat est séparée du prix** (`Ships.FightValue`). Un Titan coûte 28 000 crédits parce qu'il est rare, il en vaut 17 500 au combat (Léviathan 40 000, Colosse 75 000, Sentinelle 30 000). Vagues, estimations de force et décisions de l'IA comptent la valeur au combat.
+  - **IA.** Ses seuils en crédits suivent les prix, sa pression et son assaut final viennent environ 40 % plus tard. En campagne, elle épargne pour le niveau suivant de sa meilleure station, sans quoi plus aucun camp n'atteignait le niveau 3. L'Économe met de côté 80 % au lieu de 90, et ses chances d'avant-poste passent de 0,25 à 0,4.
+  - **Défaut corrigé, plus ancien.** `CanBuild`, `BuildPrice` et `BuildTime` chiffraient un niveau de station au niveau actuel, et la commande au niveau suivant ceux déjà en file. Entre les deux prix, l'IA de campagne réessayait sans fin et n'achetait plus rien d'autre. Tous passent par `Priced`.
+  - **Escarmouches entre IA** (18 parties, 36 camps, mêmes graines ; instant médian où un camp atteint l'étape) :
+
+    | | Avant | Après |
+    | --- | --- | --- |
+    | Durée médiane | 37 min (33 à 47) | 47 min (39 à 72) |
+    | Station 2 | 36 camps, 7,8 min | 36 camps, 11,0 min |
+    | Station 3 | 26 camps, 25,0 min | 19 camps, 37,8 min |
+    | Station 4 | 3 camps, 34,9 min | 0 |
+    | Cuirassé | 20 camps, 31,1 min | 12 camps, 43,7 min |
+    | Titan | 13 camps, 32,5 min | 0 |
+    | Kla'ed, Nairan, Nautolan | 67, 33, 50 % | 33, 67, 50 % |
+
+    Aucun match nul des deux côtés. Douze parties par race : ces pourcentages ne disent rien de l'équilibre des races. Les premières pertes viennent à 10,6 min au lieu de 7,6 (12 parties).
+  - **Campagnes entre IA** (18, 45 camps) : toutes finies avant comme après, médiane 19 → 20 min. Station 2 : 12 → 14 camps. Station 3 : 5 → 5. Station 4 : 0 → 1. La campagne ne s'allonge donc presque pas entre IA ; elle avait été raccourcie exprès (2026-11-25).
+  - **Modes**, mesurés avant l'arrivée de l'Éperonneur : Convoi, escorte 15 → 13 sur 36 ; Survie, vague 14,7 → 13,5 (−1,25 ± 0,9 sur 24 parties) ; Assaut, défense 4 → 4 sur 6. Aucun écart établi. Revenus de l'escorte et des assaillants relevés de 25 % avec les prix.
+  - **Économe** contre les quatre autres personnalités : @DUEL@.
+  - **À surveiller.** Les IA ne sortent plus de Titan en escarmouche : il devient une affaire de joueur, ou de partie très longue. Son prix dépasse ce qu'il vaut au combat (28 000 contre 17 500) ; le renforcer reste à décider. Les IA rallient deux fois moins d'indépendants (4 graines sur 40, contre 8 sur 36).
+  - Pas mesuré : Zones, Attrition, Régicide, chasse au Colosse, et les parties contre un joueur. Les rediffusions d'avant divergent, et le disent.
