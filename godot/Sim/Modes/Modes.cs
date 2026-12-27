@@ -99,6 +99,9 @@ public static class Modes
     /// <summary>The modes played as a defense (team 1) against an attack (team 2), each down its side of the map.</summary>
     public static bool TwoSided(BattleMode mode) => mode is BattleMode.Assault or BattleMode.Convoy;
 
+    /// <summary>Modes where a side holds out against what comes at it, against the clock or wave after wave: too short for a dear station level to pay.</summary>
+    public static bool HoldsOut(BattleMode mode) => TwoSided(mode) || mode == BattleMode.Survival;
+
     /// <summary>The level a seat's station starts at.</summary>
     public static int StartLevel(SkirmishOptions o, Slot s) => o.Mode switch
     {

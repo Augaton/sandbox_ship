@@ -401,7 +401,7 @@ public sealed class AIState(Difficulty difficulty, Personality personality = Per
     public double WaveValue = 5600 * Personalities.Defs[personality].Wave;
     /// <summary>Credits set aside for the next station level, out of reach of other purchases (not in the web version).</summary>
     public double Saved;
-    /// <summary>Whether the savings are out of reach now; not while it is outmatched.</summary>
+    /// <summary>Whether the savings are out of reach now: always, but while it is outmatched in a mode where a side holds out, or defensive (Ai.Save).</summary>
     public bool Guarded;
     public Difficulty Difficulty = difficulty;
     /// <summary>How it plays (not in the web version): see Personalities.</summary>

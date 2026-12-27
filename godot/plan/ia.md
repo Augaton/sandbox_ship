@@ -498,3 +498,23 @@ IA de bataille et de campagne, personnalités, niveaux de difficulté. Entrées 
     aussitôt (`ZoneControl.Lit`). Zones, 404 parties : Kla'ed 52, Nairan 49, Nautolan 49 % (±3).
   - Pas changé : l'IA de bataille estime encore les vaisseaux à leur prix (`Ai.ShipValue`). Ses seuils contre le Colosse sont
     calés sur ces prix ; à reprendre avec eux.
+- Épargne de l'IA dépassée (2026-12-27, demande « trouve pourquoi l'IA Normale bat moins la Facile » ; branche `texte-carte`).
+  - **Cause.** Depuis « Niveaux plus longs et tout plus cher », Normale ne battait plus Facile que 42 fois sur 72 à revenu égal (62 avant,
+    12 nuls au lieu de 1). Une IA qui se juge dépassée (`Outmatched`, moins de 70 % de l'armée vue en face) puisait dans l'épargne de sa
+    station ; Facile, qui ne pèse rien, jamais. À 6 000 crédits, le niveau 2 s'épargne jusque dans les premiers combats : Normale y
+    perdait 11 600 crédits d'épargne par partie (1 500 avant) et l'atteignait à 27 min, contre 14 pour Facile. Ni le Titan au niveau 4 ni
+    l'assaut final plus tardif n'y sont pour quelque chose (contre-épreuves, un changement à la fois).
+  - **Règle** (`Ai.Save`). Dépassée, l'IA garde son épargne et s'arme avec ce qui rentre. Deux exceptions y puisent comme avant : les modes
+    où un camp tient sous les attaques (`Modes.HoldsOut` : Assaut, Convoi, Survie), trop courts pour qu'un niveau de station serve, et la
+    Défensive, dont les plateformes sont le jeu.
+  - **Mesures** (avant → après, revenu égal pour les niveaux) : Normale bat Facile 42 → 64 sur 72 (nuls 12 → 3) ; Difficile bat Normale
+    67 → 61 sur 72 (p = 0,18) ; Difficile bat Facile 23 → 24 sur 24. Assaut, Convoi, Survie, Attrition, campagnes et difficulté en
+    campagne : parties identiques. Médianes : Régicide 41 min, Zones 12, chasse au Colosse 41 → 43, escarmouche 47 → 45. Races : 12, 14 et
+    10 → 13, 10 et 13 sur 24 (Kla'ed, Nairan, Nautolan), dans le hasard.
+  - **Tempéraments** (120 batailles, 48 chacun ; équilibrée, agressive, défensive, économe, technologique) : 25, 18, 15, 27, 25 →
+    28, 18, 20, 24, 23. Sans l'exception de la Défensive : 33, 23, 4, 28, 25.
+  - **Rythme** en escarmouche (72 camps) : station 2 inchangée (11 min), station 3 33 → 61 camps, station 4 0 → 9, Cuirassé 20 → 42 camps ;
+    toujours aucun Titan.
+  - **Écarté** : épargne toujours gardée (l'attaque gagne 44 assauts sur 72 au lieu de 27, la Survie tombe de 17 à 11 min) ; ouverte
+    seulement quand un ennemi est près de la station (Normale 53 sur 72, assaut 29) ou d'un de ses bâtiments (48 et 25).
+  - Pas mesuré : l'exception de la Défensive sur des graines neuves, et les parties contre un joueur. Tests : `AiLevelsTests` (`Outmatched_…`).

@@ -343,7 +343,7 @@ public static class Ai
         // hero being saved for, and what is free goes aside for it. Picked by chance among the other
         // classes, then saved for at half its income, one was seldom finished: 0 or 1 in 72 games
         // between AIs. Not for Easy.
-        if (Difficulties[ai.Difficulty].Adapts && ai.Guarded && ai.Big is null or { Kind: GoalKind.Hero } && Capital(world, f, station, fleet) is ShipClass cap)
+        if (Difficulties[ai.Difficulty].Adapts && !defensive && ai.Big is null or { Kind: GoalKind.Hero } && Capital(world, f, station, fleet) is ShipClass cap)
         {
             var big = new AIGoal(GoalKind.Ship, Cls: cap);
             if (ai.Big is null && Free(f) >= Ships.Cost(cap, f.Race)) return big;
@@ -384,7 +384,7 @@ public static class Ai
     /// <summary>Mines it wants at this station level: one more than the level, a step further for a personality that wants more than most.</summary>
     static int MineQuota(PersonalityDef def, Entity station) => Math.Min(def.Mines, station.Level + (def.Mines > MaxMines ? 2 : 1));
 
-    /// <summary>What it may spend: its savings are out of sight, unless it is outmatched.</summary>
+    /// <summary>What it may spend: its savings are out of sight while they are guarded (Save).</summary>
     static double Free(FactionState f) => f.Credits - (f.AI!.Guarded ? f.AI.Saved + f.AI.BigSaved : 0);
 
     /// <summary>Room for platforms around the station itself.</summary>
@@ -551,13 +551,17 @@ public static class Ai
 
     /// <summary>
     /// Sets aside part of what came in since the last thought, up to the price of the next
-    /// level. Short of mines, it waits to have them back; outmatched, it may draw on the
-    /// savings for its defense. Either way what is saved stays saved.
+    /// level. Short of mines, it waits to have them back; outmatched, all that comes in goes to
+    /// its defense. Either way what is saved stays saved: drawing on it whenever outmatched, Normal
+    /// kept starting over, and reached its second station level at 27 min against 14 for Easy, which
+    /// weighs nothing. Two exceptions draw on it then. Where a side holds out (Modes.HoldsOut): too
+    /// short for a level to pay, and with its savings kept the defense lost 44 assaults of 72, not 27.
+    /// And the defensive AI, whose platforms are its game: it won 4 battles of 48 without, 20 so.
     /// </summary>
     static void Save(World world, FactionState f, Entity station, bool defensive, double interval)
     {
         var ai = f.AI!;
-        ai.Guarded = !defensive;
+        ai.Guarded = !defensive || !Modes.HoldsOut(world.Mode.Kind) && ai.Personality != Personality.Defensive;
         ai.Saved = Math.Min(ai.Saved, f.Credits);
         var income = Structures.IncomeRate(world, f.Id) * interval;
         // Past the time it goes all in, it saves no more for its station: everything into the fleet.

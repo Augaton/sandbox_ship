@@ -91,6 +91,66 @@ public class AiLevelsTests
         Expect.Less(f.Credits, 5000);
     }
 
+    /// <summary>An outmatched AI that has part of its next station level and part of a hero set aside, two minutes on: the least its savings were.</summary>
+    static (World W, FactionState F, double Least) OutmatchedWithSavings(BattleMode mode = BattleMode.Standard, Personality personality = Personality.Balanced)
+    {
+        var w = Scenario.CreateSkirmish(new SkirmishOptions
+        {
+            Mode = mode,
+            Slots = [new(Player, Faction.Klaed, Assault.Attackers), new(Bot, Faction.Klaed, Assault.Defenders, Difficulty.Normal, null, personality)],
+            Seed = 1,
+        });
+        var f = w.Factions[Bot];
+        var ai = f.AI!;
+        RaiseStation(w, Bot, 3);
+        var (st, b) = Home(w);
+        foreach (var fl in w.Fields.Where(fl => fl.MineId is null).OrderBy(fl => Dist(fl, st)).Take(4))
+        {
+            var m = SpawnStructure(w, Bot, BuildableType.Mine, fl.X, fl.Y);
+            fl.MineId = m.Id;
+            m.FieldId = fl.Id;
+        }
+        // Far enough not to count as a threat, near enough to be seen by the station.
+        Parked(w, Player, ShipClass.Frigate, 30, st.X + Math.Cos(b) * 1050, st.Y + Math.Sin(b) * 1050);
+        Run(w, 5, 1.0 / 30);
+        ai.Saved = 4000;
+        ai.Big = new AIGoal(GoalKind.Hero, Hero: new HeroId(Faction.Klaed, HeroRole.Admiral));
+        ai.BigSaved = 1500;
+        f.Credits = 5500;
+        var least = double.PositiveInfinity;
+        for (var t = 0; t < 120; t++)
+        {
+            Run(w, 1, 1.0 / 30);
+            least = Math.Min(least, ai.Saved + ai.BigSaved);
+        }
+        return (w, f, least);
+    }
+
+    [Fact]
+    public void Outmatched_it_arms_with_what_comes_in_and_keeps_its_savings()
+    {
+        var (w, f, least) = OutmatchedWithSavings();
+        // It used to spend them on its defense, and to start over once out of danger.
+        Expect.GreaterOrEqual(least, 5500);
+        // It armed all the same.
+        Expect.Greater(f.Stats.Built + w.Entities.Count(e => e.Side == Bot && e.Type == "platform"), 0);
+    }
+
+    [Fact]
+    public void Outmatched_in_an_assault_it_spends_its_savings_on_its_defense()
+    {
+        // A quarter of an hour to hold: what it keeps for later is lost with the station.
+        Expect.Less(OutmatchedWithSavings(BattleMode.Assault).Least, 3000);
+    }
+
+    [Fact]
+    public void Outmatched_the_defensive_one_digs_in_with_its_savings()
+    {
+        var (w, _, least) = OutmatchedWithSavings(personality: Personality.Defensive);
+        Expect.Less(least, 3000);
+        Expect.Greater(w.Entities.Count(e => e.Side == Bot && e.Type == "platform"), 0);
+    }
+
     [Fact]
     public void A_place_it_cannot_find_leaves_that_kind_of_goal_alone_for_a_while()
     {
