@@ -11476,6 +11476,22 @@ msgid "Lisse"
 msgstr "Smooth"
 
 #: Game/scripts/Ui/Options.cs
+msgid "Lueurs"
+msgstr "Glow"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Coupées"
+msgstr "Off"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Actives"
+msgstr "On"
+
+#: Game/scripts/Ui/Options.cs
+msgid "La lumière des moteurs, des tirs et des explosions."
+msgstr "The light of engines, shots and explosions."
+
+#: Game/scripts/Ui/Options.cs
 msgid "Pixels : plus léger. Le changement n'est complet qu'une fois le jeu relancé."
 msgstr "Pixels: lighter. The change is only complete once the game is restarted."
 

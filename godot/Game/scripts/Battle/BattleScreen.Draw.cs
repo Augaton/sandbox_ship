@@ -248,6 +248,7 @@ public partial class BattleScreen
         overlay = Layer(Depth.Overlay, "overlay", DrawOverlay);
         BuildModeView();
         BuildBurnLayers();
+        BuildLightLayers();
         // A dark veil over the whole map, with holes where the player's units see: the holes are
         // drawn white into a small mask, which the veil's shader turns into clear spots.
         fogCell = Settings.Current.Fog == FogQuality.Light ? LightFogCell : FogCell;
@@ -307,6 +308,7 @@ public partial class BattleScreen
 
     void RedrawLayers()
     {
+        lightLayer.QueueRedraw();
         lamps.QueueRedraw();
         partLamps.QueueRedraw();
         lod.QueueRedraw();
@@ -339,6 +341,8 @@ public partial class BattleScreen
         else if (!World.Fog) fogMask.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
     }
 
+    readonly List<(Sprite2D Rock, float Spin)> driftRocks = [];
+
     void DrawFields()
     {
         var keys = Assets.Asteroids;
@@ -347,20 +351,31 @@ public partial class BattleScreen
         foreach (var f in World.Fields)
         {
             var n = (int)Js.Round(f.Radius / 14);
-            for (var i = 0; i < n; i++)
+            for (var i = 0; i < n * 4; i++)
             {
+                var grain = i >= n;
                 var a = Rnd() * Math.PI * 2;
-                var d = Math.Sqrt(Rnd()) * f.Radius * 0.9;
+                var d = Math.Sqrt(Rnd()) * f.Radius * (grain ? 1.25 : 0.9);
                 var key = keys[i % keys.Count];
                 var rotation = Rnd() * Math.PI * 2;
-                var scale = (20 + Rnd() * 25) / Assets.OpaqueSize(key);
-                worldRoot.AddChild(new Sprite2D
+                var scale = (grain ? 4 + Rnd() * 7 : 20 + Rnd() * 27) / Assets.OpaqueSize(key);
+                var tone = (float)(grain ? 0.6 : 0.85 + Rnd() * 0.25);
+                var rock = new Sprite2D
                 {
-                    Texture = Assets.Frame(key), Position = new Vector2((float)(f.X + Math.Cos(a) * d), (float)(f.Y + Math.Sin(a) * d)),
-                    Rotation = (float)rotation, Scale = new Vector2((float)scale, (float)scale), ZIndex = Depth.Z(Depth.Field), TextureFilter = Assets.Filter(key),
-                });
+                    Texture = Assets.Plated(key), Position = new Vector2((float)(f.X + Math.Cos(a) * d), (float)(f.Y + Math.Sin(a) * d)), Material = Assets.StillPlate(key),
+                    Rotation = (float)rotation, Scale = new Vector2((float)scale, (float)scale), ZIndex = Depth.Z(Depth.Field), SelfModulate = new Color(tone, tone, tone),
+                };
+                worldRoot.AddChild(rock);
+                if (!grain) driftRocks.Add((rock, (float)(Rnd() - 0.5) * 0.12f));
             }
         }
+    }
+
+    void SpinRocks()
+    {
+        if (flow <= 0 || Settings.Current.ReduceMotion || Zoom < LodSimple) return;
+        var rect = ViewRect().Grow(40);
+        foreach (var (rock, spin) in driftRocks) if (rect.HasPoint(rock.Position)) rock.Rotation += spin * (float)flow;
     }
 
     static CanvasItem Sprite(string key, double scale, Color? tint)

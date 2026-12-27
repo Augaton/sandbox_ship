@@ -37,6 +37,8 @@ public static class Plating
         uniform sampler2D fine : filter_linear_mipmap, repeat_disable;
         uniform sampler2D fine_facing : filter_linear_mipmap, repeat_disable;
         uniform sampler2D turns : filter_linear, repeat_disable;
+        uniform sampler2D plates : filter_linear_mipmap, repeat_enable;
+        uniform float plated = 1.0;
         // Where each blast is, how far it reaches, how bright it is; 0 for none.
         uniform vec4 blazes[{{Blazes}}];
         instance uniform float roll = 0.0;
@@ -113,13 +115,22 @@ public static class Plating
                 c = COLOR.rgb * clamp(1.0 + {{Gain}} * lit, 0.3, 1.8);
                 px = floor(px);
             } else if (over.y < 1.0) {
-                COLOR = tint * texture(fine, over);
+                vec4 near = texture(fine, over), wide_ = texture(fine, over, 1.6);
+                COLOR = tint * vec4(max(vec3(0.0), near.rgb + (near.rgb - wide_.rgb) * 0.55 * smoothstep(0.93, 1.0, wide_.a)), near.a);
                 vec2 slope = texture(fine_facing, over).rg * 2.0 - 1.0;
                 facing.xy = slope;
                 facing.z = sqrt(max(0.0, 1.0 - dot(slope, slope)));
-                float way = dot(facing, light), shown = dot(facing, sun);
+                float shown = dot(facing, sun);
+                float shine = smoothstep(0.62, 0.86, max(near.r, max(near.g, near.b)));
+                vec3 plate = texture(plates, px / {{Num(Plates.Side / Plates.PerPixel)}}).rgb * 2.0 - 1.0;
+                plate *= plated * (1.0 - shine);
+                facing = normalize(facing + vec3(plate.rg * 0.42, 0.0));
+                COLOR.rgb *= 1.0 + 0.42 * plate.b;
+                float way = dot(facing, light);
                 lit = way - shown;
-                c = COLOR.rgb * (sunlit(way) / sunlit(shown)) + tint.rgb * 0.22 * pow(max(0.0, dot(facing, glint)), 40.0);
+                c = COLOR.rgb * (sunlit(way) / sunlit(shown)) + tint.rgb * (0.3 * pow(max(0.0, dot(facing, glint)), 48.0) + 0.09 * pow(max(0.0, dot(facing, glint)), 9.0));
+                c *= mix(mix(vec3(0.8, 0.92, 1.2), vec3(1.07, 1.01, 0.93), smoothstep(0.45, 1.2, sunlit(way))), vec3(1.0), shine);
+                c += tint.rgb * vec3(0.2, 0.32, 0.5) * 0.55 * pow(1.0 - facing.z, 2.0) * max(0.0, -dot(facing.xy, normalize(light.xy))) * (1.0 - shine);
                 if (burn > 0.0 || blaze > 0.0 || built < 1.0) turns_at = texture(turns, over).a;
             } else {
                 COLOR = tint * curve(px, TEXTURE_PIXEL_SIZE);
@@ -166,7 +177,10 @@ public static class Plating
 
     static readonly StringName ReliefParam = "relief", SpanParam = "span", PageParam = "page", SmoothParam = "smooth_hulls", FineParam = "fine", FineFacingParam = "fine_facing", TurnsParam = "turns", RollParam = "roll", BurnParam = "burn", SeedParam = "seed", BuiltParam = "built", BlazesParam = "blazes";
     static Shader? shader;
-    static readonly Dictionary<Texture2D, ShaderMaterial> materials = [];
+    static readonly Dictionary<Texture2D, ShaderMaterial> materials = [], stills = [];
+    static Shader? stillShader;
+    static ImageTexture? plates;
+    static readonly StringName PlatesParam = "plates", PlatedParam = "plated";
     /// <summary>When each pixel of a hull's sprite burns (Relief's alpha), row by row, and the sprite's width.</summary>
     static readonly Dictionary<string, (byte[] Burn, int W)> burns = [];
 
@@ -176,11 +190,26 @@ public static class Plating
     /// </summary>
     public static void Cover(Texture2D page, Image relief, Texture2D? fine = null, Texture2D? facing = null)
     {
-        var m = new ShaderMaterial { Shader = shader ??= new Shader { Code = Code } };
         var raised = ImageTexture.CreateFromImage(relief);
+        materials[page] = Dressed(shader ??= new Shader { Code = Code }, page, relief, raised, fine, facing);
+        stills[page] = Dressed(stillShader ??= new Shader { Code = Code.Replace("instance uniform", "const") }, page, relief, raised, fine, facing);
+        stills[page].SetShaderParameter(PlatedParam, 0f);
+    }
+
+    static ImageTexture MakePlates()
+    {
+        using var img = Image.CreateFromData(Plates.Side, Plates.Side, false, Image.Format.Rgba8, Plates.Build(5));
+        img.GenerateMipmaps();
+        return ImageTexture.CreateFromImage(img);
+    }
+
+    static ShaderMaterial Dressed(Shader code, Texture2D page, Image relief, Texture2D raised, Texture2D? fine, Texture2D? facing)
+    {
+        var m = new ShaderMaterial { Shader = code };
         m.SetShaderParameter(ReliefParam, raised);
         m.SetShaderParameter(SpanParam, page.GetHeight() / (float)relief.GetHeight());
         m.SetShaderParameter(PageParam, page);
+        m.SetShaderParameter(PlatesParam, plates ??= MakePlates());
         if (fine is not null && facing is not null)
         {
             m.SetShaderParameter(FineParam, fine);
@@ -188,23 +217,25 @@ public static class Plating
             m.SetShaderParameter(TurnsParam, raised);
         }
         m.SetShaderParameter(SmoothParam, Assets.SmoothNow);
-        materials[page] = m;
+        return m;
     }
 
     /// <summary>Settings.SmoothHulls changed.</summary>
     public static void Smooth()
     {
-        foreach (var m in materials.Values) m.SetShaderParameter(SmoothParam, Assets.SmoothNow);
+        foreach (var m in materials.Values.Concat(stills.Values)) m.SetShaderParameter(SmoothParam, Assets.SmoothNow);
     }
 
     /// <summary>The blasts of now: x, y, reach, brightness.</summary>
     public static void Light(Vector4[] blazes)
     {
-        foreach (var m in materials.Values) m.SetShaderParameter(BlazesParam, blazes);
+        foreach (var m in materials.Values.Concat(stills.Values)) m.SetShaderParameter(BlazesParam, blazes);
     }
 
     /// <summary>The material of the sprites of a texture page; none for a texture that is not one.</summary>
     public static Material? Of(Texture2D page) => materials.GetValueOrDefault(page);
+
+    public static Material? Still(Texture2D page) => stills.GetValueOrDefault(page);
 
     public static void KeepBurn(string key, byte[] relief, int w)
     {

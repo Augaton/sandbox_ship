@@ -9,6 +9,8 @@ namespace SandboxShip.Render;
 
 public static class PlanetView
 {
+    public const double Radius = 31;
+
     /// <summary>
     /// The pack's frame is 96 pixels, its ball 31 from the middle, its halo 7 more: this ball and its air
     /// keep to them. Read at the level of detail its size on screen calls for, worked out here: the

@@ -1,5 +1,5 @@
-// The battle backdrops, in turn (not in the web version): the game's first sky, five skies composed
-// from the layers of Foozle's Void Environment pack, then one that the battle's seed composes. Each
+// The battle backdrops, in turn (not in the web version): the game's first sky, five skies
+// composed by shaders (Game/scripts/Render/Cosmos.cs), then one that the battle's seed composes. Each
 // battle takes the next one. Here, which sky and where its parts stand; Game/scripts/Battle/Backdrop.cs
 // draws it, and Game/scripts/Core/Settings.cs keeps the turn between sessions.
 namespace SandboxShip.Sim;
