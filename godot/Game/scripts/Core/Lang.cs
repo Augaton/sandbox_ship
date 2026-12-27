@@ -35,13 +35,13 @@ public sealed partial class Lang : Translation
     /// <summary>The language shown: "fr" or "en".</summary>
     public static string Current { get; private set; } = French;
 
-    /// <summary>
-    /// Sets the language: "fr", "en", or anything else for the system's when it is English,
-    /// French otherwise. The controls shown change at once.
-    /// </summary>
+    /// <summary>The language a setting asks for: "fr", "en", or for anything else the system's when it is English, French otherwise.</summary>
+    public static string Of(string? choice) => choice is French or English ? choice : OS.GetLocaleLanguage() == English ? English : French;
+
+    /// <summary>Sets the language (Of). The controls shown change at once.</summary>
     public static void Apply(string? choice)
     {
-        var lang = choice is French or English ? choice : OS.GetLocaleLanguage() == English ? English : French;
+        var lang = Of(choice);
         if (lang == English && english is null)
         {
             english = Load();

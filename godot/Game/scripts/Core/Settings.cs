@@ -94,6 +94,16 @@ public sealed class Settings
 
     public static Settings Current { get; } = Load();
 
+    /// <summary>The settings as they come: what the options go back to. Read only.</summary>
+    public static Settings Defaults { get; } = Fresh();
+
+    static Settings Fresh()
+    {
+        var s = new Settings();
+        s.Sane();
+        return s;
+    }
+
     static Settings Load()
     {
         Settings? s = null;

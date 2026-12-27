@@ -50,7 +50,7 @@ public partial class GalaxyHud
     HBoxContainer DrawerButtons()
     {
         var row = HudKit.Row(4);
-        foreach (var (id, label, title, binding) in Drawers)
+        foreach (var (id, label, _, _) in Drawers)
         {
             // Diplomacy has a screen of its own.
             var b = Btn(label, () =>
@@ -58,7 +58,6 @@ public partial class GalaxyHud
                 if (id == Drawer.Diplomacy) ToggleDiplomacy();
                 else ToggleDrawer(id);
             });
-            b.TooltipText = $"{title} ({Bindings.Label(binding)})";
             drawerButtons.Add((b, id));
             row.AddChild(b);
         }

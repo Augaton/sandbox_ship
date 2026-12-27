@@ -1937,13 +1937,7 @@ msgid "Sur la carte galactique"
 msgstr "On the galaxy map"
 
 #: Game/scripts/Ui/KeysEditor.cs
-msgid "Remettre les touches par défaut"
-msgstr "Reset the keys to their defaults"
-
 #: Game/scripts/Ui/KeysEditor.cs
-msgid "Touches par défaut rétablies."
-msgstr "Default keys restored."
-
 #: Game/scripts/Ui/KeysEditor.cs
 msgid "Appuie sur la nouvelle touche ; Échap garde l'ancienne."
 msgstr "Press the new key; Esc keeps the old one."
@@ -2401,13 +2395,7 @@ msgid "Supprimer cette rediffusion"
 msgstr "Delete this replay"
 
 #: Game/scripts/Ui/Menu.cs
-msgid "Souris et touches fixes, en bataille"
-msgstr "Mouse and fixed keys, in battle"
-
 #: Game/scripts/Ui/Menu.cs
-msgid "Souris et touches fixes, sur la carte galactique"
-msgstr "Mouse and fixed keys, on the galaxy map"
-
 #: Game/scripts/Ui/Menu.cs
 msgid "Sprites : packs Void (flottes, environnement, vaisseau principal) de Foozle, et Space Breaker de zintoki, tous en CC0. Merci à eux."
 msgstr "Sprites: the Void packs (fleets, environment, main ship) by Foozle, and Space Breaker by zintoki, all under CC0. Our thanks to them."
@@ -2481,25 +2469,13 @@ msgid "aucune arme"
 msgstr "no weapons"
 
 #: Game/scripts/Ui/Options.cs
-msgid "Déplacer la vue quand le pointeur touche un bord de l'écran"
-msgstr "Move the view when the pointer touches a screen edge"
-
 #: Game/scripts/Ui/Options.cs
-msgid "Toujours afficher les barres de coque et de bouclier"
-msgstr "Always show hull and shield bars"
-
 #: Game/scripts/Ui/Options.cs
-msgid "Mes vaisseaux utilisent leurs capacités seuls quand c'est utile"
-msgstr "My ships use their abilities by themselves when it helps"
-
 #: Game/scripts/Ui/Options.cs
 msgid "Accessibilité"
 msgstr "Accessibility"
 
 #: Game/scripts/Ui/Options.cs
-msgid "Volume de la musique"
-msgstr "Music volume"
-
 #: Game/scripts/Ui/Options.cs
 msgid "Nom du joueur"
 msgstr "Player name"
@@ -2521,9 +2497,6 @@ msgid "Plein écran"
 msgstr "Fullscreen"
 
 #: Game/scripts/Ui/Options.cs
-msgid "Plein écran sans bordure"
-msgstr "Borderless fullscreen"
-
 #: Game/scripts/Ui/Options.cs
 msgid "Échelle de l'interface"
 msgstr "Interface scale"
@@ -2537,9 +2510,6 @@ msgid "Sans limite"
 msgstr "No limit"
 
 #: Game/scripts/Ui/Options.cs
-msgid "Volume des effets"
-msgstr "Effects volume"
-
 #: Game/scripts/Ui/ReplayBar.cs
 msgid "Avancer de 30 secondes, sans les explosions ni les sons"
 msgstr "Skip ahead 30 seconds, without explosions or sounds"
@@ -3805,9 +3775,6 @@ msgid "Foozle"
 msgstr "Foozle"
 
 #: Game/scripts/Ui/KeysEditor.cs
-msgid "Partout"
-msgstr "Everywhere"
-
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Rouge"
 msgstr "Red"
@@ -5133,13 +5100,7 @@ msgid "Ouvre la page de la version sur GitHub"
 msgstr "Opens the release page on GitHub"
 
 #: Game/scripts/Ui/Options.cs
-msgid "Mises à jour"
-msgstr "Updates"
-
 #: Game/scripts/Ui/Options.cs
-msgid "Vérifier au lancement si une nouvelle version est sortie"
-msgstr "Check at launch whether a new version is out"
-
 #: Game/scripts/Ui/Options.cs
 msgid "Couleurs des camps"
 msgstr "Side colors"
@@ -5149,13 +5110,7 @@ msgid "Standard"
 msgstr "Standard"
 
 #: Game/scripts/Ui/Options.cs
-msgid "Adaptées aux daltoniens"
-msgstr "Color-blind friendly"
-
 #: Game/scripts/Ui/Options.cs
-msgid "Des couleurs que chaque daltonisme courant distingue, une par camp, et sa forme à côté de ses barres, sur la minicarte et au salon."
-msgstr "Colors every common color blindness tells apart, one per side, and its shape beside its bars, on the minimap and in the lobby."
-
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Liaison directe : les joueurs qui l'acceptent passent sans le serveur en ligne"
 msgstr "Direct link: players who accept it skip the online server"
@@ -5860,9 +5815,6 @@ msgid "Statistiques et succès"
 msgstr "Statistics and achievements"
 
 #: Game/scripts/Ui/Options.cs
-msgid "Général"
-msgstr "General"
-
 #: Sim/Scenario.cs
 msgid "La force des vagues va de {0} à {1} %"
 msgstr "The waves' strength goes from {0} to {1} %"
@@ -6054,9 +6006,6 @@ msgstr "Send a single ship, the cheapest, leaving the chosen quantities as they 
 
 msgid "Fermer la fenêtre, annuler, fermer le volet, désélectionner"
 msgstr "Close the window, cancel, close the drawer, deselect"
-
-msgid "Résoudre seules les batailles écrasantes en ma faveur"
-msgstr "Resolve battles overwhelmingly in my favor on their own"
 
 msgid "Planète ennemie"
 msgstr "Enemy planet"
@@ -8787,29 +8736,14 @@ msgid "Toujours"
 msgstr "Always"
 
 #: Game/scripts/Ui/Options.cs
-msgid "Cachées en grande bataille"
-msgstr "Hidden in big battles"
-
 #: Game/scripts/Ui/Options.cs
-msgid "Au-delà de {0} vaisseaux moyens ou grands à l'écran, leurs tourelles ne sont plus dessinées (elles reviennent sous {1}) : l'image coûte moins cher dans les grandes batailles."
-msgstr "Past {0} medium or large ships on screen, their turrets are no longer drawn (they come back under {1}): each frame costs less in big battles."
-
 #: Game/scripts/Ui/Options.cs
-msgid "Qualité du brouillard"
-msgstr "Fog quality"
-
 #: Game/scripts/Ui/Options.cs
 msgid "Fine"
 msgstr "Fine"
 
 #: Game/scripts/Ui/Options.cs
-msgid "Allégée"
-msgstr "Light"
-
 #: Game/scripts/Ui/Options.cs
-msgid "Allégée : le brouillard de guerre est dessiné plus grossièrement et moins souvent, ses bords un peu plus flous, pour soulager le processeur graphique. Ce qui est caché le reste."
-msgstr "Light: the fog of war is drawn coarser and less often, its edges a little softer, to spare the graphics chip. What is hidden stays hidden."
-
 #: Game/scripts/Ui/Options.cs
 msgid "La limite quand la synchronisation verticale est coupée. Sans effet quand elle est active : l'écran donne alors le rythme."
 msgstr "The cap while vertical sync is off. No effect while it is on: the screen sets the pace then."
@@ -9503,37 +9437,22 @@ msgid "Les changements s'appliquent tout de suite."
 msgstr "Changes apply at once."
 
 #: Game/scripts/Ui/Options.cs
-msgid "Celui que voient les autres joueurs."
-msgstr "The one the other players see."
-
 #: Game/scripts/Ui/Options.cs
 msgid "Grandes batailles"
 msgstr "Large battles"
 
 #: Game/scripts/Ui/Options.cs
-msgid "Couper le son"
-msgstr "Mute sound"
-
 #: Game/scripts/Ui/Options.cs
-msgid "Touche {0} en bataille."
-msgstr "Key {0} in battle."
-
 #: Game/scripts/Ui/Options.cs
 msgid "Réduire les animations"
 msgstr "Reduce motion"
 
 #: Game/scripts/Ui/Options.cs
-msgid "Ouverture, menus, secousses de la vue."
-msgstr "Opening, menus, view shake."
-
 #: Game/scripts/Ui/Options.cs
 msgid "En fenêtre seulement."
 msgstr "Windowed only."
 
 #: Game/scripts/Ui/Options.cs
-msgid "Synchronisation verticale"
-msgstr "Vertical sync"
-
 #: Game/scripts/Ui/Options.cs
 msgid "Évite les déchirures de l'image."
 msgstr "Avoids screen tearing."
@@ -9771,25 +9690,13 @@ msgid "Fermer la fenêtre, annuler, fermer le volet, désélectionner, puis ouvr
 msgstr "Close the window, cancel, close the drawer, deselect, then open the menu (which closes the same way)"
 
 #: Game/scripts/Ui/GameMenu.cs
-msgid "Réglages"
-msgstr "Settings"
-
 #: Game/scripts/Ui/GameMenu.cs
 msgid "Quitter la partie…"
 msgstr "Leave the game…"
 
 #: Game/scripts/Ui/GameMenu.cs
-msgid "Toutes les options…"
-msgstr "All options…"
-
 #: Game/scripts/Ui/GameMenu.cs
-msgid "L'écran complet des options"
-msgstr "The full options screen"
-
 #: Game/scripts/Ui/GameMenu.cs
-msgid "Toutes les options"
-msgstr "All options"
-
 #: Game/scripts/Ui/GameMenu.cs
 msgid "Garde la partie telle qu'elle est, sous ce nom, pour la reprendre plus tard."
 msgstr "Keeps the game as it is, under this name, to take it up later."
@@ -9920,7 +9827,7 @@ msgstr "The current state will be lost."
 
 #: Game/scripts/Ui/Options.cs
 msgid "Jeu"
-msgstr "Game"
+msgstr "Gameplay"
 
 msgid "reprendre"
 msgstr "resume"
@@ -10035,9 +9942,6 @@ msgid "Mini-carte de la galaxie"
 msgstr "Galaxy mini-map"
 
 #: Game/scripts/Ui/Options.cs
-msgid "Sur la carte de la campagne, quand la vue est zoomée."
-msgstr "On the campaign map, while the view is zoomed in."
-
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Des mercenaires campent à {0} : engage-les avant qu'ils ne repartent ({1})"
 msgstr "Mercenaries are camped at {0}: hire them before they leave ({1})"
@@ -11775,9 +11679,6 @@ msgid "Maximale"
 msgstr "Maximum"
 
 #: Game/scripts/Ui/Options.cs
-msgid "Règle d'un coup tout ce qui suit."
-msgstr "Sets everything below at once."
-
 #: Game/scripts/Ui/Options.cs
 msgid "Détail"
 msgstr "Detail"
@@ -11819,9 +11720,6 @@ msgid "Matériel"
 msgstr "Hardware"
 
 #: Game/scripts/Ui/Options.cs
-msgid "Carte graphique utilisée"
-msgstr "Graphics card in use"
-
 #: Game/scripts/Ui/Options.cs
 msgid "Le moins de retard, mais l'image peut se déchirer."
 msgstr "The least delay, but the picture may tear."
@@ -11889,3 +11787,359 @@ msgstr "Ramming the enemy"
 #: Game/scripts/Ui/Loading.cs
 msgid "Un vaisseau sans plus une tourelle éperonne l'ennemi, moteurs à fond : tiens-le à l'écart par un ordre de déplacement."
 msgstr "A ship with no turret left rams the enemy, engines at full power: keep it out with a move order."
+
+#: Game/scripts/Core/Bindings.cs
+msgid "Verr."
+msgstr "Caps"
+
+#: Game/scripts/Core/Bindings.cs
+msgid "Maj"
+msgstr "Shift"
+
+#: Game/scripts/Core/Bindings.cs
+msgid "Ctrl"
+msgstr "Ctrl"
+
+#: Game/scripts/Core/Bindings.cs
+msgid "Alt"
+msgstr "Alt"
+
+#: Game/scripts/Ui/KeyboardMap.cs
+msgid "Signet de la vue, fixe"
+msgstr "View bookmark, fixed"
+
+#: Game/scripts/Ui/KeyboardMap.cs
+msgid "Groupe de vaisseaux, fixe"
+msgstr "Ship group, fixed"
+
+#: Game/scripts/Ui/KeysEditor.cs
+msgid "Sélection"
+msgstr "Selection"
+
+#: Game/scripts/Ui/KeysEditor.cs
+msgid "Volets"
+msgstr "Panels"
+
+#: Game/scripts/Ui/KeysEditor.cs
+msgid "Commande ou touche"
+msgstr "Command or key"
+
+#: Game/scripts/Ui/KeysEditor.cs
+msgid "Chercher une commande ou une touche"
+msgstr "Search for a command or a key"
+
+#: Game/scripts/Ui/KeysEditor.cs
+msgid "Échanger les deux"
+msgstr "Swap the two"
+
+#: Game/scripts/Ui/KeysEditor.cs
+msgid "Aucune commande ne correspond. Efface la recherche pour tout revoir."
+msgstr "No command matches. Clear the search to see them all."
+
+#: Game/scripts/Ui/KeysEditor.cs
+msgid "Souris et touches fixes"
+msgstr "Mouse and fixed keys"
+
+#: Game/scripts/Ui/KeysEditor.cs
+msgid "En ambre, les touches prises. Clique une touche de la liste, puis appuie sur la nouvelle."
+msgstr "In amber, the keys taken. Click a key in the list, then press the new one."
+
+#: Game/scripts/Ui/OptionPicture.cs
+msgid "Abîmé"
+msgstr "Damaged"
+
+#: Game/scripts/Ui/OptionPicture.cs
+msgid "Intact"
+msgstr "Intact"
+
+#: Game/scripts/Ui/OptionPicture.cs
+msgid "Capacité lancée seule"
+msgstr "Ability used by itself"
+
+#: Game/scripts/Ui/OptionPicture.cs
+msgid "Attend la touche {0}"
+msgstr "Waits for the {0} key"
+
+#: Game/scripts/Ui/OptionPicture.cs
+msgid "Victoire, sans ouvrir la bataille"
+msgstr "Victory, without opening the battle"
+
+#: Game/scripts/Ui/OptionPicture.cs
+msgid "La bataille s'ouvre"
+msgstr "The battle opens"
+
+#: Game/scripts/Ui/OptionPicture.cs
+msgid "{0} images par seconde"
+msgstr "{0} frames per second"
+
+#: Game/scripts/Ui/OptionPicture.cs
+msgid "Autant que possible"
+msgstr "As many as possible"
+
+#: Game/scripts/Ui/OptionPicture.cs
+msgid "Au rythme de l'écran"
+msgstr "At the screen's pace"
+
+#: Game/scripts/Ui/OptionPicture.cs
+msgid "Petit combat"
+msgstr "Small fight"
+
+#: Game/scripts/Ui/OptionPicture.cs
+msgid "{0} vaisseaux"
+msgstr "{0} ships"
+
+#: Game/scripts/Ui/OptionPicture.cs
+msgid "Ta place au salon"
+msgstr "Your seat in the lobby"
+
+#: Game/scripts/Ui/OptionPicture.cs
+msgid "En ligne : aucun serveur"
+msgstr "Online: no server"
+
+#: Game/scripts/Ui/OptionPicture.cs
+msgid "En ligne, par le serveur"
+msgstr "Online, through the server"
+
+#: Game/scripts/Ui/OptionPicture.cs
+msgid "Version installée"
+msgstr "Installed version"
+
+#: Game/scripts/Ui/OptionPicture.cs
+msgid "Vérifiée à chaque lancement"
+msgstr "Checked at every launch"
+
+#: Game/scripts/Ui/OptionPicture.cs
+msgid "Jamais vérifiée"
+msgstr "Never checked"
+
+#: Game/scripts/Ui/OptionPicture.cs
+msgid "Tout l'écran"
+msgstr "The whole screen"
+
+#: Game/scripts/Ui/OptionPicture.cs
+msgid "Silence"
+msgstr "Silence"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Change tout de suite, sans relancer le jeu."
+msgstr "Changes at once, without restarting the game."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Défiler au bord de l'écran"
+msgstr "Scroll at the screen edge"
+
+#: Game/scripts/Ui/Options.cs
+msgid "La vue avance quand le pointeur touche un bord. Les touches {0} et les flèches marchent dans les deux cas."
+msgstr "The view moves when the pointer touches an edge. The {0} keys and the arrows work either way."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Barres de coque"
+msgstr "Hull bars"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Au besoin : sur les vaisseaux abîmés ou sélectionnés. Toujours : sur tous, coque et bouclier."
+msgstr "As needed: on damaged or selected ships. Always: on all of them, hull and shield."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Au besoin"
+msgstr "As needed"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Sur la carte de la campagne, un rappel de toute la galaxie quand la vue est zoomée."
+msgstr "On the campaign map, a reminder of the whole galaxy while the view is zoomed in."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Combat et campagne"
+msgstr "Combat and campaign"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Capacités des vaisseaux"
+msgstr "Ship abilities"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Automatiques : tes vaisseaux s'en servent seuls quand c'est utile. À la main : ils attendent la touche {0}."
+msgstr "Automatic: your ships use them by themselves when it helps. Manual: they wait for the {0} key."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Automatiques"
+msgstr "Automatic"
+
+#: Game/scripts/Ui/Options.cs
+msgid "À la main"
+msgstr "Manual"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Victoires écrasantes"
+msgstr "Crushing victories"
+
+#: Game/scripts/Ui/Options.cs
+msgid "En campagne, une bataille presque sûrement gagnée se règle sans rien demander, ou s'ouvre comme les autres."
+msgstr "In the campaign, a battle almost surely won is settled without asking, or opens like the others."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Résolues seules"
+msgstr "Auto-resolved"
+
+#: Game/scripts/Ui/Options.cs
+msgid "À jouer"
+msgstr "Played"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Écran"
+msgstr "Screen"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Sans bordure couvre tout l'écran et laisse passer vite à une autre fenêtre. Un nouveau mode se confirme, sinon l'ancien revient."
+msgstr "Borderless covers the whole screen and lets you switch quickly to another window. A new mode must be confirmed, or the old one comes back."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Sans bordure"
+msgstr "Borderless"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Seules les tailles qui tiennent sur ton écran sont proposées. Une nouvelle taille se confirme, sinon l'ancienne revient."
+msgstr "Only the sizes that fit your screen are offered. A new size must be confirmed, or the old one comes back."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Textes, panneaux et boutons. Automatique suit la taille de la fenêtre."
+msgstr "Texts, panels and buttons. Automatic follows the size of the window."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Fluidité"
+msgstr "Smoothness"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Synchro verticale"
+msgstr "Vertical sync"
+
+#: Game/scripts/Ui/Options.cs
+msgid "La limite quand l'écran ne donne pas le rythme. Plus bas, la machine chauffe moins."
+msgstr "The limit when the screen does not set the pace. Lower, the machine runs cooler."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Règle d'un coup tout le détail ci-dessous."
+msgstr "Sets all the detail below at once."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Au-delà de {0} vaisseaux moyens ou grands à l'écran, leurs tourelles ne sont plus dessinées. Elles reviennent sous {1}."
+msgstr "Past {0} medium or large ships on screen, their turrets are no longer drawn. They come back under {1}."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Sauf grande bataille"
+msgstr "Except big battles"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Allégé : bords plus flous, redessinés moins souvent, pour soulager la carte graphique. Ce qui est caché le reste."
+msgstr "Light: softer edges, redrawn less often, to spare the graphics card. What is hidden stays hidden."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Détaillé"
+msgstr "Detailed"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Allégé"
+msgstr "Light"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Carte graphique"
+msgstr "Graphics card"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Celle qui dessine le jeu."
+msgstr "The one that draws the game."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Menu, galaxie et bataille."
+msgstr "Menu, galaxy and battle."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Effets"
+msgstr "Effects"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Tirs, explosions, alertes et boutons."
+msgstr "Shots, explosions, alerts and buttons."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Couper tout le son"
+msgstr "Mute all sound"
+
+#: Game/scripts/Ui/Options.cs
+msgid "La touche {0} fait la même chose en bataille. Les deux volumes sont gardés."
+msgstr "The {0} key does the same in battle. Both volumes are kept."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Pas de cartes qui grandissent à l'ouverture, pas de menus qui glissent, pas de secousses de la vue."
+msgstr "No cards growing as they open, no sliding menus, no view shake."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Daltoniens : une couleur par camp que chaque daltonisme courant distingue, et une forme à côté des barres, sur la minicarte et au salon."
+msgstr "Color-blind: one color per side that every common color blindness tells apart, and a shape beside the bars, on the minimap and in the lobby."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Daltoniens"
+msgstr "Color-blind"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Celui que voient les autres joueurs, au salon et dans la discussion."
+msgstr "The one the other players see, in the lobby and in the chat."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Chercher les mises à jour"
+msgstr "Check for updates"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Une fois par lancement, sur le menu, si une nouvelle version est sortie."
+msgstr "Once per launch, on the menu, whether a new version is out."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Activé"
+msgstr "On"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Désactivé"
+msgstr "Off"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Son coupé."
+msgstr "Sound off."
+
+#: Game/scripts/Ui/OptionsPage.cs
+msgid "Remettre par défaut"
+msgstr "Back to default"
+
+#: Game/scripts/Ui/OptionsPage.cs
+msgid "{0} : remettre par défaut"
+msgstr "{0}: back to default"
+
+#: Game/scripts/Ui/OptionsPage.cs
+msgid "Par défaut : {0}"
+msgstr "Default: {0}"
+
+#: Game/scripts/Ui/OptionsPage.cs
+msgid "{0} : tout est par défaut."
+msgstr "{0}: everything is at its default."
+
+#: Game/scripts/Ui/OptionsPage.cs
+msgid "Remettre la page par défaut"
+msgstr "Reset this page"
+
+#: Game/scripts/Ui/OptionsPage.cs
+msgid "Garder cet affichage ?"
+msgstr "Keep this display?"
+
+#: Game/scripts/Ui/OptionsPage.cs
+msgid "Revenir"
+msgstr "Go back"
+
+#: Game/scripts/Ui/OptionsPage.cs
+msgid "Sans réponse, l'ancien revient dans {0} s."
+msgstr "With no answer, the old one comes back in {0} s."
+
+#: Game/scripts/Ui/Menu.cs
+msgid "changer"
+msgstr "change"
+
+#: Game/scripts/Ui/OptionPicture.cs
+msgid "IA"
+msgstr "AI"
