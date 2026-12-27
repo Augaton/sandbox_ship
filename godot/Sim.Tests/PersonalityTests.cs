@@ -214,7 +214,7 @@ public class PersonalityTests(ITestOutputHelper output)
             Expect.Greater(Mean(Personality.Defensive, r => r.Platforms), Mean(other, r => r.Platforms));
         Expect.Less(Mean(Personality.Aggressive, r => r.Platforms), Mean(Personality.Balanced, r => r.Platforms) + 0.01);
         // The thrifty one expands the most. Six seeds: few outposts stand by then, and three seeds came to a tie at the prices
-        // of 2026-12-26 (over ten, 4 to 40: 1.2 outposts against 0.5 for the balanced AI and none for the aggressive one).
+        // of 2026-12-26 (over twelve, 4 to 48: 1.3 outposts against 0.6 for the balanced AI).
         var more = Games([Personality.Economic, Personality.Balanced, Personality.Aggressive], 16, 20, 24);
         double Outposts(Personality p) => runs[p].Concat(more[p]).Average(r => r.Outposts);
         output.WriteLine($"outposts: {Outposts(Personality.Economic):0.00}, {Outposts(Personality.Balanced):0.00}, {Outposts(Personality.Aggressive):0.00}");

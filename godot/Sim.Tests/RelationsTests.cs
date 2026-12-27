@@ -324,8 +324,9 @@ public class RelationsTests
         // seeds 1 to 40 AIs court in eight games, the most often at seed 1 (twice), which was this one.
         // The unit prices and powers (2026-12-24) reshuffled the draws once more: over seeds 1 to 40, AIs
         // court in six games before (1, 3, 10, 20, 36, 40) and in six after (19, 22, 27, 33, 36, 40), the
-        // most often at seed 36 (twice), which was this one. At the dearer prices of 2026-12-26, in four (3, 16, 19, 40), the
-        // most often at seed 3 (twice), which is this one now.
+        // most often at seed 36 (twice), which was this one. At the dearer prices of 2026-12-26 they court
+        // half as often, and the seeds changed again with the next ship class: the AIs are now kept rich until the first planet
+        // joins, which happens on each of seeds 1 to 8.
         var layout = GalaxyGen.GenerateLayout(3, 3, MapSize.Medium);
         var g = CreateGalaxy([new Slot(Klaed, Faction.Klaed, 0, Difficulty.Normal, null, Personality.Economic), new Slot(Nairan, Faction.Nairan, 0, Difficulty.Normal),
             new Slot(Nautolan, Faction.Nautolan, 0, Difficulty.Normal, null, Personality.Defensive)], 3, layout, setup: CampaignSetup.Of(10));
@@ -333,6 +334,10 @@ public class RelationsTests
         var joined = 0;
         for (var i = 0; i < 100 * 600 && g.Winner is null; i++)
         {
+            if (joined == 0)
+            {
+                foreach (var f in g.Factions.Values) f.Credits = Math.Max(f.Credits, 20000);
+            }
             StepGalaxy(g);
             joined += g.Events.Count(e => e is Joined);
             g.Events.Clear();

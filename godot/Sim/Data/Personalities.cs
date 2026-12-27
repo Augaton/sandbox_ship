@@ -64,8 +64,9 @@ public static class Personalities
             // 3 outposts at odds 0.25 (4 at 0.5 before: it won 81 % of its battles, 69 % so; 88 % with 5 mines
             // instead of 6, the outposts as they were). Still the one that expands most (PersonalityTests).
             // Research odds 0.15 and 90 % of its income saved (0.25 and 80 %: 78 % over 600 battles, 55 % so). 80 % since
-            // 2026-12-26: at the dearer station levels, the tenth left kept it from its outposts.
-            Wave: 1.6, WaveGrowth: 1.15, AllInTime: 2500, Counter: 0, Mines: 6, Platforms: 1, PlatformOdds: 0.2, TierOdds: 0, Outposts: 3, OutpostOdds: 0.25, LabOdds: 0.15, ResearchOdds: 0.15,
+            // 2026-12-26, and outposts at odds 0.4: at the dearer prices it built hardly more of them than the balanced AI
+            // (0.9 against 0.6 over 12 seeds; 1.3 so).
+            Wave: 1.6, WaveGrowth: 1.15, AllInTime: 2500, Counter: 0, Mines: 6, Platforms: 1, PlatformOdds: 0.2, TierOdds: 0, Outposts: 3, OutpostOdds: 0.4, LabOdds: 0.15, ResearchOdds: 0.15,
             SaveShare: 0.8, Small: 1, Medium: 1, Large: 1.1, LanceFleet: 8, LanceOdds: 0.25,
             Edge: 1, Peace: 1.3, Friendship: 1.2, Trade: 2, Extortion: 0.6),
         [Personality.Technological] = new("Technologique", "Recherche sans relâche et mise sur les gros vaisseaux.",

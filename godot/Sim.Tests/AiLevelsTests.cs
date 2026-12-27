@@ -562,9 +562,9 @@ public class AiLevelsTests
             var f = w.Factions[Bot];
             RaiseStation(w, Bot, 2);
             f.AI!.WaveValue = 1e9;
-            f.Credits = 20000;
             foreach (var t in new[] { TechId.Weapons, TechId.Armor, TechId.Shields, TechId.Mining }) f.Research[t] = 1;
-            while (f.Researching is null && w.Time < 20 * 60) Run(w, 1, 1.0 / 30);
+            // Never short of credits: Easy, slow to research, could spend them all on its fleet first.
+            for (; f.Researching is null && w.Time < 20 * 60; Run(w, 1, 1.0 / 30)) f.Credits = 20000;
             return f.Researching!.Tech;
         }
         // The combat techs and mining up to what the station allows, the rest after.
