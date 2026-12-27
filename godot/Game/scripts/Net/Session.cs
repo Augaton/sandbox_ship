@@ -77,6 +77,7 @@ public sealed partial class Session : Node
     readonly ChatGate gate = new();
     /// <summary>How fast each player's lobby requests are taken: each one taken goes to every member, a flood would go to all.</summary>
     readonly ChatGate asks = new(ChatGate.AskBurst, ChatGate.AskEvery);
+    readonly ChatGate pauses = new(ChatGate.PauseBurst, ChatGate.PauseEvery);
     /// <summary>Host: peers sent off, and when their connection is cut: a moment after their Bye, so that they read it first.</summary>
     readonly Dictionary<int, double> sentOff = [];
     const double ByeGrace = 0.5;
@@ -310,6 +311,7 @@ public sealed partial class Session : Node
         sentOff.Remove(peer);
         gate.Forget(peer);
         asks.Forget(peer);
+        pauses.Forget(peer);
         if (Room?.Members.Find(m => m.Peer == peer) is not { } member) return;
         // Gone from a game under way: its seat waits for it, under its name, until the game ends.
         if ((battle is not null || campaign is not null) && !member.Watches
@@ -324,7 +326,7 @@ public sealed partial class Session : Node
     void Broken(int peer, Exception e)
     {
         GD.PushWarning($"Message illisible de {peer} : {e.Message}");
-        if (Hosting) Refuse(peer, "Message illisible : versions incompatibles ?");
+        if (Hosting) Refuse(peer, e is FloodException ? PeerIntake.TooMuch : "Message illisible : versions incompatibles ?");
     }
 
     void Received(int from, Message m)
@@ -373,11 +375,12 @@ public sealed partial class Session : Node
             case Message.Back when from == room.Leader: BackToLobby(); break;
             case Message.Order order: Ordered(from, order.Command); break;
             case Message.Ack ack: (battle ?? fight)?.Acked(from, ack.Snapshot); break;
-            case Message.Pause pause: SetPause(pause.On, room.NameOf(from)); break;
+            case Message.Pause when room.Watches(from): net.Send(from, new Message.Refused("Tu regardes la bataille")); break;
+            case Message.Pause pause when pause.On != paused && pauses.Allow(from, clock): SetPause(pause.On, room.NameOf(from)); break;
             case Message.Plan plan: Planned(from, plan.Command); break;
-            case Message.Watch watch: Watched(from, watch); break;
+            case Message.Watch watch when asks.Allow(from, clock): Watched(from, watch); break;
             case Message.Say say: Heard(from, say.Text); break;
-            case Message.Spectate s: Spectated(from, s.Side); break;
+            case Message.Spectate s when asks.Allow(from, clock): Spectated(from, s.Side); break;
         }
     }
 
@@ -479,6 +482,7 @@ public sealed partial class Session : Node
                 if (!same) Changes++;
                 break;
             default:
+                if (Room is null) break;
                 if (!FromHostInCampaign(m)) FromHostInBattle(m);
                 break;
         }

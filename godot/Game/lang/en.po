@@ -5080,6 +5080,10 @@ msgstr "The host refused the connection: incompatible versions?"
 msgid "L'hôte n'a pas prouvé qu'il connaît le mot de passe : la connexion est peut-être détournée."
 msgstr "The host did not prove it knows the password: the connection may be intercepted."
 
+#: Sim/Net/PeerIntake.cs
+msgid "Débit trop élevé : l'hôte ferme la liaison."
+msgstr "Rate too high: the host closes the link."
+
 #: Sim/Net/Secure.cs
 msgid "Échange illisible."
 msgstr "Unreadable exchange."

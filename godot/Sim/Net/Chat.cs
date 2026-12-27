@@ -59,8 +59,8 @@ public sealed class ChatLog
 /// </summary>
 public sealed class ChatGate(int burst = ChatGate.Burst, double every = ChatGate.Every)
 {
-    public const int Burst = 4, AskBurst = 20;
-    public const double Every = 1.5, AskEvery = 0.1;
+    public const int Burst = 4, AskBurst = 20, PauseBurst = 4;
+    public const double Every = 1.5, AskEvery = 0.1, PauseEvery = 2;
 
     readonly Dictionary<int, (double Tokens, double At)> buckets = [];
 

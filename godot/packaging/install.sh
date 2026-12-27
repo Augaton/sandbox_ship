@@ -75,16 +75,29 @@ case "$display" in windowed) d=0 ;; fullscreen) d=1 ;; borderless) d=2 ;; *) ech
 case "$scale" in auto|0.75|0.9|1|1.1|1.25|1.5) ;; *) echo "bad --scale: $scale" >&2; exit 2 ;; esac
 
 # 5. The copy. The data folder of an older version goes first: what the new one lacks goes with it.
+case "$dir" in *$'\n'*) echo "bad --dir" >&2; exit 2 ;; esac
 echo "== Installing into $dir"
 mkdir -p "$dir"
+dir="$(realpath "$dir")"
 rm -rf "$dir"/data_Game_*
 cp -a "$here/SandboxShip.x86_64" "$here"/data_Game_* "$dir/"
 [ -f "$here/icon.png" ] && cp "$here/icon.png" "$dir/sandbox-ship.png"
 
 mkdir -p "$apps"
 entry="$apps/sandbox-ship.desktop"
-sed -e "s|^Exec=.*|Exec=$dir/SandboxShip.x86_64|" -e "s|^Icon=.*|Icon=$dir/sandbox-ship.png|" \
-  "$here/sandbox-ship.desktop" > "$entry"
+path="${dir//\\/\\\\}"
+quoted="${path//\\/\\\\}"
+quoted="${quoted//\"/\\\\\"}"
+quoted="${quoted//\`/\\\\\`}"
+quoted="${quoted//\$/\\\\\$}"
+quoted="${quoted//%/%%}"
+while IFS= read -r line; do
+  case "$line" in
+    Exec=*) printf 'Exec="%s/SandboxShip.x86_64"\n' "$quoted" ;;
+    Icon=*) printf 'Icon=%s/sandbox-ship.png\n' "$path" ;;
+    *) printf '%s\n' "$line" ;;
+  esac
+done < "$here/sandbox-ship.desktop" > "$entry"
 if [ "$desktop" = 1 ]; then
   target="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
   mkdir -p "$target" && cp "$entry" "$target/" && chmod +x "$target/sandbox-ship.desktop"

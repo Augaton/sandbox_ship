@@ -276,6 +276,11 @@ public sealed class RelayTransport : ITransport
             else Farewell(why, received);
             return;
         }
+        if (a.Flooded)
+        {
+            broken(from, new FloodException());
+            return;
+        }
         if (a.Came) came(from);
         if (a.Message is not { } bytes) return;
         Message m;

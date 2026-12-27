@@ -109,6 +109,11 @@ public sealed class Transport : ITransport
                 else received(HostPeer, new Message.Bye(why));
                 continue;
             }
+            if (a.Flooded)
+            {
+                broken(from, new FloodException());
+                continue;
+            }
             if (a.Came) came(from);
             if (a.Message is not { } bytes) continue;
             Message m;

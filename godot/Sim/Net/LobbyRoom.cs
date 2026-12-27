@@ -3,6 +3,7 @@
 // the one asking; the host applies those of its players and sends the lobby back to all of
 // them, whole, after each change. A player who asks also applies its request at once to its own
 // copy, by the same rules, so that the menu answers before the host does.
+using System.Globalization;
 using SandboxShip.Sim.Data;
 
 namespace SandboxShip.Sim.Net;
@@ -254,8 +255,8 @@ public sealed class LobbyRoom(Lobby lobby)
     /// <summary>A name as players see it: no control characters, trimmed, at most MaxName letters; "Joueur" when nothing is left.</summary>
     public static string CleanName(string? name)
     {
-        var clean = new string((name ?? "").Where(c => !char.IsControl(c)).ToArray()).Trim();
-        if (clean.Length > MaxName) clean = clean[..MaxName].TrimEnd();
+        var clean = new string((name ?? "").Where(c => !char.IsControl(c) && char.GetUnicodeCategory(c) != UnicodeCategory.Format).ToArray()).Trim();
+        if (clean.Length > MaxName) clean = clean[..(char.IsHighSurrogate(clean[MaxName - 1]) ? MaxName - 1 : MaxName)].TrimEnd();
         return clean.Length > 0 ? clean : "Joueur";
     }
 }
