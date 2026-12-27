@@ -198,8 +198,11 @@ public sealed class SpriteBatch
         if (Core.Dev.Dump is string into) img.SavePng($"{into}/fx-sheet.png");
     }
 
+    /// <summary>Four corners in turn over a part of the sheet, `start` the color of the first and the last, `end` that of the two others.</summary>
+    public void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Rect2 from, Color start, Color end) => Quad(a, b, c, d, from, start, end, end, start);
+
     /// <summary>Four corners in turn, each with its place on the sheet (in its pixels) and its color.</summary>
-    public void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Rect2 from, Color start, Color end)
+    public void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Rect2 from, Color ca, Color cb, Color cc, Color cd)
     {
         if (count + 4 > points.Length)
         {
@@ -211,10 +214,10 @@ public sealed class SpriteBatch
         var i = count / 4 * 6;
         (indices[i], indices[i + 1], indices[i + 2], indices[i + 3], indices[i + 4], indices[i + 5]) = (count, count + 1, count + 2, count, count + 2, count + 3);
         var (u0, v0, u1, v1) = (from.Position.X / FxFrames.Width, from.Position.Y / FxFrames.Height, from.End.X / FxFrames.Width, from.End.Y / FxFrames.Height);
-        (points[count], uvs[count], colors[count++]) = (a, new Vector2(u0, v0), start);
-        (points[count], uvs[count], colors[count++]) = (b, new Vector2(u1, v0), end);
-        (points[count], uvs[count], colors[count++]) = (c, new Vector2(u1, v1), end);
-        (points[count], uvs[count], colors[count++]) = (d, new Vector2(u0, v1), start);
+        (points[count], uvs[count], colors[count++]) = (a, new Vector2(u0, v0), ca);
+        (points[count], uvs[count], colors[count++]) = (b, new Vector2(u1, v0), cb);
+        (points[count], uvs[count], colors[count++]) = (c, new Vector2(u1, v1), cc);
+        (points[count], uvs[count], colors[count++]) = (d, new Vector2(u0, v1), cd);
     }
 
     public void Sprite(int column, int row, float x, float y, float size, float turn, Color color)
@@ -224,11 +227,18 @@ public sealed class SpriteBatch
             new Rect2(column * FxFrames.Cell, row * FxFrames.Cell, FxFrames.Cell, FxFrames.Cell), color, color);
     }
 
-    /// <summary>A plain stroke, fading to its end.</summary>
+    /// <summary>A stroke fading to its end, and to its sides in the smooth drawing.</summary>
     public void Stroke(Vector2 from, Vector2 to, float width, Color color)
     {
-        var side = (to - from).Orthogonal().Normalized() * width / 2;
-        Quad(from + side, to + side, to - side, from - side, new Rect2(Solid, Vector2.Zero), color, color with { A = 0 });
+        var side = (to - from).Orthogonal().Normalized() * width;
+        var (white, none) = (new Rect2(Solid, Vector2.Zero), color with { A = 0 });
+        if (Filter == CanvasItem.TextureFilterEnum.Nearest)
+        {
+            Quad(from + side / 2, to + side / 2, to - side / 2, from - side / 2, white, color, none);
+            return;
+        }
+        Quad(from + side, to + side, to, from, white, none, none, none, color);
+        Quad(from, to, to - side, from - side, white, color, none, none, none);
     }
 
     /// <summary>A spot of the sheet that is plain white.</summary>

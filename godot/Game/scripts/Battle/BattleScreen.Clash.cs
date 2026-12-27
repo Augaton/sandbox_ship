@@ -171,7 +171,7 @@ public partial class BattleScreen
             var (p0, p1) = (At(turn), At(turn + Math.Tau / n * 0.9));
             // Strongest along the line of the blow.
             var a = q.G * e * (0.25 + 0.75 * Math.Abs(Math.Sin(turn))) * h;
-            Draw.Line(g, p0.X, p0.Y, p1.X, p1.Y, Alpha(h > 0.75 ? WhiteHot : ProwHeat, a), Math.Max((1.5 + 2.5 * h) * (1 - k * 0.6), 1 / z));
+            Draw.Stroke(g, p0.X, p0.Y, p1.X, p1.Y, Alpha(h > 0.75 ? WhiteHot : ProwHeat, a), Math.Max((1.5 + 2.5 * h) * (1 - k * 0.6), 1 / z));
         }
     }
 

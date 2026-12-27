@@ -51,18 +51,24 @@ public partial class BattleScreen
     // Shaders. The field's bytes: 127.5 + 127.5 * distance / RANGE pixels (Sim/DistanceField.cs);
     // `scale` is world units per pixel, so that `d` is in world units, negative within the hull.
 
-    /// <summary>The lights' layer: its shapes added in their color; a texture drawn there is a silhouette (hot barrels).</summary>
+    /// <summary>The lights' layer: its shapes added in their color; a texture drawn there is a silhouette (hot barrels), or in the smooth drawing metal that glows, its hollows less.</summary>
     const string LightsShader = """
         shader_type canvas_item;
         render_mode blend_add;
+        uniform bool soft = false;
         varying vec4 tint;
         void vertex() { tint = COLOR; }
-        void fragment() { COLOR = vec4(tint.rgb, tint.a * step(0.235, texture(TEXTURE, UV).a)); }
+        void fragment() {
+            vec4 t = texture(TEXTURE, UV);
+            if (soft) COLOR = vec4(tint.rgb * min(1.0, 0.25 + 1.5 * dot(t.rgb, vec3(0.3, 0.59, 0.11))), tint.a * smoothstep(0.3, 0.9, t.a));
+            else COLOR = vec4(tint.rgb, tint.a * step(0.235, t.a));
+        }
         """;
 
     const string FieldCommon = """
         shader_type canvas_item;
         const float RANGE = 16.0;
+        uniform bool soft = false;
         uniform float scale = 1.0;
         uniform float amount = 0.0;
         uniform float seed = 0.0;
@@ -79,8 +85,8 @@ public partial class BattleScreen
             return v;
         }
         void vertex() { tint = COLOR; }
-        // A pixel of the sprite: noise and distance read at its middle, so the effect keeps its grid.
-        vec2 pixel(vec2 uv, vec2 texel) { return floor(uv / texel) + 0.5; }
+        // A pixel of the sprite: noise and distance read at its middle, so the effect keeps its grid; the very spot, in the smooth drawing.
+        vec2 pixel(vec2 uv, vec2 texel) { return soft ? uv / texel : floor(uv / texel) + 0.5; }
         // TEXTURE is only known within fragment(): a macro, not a function.
         #define DIST(px) ((texture(TEXTURE, (px) * TEXTURE_PIXEL_SIZE).r - 0.5) * 2.0 * RANGE * scale)
         """ + "\n";
@@ -108,7 +114,14 @@ public partial class BattleScreen
             float blot = smoothstep(th, th + 0.05, n) * front;
             float rim = smoothstep(th - 0.06, th, n) * (1.0 - smoothstep(th + 0.01, th + 0.06, n)) * front;
             vec3 col = mix(CRUST, RUST, clamp(rim * 2.0, 0.0, 1.0));
-            COLOR = vec4(col * tint.rgb, inside * clamp(blot * 0.88 + rim, 0.0, 1.0) * amount * tint.a);
+            float laid = clamp(blot * 0.88 + rim, 0.0, 1.0);
+            if (soft) {
+                // Eaten in from its rim, which gives way on both sides, and grainy.
+                rim = smoothstep(th - 0.1, th + 0.01, n) * (1.0 - smoothstep(th + 0.01, th + 0.15, n)) * front;
+                col = mix(CRUST, RUST, rim * 0.85) * (0.75 + 0.5 * noise(px * 0.9 + seed));
+                laid = max(smoothstep(th - 0.02, th + 0.14, n) * front * 0.85, rim * 0.75);
+            }
+            COLOR = vec4(col * tint.rgb, inside * laid * amount * tint.a);
         }
         """;
 
@@ -143,15 +156,18 @@ public partial class BattleScreen
         }
         """;
 
-    /// <summary>Cloaking: each row of the hull's pixels shifted by a whole pixel or two, like the air above a flame.</summary>
+    /// <summary>Cloaking: each row of the hull's pixels shifted by a whole pixel or two, like the air above a flame; by any amount, and without rows, in the smooth drawing.</summary>
     const string CloakShader = """
         shader_type canvas_item;
+        uniform bool soft = false;
         uniform float wave = 0.0;
         varying vec4 tint;
         void vertex() { tint = COLOR; }
         void fragment() {
-            float y = floor(UV.y / TEXTURE_PIXEL_SIZE.y);
-            float off = round(wave * (sin(y * 0.55 + TIME * 7.0) * 0.7 + sin(y * 1.7 - TIME * 11.0) * 0.3));
+            float y = UV.y / TEXTURE_PIXEL_SIZE.y;
+            if (!soft) y = floor(y);
+            float off = wave * (sin(y * 0.55 + TIME * 7.0) * 0.7 + sin(y * 1.7 - TIME * 11.0) * 0.3);
+            if (!soft) off = round(off);
             COLOR = texture(TEXTURE, UV - vec2(off * TEXTURE_PIXEL_SIZE.x, 0.0)) * tint;
         }
         """;
@@ -333,9 +349,20 @@ public partial class BattleScreen
         return new Plate(v.Position + Turn(corner * rs), Turn(new Vector2(s * rs.X, 0)), Turn(new Vector2(0, s * rs.Y)));
     }
 
-    /// <summary>A rectangle of a sprite's pixels, drawn where they lie.</summary>
-    static void Pixels(CanvasItem g, Plate p, double x, double y, double w, double h, Color c) =>
-        Draw.Quad(g, p.At(x, y), p.At(x + w, y), p.At(x + w, y + h), p.At(x, y + h), c);
+    /// <summary>
+    /// A rectangle of a sprite's pixels lit where they lie, in a layer that adds its light. In the smooth
+    /// drawing, each of them a round light that reaches the middle of its neighbours: no pixel shows.
+    /// </summary>
+    static void Pixels(CanvasItem g, Plate p, double x, double y, double w, double h, Color c)
+    {
+        if (!Assets.SmoothNow)
+        {
+            Draw.Quad(g, p.At(x, y), p.At(x + w, y), p.At(x + w, y + h), p.At(x, y + h), c);
+            return;
+        }
+        for (var j = 0; j < h; j++)
+            for (var i = 0; i < w; i++) Draw.Dot(g, p.At(x + i + 0.5, y + j + 0.5), p.Ux, p.Uy, c);
+    }
 
     // What a view carries for its abilities.
 
@@ -468,7 +495,10 @@ public partial class BattleScreen
     {
         abilityDebris = Layer(Depth.Fx - 0.2, "abilityDebris", PaintAbilityDebris);
         abilityLights = Layer(Depth.Fx - 0.1, "abilityLights", DrawAbilityLights);
-        abilityLights.Material = new ShaderMaterial { Shader = new Shader { Code = LightsShader } };
+        var lights = new ShaderMaterial { Shader = new Shader { Code = LightsShader } };
+        lights.SetShaderParameter(SoftParam, Assets.SmoothNow);
+        abilityLights.Material = lights;
+        if (Assets.SmoothNow) abilityLights.TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps;
     }
 
     // Events.
@@ -775,6 +805,7 @@ public partial class BattleScreen
         if (on != fx.Cloaked)
         {
             fx.Cloaked = on;
+            fx.Cloak!.SetShaderParameter(SoftParam, Assets.SmoothNow);
             for (var i = 0; i < v.Hull.Count; i++)
             {
                 var key = v.Look.Layers[i].Key;
@@ -900,7 +931,7 @@ public partial class BattleScreen
             fx.Stars = bs.Keel ? [new Vector2((float)bs.U, (float)bs.V) + half] : [new Vector2((float)bs.U, (float)bs.V) + half, new Vector2((float)(2 * cx - bs.U), (float)bs.V) + half];
             fx.Paint = new Sprite2D
             {
-                Texture = StarTexture(g, fx.Stars, bs.R), TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+                Texture = StarTexture(g, fx.Stars, bs.R), TextureFilter = PaintFilter,
                 Position = new Vector2((float)(l.X * e.Radius), (float)(l.Y * e.Radius)), Scale = Vector2.One * (float)(s / 2), Modulate = new Color(1, 1, 1, (float)HeroAlpha),
             };
             v.Root.AddChild(fx.Paint);
@@ -972,7 +1003,10 @@ public partial class BattleScreen
         return inside ? -d : d;
     }
 
-    /// <summary>Wear over the paint: blotches of three sizes, as a 96-pixel pattern stretched over the hull.</summary>
+    /// <summary>How what is painted on a hull is read.</summary>
+    static CanvasItem.TextureFilterEnum PaintFilter => Assets.SmoothNow ? CanvasItem.TextureFilterEnum.Linear : CanvasItem.TextureFilterEnum.Nearest;
+
+    /// <summary>Wear over the paint: blotches of three sizes, as a 96-pixel pattern stretched over the hull; square, or melting into one another in the smooth drawing.</summary>
     static readonly float[] Wear = MakeWear();
 
     static float[] MakeWear()
@@ -985,18 +1019,37 @@ public partial class BattleScreen
             for (var i = 0; i < n * n; i++)
             {
                 var (x, y) = (i % n, i / n);
-                var h = Math.Sin(x / s * 12.9898 + y / s * 78.233 + o * 7.1) * 43758.5453;
-                v[i] += (h - Math.Floor(h)) / (1 << o);
+                double At(int cx, int cy)
+                {
+                    var h = Math.Sin(cx * 12.9898 + cy * 78.233 + o * 7.1) * 43758.5453;
+                    return h - Math.Floor(h);
+                }
+                var (cx, cy) = (x / s, y / s);
+                var (u, w) = Assets.SmoothNow ? (Smooth(0, s, x % s), Smooth(0, s, y % s)) : (0, 0);
+                v[i] += ((At(cx, cy) * (1 - u) + At(cx + 1, cy) * u) * (1 - w) + (At(cx, cy + 1) * (1 - u) + At(cx + 1, cy + 1) * u) * w) / (1 << o);
             }
         }
+        if (Assets.SmoothNow) return [.. v.Select(t => (float)Smooth(0.5, 0.64, t / 1.75))];
         return [.. v.Select(t => t / 1.75 > 0.62 ? 1f : t / 1.75 > 0.55 ? 120 / 255f : 0f)];
     }
 
-    /// <summary>A painted pixel: the paint within a star, its dark edge just outside, worn by `wear` (0 to 1).</summary>
-    static Color StarPixel(double sd, double edge, double wear)
+    /// <summary>What is left of the paint of a hull at (u, v), in its sprite's pixels: 1 where it is whole.</summary>
+    static float Kept(HullGeo g, double u, double v)
     {
-        var c = sd <= 0 ? HeroPaint : sd <= edge ? HeroLine : default;
-        return c with { A = c.A * (float)(1 - HeroWear * wear) };
+        var across = Math.Max(g.W, g.H) + 8.0;
+        var (x, y) = ((int)Math.Floor((u - g.W / 2.0 + across / 2) / across * 96), (int)Math.Floor((v - g.H / 2.0 + across / 2) / across * 96));
+        return (float)(1 - HeroWear * (x is >= 0 and < 96 && y is >= 0 and < 96 ? Wear[y * 96 + x] : 0));
+    }
+
+    /// <summary>
+    /// A painted texel, `d` pixels out of the shape's outline (negative within): the paint, `edge` of dark
+    /// line past `from`, nothing beyond. In the smooth drawing, each gives way to the next over a texel.
+    /// </summary>
+    static Color Painted(double d, double from, double edge, Color paint)
+    {
+        if (!Assets.SmoothNow) return d <= from ? paint : d <= from + edge ? HeroLine : default;
+        var line = HeroLine.Lerp(paint, (float)Math.Clamp(0.5 + (from - d) * 2, 0, 1));
+        return line with { A = line.A * (float)Math.Clamp(0.5 + (from + edge - d) * 2, 0, 1) };
     }
 
     static ImageTexture StarTexture(HullGeo g, Vector2[] stars, double r)
@@ -1004,7 +1057,6 @@ public partial class BattleScreen
         const int f = 2;
         var (w, h) = (g.W * f, g.H * f);
         var data = new byte[w * h * 4];
-        var nw = Math.Max(g.W, g.H) + 8.0;
         for (var ty = 0; ty < h; ty++)
         {
             for (var tx = 0; tx < w; tx++)
@@ -1016,10 +1068,9 @@ public partial class BattleScreen
                 {
                     if (Math.Abs(u - s.X) <= r + 1 && Math.Abs(v - s.Y) <= r + 1) sd = Math.Min(sd, StarDistance(u - s.X, v - s.Y, r));
                 }
-                if (sd > 1 || g.D(u - 0.5, v - 0.5) >= 0) continue;
-                var (nx, ny) = ((int)Math.Floor((u - g.W / 2.0 + nw / 2) / nw * 96), (int)Math.Floor((v - g.H / 2.0 + nw / 2) / nw * 96));
-                var wear = nx is >= 0 and < 96 && ny is >= 0 and < 96 ? Wear[ny * 96 + nx] : 0;
-                var c = StarPixel(sd, 1, wear);
+                if (sd > 1.25 || g.D(u - 0.5, v - 0.5) >= 0) continue;
+                var c = Painted(sd, 0, 1, HeroPaint);
+                c.A *= Kept(g, u, v);
                 var i = (ty * w + tx) * 4;
                 (data[i], data[i + 1], data[i + 2], data[i + 3]) = ((byte)(c.R * 255), (byte)(c.G * 255), (byte)(c.B * 255), (byte)(c.A * 255));
             }
@@ -1117,7 +1168,7 @@ public partial class BattleScreen
 
     // Drawing.
 
-    /// <summary>A signal light: a hard square core and a halo, never smaller on screen than a few pixels.</summary>
+    /// <summary>A signal light: a hard square core (round, smooth) and a halo, never smaller on screen than a few pixels.</summary>
     static void Strobe(CanvasItem g, Vector2 p, Color c, double a, double core, double halo, double z, double least = 13)
     {
         if (a <= 0.01) return;
@@ -1125,7 +1176,7 @@ public partial class BattleScreen
         var h = Math.Max(halo, least / z);
         Draw.Glow(g, p.X, p.Y, h, Alpha(c, a * 0.6), z);
         Draw.Glow(g, p.X, p.Y, h * 0.4, Alpha(c, a * 0.9), z);
-        Draw.Rect(g, p.X - r, p.Y - r, r * 2, r * 2, Alpha(c.Lerp(Colors.White, 0.7f), a));
+        Core(g, p, r, Alpha(c.Lerp(Colors.White, 0.7f), a));
     }
 
     /// <summary>A mote (a spore): a square core at least two screen pixels across and a small halo.</summary>
@@ -1134,7 +1185,14 @@ public partial class BattleScreen
         if (a <= 0.01) return;
         var r = Math.Max(core, 1 / z);
         Draw.Glow(g, p.X, p.Y, Math.Max(r * 4, 6 / z), Alpha(c, a * 0.55), z);
-        Draw.Rect(g, p.X - r, p.Y - r, r * 2, r * 2, Alpha(c.Lerp(Colors.White, 0.45f), a));
+        Core(g, p, r, Alpha(c.Lerp(Colors.White, 0.45f), a));
+    }
+
+    /// <summary>The bright heart of a light, `r` from its middle to its edge: a square, or a disc with a soft rim.</summary>
+    static void Core(CanvasItem g, Vector2 p, double r, Color c)
+    {
+        if (Assets.SmoothNow) Draw.Dot(g, p, new Vector2((float)r * 1.5f, 0), new Vector2(0, (float)r * 1.5f), c, 0.4f);
+        else Draw.Rect(g, p.X - r, p.Y - r, r * 2, r * 2, c);
     }
 
     /// <summary>Lightning by midpoint displacement: irregular at every scale, unlike an even zigzag.</summary>
@@ -1160,7 +1218,7 @@ public partial class BattleScreen
 
     static void Polyline(CanvasItem g, Vector2[] pts, Color c, double width)
     {
-        for (var i = 1; i < pts.Length; i++) Draw.Line(g, pts[i - 1].X, pts[i - 1].Y, pts[i].X, pts[i].Y, c, width);
+        for (var i = 1; i < pts.Length; i++) Draw.Stroke(g, pts[i - 1].X, pts[i - 1].Y, pts[i].X, pts[i].Y, c, width);
     }
 
     /// <summary>Everything the abilities light up, added over the battle.</summary>
@@ -1295,8 +1353,19 @@ public partial class BattleScreen
             g.DrawSetTransform(gv.Position + offset, gv.Rotation, gv.Root.Scale * (float)gv.Scale);
             // The front half of the turret: its barrels, brightest toward the muzzle.
             var (top, full, half) = (box.Position.Y, (int)Math.Ceiling(box.Size.Y * 0.275), (int)Math.Ceiling(box.Size.Y * 0.5));
-            g.DrawTextureRectRegion(tex, new Rect2(-size.X / 2, top - size.Y / 2, size.X, full), new Rect2(0, top, size.X, full), Alpha(color, hot * 1.4));
-            g.DrawTextureRectRegion(tex, new Rect2(-size.X / 2, top + full - size.Y / 2, size.X, half - full), new Rect2(0, top + full, size.X, half - full), Alpha(color, hot * 1.4 * 120 / 255));
+            if (Assets.SmoothNow && tex is AtlasTexture { Atlas: var page, Region: var on })
+            {
+                // White at the muzzle, a dull red that dies out toward the breech.
+                var (left, right, up, down) = (-size.X / 2, size.X / 2, top - size.Y / 2, top + half - size.Y / 2);
+                var (u0, u1) = (on.Position / page.GetSize() + new Vector2(0, top / page.GetSize().Y), new Vector2(on.End.X, on.Position.Y + top + half) / page.GetSize());
+                var (tip, root) = (Alpha(color, hot * 1.2), Alpha(HeatColor(hot * 0.4), 0));
+                g.DrawPolygon([new(left, up), new(right, up), new(right, down), new(left, down)], [tip, tip, root, root], [u0, new(u1.X, u0.Y), u1, new(u0.X, u1.Y)], page);
+            }
+            else
+            {
+                g.DrawTextureRectRegion(tex, new Rect2(-size.X / 2, top - size.Y / 2, size.X, full), new Rect2(0, top, size.X, full), Alpha(color, hot * 1.4));
+                g.DrawTextureRectRegion(tex, new Rect2(-size.X / 2, top + full - size.Y / 2, size.X, half - full), new Rect2(0, top + full, size.X, half - full), Alpha(color, hot * 1.4 * 120 / 255));
+            }
             g.DrawSetTransform(Vector2.Zero, 0, Vector2.One);
             var aim = (float)(gv.Rotation - Facing);
             var muzzle = gv.Position + new Vector2(MathF.Cos(aim), MathF.Sin(aim)) * (float)(gun.Radius * 1.05);
@@ -1318,8 +1387,7 @@ public partial class BattleScreen
             {
                 var (a, b) = (from.Lerp(at, (float)i / n), from.Lerp(at, (float)(i + 1) / n));
                 var (faint, wide) = (Alpha(red, (0.03 + 0.52 * (i + 0.5) / n) * MarkBeam), Math.Max(0.8, 1.2 / z));
-                if (Assets.SmoothNow) Draw.Band(g, a.X, a.Y, b.X, b.Y, faint, wide);
-                else Draw.Line(g, a.X, a.Y, b.X, b.Y, faint, wide);
+                Draw.Stroke(g, a.X, a.Y, b.X, b.Y, faint, wide);
             }
         }
         Strobe(g, at, red, MarkGlow * (0.85 + 0.15 * Math.Sin(t * 40)), MarkSize * 0.4, MarkSize * 5.5, z);
@@ -1347,7 +1415,7 @@ public partial class BattleScreen
             for (var j = 1; j <= 40 * grow; j++)
             {
                 var next = At(j / 40.0, k);
-                Draw.Line(g, prev.X, prev.Y, next.X, next.Y, c, Math.Max(1, 1.3 / z));
+                Draw.Stroke(g, prev.X, prev.Y, next.X, next.Y, c, Math.Max(1, 1.3 / z));
                 prev = next;
             }
         }
@@ -1396,7 +1464,8 @@ public partial class BattleScreen
             {
                 case SpeckKind.Flash:
                     Draw.Glow(g, q.X, q.Y, q.R * (1 + k), Alpha(q.C, e * e), z);
-                    Draw.Disc(g, q.X, q.Y, q.R * 0.3 * e, new Color(1, 1, 1, (float)(e * e)), z);
+                    if (Assets.SmoothNow) Core(g, new Vector2((float)q.X, (float)q.Y), q.R * 0.3 * e, new Color(1, 1, 1, (float)(e * e)));
+                    else Draw.Disc(g, q.X, q.Y, q.R * 0.3 * e, new Color(1, 1, 1, (float)(e * e)), z);
                     break;
                 case SpeckKind.Jet:
                 {
@@ -1408,7 +1477,7 @@ public partial class BattleScreen
                 {
                     var f = (1 - Math.Exp(-4 * age)) / 4;
                     var s = Math.Max(q.Ps, 1 / z);
-                    Draw.Rect(g, q.X + q.Vx * f - s / 2, q.Y + q.Vy * f - s / 2, s, s, Alpha(k < 0.3 ? C8(225, 255, 150) : C8(150, 220, 70), e));
+                    Draw.Bit(g, q.X + q.Vx * f, q.Y + q.Vy * f, s, Alpha(k < 0.3 ? C8(225, 255, 150) : C8(150, 220, 70), e));
                     break;
                 }
                 case SpeckKind.Muzzle:
@@ -1419,14 +1488,17 @@ public partial class BattleScreen
                     var f = (1 - Math.Exp(-q.W * age)) / q.W;
                     var (x, y, s) = (q.X + q.Vx * f, q.Y + q.Vy * f, Math.Max(q.Ps, 0.8 / z));
                     var hot = q.N > 0 && k < 0.6;
-                    if (hot != cold) Draw.Rect(g, x - s / 2, y - s / 2, s, s, hot ? Alpha(HeatColor(1 - k / 0.6), e) : C8(74, 76, 86, Math.Min(1, e * 1.6)));
+                    var chill = C8(74, 76, 86, Math.Min(1, e * 1.6));
+                    if (Assets.SmoothNow) Chip(g, q, new Vector2((float)x, (float)y), s, age, hot ? 1 - k / 0.6 : 0, e, chill, cold);
+                    else if (hot != cold) Draw.Rect(g, x - s / 2, y - s / 2, s, s, hot ? Alpha(HeatColor(1 - k / 0.6), e) : chill);
                     break;
                 }
                 case SpeckKind.Ember:
                 {
                     var (x, y, s) = (q.X + q.Vx * age, q.Y + q.Vy * age, Math.Max(q.Ps, 1 / z));
                     var h = e * 0.9 * (0.85 + 0.15 * Math.Sin(t * 20 + q.Seed));
-                    Draw.Rect(g, x - s / 2, y - s / 2, s, s, Alpha(HeatColor(h), Math.Min(1, e * 2.5)));
+                    if (Assets.SmoothNow) Cinder(g, new Vector2((float)x, (float)y), s, h, Math.Min(1, e * 2.5));
+                    else Draw.Rect(g, x - s / 2, y - s / 2, s, s, Alpha(HeatColor(h), Math.Min(1, e * 2.5)));
                     break;
                 }
                 case SpeckKind.Shell:
@@ -1436,11 +1508,11 @@ public partial class BattleScreen
                     for (var j = 0; j < 4; j++)
                     {
                         var (a, b) = (at - u * (70f * (j + 1) / 4), at - u * (70f * j / 4));
-                        Draw.Line(g, a.X, a.Y, b.X, b.Y, C8(255, 190, 110, 0.9 - j * 0.24), Math.Max(1.5, 2 / z));
+                        Draw.Stroke(g, b.X, b.Y, a.X, a.Y, C8(255, 190, 110, 0.9 - j * 0.24), Math.Max(1.5, 2 / z), C8(255, 190, 110, Math.Max(0, 0.66 - j * 0.24)));
                     }
                     var r = Math.Max(1.2, 1.4 / z);
                     Draw.Glow(g, at.X, at.Y, 8, C8(255, 200, 120, 0.5), z);
-                    Draw.Rect(g, at.X - r, at.Y - r, 2 * r, 2 * r, Colors.White);
+                    Core(g, at, r, Colors.White);
                     break;
                 }
                 case SpeckKind.Blast:
@@ -1455,6 +1527,18 @@ public partial class BattleScreen
                 {
                     var arm = (int)Js.Round(q.N * (0.4 + 0.6 * e));
                     var (gx, gy, ps, a) = (Math.Floor(q.X / q.Ps), Math.Floor(q.Y / q.Ps), q.Ps, q.A * e);
+                    if (Assets.SmoothNow)
+                    {
+                        // A glint: four rays, white then amber, out of a bright heart.
+                        foreach (var d in new[] { Vector2.Right, Vector2.Down, Vector2.Left, Vector2.Up })
+                        {
+                            var (mid, tip) = (d * (float)((arm + 1) * ps * 0.45), d * (float)((arm + 1) * ps));
+                            Draw.Band(g, q.X, q.Y, q.X + mid.X, q.Y + mid.Y, Alpha(Colors.White, a), ps, C8(255, 230, 170, a * 0.75));
+                            Draw.Band(g, q.X + mid.X, q.Y + mid.Y, q.X + tip.X, q.Y + tip.Y, C8(255, 230, 170, a * 0.75), ps, C8(255, 170, 80, 0));
+                        }
+                        Draw.Glow(g, q.X, q.Y, ps * 5, Alpha(Colors.White, a), z);
+                        break;
+                    }
                     for (var j = -arm; j <= arm; j++)
                     {
                         var f = 1 - Math.Abs(j) / (arm + 1.0);
@@ -1469,8 +1553,9 @@ public partial class BattleScreen
                 {
                     var u = k * k;
                     var (x, y, ps) = (q.X + (q.Pt.X - q.X) * u, q.Y + (q.Pt.Y - q.Y) * u, q.Ps);
-                    Draw.Rect(g, Math.Floor(x / ps) * ps, Math.Floor(y / ps) * ps, ps, ps,
-                        Alpha(u > 0.7 ? C8(255, 250, 230) : C8(255, 200, 110), q.A * Math.Sin(Math.PI * Math.Min(1, k * 1.1))));
+                    // On the world's grid, in pixels.
+                    if (!Assets.SmoothNow) (x, y) = ((Math.Floor(x / ps) + 0.5) * ps, (Math.Floor(y / ps) + 0.5) * ps);
+                    Draw.Bit(g, x, y, ps, Alpha(u > 0.7 ? C8(255, 250, 230) : C8(255, 200, 110), q.A * Math.Sin(Math.PI * Math.Min(1, k * 1.1))));
                     break;
                 }
                 case SpeckKind.Spark or SpeckKind.ColdSpark:
@@ -1478,7 +1563,13 @@ public partial class BattleScreen
                     var (x, y, r) = (q.X + q.Vx * age, q.Y + q.Vy * age, Math.Max(q.Ps * 0.5, 0.7 / z));
                     var c = q.Kind == SpeckKind.ColdSpark ? (k < 0.4 ? C8(235, 245, 255) : C8(140, 190, 255))
                         : k < 0.3 ? C8(255, 244, 210) : k < 0.6 ? C8(255, 196, 90) : C8(230, 110, 40);
-                    Draw.Rect(g, x - r, y - r, r * 2, r * 2, Alpha(c, e));
+                    if (Assets.SmoothNow)
+                    {
+                        // Drawn out behind it by its speed.
+                        Draw.Band(g, x, y, x - q.Vx * 0.04, y - q.Vy * 0.04, Alpha(c, e), r * 1.6, Alpha(c, 0));
+                        Core(g, new Vector2((float)x, (float)y), r, Alpha(c.Lerp(Colors.White, 0.3f), e));
+                    }
+                    else Draw.Rect(g, x - r, y - r, r * 2, r * 2, Alpha(c, e));
                     break;
                 }
                 case SpeckKind.Pop:
@@ -1506,7 +1597,7 @@ public partial class BattleScreen
                 case SpeckKind.Streak:
                 {
                     var (x2, y2) = (q.X + Math.Cos(q.A) * q.R * k, q.Y + Math.Sin(q.A) * q.R * k);
-                    Draw.Line(g, q.X, q.Y, x2, y2, C8(255, 214, 160, 0.7 * e * q.G), Math.Max(1, 1.6 / z));
+                    Draw.Stroke(g, x2, y2, q.X, q.Y, C8(255, 214, 160, 0.7 * e * q.G), Math.Max(1, 1.6 / z), C8(255, 214, 160, 0));
                     break;
                 }
                 case SpeckKind.Tail:
@@ -1520,7 +1611,36 @@ public partial class BattleScreen
         }
     }
 
-    /// <summary>A muzzle flash as a cone of pixels along the barrel, shrinking over its three frames, sparks at its root on the first.</summary>
+    /// <summary>
+    /// A chip of plating in the smooth drawing: longer than wide, tumbling; `heat` the light it still
+    /// gives (0: none), added in the lights' layer over the chip itself, laid in the debris' (`cold`).
+    /// </summary>
+    static void Chip(CanvasItem g, Speck q, Vector2 at, double s, double age, double heat, double e, Color chill, bool cold)
+    {
+        var own = Fr(q.Vx * 0.71 + q.Vy);
+        if (!cold)
+        {
+            if (heat > 0) Cinder(g, at, s, heat, e);
+            return;
+        }
+        var way = Vector2.FromAngle((float)(own * Math.Tau + age * (own - 0.5) * 14));
+        var thin = 0.35 + 0.3 * own;
+        Draw.Dot(g, at, way * (float)(s * 0.85), way.Orthogonal() * (float)(s * thin), chill, 0.65f);
+    }
+
+    /// <summary>Something burning as it drifts, in the smooth drawing: a hot heart in the light it sheds.</summary>
+    static void Cinder(CanvasItem g, Vector2 at, double s, double heat, double a)
+    {
+        var c = HeatColor(heat);
+        var (heart, shed) = ((float)(s * 0.8), (float)(s * 2.6));
+        Draw.Dot(g, at, new Vector2(shed, 0), new Vector2(0, shed), Alpha(c, a * 0.35));
+        Draw.Dot(g, at, new Vector2(heart, 0), new Vector2(0, heart), Alpha(HeatColor(Math.Min(1, heat + 0.25)), a), 0.3f);
+    }
+
+    /// <summary>
+    /// A muzzle flash as a cone of pixels along the barrel, shrinking over its three frames, sparks at its
+    /// root on the first; in the smooth drawing, a tongue of fire that shrinks evenly.
+    /// </summary>
     static void Muzzle(CanvasItem g, Speck q, double k, double e, double z)
     {
         var frame = Math.Min(2, (int)(k * 3));
@@ -1531,6 +1651,25 @@ public partial class BattleScreen
         var o = new Vector2((float)q.X, (float)q.Y);
         var ux = new Vector2((float)Math.Cos(q.A), (float)Math.Sin(q.A)) * (float)ps;
         var uy = new Vector2(-ux.Y, ux.X);
+        if (Assets.SmoothNow)
+        {
+            var reach = Math.Max(2, q.N * (1 - 0.65 * k));
+            const int n = 7;
+            for (var i = 0; i < n; i++)
+            {
+                var u = (double)i / (n - 1);
+                var c = u < 0.4 ? Palette.Hex(0xfffbe8).Lerp(Palette.Hex(0xffd27a), (float)(u / 0.4)) : Palette.Hex(0xffd27a).Lerp(Palette.Hex(0xff8a3a), (float)((u - 0.4) / 0.6));
+                Draw.Dot(g, o + ux * (float)(reach * u * 0.85), ux * (float)(reach * 0.3), uy * (float)(0.8 + (1 - u) * reach * 0.34), Alpha(c, 0.75 * Math.Min(1, 1.4 * e)));
+            }
+            // Two short jets aside, out of the muzzle's brake, at first.
+            if (k >= 0.4) return;
+            for (var sg = -1; sg <= 1; sg += 2)
+            {
+                var tip = o + (ux * 0.6f + uy * sg) * (float)(reach * 0.5);
+                Draw.Band(g, o.X, o.Y, tip.X, tip.Y, Palette.Hex(0xfff1c0), ps, Palette.Hex(0xffb04a, 0));
+            }
+            return;
+        }
         void Cell(double x, double y, double w, double h, Color c) =>
             Draw.Quad(g, o + ux * (float)x + uy * (float)y, o + ux * (float)(x + w) + uy * (float)y, o + ux * (float)(x + w) + uy * (float)(y + h), o + ux * (float)x + uy * (float)(y + h), c);
         for (var i = 0; i < len; i++)
@@ -1589,13 +1728,14 @@ public partial class BattleScreen
             Vector2 At(int j)
             {
                 var th = a0 + span * j / 3;
-                var rr = r * (1 + WaveRough * 0.08 * (Fr(q.Seed + i * 3 + j + tick) - 0.5));
+                // Broken at every point; in the smooth drawing, each fragment an arc a little off the others.
+                var rr = r * (1 + WaveRough * 0.08 * (Fr(q.Seed + i * 3 + (Assets.SmoothNow ? 0 : j) + tick) - 0.5));
                 return new Vector2((float)(q.X + Math.Cos(th) * rr), (float)(q.Y + Math.Sin(th) * rr));
             }
             for (var j = 1; j <= 3; j++)
             {
                 var (p0, p1) = (At(j - 1), At(j));
-                Draw.Line(g, p0.X, p0.Y, p1.X, p1.Y, c, width);
+                Draw.Stroke(g, p0.X, p0.Y, p1.X, p1.Y, c, width);
             }
         }
         // A faint sheen just inside the front.

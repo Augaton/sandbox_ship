@@ -90,6 +90,13 @@ public static class Plating
                 + (texture(page, vec2(a.x, b.y)) * near.x + texture(page, b) * far.x) * far.y;
             return vec4(c.rgb / max(c.a, 0.004), c.a);
         }
+        // The grain of embers and welds: a number for each of the sprite's pixels, or easing from one to the next.
+        float speck(vec2 at, float turn) { return fract(sin(dot(at, vec2(12.9898, 78.233)) + turn) * 43758.5453); }
+        float grain(vec2 at, float turn) {
+            if (!smooth_hulls) return speck(at, turn);
+            vec2 i = floor(at), f = smoothstep(0.0, 1.0, fract(at));
+            return mix(mix(speck(i, turn), speck(i + vec2(1.0, 0.0), turn), f.x), mix(speck(i + vec2(0.0, 1.0), turn), speck(i + vec2(1.0), turn), f.x), f.y);
+        }
         void fragment() {
             vec2 over = vec2(UV.x, UV.y * span), px = UV / TEXTURE_PIXEL_SIZE;
             // When it burns, 0 first; past 0.998, never: not a hull.
@@ -118,16 +125,19 @@ public static class Plating
                 COLOR = tint * curve(px, TEXTURE_PIXEL_SIZE);
                 c = COLOR.rgb;
             }
-            // The grain of embers and welds: the sprite's pixels, or finer ones.
-            vec2 grain = smooth_hulls ? floor(px * 2.0) : px;
+            // How far under the burn's edge, and how much of that one pixel of the screen spans.
+            float under = burn - abs(fract(turns_at + seed) * 2.0 - 1.0);
+            float wide = smooth_hulls ? fwidth(under) : 0.0;
             if (burn > 0.0 && turns_at < 0.998) {
-                float turn = abs(fract(turns_at + seed) * 2.0 - 1.0);
-                float under = burn - turn;
                 // Soot round a burn, charred metal in it, its edge still glowing here and there.
-                c *= smooth_hulls ? mix(1.0, 0.3, smoothstep(-0.09, 0.015, under)) : under > 0.0 ? 0.34 : under > -0.07 ? 0.68 : 1.0;
-                float h = fract(sin(dot(grain, vec2(12.9898, 78.233)) + seed * 7.0) * 43758.5453);
-                float glow = 0.5 + 0.5 * sin(TIME * (1.5 + 3.0 * h) + h * 40.0);
-                float ember = step(0.0, under) * step(under, 0.045) * step(0.45, h) * smoothstep(0.12, 0.3, burn);
+                c *= smooth_hulls ? mix(1.0, 0.3, smoothstep(-0.09 - wide, 0.015 + wide, under)) : under > 0.0 ? 0.34 : under > -0.07 ? 0.68 : 1.0;
+                float h = grain(smooth_hulls ? px * 0.4 : px, seed * 7.0);
+                // Pixels lit one by one, each at its own pace; in the smooth drawing, a line of embers that swells
+                // and thins, all at one pace: neighbours would drift apart, and the line break into dots.
+                float glow = 0.5 + 0.5 * sin(smooth_hulls ? TIME * 2.2 + h * 9.0 : TIME * (1.5 + 3.0 * h) + h * 40.0);
+                float ember = smooth_hulls ? min(1.0, 2.0 * smoothstep(-0.006 - wide, 0.008 + wide, under) * smoothstep(0.05 + wide, 0.02 - wide, under)) * smoothstep(0.38, 0.62, h)
+                    : step(0.0, under) * step(under, 0.045) * step(0.45, h);
+                ember *= smoothstep(0.12, 0.3, burn);
                 c = mix(c, mix(vec3(0.45, 0.09, 0.03), vec3(1.0, 0.55, 0.16), glow), ember);
             }
             if (blaze > 0.0 && turns_at < 0.998) {
@@ -146,8 +156,8 @@ public static class Plating
                     COLOR.a *= 0.9 * girder;
                 } else if (missing > -0.03 && turns_at < 0.998) {
                     // Just welded on, still hot.
-                    float h = fract(sin(dot(grain, vec2(12.9898, 78.233)) + floor(TIME * 9.0)) * 43758.5453);
-                    c = mix(c, vec3(1.0, 0.74, 0.36), step(0.55, h) * 0.85);
+                    float h = grain(px, floor(TIME * 9.0));
+                    c = mix(c, vec3(1.0, 0.74, 0.36), (smooth_hulls ? smoothstep(0.42, 0.68, h) : step(0.55, h)) * 0.85);
                 }
             }
             COLOR.rgb = c;

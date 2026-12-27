@@ -279,7 +279,7 @@ public partial class BattleScreen
             {
                 var u = (t - born) / 1.2;
                 var r = Math.Max(1, 1.3 / z) * (1 - u * 0.6);
-                Draw.Rect(g, at.X - r / 2, at.Y - r / 2, r, r, C8(160, 230, 90, (1 - u) * SwarmSap * 0.8));
+                Draw.Bit(g, at.X, at.Y, r, C8(160, 230, 90, (1 - u) * SwarmSap * 0.8));
             }
             // On the turret's aft arm, blinking faster as its end nears.
             if (!s.Turret || s.Left >= TurretWarning || s.Left <= TurretFold) continue;
@@ -345,7 +345,7 @@ public partial class BattleScreen
             fx.CrownWidth = c.Cw;
             fx.Crown = new Sprite2D
             {
-                Texture = CrownTexture(g, new Vector2((float)(cx + w / 2.0), (float)(c.V + h / 2.0)), c.Cw, color), TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+                Texture = CrownTexture(g, new Vector2((float)(cx + w / 2.0), (float)(c.V + h / 2.0)), c.Cw, color), TextureFilter = PaintFilter,
                 Position = new Vector2((float)(l.X * e.Radius), (float)(l.Y * e.Radius)), Scale = Vector2.One * (float)(v.Scale / 2), Modulate = new Color(1, 1, 1, 0.85f),
             };
             v.Root.AddChild(fx.Crown);
@@ -379,7 +379,6 @@ public partial class BattleScreen
         Vector2[] shape = [new(l, bot), new(l, shoulder), new(l + tw * 0.25f, mid), new(cx, top), new(r - tw * 0.25f, mid), new(r, shoulder), new(r, bot)];
         var edge = Math.Max(1, cw * 0.08) / 2 + 0.25;
         var data = new byte[w * h * 4];
-        var nw = Math.Max(g.W, g.H) + 8.0;
         for (var ty = 0; ty < h; ty++)
         {
             for (var tx = 0; tx < w; tx++)
@@ -395,12 +394,11 @@ public partial class BattleScreen
                     d = Math.Min(d, (a + ab * t - p).Length());
                     if ((a.Y > p.Y) != (b.Y > p.Y) && p.X < (b.X - a.X) * (p.Y - a.Y) / (b.Y - a.Y) + a.X) inside = !inside;
                 }
-                if (!inside && d > edge) continue;
-                var (nx, ny) = ((int)Math.Floor((p.X - g.W / 2.0 + nw / 2) / nw * 96), (int)Math.Floor((p.Y - g.H / 2.0 + nw / 2) / nw * 96));
-                var wear = nx is >= 0 and < 96 && ny is >= 0 and < 96 ? Wear[ny * 96 + nx] : 0;
-                var c = d <= edge ? HeroLine : color;
+                // Its dark line lies on both sides of its outline.
+                var c = Painted(inside ? -d : d, -edge, 2 * edge, color);
+                c.A *= Kept(g, p.X, p.Y);
                 var k = (ty * w + tx) * 4;
-                (data[k], data[k + 1], data[k + 2], data[k + 3]) = ((byte)(c.R * 255), (byte)(c.G * 255), (byte)(c.B * 255), (byte)(c.A * (1 - HeroWear * wear) * 255));
+                (data[k], data[k + 1], data[k + 2], data[k + 3]) = ((byte)(c.R * 255), (byte)(c.G * 255), (byte)(c.B * 255), (byte)(c.A * 255));
             }
         }
         return ImageTexture.CreateFromImage(Image.CreateFromData(w, h, false, Image.Format.Rgba8, data));
