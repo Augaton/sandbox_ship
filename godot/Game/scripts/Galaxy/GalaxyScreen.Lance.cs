@@ -78,7 +78,12 @@ public partial class GalaxyScreen
             var k = (now - at) / ShotMs;
             var (pa, pb) = (g.Planets[a], g.Planets[b]);
             var fade = (float)(1 - k);
-            Draw.Line(u, Sx(pa.X), Sy(pa.Y), Sx(pb.X), Sy(pb.Y), Star with { A = 0.9f * fade }, 6 * fade + 1);
+            if (Assets.SmoothNow)
+            {
+                Draw.Band(u, Sx(pa.X), Sy(pa.Y), Sx(pb.X), Sy(pb.Y), Star with { A = 0.6f * fade }, 9 * fade + 2);
+                Draw.Band(u, Sx(pa.X), Sy(pa.Y), Sx(pb.X), Sy(pb.Y), new Color(1, 1, 1, fade), 3 * fade + 1);
+            }
+            else Draw.Line(u, Sx(pa.X), Sy(pa.Y), Sx(pb.X), Sy(pb.Y), Star with { A = 0.9f * fade }, 6 * fade + 1);
             Draw.Ring(u, Sx(pb.X), Sy(pb.Y), Radius(pb) + 10 + 60 * k, Star with { A = fade }, 4, 1);
         }
     }

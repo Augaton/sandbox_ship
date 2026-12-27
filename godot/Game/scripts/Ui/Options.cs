@@ -120,8 +120,8 @@ public static class Options
             [
                 make.Choice("Fumée, feu et débris", Pic.Effects, () => "Riches : pour une carte graphique dédiée.",
                     s => s.Effects, (s, v) => s.Effects = v, [(EffectsAmount.Light, "Réduits"), (EffectsAmount.Normal, "Normaux"), (EffectsAmount.Rich, "Riches")]),
-                make.Choice("Contours des vaisseaux", Pic.Hulls, () => "Lissés : moins d'escaliers sur une coque de biais.",
-                    s => s.SmoothHulls, (s, v) => s.SmoothHulls = v, [(false, "Bruts"), (true, "Lissés")], Render.Plating.Smooth),
+                make.Choice("Style du dessin", Pic.Hulls, () => "Pixels : plus léger. Le changement n'est complet qu'une fois le jeu relancé.",
+                    s => s.SmoothHulls, (s, v) => s.SmoothHulls = v, [(false, "Pixels"), (true, "Lisse")], Render.Plating.Smooth),
                 make.Choice("Tourelles de vaisseau", Pic.Turrets, () => $"Au-delà de {Crowd.Hide} vaisseaux moyens ou grands à l'écran, leurs tourelles ne sont plus dessinées. Elles reviennent sous {Crowd.Show}.",
                     s => s.Turrets, (s, v) => s.Turrets = v, [(TurretsShown.Always, "Toujours"), (TurretsShown.NotInCrowds, "Sauf grande bataille")]),
                 make.Choice("Brouillard de guerre", Pic.Fog, () => "Allégé : bords plus flous, redessinés moins souvent, pour soulager la carte graphique. Ce qui est caché le reste.",

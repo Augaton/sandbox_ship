@@ -3,7 +3,9 @@
 // the star lance's strike as a pillar of light out of the stars, its charge running along the
 // conduits of its portholes, the spinal beam climbing the titan's spine, the jammer's electronic
 // snow. Cells on the world's grid, a short heat ramp dithered between its steps, and what a blow
-// does painted on the pixels of what fires it or takes it: no ring, no soft halo.
+// does painted on the pixels of what fires it or takes it: no ring, no soft halo. Since 2026-12-27,
+// at the user's asking, the rays, the star lance's zone and the marks they leave on a hull are drawn
+// continuous with the smooth drawing (`soft` in the shaders); the cells are what the pixel style shows.
 //
 // Large areas of cells (the lance's zone, its pillar, the spinal beam) are shaders on quads; the
 // marks on a hull are shaders on its distance field (Assets.Field), as the rust is.
@@ -69,8 +71,12 @@ public partial class BattleScreen
 
     // Shaders.
 
-    /// <summary>The cells' helpers, as the workshop has them: the hash, the dither, the ramp.</summary>
+    /// <summary>
+    /// The cells' helpers, as the workshop has them: the hash, the dither, the ramp. With `soft`, the
+    /// smooth drawing (Assets.SmoothNow), what they draw is continuous: no cells, no dither.
+    /// </summary>
     const string CellLib = """
+        uniform bool soft = false;
         float ih(int x, int y, int t) {
             uint h = uint(x) * 374761393u + uint(y) * 668265263u + uint(t) * 1274126177u;
             h = (h ^ (h >> 13u)) * 1103515245u;
@@ -86,10 +92,21 @@ public partial class BattleScreen
             return r[clamp(i, 0, 7)] / 255.0;
         }
         int rampI(float h, int x, int y) { return clamp(int(floor(clamp(h, 0.0, 1.0) * 7.0 + bay(x, y))), 0, 7); }
+        // The color of that heat: a step of the ramp, or between two.
+        vec3 heated(float h, int x, int y) {
+            if (!soft) return ramp(rampI(h, x, y));
+            float v = clamp(h, 0.0, 1.0) * 7.0;
+            return mix(ramp(int(v)), ramp(int(v) + 1), fract(v));
+        }
+        // The hash of a whole number, or eased between two of them.
+        float eased(float v, int y, int t) {
+            int i = int(floor(v));
+            return mix(ih(i, y, t), ih(i + 1, y, t), smoothstep(0.0, 1.0, fract(v)));
+        }
         // How much of a long strip of light is left at `along` (0 at its foot, 1 at its end): it fades, then breaks into sparse cells.
         float fadeAlong(int i, int j, float along) {
             float a = 1.0 - smoothstep(0.2, 1.0, along);
-            return along > 0.55 && ih(i, j, 7) > a * 1.6 ? 0.0 : a;
+            return !soft && along > 0.55 && ih(i, j, 7) > a * 1.6 ? 0.0 : a;
         }
 
         """;
@@ -129,7 +146,8 @@ public partial class BattleScreen
         void fragment() {
             vec2 w = center + (UV - 0.5) * 2.1 * radius;
             ivec2 g = ivec2(floor(w / cell));
-            vec2 d = (vec2(g) + 0.5) * cell - center;
+            vec2 at = soft ? w : (vec2(g) + 0.5) * cell;
+            vec2 d = at - center;
             float u = length(d) / radius;
             vec4 o = vec4(0.0);
             if (impact < 0.5) {
@@ -138,29 +156,35 @@ public partial class BattleScreen
                     float br = floor(ih(g.x, g.y, 2) * 4.0);
                     float lit = edge * (0.12 + 0.3 * k) * smoothstep(0.8, 1.0, u);
                     if (ih(g.x, g.y, int(floor(clock * 7.0 + ph))) < lit) o = vec4(vec3(1.0, 0.918, 0.769) * min(1.0, (0.6 + 0.1 * br) * glow), 0.0);
+                    if (soft) o *= smoothstep(0.5, 0.05, length(fract(w / cell) - 0.5));
                 }
             } else if (u <= 1.05) {
                 bool inside = true;
-                if (u > 0.94) {
+                float rim = 1.0;
+                if (u > 0.94 || (soft && u > 0.85)) {
                     float r = u * radius + 1.0;
-                    inside = u <= 0.95 + 0.09 * vnoise(d / r * 2.5 + vec2(seed, 7.0));
+                    float end = 0.95 + 0.09 * vnoise(d / r * 2.5 + vec2(seed, 7.0));
+                    inside = u <= end;
+                    if (soft) rim = 1.0 - smoothstep(end - 0.1, end, u);
                 }
                 if (inside) {
-                    float n = fbm3((vec2(g) + 0.5) * cell * 0.012 + vec2(seed, 3.0));
+                    float n = fbm3(at * 0.012 + vec2(seed, 3.0));
                     float kk = clamp((n - 0.5) * 1.8 + 0.5, 0.0, 1.0);
                     float life = max(0.05, cool * (0.3 + 0.8 * kk) * (1.0 - 0.3 * u * u));
                     float h = since < 0.1 ? 1.0 : 1.0 - (since - 0.1) / life;
                     vec3 rgb = vec3(0.0);
                     float a = 0.0;
-                    if (h < 0.35 && bay(g.x, g.y) < ash * (0.35 - max(0.0, h)) / 0.35 * 0.8) {
-                        a = 0.85;
+                    float laid = ash * (0.35 - max(0.0, h)) / 0.35 * 0.8;
+                    if (h < 0.35 && (soft || bay(g.x, g.y) < laid)) {
+                        a = soft ? 0.85 * clamp(laid, 0.0, 1.0) : 0.85;
                         rgb = vec3(30.0, 22.0, 26.0) / 255.0 * a;
                     }
                     if (h > 0.0) {
-                        float flick = ih(g.x, g.y, int(floor(clock * 10.0)));
-                        rgb += ramp(rampI(h * (0.92 + 0.08 * flick), g.x, g.y)) * min(1.0, (since < 0.1 ? 1.0 : 0.85) * glow);
+                        float flick = soft ? vnoise(at * 0.05 + clock * 2.0) : ih(g.x, g.y, int(floor(clock * 10.0)));
+                        // Soft, the last of it goes out instead of stopping at the ramp's dark red.
+                        rgb += heated(h * (0.92 + 0.08 * flick), g.x, g.y) * min(1.0, (since < 0.1 ? 1.0 : 0.85) * glow) * (soft ? smoothstep(0.0, 0.15, h) : 1.0);
                     }
-                    o = vec4(rgb, a);
+                    o = vec4(rgb, a) * rim;
                 }
             }
             COLOR = o;
@@ -189,7 +213,16 @@ public partial class BattleScreen
             float u = abs(float(j) - mid) / max(1.0, mid);
             float a = alpha * fadeAlong(i, j, float(i) / float(n));
             vec3 col;
-            if (mode == 0) {
+            if (soft) {
+                // Its light falls away from its middle, all along; it rises out of its foot.
+                float across = (UV.y - 0.5) * float(m) * cell, up = UV.x * float(n) * cell;
+                u = abs(UV.y * 2.0 - 1.0);
+                float core = mode == 1 ? 1.0 - smoothstep(0.35, 0.95, u) : 1.0 - smoothstep(0.08, 0.4, u);
+                col = mix(mode == 1 ? vec3(1.0, 0.75, 0.4) : vec3(1.0, 0.62, 0.28), vec3(1.0, 0.98, 0.92), core);
+                a = alpha * (1.0 - smoothstep(0.1, 1.0, UV.x)) * (mode == 1 ? 1.0 - smoothstep(0.55, 1.0, u) : pow(1.0 - u, 1.6));
+                if (mode == 1) a *= smoothstep(hole * 0.6, hole * 1.15, up * up + across * across) * (0.8 + 0.2 * eased(across / cell, 3, 0));
+                else a *= smoothstep(0.0, 4.0 * cell, up);
+            } else if (mode == 0) {
                 col = m == 1 || u < 0.4 ? vec3(1.0, 0.98, 0.925) : u < 0.8 ? vec3(1.0, 0.839, 0.549) : vec3(0.925, 0.502, 0.196);
             } else if (mode == 1) {
                 float lx = (float(i) + 0.5) * cell, ly = (float(j) - mid) * cell;
@@ -230,7 +263,19 @@ public partial class BattleScreen
             float hw = max(0.5, halfw * w * (0.84 + 0.16 * sin((x - since * 2600.0) / 90.0 * 6.2831853)));
             float u = abs(float(j) - mid) / hw;
             vec4 o = vec4(0.0);
-            if (x <= head && u <= 1.0) {
+            if (soft) {
+                x = UV.x * float(n) * cell;
+                float y = (UV.y - 0.5) * float(m);
+                hw = max(0.5, halfw * w * (0.88 + 0.12 * sin((x - since * 2600.0) / 90.0 * 6.2831853)));
+                u = abs(y) / hw;
+                // Its light, ragged where it ends and running with it; its core, whiter still at its head.
+                float run = eased((x - since * 1800.0) / (9.0 * cell), int(floor(y / 3.0 + 50.0)), 5);
+                float body = 1.0 - smoothstep(0.55, 0.95 + 0.25 * run, u), halo = 0.4 * exp(-1.3 * u * u);
+                float core = 1.0 - smoothstep(0.2, 0.7, u);
+                if (head < len) core = max(core, smoothstep(head - 60.0, head, x) * body);
+                float ends = smoothstep(0.0, 14.0, x) * (1.0 - smoothstep(head - 18.0, head, x));
+                o = vec4(mix(race, vec3(1.0), core), max(body, halo) * glow * ends);
+            } else if (x <= head && u <= 1.0) {
                 bool front = head - x < 3.0 * cell && head < len;
                 int run = int(floor((x - since * 1800.0) / (6.0 * cell)));
                 vec3 pale = mix(race, vec3(1.0), 0.5);
@@ -259,12 +304,20 @@ public partial class BattleScreen
         uniform float heat = 0.0;
         uniform float clock = 0.0;
         void fragment() {
-            vec2 px = pixel(UV, TEXTURE_PIXEL_SIZE);
+            vec2 px = soft ? UV / TEXTURE_PIXEL_SIZE : pixel(UV, TEXTURE_PIXEL_SIZE);
             float d = DIST(px);
             vec2 s = px - MARGIN;
             int x = int(floor(s.x)), y = int(floor(s.y));
             vec4 o = vec4(0.0);
-            if (d < 0.0) {
+            if (soft) {
+                float middle = (box.x + box.z + 1.0) / 2.0, r0 = 4.0 + 22.0 * heat;
+                float near = 1.0 - clamp(length(vec2(s.x - middle, s.y - box.y)) / r0, 0.0, 1.0);
+                float line = exp(-pow((s.x - middle) / 1.5, 2.0)) * smoothstep(front - 1.5, front + 1.5, s.y) * fade;
+                line *= mix(0.75 + 0.25 * sin((s.y + clock * 70.0) * 0.52), 1.0, 1.0 - smoothstep(0.0, 14.0, s.y - front));
+                vec3 trail = mix(vec3(1.0, 0.925, 0.659), vec3(1.0), 1.0 - smoothstep(0.0, 14.0, s.y - front));
+                o = vec4(mix(trail, heated(heat * near, x, y), step(line, near * heat)), max(line, 0.9 * smoothstep(0.0, 0.35, near * heat)));
+                o.a *= 1.0 - smoothstep(-1.5, 0.0, d);
+            } else if (d < 0.0) {
                 bool done = false;
                 if (heat > 0.01) {
                     float cx = (box.x + box.z + 1.0) / 2.0, r0 = 4.0 + 22.0 * heat;
@@ -296,14 +349,16 @@ public partial class BattleScreen
         uniform vec2 nrm = vec2(0.0, 1.0);
         uniform float hw = 2.0;
         void fragment() {
-            vec2 px = pixel(UV, TEXTURE_PIXEL_SIZE);
+            vec2 px = soft ? UV / TEXTURE_PIXEL_SIZE : pixel(UV, TEXTURE_PIXEL_SIZE);
             float d = DIST(px);
             vec2 s = px - MARGIN;
             float dd = abs(dot(s - p0, nrm));
             vec4 o = vec4(0.0);
             if (d < 0.0 && dd <= hw) {
                 int x = int(floor(s.x)), y = int(floor(s.y));
-                o = vec4(ramp(rampI(amount * (1.0 - 0.5 * dd / hw) * (0.85 + 0.15 * ih(x, y, 9)), x, y)), min(1.0, 1.6 * amount));
+                float grain = soft ? 0.5 : ih(x, y, 9);
+                o = vec4(heated(amount * (1.0 - 0.5 * dd / hw) * (0.85 + 0.15 * grain), x, y), min(1.0, 1.6 * amount));
+                if (soft) o.a *= (1.0 - smoothstep(0.4, 1.0, dd / hw)) * (1.0 - smoothstep(-1.5, 0.0, d));
             }
             COLOR = o;
         }
@@ -329,7 +384,7 @@ public partial class BattleScreen
     static readonly StringName CenterParam = "center", CellParam = "cell", ImpactParam = "impact", KParam = "k", SinceParam = "since", ClockParam = "clock",
         EdgeParam = "edge", GlowParam = "glow", CoolParam = "cool", AshParam = "ash", NParam = "n", MParam = "m", ModeParam = "mode", AlphaParam = "alpha",
         HotParam = "hot", HoleParam = "hole", HalfParam = "halfw", WParam = "w", HeadParam = "head", LenParam = "len", RaceParam = "race", BoxParam = "box",
-        FrontParam = "front", FadeParam = "fade", HeatParam = "heat", P0Param = "p0", NrmParam = "nrm", HwParam = "hw";
+        SoftParam = "soft", FrontParam = "front", FadeParam = "fade", HeatParam = "heat", P0Param = "p0", NrmParam = "nrm", HwParam = "hw";
 
     DrawCanvas strikeGround = null!, structPaint = null!;
 
@@ -421,6 +476,7 @@ public partial class BattleScreen
     {
         blank ??= ImageTexture.CreateFromImage(Image.CreateEmpty(4, 4, false, Image.Format.Rgba8));
         material = new ShaderMaterial { Shader = shader };
+        material.SetShaderParameter(SoftParam, Assets.SmoothNow);
         var sprite = new Sprite2D { Texture = blank, Material = material, ZIndex = Depth.Z(depth) };
         parent.AddChild(sprite);
         return sprite;
@@ -431,6 +487,8 @@ public partial class BattleScreen
     {
         if (n < 1 || m < 1 || alpha <= 0.004) return;
         if (columnsUsed == columns.Count) columns.Add((Quad(worldRoot, columnShader ??= new Shader { Code = ColumnShader }, Depth.Fx - 0.05, out var made), made));
+        // Drawn soft, a ray is as wide again with its glow.
+        if (Assets.SmoothNow) m = mode == 1 ? m : 3 * m + 2;
         var (sprite, mat) = columns[columnsUsed++];
         var (len, wide) = ((float)(n * cell), (float)(m * cell));
         sprite.Visible = true;
@@ -977,7 +1035,7 @@ public partial class BattleScreen
             }
             const double ps = 2;
             var halfw = 40 * BeamWidth / 2 / ps;
-            var (n, mm) = ((int)Math.Ceiling(len / ps), (int)Math.Ceiling(halfw * 2) + 2);
+            var (n, mm) = ((int)Math.Ceiling(len / ps), (int)Math.Ceiling(halfw * (Assets.SmoothNow ? 4.4 : 2)) + 2);
             if (b.Beam is null)
             {
                 b.Beam = Quad(worldRoot, beamShader ??= new Shader { Code = BeamShader }, Depth.Fx - 0.05, out var made);
@@ -1100,7 +1158,8 @@ public partial class BattleScreen
                 var arm = 1 + (int)Js.Round(2 * k * fl);
                 var (cx, cy) = (Math.Floor(l.X / ps), Math.Floor(l.Y / ps));
                 var c = C8(255, 252, 240, fl * LanceGlow);
-                for (var i = -arm; i <= arm; i++)
+                if (Assets.SmoothNow) Draw.Glow(g, l.X, l.Y, (arm + 1.5) * 2.2 * ps, c, z);
+                else for (var i = -arm; i <= arm; i++)
                 {
                     Draw.Rect(g, (cx + i) * ps, cy * ps, ps, ps, c);
                     if (i != 0) Draw.Rect(g, cx * ps, (cy + i) * ps, ps, ps, c);
@@ -1164,9 +1223,15 @@ public partial class BattleScreen
         }
     }
 
-    /// <summary>One cell of a strip laid from `from` along `dir`: the i-th, `cell` wide.</summary>
+    /// <summary>One cell of a strip laid from `from` along `dir`: the i-th, `cell` wide; a spot of light, drawn smooth.</summary>
     static void Cell(CanvasItem g, Vector2 from, Vector2 dir, int i, double cell, Color c)
     {
+        if (Assets.SmoothNow)
+        {
+            var spot = from + dir * (float)((i + 0.5) * cell);
+            Draw.Glow(g, spot.X, spot.Y, cell * 1.6, c, 1);
+            return;
+        }
         var (ux, uy) = (dir * (float)cell, dir.Orthogonal() * (float)cell);
         var a = from + ux * i - uy * 0.5f;
         Draw.Quad(g, a, a + ux, a + ux + uy, a + uy, c);

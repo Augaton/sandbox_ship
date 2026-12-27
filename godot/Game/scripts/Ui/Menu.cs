@@ -1198,7 +1198,7 @@ public partial class Menu : Node
     {
         var tex = Assets.Frame(key);
         var (atlas, region) = tex is AtlasTexture a ? (a.Atlas, a.Region) : (tex, new Rect2(Vector2.Zero, tex.GetSize()));
-        var art = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, ClipContents = true, Modulate = Dim };
+        var art = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, ClipContents = true, Modulate = Dim, TextureFilter = Assets.Filter(key) };
         art.Draw += () =>
         {
             // The opaque part a little longer than the card is high; pack sprites leave room around it.
@@ -1240,11 +1240,11 @@ public partial class Menu : Node
         public Crop(string key, float box, float scale = 1)
         {
             tex = Assets.Frame(key);
+            TextureFilter = Assets.Filter(key);
             this.scale = scale;
             CustomMinimumSize = new Vector2(box, box);
             ClipContents = true;
             MouseFilter = MouseFilterEnum.Ignore;
-            TextureFilter = TextureFilterEnum.Nearest;
             SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         }
 
@@ -1255,7 +1255,7 @@ public partial class Menu : Node
         }
     }
 
-    /// <summary>A sprite strip played round and round (the galaxy's planet), `box` pixels square; still with calmer motion asked for.</summary>
+    /// <summary>The planet turning (PlanetView), or its pixel strip played round and round, `box` pixels square; still with calmer motion asked for.</summary>
     sealed partial class Spin : Control
     {
         /// <summary>The strip's animation, a name made once: a string given for it would make a new one each frame.</summary>
@@ -1268,8 +1268,9 @@ public partial class Menu : Node
 
         public Spin(string key, float box, double secondsPerTurn)
         {
-            still = Assets.Frame(key);
-            if (Assets.Frames(key) > 1) frames = Assets.Anim(key, true);
+            var ball = key == Assets.Planet ? PlanetView.On(this, 0, !Settings.Current.ReduceMotion) : null;
+            still = ball ?? Assets.Frame(key);
+            if (ball is null && Assets.Frames(key) > 1) frames = Assets.Anim(key, true);
             turn = secondsPerTurn;
             count = frames?.GetFrameCount(Default) ?? 1;
             CustomMinimumSize = new Vector2(box, box);

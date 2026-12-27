@@ -501,7 +501,8 @@ public partial class Codex : VBoxContainer
             CustomMinimumSize = PictureSize;
             MouseFilter = MouseFilterEnum.Ignore;
             ClipContents = true;
-            Resized += () => TextureFilter = PixelScale() < 1 ? TextureFilterEnum.Linear : TextureFilterEnum.Nearest;
+            var smooth = Assets.Filter(Look.Layers[0].Key);
+            Resized += () => TextureFilter = PixelScale() < 1 && smooth == TextureFilterEnum.Nearest ? TextureFilterEnum.Linear : smooth;
         }
 
         Look Look => Assets.ShipLook(race, cls);

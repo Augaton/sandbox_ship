@@ -68,6 +68,7 @@ public sealed partial class OptionPicture : Control
         shown = what;
         // The battle's own shader, whose edges the setting softens or not (Plating.Smooth).
         art.Material = what == Of.Hulls && Assets.ShipSprite(Faction.Nairan, ShipClass.Frigate) is { } hull ? Assets.Plate(hull) : null;
+        art.TextureFilter = art.Material is null ? Assets.Filter(Assets.ShipLook(Faction.Nairan, ShipClass.Frigate).Layers[0].Key) : TextureFilterEnum.Nearest;
         art.QueueRedraw();
         foreach (var band in bands)
         {
@@ -164,7 +165,7 @@ public sealed partial class OptionPicture : Control
                 break;
             case Of.Hulls:
                 // Close and at an angle, where the edges of its pixels show.
-                Ship(Faction.Nairan, ShipClass.Frigate, W / 2f, H / 2f, 250, -0.35, parts: false);
+                Ship(Faction.Nairan, ShipClass.Frigate, W / 2f, H / 2f, 160, -0.35, parts: false);
                 break;
             case Of.Turrets:
                 Ship(Faction.Klaed, ShipClass.Battlecruiser, W / 4f, Middle.Y, 122);
