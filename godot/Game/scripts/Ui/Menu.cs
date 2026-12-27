@@ -17,7 +17,7 @@ namespace SandboxShip.Ui;
 public partial class Menu : Node
 {
     /// <summary>The game's version, as in package.json (which the web version reads at build time).</summary>
-    public const string Version = "2.11.0";
+    public const string Version = "2.12.0";
 
     enum Screen { Home, Modes, Lobby, Options, Controls, Credits, Multiplayer, Replays, Load, Profile, Codex }
 
