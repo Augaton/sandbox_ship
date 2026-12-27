@@ -196,7 +196,7 @@ public static class Ai
         // A limited capital ship only with a fleet around it and a quarter of it paid: saving up
         // for it from nothing would leave the AI without ships for minutes.
         var fleet = FleetSize(world, f);
-        var options = Ships.All.Where(c => weights.ContainsKey(c) && station.Level >= Ships.Defs[c].MinStationLevel
+        var options = Ships.All.Where(c => weights.ContainsKey(c) && Ships.Builds(f.Race, c) && station.Level >= Ships.Defs[c].MinStationLevel
             && (Ships.Defs[c].Limit is not int limit
                 || (f.AI.Big is null && fleet >= 8 && f.Credits >= Ships.Cost(c, f.Race) / 4 && Structures.InService(world, f.Id, c) < limit))).ToList();
         var total = options.Sum(c => weights[c]);

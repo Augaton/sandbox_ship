@@ -435,3 +435,19 @@ Prix, puissances, traits de race et modes, réglés sur des mesures entre IA. En
   - **À surveiller.** Les Kla'ed à l'Assaut (60 %) et en Zones (43 %). Personnalités, 160 parties de chaque côté, réglages d'IA inchangés : équilibrée 69 → 81 %, économe 63 → 47, technologique 47 → 42, agressive 34 → 45, défensive 36 → 34 (± 6). L'équilibrée, hors du tirage au hasard, domine. Le Croiseur furtif et le Brouilleur perdent toujours en ligne, quels que soient le prix ou la coque essayés : ce sont des outils.
   - Tests : les références de la version web tiennent compte des Nairan et des deux amiraux ; `NomadsManyTests` admet qu'une bande d'Errants ordinaire s'annonce dans la même seconde qu'un raid de camp.
   - Pas mesuré : campagne, Survie, Convoi, Attrition, chasse au Colosse, terrain, parties contre un joueur. Les rediffusions d'avant divergent.
+- Vaisseaux exclusifs (2026-12-27, demande d'Augaton, choix « Exclusifs, mercenaires permis » ; depuis `dev` aacd183). Éperonneur aux Kla'ed, Croiseur furtif et Brouilleur aux Nairan, Rempart aux Nautolan (`ShipDef.Race`). Les autres races ne les construisent ni ne les mettent en boucle, mais les engagent comme mercenaires à 2,5 fois le prix. L'Artillerie reste à tous : elle sert contre les défenses, et les Kla'ed mènent déjà à l'Assaut.
+  - **Inchangé.** Garnison de l'Assaut (un Rempart), vagues de Survie (des Errants), renforts d'Attrition (les mêmes pour tous) et flottes trouvées en campagne.
+  - **Mesures** entre IA normales, sans terrain, victoires Kla'ed / Nairan / Nautolan, bruit de 3 à 3,5 points :
+
+    | | Parties | Avant | Exclusifs seuls | Exclusifs et réglage | Avant, autres graines | Réglage, autres graines |
+    | --- | --- | --- | --- | --- | --- | --- |
+    | Escarmouche | 360 | 52 / 51 / 47 | 59 / 50 / 41 | 50 / 53 / 45 | 55 / 53 / 42 | 53 / 47 / 50 |
+    | Régicide | 300 | 48 / 48 / 54 | 57 / 43 / 50 | 51 / 45 / 52 | 47 / 49 / 52 | 53 / 43 / 54 |
+    | Zones | 360 | 44 / 54 / 52 | 46 / 53 / 51 | 34 / 56 / 60 | 44 / 49 / 57 | 40 / 53 / 58 |
+    | Assaut | 360 | 62 / 45 / 43 | 73 / 39 / 38 | 60 / 44 / 46 | 62 / 48 / 41 | 60 / 46 / 44 |
+
+    Graines 6001 à 6060, puis 8001 à 8060 (50 en Régicide).
+  - **Réglage.** Armes des Kla'ed +22 → +17 %, Rempart 2 500 → 2 000.
+  - **Écartés**, sur les premières graines : Éperonneur à 1 800 avec le Rempart à 2 000, Kla'ed 58 % en escarmouche et 73 % à l'Assaut ; IA qui prend deux fois moins de Furtifs, de Brouilleurs et de Remparts, Kla'ed 58 et 68 %, Nautolan 41 % ; armes à +19 %, Kla'ed 57 et 64 %.
+  - **À surveiller.** Les Kla'ed en Zones (34 et 40 %, contre 44 avant) : le mode ne profite pas des exclusivités et subit la baisse des armes.
+  - Pas mesuré : campagne (les IA autres que les Nairan n'y construisent plus de fantômes), Survie, Convoi, Attrition, chasse au Colosse, partie contre un joueur. Les rediffusions d'avant divergent.

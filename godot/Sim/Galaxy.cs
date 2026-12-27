@@ -1544,6 +1544,7 @@ public static partial class Galaxies
             }
             case GalaxyBuildKind.Ship:
             {
+                if (Data.Ships.CanBuild(f.Race, build.Cls) is { Ok: false } foreign) return foreign;
                 var yard = Shipyard(planet, build.Cls);
                 if (!yard.Ok) return yard;
                 var def = Data.Ships.Defs[build.Cls];
@@ -1575,7 +1576,8 @@ public static partial class Galaxies
     public static Result CanLoop(Galaxy g, Side side, int planetId, ShipClass cls)
     {
         var planet = g.Planets[planetId];
-        if (!g.Factions.ContainsKey(side) || planet.Owner != side) return Result.Fail("Planète non contrôlée");
+        if (!g.Factions.TryGetValue(side, out var f) || planet.Owner != side) return Result.Fail("Planète non contrôlée");
+        if (Data.Ships.CanBuild(f.Race, cls) is { Ok: false } foreign) return foreign;
         return Shipyard(planet, cls);
     }
 

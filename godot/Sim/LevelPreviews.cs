@@ -52,7 +52,7 @@ public static class LevelPreviews
             new("Régénération", Whole(regenFrom), Whole(regenTo), " /s"),
         ];
         var unlocks = new List<string>();
-        unlocks.AddRange(Ships.All.Where(c => Ships.Defs[c].MinStationLevel == to && !Ships.Defs[c].FromHangar).Select(c => Ships.Defs[c].Name));
+        unlocks.AddRange(Ships.All.Where(c => Ships.Defs[c].MinStationLevel == to && !Ships.Defs[c].FromHangar && Ships.Builds(race, c)).Select(c => Ships.Defs[c].Name));
         unlocks.AddRange(Heroes.Of(race).Where(h => h.MinStationLevel == to).Select(h => h.Name));
         unlocks.AddRange(Buildables.All.Where(b => Buildables.Defs[b].MinStationLevel == to).Select(b => Buildables.Defs[b].Name));
         foreach (var b in Buildables.All)

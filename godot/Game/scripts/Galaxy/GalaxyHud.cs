@@ -607,7 +607,7 @@ public partial class GalaxyHud : CanvasLayer
             ? $"{string.Join(",", scene.Selection)}/{OwnTargets().Count}/"
                 + string.Join(";", scene.Selection.SelectMany(id => Galaxies.FleetsAt(g, id, Player)).Select(fl => DescribeShips(fl.Ships, fl.Heroes)))
             : "";
-        return string.Join("|", tab, p.Id, visible, p.Owner, p.Station, p.Mines, p.Platforms, p.PlatformTier, p.Lab, p.Academy, SiteSignature(p), p.RepairDock, p.IonCannon, fleets, Courted(p), GhostSignature(p),
+        return string.Join("|", tab, hiring, p.Id, visible, p.Owner, p.Station, p.Mines, p.Platforms, p.PlatformTier, p.Lab, p.Academy, SiteSignature(p), p.RepairDock, p.IonCannon, fleets, Courted(p), GhostSignature(p),
             string.Join(",", p.Units.Select(q => q.Kind)), string.Join(",", p.Buildings.Select(q => q.Kind)), battle, p.Occupation?.Side, research, selection, DepthSignature(p));
     }
 
@@ -686,6 +686,7 @@ public partial class GalaxyHud : CanvasLayer
                 : "Clic droit sur un vaisseau : production en boucle, qui attend les crédits.", Palette.Muted, wrap: true));
             // An antique hull is offered once its study is done: before, the button would only say no.
             var builds = ShipyardClasses.Where(c => !Ships.Defs[c].Antique || G.Factions[Player].Ancient.Has(AncientTech.SentinelShip))
+                .Where(c => hiring || Ships.Builds(Race, c))
                 .Select(GalaxyBuild.Ship).Concat(Heroes.Of(Race).Select(h => GalaxyBuild.HeroOf(h.Id)));
             RenderBuilds(p, [.. builds]);
         }

@@ -110,7 +110,8 @@ public sealed record ShipDef(
     bool Antique = false,
     // A ship made to ram (Movement.Ram), with no gun: what its blows do bow first is multiplied by
     // this, what they cost it divided by it (Collisions.Hit); 0 for every other ship.
-    double Prow = 0)
+    double Prow = 0,
+    Faction? Race = null)
 {
     public bool Unique => Limit is not null;
 
@@ -139,14 +140,14 @@ public static class Factions
 
     public static readonly IReadOnlyDictionary<Faction, FactionDef> Defs = new Dictionary<Faction, FactionDef>
     {
-        // +22 % and −10 % (+10 % and −15 % in the web version). First +15 %: the Kla'ed won a quarter
+        // +17 % and −10 %, down from +22 % on 2026-12-27 (+10 % and −15 % in the web version). First +15 %: the Kla'ed won a quarter
         // of the zone control games and a third of the regicides, where holding on decides. Then the
         // unit prices and powers of 2026-12-24 took them under half the skirmishes; ten points more
         // damage are worth about nine more wins in a hundred, ten more shields nothing measurable.
-        [Faction.Klaed] = new("Kla'ed", 0xe0563b, new("Assaut", "Armes +22 %, boucliers −10 %", Damage: 1.22, Shield: 0.9)),
-        [Faction.Nairan] = new("Nairan", 0x4fa3e0, new("Technologie", "Boucliers +40 %", Shield: 1.4)),
+        [Faction.Klaed] = new("Kla'ed", 0xe0563b, new("Assaut", "Armes +17 %, boucliers −10 %. Vaisseau exclusif : Éperonneur", Damage: 1.17, Shield: 0.9)),
+        [Faction.Nairan] = new("Nairan", 0x4fa3e0, new("Technologie", "Boucliers +40 %. Vaisseaux exclusifs : Brouilleur, Croiseur furtif", Shield: 1.4)),
         [Faction.Nautolan] = new("Nautolan", 0x7bd36a, new(
-            "Biomécanique", "Les coques se régénèrent (1 % par seconde), vaisseaux 10 % moins chers",
+            "Biomécanique", "Les coques se régénèrent (1 % par seconde), vaisseaux 10 % moins chers. Vaisseau exclusif : Rempart",
             Cost: 0.9, HullRegen: 0.01)),
         [Faction.Errant] = new("Errants", 0xd6b25a, new("Gardiens",
             "Neutres, ils gardent leur site et frappent quiconque s'en approche. Coques et boucliers +20 %, vaisseaux 20 % plus lents",
@@ -330,9 +331,9 @@ public static class Ships
         // A tank: tougher than a dreadnought for less than half its price, one light gun, and it draws the enemy's fire.
         [ShipClass.Bulwark] = new(ShipClass.Bulwark, "Rempart", SizeClass.Large,
             Hull: 4800, Shield: 2700, ShieldRegen: 12, Speed: 55, Accel: 40, TurnRate: 0.6, Radius: 50,
-            FromHangar: false, Cost: 2500, BuildTime: 40, MinStationLevel: 2,
+            FromHangar: false, Cost: 2000, BuildTime: 40, MinStationLevel: 2,
             Weapons: [Weapons.Flak],
-            Ability: AbilityId.Taunt),
+            Ability: AbilityId.Taunt, Race: Faction.Nautolan),
         // A carrier: next to no guns, but two big hangars that keep launching. Its price followed the battlecruiser's down,
         // 3 600 to 3 200 (plan/equilibrage.md, 2026-12-25).
         [ShipClass.Carrier] = new(ShipClass.Carrier, "Transporteur", SizeClass.Large,
@@ -522,13 +523,13 @@ public static class Ships
         [ShipClass.Jammer] = new(ShipClass.Jammer, "Brouilleur", SizeClass.Medium,
             Hull: 320, Shield: 180, ShieldRegen: 4, Speed: 115, Accel: 110, TurnRate: 1.8, Radius: 20,
             FromHangar: false, Cost: 1130, BuildTime: 22, MinStationLevel: 2,
-            Weapons: [Weapons.Ion with { Range = 400, Damage = 10 }], Ability: AbilityId.Jam),
+            Weapons: [Weapons.Ion with { Range = 400, Damage = 10 }], Ability: AbilityId.Jam, Race: Faction.Nairan),
         // Unseen by the enemy beyond a short reach until it fires (Vision.cs); it hunts mines and outposts.
         [ShipClass.Stealth] = new(ShipClass.Stealth, "Croiseur furtif", SizeClass.Medium,
             Hull: 550, Shield: 250, ShieldRegen: 4, Speed: 140, Accel: 120, TurnRate: 1.4, Radius: 24,
             FromHangar: false, Cost: 1630, BuildTime: 26, MinStationLevel: 2,
             Weapons: [Weapons.Burst with { Range = 360, Damage = 12, Mult = new SizeMult(Small: 0.5, Medium: 1.2, Structure: 1.6) }],
-            Ability: AbilityId.Cloak),
+            Ability: AbilityId.Cloak, Race: Faction.Nairan),
         // An elite's crew getting out of its wreck (Rescues.cs): quick, unarmed, never built. No warship:
         // it is left out of what counts ships (victory, objectives, the fleet cap, estimates, statistics).
         [ShipClass.EscapePod] = new(ShipClass.EscapePod, "Capsule de sauvetage", SizeClass.Small,
@@ -572,11 +573,16 @@ public static class Ships
         [ShipClass.Rammer] = new(ShipClass.Rammer, "Éperonneur", SizeClass.Medium,
             Hull: 1000, Shield: 300, ShieldRegen: 4, Speed: 95, Accel: 90, TurnRate: 1.3, Radius: 28,
             FromHangar: false, Cost: 1500, BuildTime: 24, MinStationLevel: 2,
-            Weapons: [], Ability: AbilityId.Overcharge, Prow: 1.4),
+            Weapons: [], Ability: AbilityId.Overcharge, Prow: 1.4, Race: Faction.Klaed),
     });
 
     /// <summary>Every class but the escape pod: what the codex, the gallery and the sandbox list, what fights.</summary>
     public static readonly IReadOnlyList<ShipClass> Warships = [.. All.Where(c => c != ShipClass.EscapePod)];
+
+    public static bool Builds(Faction race, ShipClass cls) => Defs[cls].Race is not Faction only || only == race;
+
+    public static Result CanBuild(Faction race, ShipClass cls) =>
+        Builds(race, cls) ? Result.OK : Result.Fail($"Réservé aux {Factions.Defs[Defs[cls].Race!.Value].Name}");
 
     /// <summary>Price of one order (a ship, or a squadron) for a faction, after its trait.</summary>
     public static double Cost(ShipClass cls, Faction faction) => Js.Round(Defs[cls].Cost * Factions.Trait(faction).Cost);

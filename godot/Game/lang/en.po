@@ -2929,20 +2929,20 @@ msgid "Kla'ed"
 msgstr "Kla'ed"
 
 #: Sim/Data/Units.cs
-msgid "Armes +22 %, boucliers −10 %"
-msgstr "Weapons +22%, shields −10%"
+msgid "Armes +17 %, boucliers −10 %. Vaisseau exclusif : Éperonneur"
+msgstr "Weapons +17%, shields −10%. Exclusive ship: Rammer"
 
 #: Sim/Data/Units.cs
-msgid "Boucliers +40 %"
-msgstr "Shields +40%"
+msgid "Boucliers +40 %. Vaisseaux exclusifs : Brouilleur, Croiseur furtif"
+msgstr "Shields +40%. Exclusive ships: Jammer, Stealth cruiser"
 
 #: Sim/Data/Units.cs
 msgid "Biomécanique"
 msgstr "Biomechanical"
 
 #: Sim/Data/Units.cs
-msgid "Les coques se régénèrent (1 % par seconde), vaisseaux 10 % moins chers"
-msgstr "Hulls regenerate (1% a second), ships 10% cheaper"
+msgid "Les coques se régénèrent (1 % par seconde), vaisseaux 10 % moins chers. Vaisseau exclusif : Rempart"
+msgstr "Hulls regenerate (1% a second), ships 10% cheaper. Exclusive ship: Bulwark"
 
 #: Sim/Data/Units.cs
 msgid "Neutres, ils gardent leur site et frappent quiconque s'en approche. Coques et boucliers +20 %, vaisseaux 20 % plus lents"
@@ -12734,3 +12734,11 @@ msgstr "no events"
 #: Game/scripts/Ui/Hud.Happenings.cs
 msgid "avant sa fuite"
 msgstr "until it escapes"
+
+#: Sim/Data/Units.cs
+msgid "Réservé aux {0}"
+msgstr "Only for the {0}"
+
+#: Game/scripts/Ui/Codex.cs
+msgid "Réservé aux {0} : les autres races ne l'ont qu'en mercenaire"
+msgstr "Only for the {0}: other races get it only as a mercenary"

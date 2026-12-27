@@ -36,8 +36,10 @@ seul contre l'IA ou jusqu'à six joueurs en réseau, par équipes.
 - **Événements de bataille** : une flotte à la dérive à saisir, un cargo des Errants à piller, une éruption
   stellaire qui coupe tous les boucliers ; à cocher ou non dans le salon.
 - **Bac à sable** : IA coupée, crédits en abondance, on pose ce qu'on veut où on veut.
-- **Trois races** jouables, chacune avec son trait et trois héros : les Kla'ed (armes +22 %),
-  les Nairan (boucliers +40 %), les Nautolan (coques qui se régénèrent). Les Errants, neutres,
+- **Trois races** jouables, chacune avec son trait et trois héros : les Kla'ed (armes +17 %),
+  les Nairan (boucliers +40 %), les Nautolan (coques qui se régénèrent). Quatre classes sont
+  exclusives : l'Éperonneur aux Kla'ed, le Croiseur furtif et le Brouilleur aux Nairan, le
+  Rempart aux Nautolan ; les autres races ne les ont qu'en mercenaires. Les Errants, neutres,
   gardent les sites de raid.
 - **Dix-huit classes de vaisseaux**, de l'éclaireur au Colosse. Les gros ont des pièces
   destructibles : tourelles, réacteurs, générateurs de bouclier, hangars. Balles, lasers,

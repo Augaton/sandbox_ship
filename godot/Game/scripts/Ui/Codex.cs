@@ -424,6 +424,7 @@ public partial class Codex : VBoxContainer
         var trait = Factions.Trait(race);
         var lines = new List<string> { SizeName(def.Size) };
         if (def.Limit is not null) lines.Add(def.LimitReason);
+        if (def.Race is Faction only) lines.Add($"Réservé aux {Factions.Defs[only].Name} : les autres races ne l'ont qu'en mercenaire");
         lines.Add($"{Ships.OrderName(c)} : {N(Ships.Cost(c, race))} cr, {N(def.BuildTime)} s, station niveau {def.MinStationLevel}");
         Header(new ShipPicture(race, c), def.Name, Roles[c], [.. lines]);
         Figures(("Coque", N(Js.Round(def.Hull * trait.Hull))), ("Bouclier", N(Js.Round(def.Shield * trait.Shield))),

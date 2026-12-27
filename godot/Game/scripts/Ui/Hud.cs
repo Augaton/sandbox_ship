@@ -1126,7 +1126,7 @@ public partial class Hud : CanvasLayer
         var level = station?.Level ?? 1;
         foreach (var (cls, b) in shipButtons)
         {
-            Unlocked(b, level, Ships.Defs[cls].MinStationLevel);
+            Unlocked(b, hiring || Ships.Builds(f.Race, cls) ? level : -1, Ships.Defs[cls].MinStationLevel);
             if (hiring)
             {
                 var hire = Structures.HireCost(w, Player, cls);

@@ -39,7 +39,7 @@ public class FixtureTests
     static readonly HashSet<ShipClass> Reslotted = [ShipClass.Battlecruiser, ShipClass.Dreadnought, ShipClass.Titan];
     /// <summary>
     /// Races whose trait this version balances again, measured in games between AIs: the Kla'ed,
-    /// +22 % damage and −10 % shields instead of +10 % and −15 %; the Nairan, no hull malus instead of −5 %.
+    /// +17 % damage and −10 % shields instead of +10 % and −15 %; the Nairan, no hull malus instead of −5 %.
     /// </summary>
     static readonly HashSet<Faction> Retuned = [Faction.Klaed, Faction.Nairan];
     static readonly HashSet<string> RetunedHeroes = ["nairan-admiral", "nautolan-admiral"];
@@ -162,7 +162,7 @@ public class FixtureTests
             Assert.Equal(t.GetProperty("name").GetString(), d.Trait.Name);
             if (!Retuned.Contains(f))
             {
-                Assert.Equal(t.GetProperty("description").GetString(), d.Trait.Description);
+                Assert.StartsWith(t.GetProperty("description").GetString()!, d.Trait.Description);
                 Assert.Equal(t.GetProperty("damage").GetDouble(), d.Trait.Damage);
                 Assert.Equal(t.GetProperty("shield").GetDouble(), d.Trait.Shield);
                 Assert.Equal(t.GetProperty("hull").GetDouble(), d.Trait.Hull);
