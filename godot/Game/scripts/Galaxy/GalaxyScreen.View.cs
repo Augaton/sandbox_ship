@@ -119,6 +119,7 @@ public partial class GalaxyScreen
             var r = Radius(p);
             planets[p.Id].Position = new Vector2((float)Sx(p.X), (float)Sy(p.Y));
             planets[p.Id].Size(r, 1.5);
+            rings[p.Id].Position = planets[p.Id].Position;
             emblems[p.Id].Position = new Vector2((float)(Sx(p.X) - r - 6), (float)(Sy(p.Y) - r - 6));
         }
     }
