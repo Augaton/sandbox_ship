@@ -121,7 +121,8 @@ Ce que font les vaisseaux, les pièces, les capacités, les structures et le ter
   2 000 cr / 34 s, Rempart 2 600 / 40 s, Transporteur 3 600 / 50 s, cuirassé 4 800 / 60 s, Titan
   14 000 / 120 s, Léviathan 32 000 / 200 s ; depuis le 2026-12-25, croiseur 1 800, Rempart 2 000, Transporteur 3 200 ;
   depuis le 2026-12-26, cuirassé 3 600, puis tout un quart plus cher, le Titan au niveau 4 pour 28 000 et le
-  Léviathan au niveau 5 pour 55 000 : entrée « Niveaux plus longs et tout plus cher » d'equilibrage.md) ;
+  Léviathan au niveau 5 pour 55 000 : entrée « Niveaux plus longs et tout plus cher » d'equilibrage.md ;
+  depuis le 2026-12-28, Titan 22 000 / 150 s et station niveau 4 à 22 000) ;
   les petits gardaient leur prix et restaient la réponse économique plus longtemps (prix des petits et puissance des gros revus le 2026-12-24 : entrée « Prix et puissances »).
 - Fin de partie : la Lance stellaire (station niveau 4, 30 000 cr, une par faction) charge 4 min
   une fois construite, puis frappe n'importe où sur la carte après 5 s d'alerte visible de tous :

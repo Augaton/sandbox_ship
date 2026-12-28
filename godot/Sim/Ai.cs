@@ -62,6 +62,7 @@ public static class Ai
     const double DearGoal = 1900;
     /// <summary>Share of its income, what goes to the next station level apart, put aside for a dear purchase.</summary>
     const double BigShare = 0.5;
+    const double CapitalShare = 0.75, CapitalStart = 0.5;
     /// <summary>A foe this close to one of its structures is a threat: the station's own radius, for all of them.</summary>
     const double GuardRange = Station.ConstructionRadius;
     /// <summary>Far from its station, a threat is answered only by this share of what stands with it: a colossus guarding its corner eats no home fleet.</summary>
@@ -351,7 +352,8 @@ public static class Ai
         {
             var big = new AIGoal(GoalKind.Ship, Cls: cap);
             if (ai.Big is null && Free(f) >= Ships.Cost(cap, f.Race)) return big;
-            ai.BigSaved += Math.Max(0, Free(f));
+            ai.BigSaved += Math.Max(0, Free(f)) + ai.Saved;
+            ai.Saved = 0;
             ai.Big = big;
         }
         // Now and then, a hero: whichever is available. Too dear for now, it is saved up for
@@ -571,7 +573,17 @@ public static class Ai
         // Past the time it goes all in, it saves no more for its station: everything into the fleet.
         // Saving on, against platforms three times as sturdy, two AIs fed small fleets to each
         // other's defenses for an hour (21 games drawn of 36; 4 without the savings).
-        if (station.Level >= Station.Levels.Count || f.BuildQueue.Exists(q => q.Kind == QueueKind.Upgrade) || world.Time >= Personalities.Defs[ai.Personality].AllInTime) ai.Saved = 0;
+        var rising = f.BuildQueue.Exists(q => q.Kind == QueueKind.Upgrade);
+        var capital = WantsCapital(world, f, station, rising);
+        var saving = ai.Big is { Kind: GoalKind.Ship } ship && Ships.Defs[ship.Cls].Limit is not null;
+        if (rising && capital && !defensive)
+        {
+            var share = income * CapitalShare;
+            income -= share;
+            ai.Saved = Math.Min(Math.Min(Ships.Cost(ShipClass.Titan, f.Race), f.Credits), ai.Saved + share);
+        }
+        else if (station.Level >= Station.Levels.Count || rising || !capital && world.Time >= Personalities.Defs[ai.Personality].AllInTime) ai.Saved = 0;
+        else if (capital && saving) { }
         else if (!defensive && CanSave(world, f, station))
         {
             var share = income * Personalities.Defs[ai.Personality].SaveShare;
@@ -580,7 +592,17 @@ public static class Ai
         }
         // The same for a dear purchase, out of what is left.
         ai.BigSaved = Math.Min(ai.BigSaved, f.Credits - ai.Saved);
-        if (ai.Big is { } big && !defensive) ai.BigSaved = Math.Min(Math.Min(Price(f, big), f.Credits - ai.Saved), ai.BigSaved + income * BigShare);
+        if (ai.Big is { } big && !defensive) ai.BigSaved = Math.Min(Math.Min(Price(f, big), f.Credits - ai.Saved), ai.BigSaved + income * (capital && saving ? CapitalShare : BigShare));
+    }
+
+    static bool WantsCapital(World world, FactionState f, Entity station, bool rising)
+    {
+        var ai = f.AI!;
+        var level = Ships.Defs[ShipClass.Titan].MinStationLevel;
+        if (!Difficulties[ai.Difficulty].Adapts || Modes.HoldsOut(world.Mode.Kind) || station.Level < level - 1) return false;
+        if (Warships(world, f).Sum(ShipValue) < ai.Intel.Army) return false;
+        if (station.Level >= level) return Structures.InService(world, f.Id, ShipClass.Titan) == 0;
+        return rising || world.Time < Personalities.Defs[ai.Personality].AllInTime || ai.Saved >= CapitalStart * Station.Levels[station.Level].UpgradeCost;
     }
 
     /// <summary>Tries to buy the goal, with what is not set aside: the savings are out of sight while it tries, and what it spends comes out of the rest.</summary>

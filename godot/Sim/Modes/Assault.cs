@@ -37,7 +37,7 @@ public static class Assault
     // 67, the races closer: kept until 2026-12-27.
     static readonly (ShipClass Cls, int Count)[] Armada =
     [
-        (ShipClass.Frigate, 9), (ShipClass.Torpedo, 4), (ShipClass.Bomber, 4), (ShipClass.Support, 2),
+        (ShipClass.Frigate, 8), (ShipClass.Torpedo, 4), (ShipClass.Bomber, 4), (ShipClass.Support, 2),
         (ShipClass.Battlecruiser, 4),
     ];
 
@@ -69,7 +69,11 @@ public static class Assault
             if (f.Team == Defenders) Fortify(world, f.Id, station, toward);
             var fleet = f.Team == Defenders ? Garrison : Armada;
             var ships = new ShipCounts();
-            foreach (var (cls, n) in fleet) ships.Increase(cls, n);
+            foreach (var (cls, n) in fleet)
+            {
+                ships.Increase(cls, n);
+                f.Credits += n * (Ships.Defs[cls].Cost - Ships.Cost(cls, f.Race));
+            }
             Battle.PlaceShips(world, new BattleSide { Side = f.Id, Ships = ships },
                 station.X + Math.Cos(toward) * 600, station.Y + Math.Sin(toward) * 600, toward);
         }

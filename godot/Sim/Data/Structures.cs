@@ -113,7 +113,7 @@ public static class Station
             new(HardpointRole.HeavyTurret, 0, -150),
             new(HardpointRole.HeavyTurret, 0, 150),
         ]),
-        new(Income: 14, Hull: 13000, Shield: 4200, ShieldRegen: 14, UpgradeCost: 30000, UpgradeTime: 210, Hardpoints:
+        new(Income: 14, Hull: 13000, Shield: 4200, ShieldRegen: 14, UpgradeCost: 22000, UpgradeTime: 210, Hardpoints:
         [
             new(HardpointRole.HeavyTurret, -150, 0),
             new(HardpointRole.HeavyTurret, 150, 0),
