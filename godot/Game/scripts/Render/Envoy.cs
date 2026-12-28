@@ -123,17 +123,18 @@ public static partial class Envoy
             return smoothstep(3.0, 22.0, e.x) * smoothstep(1.0, soft, e.y);
         }
 
-        float deep(vec2 p) { return texture(light, vec2(p.x / WHOLE.x, 0.5 + 0.5 * clamp(p.y / WHOLE.y, 0.004, 0.996))).g - 0.45; }
+        vec2 solid(vec2 p) { return texture(light, vec2(p.x / WHOLE.x, 0.5 + 0.5 * clamp(p.y / WHOLE.y, 0.004, 0.996))).gb - vec2(0.45, 0.0); }
+        float deep(vec2 p) { vec2 s = solid(p); return s.x * s.y; }
 
         void fragment() {
             vec2 p = (view.xy + UV * view.zw) * WHOLE;
             vec2 foot = vec2(0.5 * WHOLE.x, WHOLE.y);
             p = foot + mat2(vec2(cos(roll), sin(roll)), vec2(-sin(roll), cos(roll))) * (p - foot) / (1.0 + lean);
-            float up = 1.0 - smoothstep(0.56 * WHOLE.y, 0.74 * WHOLE.y, p.y);
+            float up = solid(p).y;
             float a = turn.z * up;
             vec2 neck = vec2(cell.x + 0.5 * EYES.x, 0.68 * WHOLE.y);
             p = neck + mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * (p - neck);
-            vec2 swing = turn.xy * 357.0 * up;
+            vec2 swing = turn.xy * 357.0;
             p -= swing * deep(p - swing * deep(p));
             p.y += breath * smoothstep(WHOLE.y, 0.6 * WHOLE.y, p.y);
             if (beard.w > 0.0) {
@@ -145,6 +146,7 @@ public static partial class Envoy
             if (fins.w > 0.0) {
                 float out_x = p.x > fins.y ? p.x - fins.y : min(p.x - fins.x, 0.0);
                 float near = 1.0 - smoothstep(0.75 * fins.w, fins.w, abs(p.y - fins.z));
+                near *= 1.0 - smoothstep(0.7 * fins.w, 0.95 * fins.w, abs(out_x));
                 float beat = flare + 0.02 * sin(sway.z * 1.7);
                 p.x -= out_x * near * (1.0 - 1.0 / (1.0 + beat));
                 p.y += near * out_x * (sway.y * 0.5 + 0.012 * sin(sway.z * 2.3 + abs(out_x) * 0.03));
@@ -180,7 +182,7 @@ public static partial class Envoy
                 vec3 r = texture(light, q).rgb * 2.0;
                 c.rgb *= mix(vec3(1.0), r * r, war);
             }
-            c.rgb += tint * texture(light, q + vec2(0.0, 0.5)).r * 0.22 * c.a;
+            c.rgb += tint * texture(light, q + vec2(0.0, 0.5)).r * 0.12 * c.a;
             c.a *= smoothstep(0.0, 6.0, min(p.x, p.y)) * smoothstep(0.0, 70.0, WHOLE.x - p.x);
             COLOR = c;
         }
@@ -190,14 +192,14 @@ public static partial class Envoy
 
     static readonly Cast[] casts =
     [
-        new("klaed", new(200, 152, 276), new(0.22f, 0.10f, 0.4444f, 0.50f), new(1f, 0.43f, 0.09f), new(24, 1.1f)),
-        new("nairan", new(202, 172, 296), new(0.24f, 0.16f, 0.4444f, 0.50f), new(0.3f, 0.72f, 1f), new(27, 0.8f, Rest: 1.2f)),
-        new("nautolan", new(207, 158, 282), new(0.23f, 0.12f, 0.4444f, 0.50f), new(0.42f, 1f, 0.3f), new(23, 1), new(318, 372, 92, 170), new(236, 418, 240, 150)),
-        new("orghast", new(202, 166, 290), new(0.225f, 0.12f, 0.4444f, 0.50f), new(1f, 0.66f, 0.22f), new(17, 0.45f, Rest: 1.9f, Snap: 0.6f)),
-        new("vahri", new(197, 186, 310), new(0.22f, 0.15f, 0.4444f, 0.50f), new(0.1f, 0.9f, 0.8f), new(35, 1.5f, Rest: 0.8f, Snap: 1.3f, Idle: Smile), Fins: new(262, 410, 190, 140)),
-        new("aelith", new(203, 191, 315), new(0.225f, 0.16f, 0.4444f, 0.50f), new(1f, 0.4f, 0.8f), new(21, 0.6f, Rest: 1.5f, Snap: 0.55f)),
-        new("xyrr", new(199, 182, 306), new(0.22f, 0.15f, 0.4444f, 0.50f), new(0.7f, 1f, 0.15f), new(33, 1.4f, Rest: 0.7f, Snap: 2.2f, Step: 0.28f), Fins: new(258, 418, 90, 90)),
-        new("mekhane", new(201, 183, 307), new(0.225f, 0.15f, 0.4444f, 0.50f), new(0.6f, 0.35f, 1f), new(29, 0.5f, Rest: 2.4f, Snap: 1.8f, Step: 0.7f, Air: 0)),
+        new("klaed", new(218, 174, 298), new(0.247f, 0.159f, 0.4444f, 0.50f), new(1f, 0.43f, 0.09f), new(24, 1.1f)),
+        new("nairan", new(219, 201, 325), new(0.247f, 0.202f, 0.4444f, 0.50f), new(0.3f, 0.72f, 1f), new(27, 0.8f, Rest: 1.2f)),
+        new("nautolan", new(219, 175, 299), new(0.247f, 0.161f, 0.4444f, 0.50f), new(0.42f, 1f, 0.3f), new(23, 1), new(342, 385, 115, 190), new(262, 446, 306, 120)),
+        new("orghast", new(221, 194, 318), new(0.247f, 0.191f, 0.4444f, 0.50f), new(1f, 0.66f, 0.22f), new(17, 0.45f, Rest: 1.9f, Snap: 0.6f)),
+        new("vahri", new(219, 191, 315), new(0.247f, 0.186f, 0.4444f, 0.50f), new(0.1f, 0.9f, 0.8f), new(35, 1.5f, Rest: 0.8f, Snap: 1.3f, Idle: Smile), Fins: new(262, 424, 284, 60)),
+        new("aelith", new(221, 204, 328), new(0.247f, 0.206f, 0.4444f, 0.50f), new(1f, 0.4f, 0.8f), new(21, 0.6f, Rest: 1.5f, Snap: 0.55f)),
+        new("xyrr", new(221, 204, 328), new(0.247f, 0.206f, 0.4444f, 0.50f), new(0.7f, 1f, 0.15f), new(33, 1.4f, Rest: 0.7f, Snap: 2.2f, Step: 0.28f), Fins: new(280, 395, 110, 150)),
+        new("mekhane", new(220, 201, 325), new(0.247f, 0.202f, 0.4444f, 0.50f), new(0.6f, 0.35f, 1f), new(29, 0.5f, Rest: 2.4f, Snap: 1.8f, Step: 0.7f, Air: 0)),
     ];
 
     static readonly StringName Tint = "tint", War = "war", Brow = "brow", Lids = "lids", Mouth = "mouth", Turn = "turn", Lean = "lean", Breath = "breath", Seat = "seat", Ember = "ember",
