@@ -365,7 +365,7 @@ public static partial class Galaxies
         {
             DealKind.JointWar => e.Extra is >= 0 and <= Lobby.MaxSeats,
             DealKind.Planet => (uint)e.Extra < (uint)g.Planets.Count,
-            DealKind.Tech => Enum.IsDefined((TechId)e.Extra),
+            DealKind.Tech or DealKind.Bargain => Enum.IsDefined((TechId)e.Extra),
             _ => false,
         },
     };

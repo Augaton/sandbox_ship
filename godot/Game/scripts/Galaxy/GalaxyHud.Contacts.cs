@@ -111,8 +111,7 @@ public partial class GalaxyHud
         var key = $"support:{r}:{owes}";
         return new Part(key, () =>
         {
-            var row = Row(12);
-            var b = Small(owes ? "Rendre un service" : "Demander un soutien", () =>
+            return Option(owes ? "Rendre un service" : "Demander un soutien", () =>
             {
                 var command = owes ? (GalaxyCommand)new GalaxyCommand.ReturnService(r) : new GalaxyCommand.AskSupport(r);
                 Talk(r, new TalkLine(Player, owes ? "Je te rends le service que je te devais." : "J'ai besoin de ton soutien."));
@@ -121,15 +120,9 @@ public partial class GalaxyHud
                 RefreshSoon();
             }, owes ? $"Lui verser {Credits(Galaxies.ServiceCost, false)} : sa confiance revient, avec un peu plus, et ta parole y gagne"
                 : $"Elle t'envoie {Credits(Galaxies.SupportAmount, false)}, et sa confiance baisse de {N(Galaxies.ServiceTrust)} jusqu'à ce que tu lui rendes un service");
-            b.CustomMinimumSize = new Vector2(190, 36);
-            b.Alignment = HorizontalAlignment.Left;
-            row.AddChild(b);
-            row.AddChild(Own(Text("", Palette.Muted, 14, wrap: true)));
-            return row;
         }, c =>
         {
-            var b = c.GetChild<Button>(0);
-            var hint = c.GetChild<Label>(1);
+            var b = (LabelButton)c;
             var ai = G.Factions[r].AI;
             (string Text, Color Color) said;
             if (owes)
@@ -149,8 +142,7 @@ public partial class GalaxyHud
                 b.Disabled = why != DealWhy.Yes;
                 said = why == DealWhy.Yes ? ("elle te soutiendra", Palette.Ok) : (GalaxyAi.Reason(why), Palette.Muted);
             }
-            hint.Text = Lower(Lang.T(said.Text));
-            Paint(hint, said.Color);
+            Hint(b, said.Text, said.Color);
         });
     }
 
@@ -266,25 +258,20 @@ public partial class GalaxyHud
                 col.AddChild(card);
                 return col;
             }
-            var row = Row(12);
-            var b = Small("Fixer un objectif", () =>
+            var b = Option("Fixer un objectif", () =>
             {
                 goalOpen = !goalOpen;
                 RefreshDiplomacy();
             }, $"Prendre une planète de votre ennemi commun, tenir l'une des vôtres contre lui, ou détruire une de ses flottes, sous {Left(Galaxies.GoalTime)} : elle agit avec toi");
-            b.CustomMinimumSize = new Vector2(190, 36);
-            b.Alignment = HorizontalAlignment.Left;
-            Outline(b, open ? Palette.Accent : null);
-            row.AddChild(b);
-            row.AddChild(Own(Text("", Palette.Muted, 14, wrap: true)));
-            col.AddChild(row);
+            Outline(b, open ? Palette.Accent : null, false);
+            col.AddChild(b);
             if (!open) return col;
             var indent = Ignore(new MarginContainer());
-            indent.AddThemeConstantOverride("margin_left", 20);
+            indent.AddThemeConstantOverride("margin_left", 16);
             var list = Column(6);
             indent.AddChild(list);
             // What to set: one button for each kind, with how many targets there are.
-            var kinds = Row(8);
+            var kinds = Flow(6);
             foreach (var (kind, label, tip) in new[]
             {
                 (AimKind.Take, "Prendre une planète", "Une planète de votre ennemi commun, voisine de vos frontières"),
@@ -348,14 +335,13 @@ public partial class GalaxyHud
                 card.GetChild<Label>(3).Text = GoalProgress(goal);
                 return;
             }
-            var hint = c.GetChild(0).GetChild<Label>(1);
+            var button = c.GetChild<LabelButton>(0);
             var any = counts.Any(n => n > 0);
             var (text, color) = !allied ? ("Il faut une alliance", Palette.Muted)
                 : !any ? ("Aucune cible à portée", Palette.Muted)
                 : ("prendre, tenir ou détruire ensemble", Palette.Accent);
-            c.GetChild(0).GetChild<Button>(0).Disabled = !allied || !any;
-            hint.Text = Lower(Lang.T(text));
-            Paint(hint, color);
+            button.Disabled = !allied || !any;
+            Hint(button, text, color);
         });
     }
 

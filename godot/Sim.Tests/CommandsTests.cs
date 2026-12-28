@@ -428,6 +428,7 @@ public class CommandsTests
             new GalaxyCommand.FireAncient(AncientTech.Cataclysm, 21),
             new GalaxyCommand.AskSupport(new Side(2)), new GalaxyCommand.ReturnService(new Side(3)), new GalaxyCommand.HoldThreat(new Side(1)),
             new GalaxyCommand.SetGoal(new Side(2), 17), new GalaxyCommand.CounterOffer(new Side(4)),
+            new GalaxyCommand.ProposeBargain(new Side(2), new Bargain(-300, [4, 9], [TechId.Repair], [DealKind.Truce, DealKind.JointWar], new Side(3))),
         ];
         foreach (var c in galaxy)
         {

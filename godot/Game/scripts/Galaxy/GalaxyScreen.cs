@@ -163,6 +163,12 @@ public partial class GalaxyScreen : Node
         g.Offers.Add(new DealOffer { From = first, To = Player, Kind = DealKind.Demand, Amount = 60, PerMinute = true, Remaining = Galaxies.OfferTime });
         g.Events.Add(new DealOffered(first, Player, DealKind.Demand, 60, true));
         Drain();
+        if (Dev.DealsView is "table" or "bargain")
+        {
+            Hud.DevTable(first);
+            Drain();
+            return;
+        }
         if (Dev.DealsView == "open")
         {
             Hud.Intend(GalaxyHud.Intent.Peace);

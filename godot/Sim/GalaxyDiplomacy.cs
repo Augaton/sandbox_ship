@@ -18,7 +18,7 @@ namespace SandboxShip.Sim;
 /// the other for credits (GalaxyRelations.cs); a notice, an AI's word to a player after a great event, answered by thanks or
 /// by reassurance, or let go (GalaxyContacts.cs). New kinds go last: their numbers travel (9 was several terms at once, which nobody offered).
 /// </summary>
-public enum DealKind { Truce, Alliance, Trade, Tribute, Demand, Vision, JointWar, Ultimatum, Help, Peace = 10, Planet, Tech, Notice }
+public enum DealKind { Truce, Alliance, Trade, Tribute, Demand, Vision, JointWar, Ultimatum, Help, Peace = 10, Planet, Tech, Notice, Bargain }
 
 /// <summary>A non-aggression pact between two galaxy factions.</summary>
 public sealed class Truce
@@ -318,7 +318,7 @@ public static partial class Galaxies
 
     /// <summary>Whether `from` may offer `to` this deal now, and if not, why.</summary>
     public static Result CanPropose(Galaxy g, Side from, Side to, DealKind kind, double amount = 0, bool perMinute = false,
-        Side? target = null, int? planet = null, TechId? tech = null)
+        Side? target = null, int? planet = null, TechId? tech = null, bool settled = false)
     {
         if (!Enum.IsDefined(kind) || Teammates(g, from, to) || !g.Factions.TryGetValue(from, out var a) || !g.Factions.TryGetValue(to, out var b))
             return Result.Fail("Aucun accord possible");
@@ -338,15 +338,15 @@ public static partial class Galaxies
                 break;
             case DealKind.Trade:
                 if (PactOf(g, DealKind.Trade, from, to) is not null) return Result.Fail("Accord commercial déjà en cours");
-                if (AtWar(g, from, to)) return Result.Fail("Il faut d'abord la paix");
+                if (!settled && AtWar(g, from, to)) return Result.Fail("Il faut d'abord la paix");
                 break;
             case DealKind.Vision:
                 if (Allied(g, from, to) || PactOf(g, DealKind.Vision, from, to) is not null) return Result.Fail("Vision déjà partagée");
-                if (AtWar(g, from, to)) return Result.Fail("Il faut d'abord la paix");
+                if (!settled && AtWar(g, from, to)) return Result.Fail("Il faut d'abord la paix");
                 break;
             case DealKind.JointWar:
                 if (target is not Side t || t == from || t == to || !g.Factions.TryGetValue(t, out var aim) || aim.Eliminated) return Result.Fail("Choisis une cible");
-                if (AtWar(g, from, to)) return Result.Fail("Il faut d'abord la paix");
+                if (!settled && AtWar(g, from, to)) return Result.Fail("Il faut d'abord la paix");
                 if (!AtWar(g, from, t) || !AtWar(g, to, t)) return Result.Fail("Il faut être tous deux en guerre contre elle");
                 if (JointWarOf(g, from, to) is not null) return Result.Fail("Guerre commune déjà en cours");
                 break;
@@ -375,10 +375,12 @@ public static partial class Galaxies
             case DealKind.Notice:
                 if (a.AI is null || b.AI is not null || g.Tutorial) return Result.Fail("Aucun accord possible");
                 break;
+            case DealKind.Bargain:
+                return Result.Fail("Aucun accord possible");
             case DealKind.Planet:
-                return CanTradePlanet(g, from, to, planet, amount);
+                return CanTradePlanet(g, from, to, planet, amount, settled);
             case DealKind.Tech:
-                return CanTradeTech(g, from, to, tech, amount);
+                return CanTradeTech(g, from, to, tech, amount, settled);
             default:
                 if (!double.IsFinite(amount) || amount <= 0 || amount > (perMinute ? MaxTributePerMinute : MaxTribute)) return Result.Fail("Montant invalide");
                 if (TributeOf(g, from, to) is not null) return Result.Fail("Tribut déjà en cours");
@@ -535,7 +537,7 @@ public static partial class Galaxies
                 return Yield(g, from, to, amount, planet);
             case DealKind.Help:
                 return Help(g, from, to, amount, planet);
-            case DealKind.Notice:
+            case DealKind.Notice or DealKind.Bargain:
                 return Result.Fail("Aucun accord possible");
             default:
             {

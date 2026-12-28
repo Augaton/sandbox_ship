@@ -156,6 +156,7 @@ public abstract record GalaxyCommand
     public sealed record SetGoal(Side With, int Planet, AimKind Kind = AimKind.Take, Side? Foe = null) : GalaxyCommand;
     /// <summary>Answers the ultimatum `From`, an AI, made the issuer with credits in place of what it asks (Galaxies.CounterUltimatum).</summary>
     public sealed record CounterOffer(Side From) : GalaxyCommand;
+    public sealed record ProposeBargain(Side To, Bargain Terms) : GalaxyCommand;
     /// <summary>Ends a deal with `Other`: breaks a truce or an alliance, gives up trade, stops or lets off a tribute.</summary>
     public sealed record EndDeal(Side Other, DealKind Kind) : GalaxyCommand;
     /// <summary>
@@ -605,6 +606,8 @@ public static partial class Commands
                 return Planet(g, s.Planet) && Defined(s.Kind) ? Galaxies.SetGoal(g, issuer, s.With, s.Planet, s.Kind, s.Foe) : Invalid;
             case GalaxyCommand.CounterOffer counter:
                 return Galaxies.CounterUltimatum(g, issuer, counter.From);
+            case GalaxyCommand.ProposeBargain b:
+                return Galaxies.ProposeBargain(g, issuer, b.To, b.Terms);
             case GalaxyCommand.Hire hire:
                 return Planet(g, hire.Planet) ? Galaxies.Hire(g, issuer, hire.Planet) : Invalid;
             case GalaxyCommand.HireShip hs:

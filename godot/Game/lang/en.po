@@ -6788,12 +6788,12 @@ msgid "Paix durable : sans fin ; la dénoncer laisse {0} avant la guerre"
 msgstr "Lasting peace: without end; renouncing it leaves {0} before war"
 
 #: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
-msgid ", il grandit encore {0}"
-msgstr ", still growing for {0}"
+msgid "Commerce : +{0}/s chacun, il grandit encore {1}"
+msgstr "Trade: +{0}/s each, still growing for {1}"
 
 #: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
-msgid ", à son plein"
-msgstr ", at its fullest"
+msgid "Commerce : +{0}/s chacun, à son plein"
+msgstr "Trade: +{0}/s each, at its peak"
 
 #: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
 msgid "Paix durable"
@@ -12739,6 +12739,314 @@ msgstr "Only for the {0}"
 msgid "Réservé aux {0} : les autres races ne l'ont qu'en mercenaire"
 msgstr "Only for the {0}: other races get it only as a mercenary"
 
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "Paix tenue"
+msgstr "Peace kept"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "Commerce"
+msgstr "Trade"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "Présents"
+msgstr "Gifts"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "Tributs exigés"
+msgstr "Tributes demanded"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "Attaques"
+msgstr "Attacks"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "Parole trahie"
+msgstr "Broken word"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "Trahisons vues"
+msgstr "Betrayals seen"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "Aide apportée"
+msgstr "Help given"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "Ultimatums"
+msgstr "Ultimatums"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "Armes antiques"
+msgstr "Ancient weapons"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "Services"
+msgstr "Favours"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "Objectifs communs"
+msgstr "Common goals"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "Messages"
+msgstr "Messages"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "Premières impressions"
+msgstr "First impressions"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "Ta parole"
+msgstr "Your word"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "vision partagée"
+msgstr "shared vision"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "paix durable"
+msgstr "lasting peace"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "Opinion"
+msgstr "Opinion"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "Tous les paliers d'accord sont atteints"
+msgstr "Every accord is within reach"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "Prochain palier : {0} à {1}"
+msgstr "Next step: {0} at {1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "très inférieure"
+msgstr "far weaker"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "inférieure"
+msgstr "weaker"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "équivalente"
+msgstr "on a par"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "supérieure"
+msgstr "stronger"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "écrasante"
+msgstr "overwhelming"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "Emprise"
+msgstr "Holdings"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "Économie"
+msgstr "Economy"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "Flotte en vue"
+msgstr "Fleet in sight"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "D'après ce que tu vois : une flotte cachée ne compte pas"
+msgstr "From what you see: a hidden fleet does not count"
+
+#: Game/scripts/Galaxy/GalaxyHud.Audience.cs
+msgid "Sa puissance face à la tienne"
+msgstr "Its power against yours"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Tu donnes"
+msgstr "You give"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Accords"
+msgstr "Accords"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Tu demandes"
+msgstr "You ask"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Avec un joueur, passe par l'audience : il répond lui-même à chaque offre."
+msgstr "With a player, use the audience: they answer each offer themselves."
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "La table de négociation s'ouvre dans une vraie campagne."
+msgstr "The negotiation table opens in a real campaign."
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Tes planètes"
+msgstr "Your planets"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Tes connaissances"
+msgstr "Your knowledge"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Ses planètes"
+msgstr "Its planets"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Ses connaissances"
+msgstr "Its knowledge"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Marché avec {0}"
+msgstr "Bargain with {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Vous êtes en guerre : le marché doit comprendre une trêve, une paix ou une alliance."
+msgstr "You are at war: the bargain must include a truce, a peace or an alliance."
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Tout passe d'un bloc, ou rien. Chaque chiffre est ce que le terme vaut à ses yeux."
+msgstr "All of it passes at once, or none. Each figure is what the term is worth in its eyes."
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Aucune : une capitale ne se cède pas."
+msgstr "None: a capital is never ceded."
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Revenu {0}/s"
+msgstr "Income {0}/s"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Aucune avance à transmettre."
+msgstr "No lead to pass on."
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Accord commercial"
+msgstr "Trade agreement"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Vider"
+msgstr "Clear"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Équilibrer"
+msgstr "Balance"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Règle les crédits au plus juste pour qu'elle accepte"
+msgstr "Sets the credits to just what it takes for a yes"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Proposer"
+msgstr "Propose"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Pose des termes de chaque côté de la table."
+msgstr "Lay terms on each side of the table."
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Marché accepté, et elle t'en saura gré."
+msgstr "Bargain accepted, and it will be grateful."
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Marché accepté."
+msgstr "Bargain accepted."
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Il lui manque {0} crédits."
+msgstr "It is {0} credits short."
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Refus : {0}."
+msgstr "Refused: {0}."
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Je donne : {0}"
+msgstr "I give: {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Je demande : {0}"
+msgstr "I ask for: {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Entre nous : {0}"
+msgstr "Between us: {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Tu transmets {0} à {1}"
+msgstr "You pass {0} on to {1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "{0} te transmet {1}"
+msgstr "{0} passes {1} on to you"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "{0} transmet {1} à {2}"
+msgstr "{0} passes {1} on to {2}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Marché conclu avec {0}"
+msgstr "Bargain struck with {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Marché conclu : tu verses {0} à {1}"
+msgstr "Bargain struck: you pay {0} to {1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Marché conclu : {0} te verse {1}"
+msgstr "Bargain struck: {0} pays you {1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "le marché"
+msgstr "the bargain"
+
+#: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
+msgid "Audience"
+msgstr "Audience"
+
+#: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
+msgid "Négociation"
+msgstr "Negotiation"
+
+#: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
+msgid "Un marché de plusieurs termes : planètes, technologies, crédits et accords, pris ou refusé d'un bloc"
+msgstr "A bargain of several terms: planets, technologies, credits and accords, taken or refused as one"
+
+#: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
+msgid "Opinion {0}"
+msgstr "Opinion {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
+msgid "Ouvrir la table de négociation"
+msgstr "Open the negotiation table"
+
+#: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
+msgid "Planètes, technologies, crédits et accords dans un même marché"
+msgstr "Planets, technologies, credits and accords in a single bargain"
+
+#: Sim/GalaxyAiDiplomacy.cs
+msgid "Ce marché ne nous rapporte pas assez"
+msgstr "This bargain does not bring us enough"
+
+#: Sim/GalaxyBargain.cs
+msgid "Rien sur la table"
+msgstr "Nothing on the table"
+
+#: Sim/GalaxyBargain.cs
+msgid "Un de ces accords comprend déjà l'autre"
+msgstr "One of these accords already includes the other"
+
+msgid "alliance"
+msgstr "alliance"
+
+msgid "inconnue"
+msgstr "unknown"
+
+msgid "refus"
+msgstr "refused"
+
+msgid "d'accord"
+msgstr "agreed"
+
 #: Game/scripts/Ui/Hud.Selection.cs
 msgid "Clic : où aller, en engageant tout ce qui croise la route"
 msgstr "Click: where to go, engaging anything that crosses the way"
@@ -12874,6 +13182,106 @@ msgstr "Then click where to aim, or press the same key again: the nearest ship f
 #: Game/scripts/Ui/Hud.Selection.cs
 msgid "Puis clic sur un ennemi, ou la même touche une deuxième fois au-dessus de lui : le vaisseau le plus proche s'en charge. Maj + clic : encore un autre ; Ctrl + clic : tous ensemble."
 msgstr "Then click an enemy, or press the same key again over it: the nearest ship takes care of it. Shift + click: one more; Ctrl + click: all together."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Le feu couve."
+msgstr "The fire smolders."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Bois avec nous !"
+msgstr "Drink with us!"
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Le fer répondra."
+msgstr "Iron will answer."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Nous t'observons."
+msgstr "We are watching you."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "La lumière te guide."
+msgstr "The light guides you."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Tu troubles l'ordre."
+msgstr "You disturb the order."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Les courants t'amènent."
+msgstr "The currents bring you."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "L'eau est calme ici."
+msgstr "The water is calm here."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Les abysses t'attendent."
+msgstr "The abyss awaits you."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Parle. La pierre écoute."
+msgstr "Speak. The stone listens."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Notre porte est ouverte."
+msgstr "Our gate stands open."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "La pierre n'oublie rien."
+msgstr "Stone forgets nothing."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Fais vite, j'ai une proie."
+msgstr "Be quick, I have a mark."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Tiens, mon client préféré !"
+msgstr "Well, my favorite customer!"
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Ta tête vaut cher, tu sais ?"
+msgstr "There is a price on your head, you know?"
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Ta lueur nous parvient."
+msgstr "Your glow reaches us."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Nos éclats résonnent."
+msgstr "Our shards resonate."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Tu sonnes faux."
+msgstr "You ring false."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "La ruche entend."
+msgstr "The hive hears."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "La ruche t'accepte."
+msgstr "The hive accepts you."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "La ruche a faim."
+msgstr "The hive is hungry."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Canal ouvert."
+msgstr "Channel open."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Compatibilité confirmée."
+msgstr "Compatibility confirmed."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Menace identifiée."
+msgstr "Threat identified."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Nous t'écoutons."
+msgstr "We are listening."
 
 #: Game/scripts/Galaxy/GalaxyHud.cs
 msgid "Bâtiment exclusif perdu"

@@ -217,6 +217,7 @@ public static partial class GalaxySnapshot
             DealKind.Peace => c.Extra == -1,
             DealKind.Planet => (uint)c.Extra < (uint)g.Planets.Count,
             DealKind.Tech => Enum.IsDefined((TechId)c.Extra),
+            DealKind.Bargain => c.Extra == -1 || Enum.IsDefined((TechId)c.Extra),
             _ => false,
         };
         return sane ? c : throw new InvalidDataException($"Accord {c.Kind} {c.Extra}");

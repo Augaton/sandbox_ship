@@ -15,7 +15,7 @@ namespace SandboxShip.Sim;
 
 /// <summary>Why an AI says yes or no: its answer, and its reason in words (Reason).</summary>
 public enum DealWhy { Yes, GrudgeTruce, Grudge, RecentTruce, Stronger, WantsAll, NotTrusted, Distrust, Price, Spent, NoMeans, NotAfraid, Sworn, NoThreat, Treasured, Yielded,
-    Asks, Offers, Arming, Leader, Dreaded, Owed, Rest }
+    Asks, Offers, Arming, Leader, Dreaded, Owed, Rest, Unbalanced }
 
 /// <summary>How an AI leans towards a deal, for the diplomacy screen: open to it, reluctant (it may be won over), or hostile.</summary>
 public enum Leaning { Open, Reluctant, Hostile }
@@ -89,6 +89,7 @@ public static partial class GalaxyAi
         DealWhy.Dreaded => "Tes armes antiques nous effraient : aucune trêve",
         DealWhy.Owed => "Tu me dois déjà un service",
         DealWhy.Rest => "Je t'ai aidé il y a peu",
+        DealWhy.Unbalanced => "Ce marché ne nous rapporte pas assez",
         _ => "",
     };
 
@@ -204,13 +205,13 @@ public static partial class GalaxyAi
         var regard = Regard(g, side, from);
         if (p.Owner == from)
         {
-            var offer = Math.Floor(Math.Min(worth * (0.8 + regard / 500), MeansOnce(g, side)) / 50) * 50;
+            var offer = Math.Floor(Math.Min(PlanetBid(worth, regard), MeansOnce(g, side)) / 50) * 50;
             return (amount <= offer ? DealWhy.Yes : DealWhy.Offers, offer);
         }
         if (Leader(g) == from) return (DealWhy.Leader, 0);
         if (regard < -10) return (DealWhy.Distrust, 0);
         if (!Lesser(g, side, p)) return (DealWhy.Treasured, 0);
-        var price = Math.Ceiling(worth * (1.4 - regard / 250) / 50) * 50;
+        var price = PlanetAsk(worth, regard);
         return (amount >= price ? DealWhy.Yes : DealWhy.Asks, price);
     }
 
@@ -226,13 +227,13 @@ public static partial class GalaxyAi
         var regard = Regard(g, side, from);
         if (taker == side)
         {
-            var offer = Math.Floor(Math.Min(worth * 0.8, MeansOnce(g, side)) / 50) * 50;
+            var offer = Math.Floor(Math.Min(TechBid(worth), MeansOnce(g, side)) / 50) * 50;
             return (amount <= offer ? DealWhy.Yes : DealWhy.Offers, offer);
         }
         if (Leader(g) == from) return (DealWhy.Leader, 0);
         if (regard < 0) return (DealWhy.Distrust, 0);
         if (Might(g, from) > Might(g, giver) * 1.2) return (DealWhy.Arming, 0);
-        var price = Math.Ceiling(worth * (1.3 - regard / 250) / 50) * 50;
+        var price = TechAsk(worth, regard);
         return (amount >= price ? DealWhy.Yes : DealWhy.Asks, price);
     }
 
