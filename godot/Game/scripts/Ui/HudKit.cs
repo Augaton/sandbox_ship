@@ -250,6 +250,17 @@ public static class HudKit
         return ImageTexture.CreateFromImage(img);
     }
 
+    public static Label Tip(string text)
+    {
+        const int size = 14, widest = 380;
+        var l = Text(text, Palette.Text, size, wrap: true);
+        var font = UiTheme.Hud().DefaultFont ?? ThemeDB.FallbackFont;
+        var longest = text.Split('\n').Max(line => font.GetStringSize(line, HorizontalAlignment.Left, -1, size).X);
+        l.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
+        l.CustomMinimumSize = new Vector2(Math.Min(widest, longest + 8), 0);
+        return l;
+    }
+
     /// <summary>A scrolled area as tall as its content, up to `max` pixels.</summary>
     public static ScrollContainer Scroll(Control content)
     {
@@ -405,6 +416,8 @@ public partial class LabelButton : Button
         Fit();
         return l;
     }
+
+    public override GodotObject _MakeCustomTooltip(string forText) => HudKit.Tip(forText);
 
     public Label Line(int i) => box.GetChild<Label>(i);
 

@@ -4,8 +4,8 @@ namespace SandboxShip.Ui;
 
 public partial class Hud
 {
-    /// <summary>Height kept free at the bottom of the screen: the radar, the tallest plate of the console when nothing is selected (its minimap is 160 high).</summary>
-    const float ChatClearance = 264;
+    /// <summary>Height kept free at the bottom of the screen: the radar, the tallest plate of the console when nothing is selected (its minimap is 100 high).</summary>
+    const float ChatClearance = 152;
 
     ChatBox? chat;
 

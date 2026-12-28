@@ -14,7 +14,7 @@ namespace SandboxShip.Ui;
 public partial class Hud
 {
     /// <summary>Where the panel starts, under the top bar.</summary>
-    const int ModeTop = 60;
+    int ModeTop => scene.Opts.Replay is not null || scene.Opts.Net is { Watching: true } || Screen.X < 1000 ? 60 : 8;
 
     PanelContainer? modePanel;
     VBoxContainer modeLines = null!;
@@ -45,6 +45,7 @@ public partial class Hud
     void TickModes(double delta)
     {
         if (modePanel is null) return;
+        if (modePanel.OffsetTop != ModeTop) modePanel.OffsetTop = ModeTop;
         // The piloting banner makes room below the panel.
         var below = modePanel.Visible ? ModeTop + modePanel.Size.Y + 6 : ModeTop;
         var banner = pilotBanner.GetParent<Control>();
@@ -74,11 +75,10 @@ public partial class Hud
     }
 
     /// <summary>How long the objective shows open at the start of a battle, in milliseconds: then it folds to its title.</summary>
-    const double ObjectiveLife = 9000;
+    const double ObjectiveLife = 6000;
 
     PanelContainer? objective;
     Label objectiveTitle = null!, objectiveText = null!;
-    Button objectiveToggle = null!;
     /// <summary>When the objective folds by itself; 0 once it has, or once the player has used its button.</summary>
     double objectiveEnd;
 
@@ -97,16 +97,11 @@ public partial class Hud
         var head = lines.Add(Row(12));
         head.AddChild(Header("Objectif"));
         objectiveTitle = head.Add(Text("", Palette.Accent, 16, bold: true));
-        head.AddChild(Ignore(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill }));
-        objectiveToggle = head.Add(Button("Réduire", () =>
-        {
-            objectiveEnd = 0;
-            ShowObjective(!objectiveText.Visible);
-        }, "Objectif : le lire ou le replier", 32));
-        objectiveText = lines.Add(Text("", wrap: true));
-        objectiveText.CustomMinimumSize = new Vector2(Math.Min(560, Screen.X - 64), 0);
+        objectiveText = lines.Add(Text("", size: 14, wrap: true));
+        objectiveText.CustomMinimumSize = new Vector2(Math.Min(460, Screen.X - 64), 0);
         objective.AddChild(lines);
         pilotBanner.GetParent().AddChild(objective);
+        objectiveButton.Visible = true;
         ShowObjective(true);
         objectiveEnd = BattleScreen.Now + ObjectiveLife;
     }
@@ -116,8 +111,15 @@ public partial class Hud
         var (title, text) = Objective();
         objectiveTitle.Text = title;
         if (open) objectiveText.Text = text;
-        objectiveText.Visible = open;
-        objectiveToggle.Text = open ? "Réduire" : "Afficher";
+        objective!.Visible = open;
+        objectiveButton.Set(new HudTile.Look("", "", 0, 0, 0, open));
+    }
+
+    void ToggleObjective()
+    {
+        if (objective is null) return;
+        objectiveEnd = 0;
+        ShowObjective(!objective.Visible);
     }
 
     /// <summary>The objective folds once read; it folds at once when a dialog opens over it.</summary>

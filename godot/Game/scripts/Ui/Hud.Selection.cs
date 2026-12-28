@@ -21,7 +21,7 @@ public partial class Hud
 
     bool Folded(List<Entity> ents) => !Settings.Current.SelectionDetails && Foldable(ents);
 
-    bool Foldable(List<Entity> ents) => ents.Count > 0 && ents.All(e => e.Side == Player && e.Kind == EntityKind.Ship && !e.Pod);
+    bool Foldable(List<Entity> ents) => ents.Count > 0 && ents.All(e => e.Side == Player && e.Kind == EntityKind.Ship && !e.Pod) || buildPanel is not null && OwnStationSelected();
 
     void ToggleDetails()
     {
@@ -30,28 +30,34 @@ public partial class Hud
         timer = 0;
     }
 
-    Button FoldButton()
+    HudTile FoldButton()
     {
-        var b = Button("", ToggleDetails, "", 24);
-        b.AddThemeFontSizeOverride("font_size", 12);
-        b.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        var b = new HudTile(Glyphs.Of(OrderGlyph.More), Palette.Muted, ToggleDetails).Sized(28, 22);
+        b.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
         return b;
     }
 
-    static void PaintFold(Button b)
+    static void PaintFold(HudTile b, bool choose = false)
     {
         var folded = !Settings.Current.SelectionDetails;
-        b.Text = folded ? "Détails" : "Réduire";
-        b.TooltipText = folded ? "Montre le rang, les pièces et l'état de la sélection" : "Libère la vue : ne garde que l'essentiel";
+        b.Set(new HudTile.Look("", "", 0, 0, 0, !folded || choose));
+        b.TooltipText = choose ? "Choisir la doctrine d'élite" : folded ? "Montre le rang, les pièces et l'état de la sélection" : "Libère la vue : ne garde que l'essentiel";
     }
 
-    List<Part> Essentials(List<Entity> ents)
+    bool selectionPointed;
+    Vector2 mouse;
+
+    public override void _Input(InputEvent ev)
     {
-        List<Part> parts = [];
-        if (Undecided(ents).Count > 0) parts.Add(new Part("choose-doctrine", () => CommandButton("Choisir la doctrine d'élite", ToggleDetails, "")));
-        var back = ents.Count(e => e.Mending);
-        if (back > 0) parts.Add(TextPart(ents.Count == 1 ? "Repli pour réparation" : $"En repli : {back}", Palette.Accent, 13));
-        return parts;
+        if (ev is InputEventMouseMotion motion) mouse = motion.Position;
+    }
+
+    void PointSelection()
+    {
+        var on = selectionPanel.Visible && selectionPanel.GetGlobalRect().Grow(selectionPointed ? 24 : 0).HasPoint(mouse);
+        if (on == selectionPointed) return;
+        selectionPointed = on;
+        timer = 0;
     }
 
     /// <summary>
@@ -64,19 +70,21 @@ public partial class Hud
         scene.Selected.RemoveWhere(id => !World.Entities.Has(id));
         var ents = scene.Selected.Select(id => World.Entities.Get(id)!).ToList();
         List<Part> parts;
-        // Steel while nothing is selected, amber once something is.
-        if (selectionFramed != ents.Count > 0)
+        var folded = ents.Count == 0 || Folded(ents);
+        if (selectionFramed != !folded)
         {
-            selectionFramed = ents.Count > 0;
-            selectionPanel.AddThemeStyleboxOverride("panel", UiTheme.Cut(UiTheme.Ink, selectionFramed ? Palette.Accent.Lerp(UiTheme.Ink, 0.45f) with { A = 1 } : UiTheme.Steel, UiTheme.PlateCut, 10, 10));
+            selectionFramed = !folded;
+            selectionPanel.AddThemeStyleboxOverride("panel", folded ? new StyleBoxEmpty() : UiTheme.Cut(UiTheme.Ink, Palette.Accent.Lerp(UiTheme.Ink, 0.45f) with { A = 1 }, UiTheme.PlateCut, 8, 7));
+            selectionPanel.MouseFilter = folded ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Stop;
+            selectionScroll.MouseFilter = selectionPanel.MouseFilter;
         }
         if (ents.Count == 0)
         {
             parts = [];
         }
-        else if (ents.Count == 1)
+        else if (ents.Count == 1 && !folded)
         {
-            parts = Folded(ents) ? [Title(Names.EntityName(ents[0]), ents[0].Rank, true), .. FleetGauges(ents, true), .. Essentials(ents)] : Describe(ents[0]);
+            parts = Describe(ents[0]);
         }
         else
         {
@@ -88,16 +96,22 @@ public partial class Hud
                 if (i >= 0) counts[i] = counts[i] with { N = counts[i].N + 1, E = e.Rank > counts[i].E.Rank ? e : counts[i].E };
                 else counts.Add((e.Type, 1, e));
             }
-            parts = [Title($"{ents.Count} unités", 0, Foldable(ents)), Chips(counts), .. FleetGauges(ents, Folded(ents)), .. Folded(ents) ? Essentials(ents) : [.. DoctrineParts(ents), .. GroupUpgrade(ents), States(ents)]];
+            parts = folded ? [Chips(counts, true, Undecided(ents).Count > 0), .. FleetGauges(ents, true)]
+                : [Title($"{ents.Count} unités", 0, Foldable(ents)), Chips(counts, false), .. FleetGauges(ents, false), .. (List<Part>)[.. DoctrineParts(ents), .. GroupUpgrade(ents), States(ents)]];
         }
         var groups = AbilityGroups(ents);
         Sync(selection, parts);
-        Sync(detail, AbilityDetail(groups, Folded(ents)));
+        Sync(detail, AbilityDetail(groups, folded));
         detail.Visible = detail.GetChildCount() > 0;
         var any = ents.Count > 0;
         if (selectionScroll.Visible != any) selectionScroll.Visible = any;
         selectionPanel.Visible = any || groupbar.Visible;
-        Sync(commands, [.. AbilityTiles(groups), .. OrderParts(ents)]);
+        var width = any && !folded ? DetailWidth : SideWidth;
+        if (center.CustomMinimumSize.X != width) center.CustomMinimumSize = new Vector2(width, 0);
+        var orders = !folded || selectionPointed ? OrderParts(ents, folded && groups.Count > 0) : [];
+        Sync(commands, [.. AbilityTiles(groups, !folded), .. folded ? [] : orders]);
+        Sync(extras, folded ? orders : []);
+        extras.Visible = extras.GetChildCount() > 0;
         commands.Visible = commands.GetChildCount() > 0;
     }
 
@@ -115,7 +129,7 @@ public partial class Hud
     /// marked (dimly when only some have it); under them the patrol and guard orders, a click from their
     /// mode, with artillery among them bombarding a zone, and for one ship alone, piloting it.
     /// </summary>
-    List<Part> OrderParts(List<Entity> ents)
+    List<Part> OrderParts(List<Entity> ents, bool auto)
     {
         // A pod's are its own (PodParts): its stance stays passive, it is no ship to fly.
         var ships = ents.Where(e => e.Side == Player && e.Kind == EntityKind.Ship && !e.Launched && !e.Pod).ToList();
@@ -125,8 +139,9 @@ public partial class Hud
         var pilot = ents.Count == 1;
         var reach = ships.Max(e => Ships.Defs[e.Cls].AreaRange);
         var bombard = reach > 0;
-        return
-        [
+        var folded = Folded(ents);
+        var parts = new List<Part>();
+        if (!folded) parts.Add(
             new Part("stances", () =>
             {
                 var flow = Flow(4);
@@ -143,8 +158,8 @@ public partial class Hud
                     var s = Selection.StanceOrder[i];
                     Outline(n.GetChild<Button>(i), ships.All(e => e.Stance == s) ? Palette.Accent : ships.Any(e => e.Stance == s) ? Palette.Muted : null);
                 }
-            }),
-            new Part($"orders{(bombard ? ":bombard" : "")}{(pilot ? ":pilot" : "")}", () =>
+            }));
+        parts.Add(new Part($"orders{(bombard ? ":bombard" : "")}{(pilot ? ":pilot" : "")}{(folded ? ":stance" : "")}{(auto ? ":auto" : "")}", () =>
             {
                 var flow = Flow(HudTile.Gap);
                 void Tile(OrderGlyph glyph, Action act) => flow.AddChild(new HudTile(Glyphs.Of(glyph), Palette.Text, act));
@@ -154,6 +169,8 @@ public partial class Hud
                 Tile(OrderGlyph.Stop, c.StopSelection);
                 if (bombard) Tile(OrderGlyph.Bombard, c.ArmBombard);
                 if (pilot) Tile(OrderGlyph.Pilot, c.TogglePilot);
+                if (folded) Tile(OrderGlyph.Defensive, c.CycleStance);
+                if (auto) Tile(OrderGlyph.Auto, ToggleAutomatic);
                 return flow;
             }, n =>
             {
@@ -162,7 +179,7 @@ public partial class Hud
                 {
                     var tile = n.GetChild<HudTile>(i++);
                     var label = Bindings.Label(key);
-                    tile.Set(new HudTile.Look(label, name, "", 0, 0, 0, armed));
+                    tile.Set(new HudTile.Look(label, "", 0, 0, 0, armed));
                     var text = $"{Lang.T(name)} ({label})\n{Lang.T(tip)}";
                     if (tile.TooltipText != text) tile.TooltipText = text;
                 }
@@ -172,8 +189,13 @@ public partial class Hud
                 Tell("Stop", Bindings.Stop, false, "Arrête les vaisseaux sélectionnés et oublie leurs ordres");
                 if (bombard) Tell("Bombarder", Bindings.Bombard, c.Mode is BombardMode, $"Clic : où pilonner, même dans le brouillard, jusqu'à {N(reach)} (plus loin, elle s'approche) ; plus c'est loin, moins c'est précis. Ennemis seulement");
                 if (pilot) Tell("Piloter", Bindings.Pilot, c.PilotId is not null, $"Piloter le vaisseau sélectionné : {Bindings.Movement()} ou flèches, clic gauche pour tirer");
-            }),
-        ];
+                if (!folded) return;
+                var stance = ships[0].Stance;
+                n.GetChild<HudTile>(i).Show(Glyphs.Of(stance switch { Stance.Aggressive => OrderGlyph.Aggressive, Stance.Hold => OrderGlyph.Hold, Stance.Passive => OrderGlyph.Passive, _ => OrderGlyph.Defensive }));
+                Tell($"Posture : {Selection.StanceName(stance)}", Bindings.Stance, false, StanceTip(stance));
+                if (auto) TellAuto(n.GetChild<HudTile>(i));
+            }));
+        return parts;
     }
 
     static Color HullColor(double share) => share > 0.6 ? Palette.Ok : share > 0.3 ? Palette.Accent : Palette.Danger;
@@ -189,7 +211,7 @@ public partial class Hud
             maxShield += e.MaxShield;
         }
         if (maxHull <= 0) return [];
-        if (folded) return [GapPart(6), GaugePair(maxShield > 0 ? shield / maxShield : null, hull / maxHull, ents.Count > 1), GapPart(2)];
+        if (folded) return [GapPart(3), GaugePair(maxShield > 0 ? shield / maxShield : null, hull / maxHull)];
         var parts = new List<Part> { GapPart(6) };
         if (maxShield > 0) parts.Add(GaugePart(ents.Count > 1 ? "Boucliers" : "Bouclier", Math.Floor(shield), Js.Round(maxShield), Palette.Shield));
         parts.Add(GaugePart(ents.Count > 1 ? "Coques" : "Coque", Math.Ceiling(hull), Js.Round(maxHull), HullColor(hull / maxHull)));
@@ -197,19 +219,24 @@ public partial class Hud
         return parts;
     }
 
-    static Part GaugePair(double? shield, double hull, bool many)
+    static Part GaugePair(double? shield, double hull)
     {
-        var parts = new List<Part>();
-        if (shield is double s) parts.Add(GaugePart(many ? "Boucliers" : "Bouclier", s, 1, Palette.Shield, Percent(s)));
-        parts.Add(GaugePart(many ? "Coques" : "Coque", hull, 1, HullColor(hull), Percent(hull)));
-        return new Part("pair:" + string.Join(",", parts.Select(p => p.Key)), () =>
+        var tip = (shield is double s ? $"{Lang.T("Bouclier")} : {Percent(s)}\n" : "") + $"{Lang.T("Coque")} : {Percent(hull)}";
+        var tone = HullColor(hull);
+        return new Part($"pair:{shield is not null}:{tone.ToHtml()}", () =>
         {
-            var row = Row(6);
-            foreach (var p in parts) row.Add(p.Make()).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            var row = Row(4);
+            row.MouseFilter = Control.MouseFilterEnum.Pass;
+            row.CustomMinimumSize = new Vector2(172, 0);
+            row.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+            if (shield is not null) row.Add(Bar(Palette.Shield, 5)).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            row.Add(Bar(tone, 5)).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             return row;
         }, n =>
         {
-            for (var i = 0; i < parts.Count; i++) parts[i].Update!(n.GetChild<Control>(i));
+            if (shield is double share) n.GetChild<ProgressBar>(0).Value = share;
+            n.GetChild<ProgressBar>(n.GetChildCount() - 1).Value = hull;
+            if (n.TooltipText != tip) n.TooltipText = tip;
         });
     }
 
@@ -228,9 +255,8 @@ public partial class Hud
     Part Title(string text, int rank = 0, bool fold = false) => new(fold ? "title:fold" : "title", () =>
     {
         var m = Ignore(new MarginContainer());
-        m.AddThemeConstantOverride("margin_bottom", 6);
         var row = Row(8);
-        row.AddChild(Text("", bold: true, wrap: true));
+        row.AddChild(Text("", size: 15, bold: true, wrap: true));
         row.AddChild(new InsigniaIcon(0, 20));
         if (fold)
         {
@@ -245,39 +271,51 @@ public partial class Hud
         var label = row.GetChild<Label>(0);
         label.Text = text;
         // As wide as its text, wrapped past the panel's width less the insignia's: the insignia stays beside it.
-        var width = Bold.GetStringSize(label.Tr(text), HorizontalAlignment.Left, -1, UiTheme.FontSize).X + 2;
-        var room = (selection.Size.X > 0 ? selection.Size.X : SideWidth - 20) - (fold ? 120 : 28);
+        var width = Bold.GetStringSize(label.Tr(text), HorizontalAlignment.Left, -1, 15).X + 2;
+        var room = (selection.Size.X > 0 ? selection.Size.X : SideWidth - 20) - (fold ? 76 : 28);
         label.CustomMinimumSize = new Vector2(Math.Min(width, room), 0);
         row.GetChild<InsigniaIcon>(1).Rank = rank;
-        if (fold) PaintFold(row.GetChild<Button>(3));
+        if (fold) PaintFold(row.GetChild<HudTile>(3));
     });
 
     /// <summary>One button per class in a mixed selection, the insignia of its best veteran in its corner: a click keeps only that class.</summary>
-    Part Chips(List<(string Type, int N, Entity E)> counts) => new("chips:" + string.Join(",", counts.Select(c => c.Type)), () =>
+    Part Chips(List<(string Type, int N, Entity E)> counts, bool fold, bool choose = false) => new($"chips:{fold}:" + string.Join(",", counts.Select(c => c.Type)), () =>
     {
-        var flow = Flow(4);
+        var row = Row(HudTile.Gap);
+        var flow = row.Add(Flow(HudTile.Gap));
+        flow.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        if (fold) flow.CustomMinimumSize = new Vector2(Math.Min(counts.Count * (HudTile.Side + HudTile.Gap) - HudTile.Gap, SideWidth - 32), 0);
+        if (fold) flow.SizeFlagsHorizontal = Control.SizeFlags.Fill;
+        if (fold) row.AddChild(FoldButton());
         foreach (var (type, _, e) in counts)
         {
+            void Keep() => scene.Selected.RemoveWhere(id => World.Entities.Get(id)?.Type != type);
+            if (e.Kind == EntityKind.Ship && Assets.ShipIcon(e.Race, e.Cls) is { } icon)
+            {
+                var tile = flow.Add(new HudTile(icon, Keep));
+                tile.TooltipText = $"Garder seulement : {Names.EntityName(e)}";
+                tile.AddChild(new InsigniaIcon(0, 14) { Position = new Vector2(1, 1), Size = new Vector2(14, 14) });
+                continue;
+            }
             var b = new LabelButton(false, 6, 2) { MinSize = new Vector2(0, CommandHeight), TooltipText = $"Garder seulement : {Names.EntityName(e)}" };
-            var icon = e.Kind == EntityKind.Ship ? Assets.ShipIcon(e.Race, e.Cls) : null;
-            if (icon is not null) b.SetIcon(icon);
             b.Add("", Palette.Text, CommandFont);
-            b.Append(new InsigniaIcon(0, 14));
-            b.Pressed += () => scene.Selected.RemoveWhere(id => World.Entities.Get(id)?.Type != type);
+            b.Pressed += Keep;
             flow.AddChild(b);
         }
-        return flow;
+        return row;
     }, n =>
     {
+        var flow = n.GetChild(0);
         for (var i = 0; i < counts.Count; i++)
         {
-            var b = n.GetChild<LabelButton>(i);
-            var pictured = counts[i].E.Kind == EntityKind.Ship && Assets.ShipIcon(counts[i].E.Race, counts[i].E.Cls) is not null;
-            b.Line(0).Text = pictured ? $"×{counts[i].N}" : $"{counts[i].N}× {Names.EntityName(counts[i].E)}";
-            var insignia = b.Item<InsigniaIcon>(1);
-            insignia.Rank = counts[i].E.Kind == EntityKind.Ship ? counts[i].E.Rank : 0;
-            insignia.Visible = insignia.Rank > 0;
+            if (flow.GetChild(i) is HudTile tile)
+            {
+                tile.Set(new HudTile.Look("", $"×{counts[i].N}", 0, 0, 0, false));
+                tile.GetChild<InsigniaIcon>(0).Rank = counts[i].E.Rank;
+            }
+            else flow.GetChild<LabelButton>(i).Line(0).Text = counts[i].N > 1 ? $"{counts[i].N}× {Names.EntityName(counts[i].E)}" : Names.EntityName(counts[i].E);
         }
+        if (fold) PaintFold(n.GetChild<HudTile>(1), choose);
     });
 
     /// <summary>What an own ship is doing, in its panel and its tip: ramming, or falling back to be repaired, comes first, whatever its order.</summary>
@@ -675,6 +713,7 @@ public partial class Hud
             if (folded || groups.Count != 1) return [];
             a = groups[0];
         }
+        if (folded && scene.Controls.Mode is not AbilityMode) return [];
         var def = Abilities.Defs[a.Id];
         var state = scene.Controls.Mode is AbilityMode ? "clique pour viser"
             : a.Active > 0 ? $"active encore {N(Math.Ceiling(a.Active))} s"
@@ -695,11 +734,11 @@ public partial class Hud
                 n.GetChild<Label>(0).Text = def.Name;
                 n.GetChild<Label>(1).Text = state;
             }),
-            TextPart(def.Description, Palette.Muted, 12),
+            .. folded ? (List<Part>)[] : [TextPart(def.Description, Palette.Muted, 12)],
         ];
     }
 
-    List<Part> AbilityTiles(List<AbilityGroup> groups)
+    List<Part> AbilityTiles(List<AbilityGroup> groups, bool auto)
     {
         if (groups.Count == 0)
         {
@@ -709,7 +748,7 @@ public partial class Hud
         if (overTile is AbilityId gone && !groups.Exists(g => g.Id == gone)) overTile = null;
         return
         [
-            new Part("abilities:" + string.Join(",", groups.Select(a => a.Id)), () =>
+            new Part($"abilities:{auto}:" + string.Join(",", groups.Select(a => a.Id)), () =>
             {
                 var flow = Flow(HudTile.Gap);
                 foreach (var a in groups)
@@ -727,7 +766,7 @@ public partial class Hud
                     tile.TreeExiting += () => { if (overTile == id) overTile = null; };
                     flow.AddChild(tile);
                 }
-                flow.AddChild(new HudTile(Glyphs.Of(OrderGlyph.Auto), Palette.Text, ToggleAutomatic));
+                if (auto) flow.AddChild(new HudTile(Glyphs.Of(OrderGlyph.Auto), Palette.Text, ToggleAutomatic));
                 return flow;
             }, n =>
             {
@@ -739,19 +778,23 @@ public partial class Hud
                     var wait = a.Ready > 0 ? 0 : a.Wait;
                     var length = def.Duration > 0 ? def.Duration : 1;
                     tile.Set(new HudTile.Look(
-                        i < 9 ? $"{i + 1}" : "", ByItself(a.Id) ? "" : "manuel", a.Count > 1 ? $"{a.Ready}/{a.Count}" : "",
+                        i < 9 ? $"{i + 1}" : "", a.Count > 1 ? $"{a.Ready}/{a.Count}" : "",
                         (int)Math.Ceiling(wait), (int)Math.Ceiling(60 * Math.Clamp(wait / def.Cooldown, 0, 1)), (int)Math.Ceiling(60 * Math.Clamp(a.Active / length, 0, 1)),
-                        scene.Controls.Mode is AbilityMode m && m.Id == a.Id));
+                        scene.Controls.Mode is AbilityMode m && m.Id == a.Id, Manual: !ByItself(a.Id)));
                     var tip = $"{Lang.T(def.Name)} (Alt + {i + 1})\n{Lang.T(def.Description)}\n{Lang.T(HowTo(def))}\n{Lang.T(ByItself(a.Id) ? "Automatique ; clic droit : la garder à la main." : "À la main ; clic droit : la laisser automatique.")}";
                     if (tile.TooltipText != tip) tile.TooltipText = tip;
                 }
-                var auto = n.GetChild<HudTile>(groups.Count);
-                var on = Settings.Current.AutoAbilities;
-                auto.Set(new HudTile.Look("", "Auto", "", 0, 0, 0, on));
-                var about = $"{Lang.T(on ? "Capacités automatiques" : "Capacités à la main")}\n{Lang.T("Tes vaisseaux utilisent leurs capacités seuls quand c'est utile. Clic droit sur une capacité : la garder à la main")}";
-                if (auto.TooltipText != about) auto.TooltipText = about;
+                if (auto) TellAuto(n.GetChild<HudTile>(groups.Count));
             }),
         ];
+    }
+
+    static void TellAuto(HudTile tile)
+    {
+        var on = Settings.Current.AutoAbilities;
+        tile.Set(new HudTile.Look("", "", 0, 0, 0, on));
+        var about = $"{Lang.T(on ? "Capacités automatiques" : "Capacités à la main")}\n{Lang.T("Tes vaisseaux utilisent leurs capacités seuls quand c'est utile. Clic droit sur une capacité : la garder à la main")}";
+        if (tile.TooltipText != about) tile.TooltipText = about;
     }
 
     void PointAt(AbilityId? id)

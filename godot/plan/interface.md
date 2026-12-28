@@ -718,6 +718,22 @@ HUD, menus, écrans, codex, didacticiels, ergonomie, réglages graphiques, fonds
   - Panneau replié : bouclier et coque sur une ligne, en pourcentage ; l'état n'est dit que pour un repli. L'automatique des capacités est la tuile « Auto » au bout des capacités.
   - Mercenaires à droite des onglets ; héros dans la même grille que les vaisseaux.
   - Seul l'onglet ouvert est recalculé (10 fois par seconde) ; fermé, seules les files le sont.
+- Interface de bataille minimaliste (2026-12-28, demande « Menu minimaliste in game ? (Car elle reste grande et envahissante) »).
+  - Plus de barre en haut : crédits et revenu à gauche ; objectif, pause, vitesse et menu en icônes à droite. La vitesse est un seul bouton (clic : plus vite, clic droit : moins vite).
+  - L'objectif disparaît après 9 s ; le drapeau en haut à droite le rouvre. « Inactifs » et « Alerte » n'apparaissent au-dessus de la minicarte que s'il y en a.
+  - Messages en haut à gauche : 330 px de large au plus au lieu de 520, texte plus petit (la carte de la galaxie garde les siens).
+  - Tuiles de 36 px sans texte ; le nom et la touche sont dans l'infobulle. Replié, la posture est une tuile qui passe à la suivante ; « … » montre les quatre et le reste.
+  - Production : trois icônes avec leur nombre en cours et leur avancement. Ouverte, une grille d'icônes avec les prix ; le nom, le prix et la durée du bouton survolé s'écrivent aussitôt en haut. La file est au-dessus des boutons, qui ne bougent donc pas sous le pointeur.
+  - Le bouton de niveau d'un bâtiment ne se montre que s'il ne manque que des crédits.
+  - Surface couverte en 1280 × 720, objectif fermé : 14,6 → 4,2 % sans sélection, 33 → 13 % avec une flotte de sept classes, 35 → 14 % station ouverte (rectangles des panneaux mesurés sur les captures).
+  - Coût de l'interface (`--start=stress`, un lancement chacun, même machine) : 0,89 → 0,95 ms production ouverte, 0,71 → 0,67 ms fermée : inchangé.
+- Interface de bataille encore réduite (2026-12-28, « Sa reste encore un peu envahissants ? »), à la suite de la précédente, dont les tailles ci-dessus sont dépassées.
+  - Sélection, réserve, crédits et production fermée sans cadre : seules les tuiles (32 px) restent, le vide entre elles laisse cliquer la carte.
+  - Ordres, posture et « Auto » n'apparaissent qu'au survol de la sélection, au-dessus, pour que rien ne bouge sous le pointeur. La doctrine à choisir allume « … ».
+  - Sa station sélectionnée : son nom et deux fines jauges, le reste dans « … ».
+  - Menu de construction ouvert un peu agrandi (« peut être agrandir un peu le menu de construction ? (Pour avoir les infos) ») : 510 px, chaque bouton montre son nom, son prix et sa durée, ou pourquoi il est refusé, sans survol.
+  - Minicarte 150 × 100 et translucide, deux messages au plus, objectif 6 s.
+  - Surface couverte en 1280 × 720 : 2,8 % sans sélection, 5 % avec sept classes, 14 % station ouverte.
 - Ouverture refaite (2026-12-28, demande « un truc plus de AAA ») : une seule scène continue au lieu de trois cartes sur fond noir.
   - `Vista` : planète de nuit, villes allumées, soleil qui se lève. Un seul shader plein écran sur deux images précalculées, ciel 4096 × 2304 et sol 8192 × 2048, importées en BC7. Pour les refaire, depuis `godot/tools/opening` (`numba`, `numpy`, `scipy`, `pillow`) : `python3 sky.py ../../Game/assets/opening/sky.webp 4096 2 80` et `python3 ground.py ../../Game/assets/opening/planet.webp 8192`.
   - Pas de vaisseaux sur l'écran titre (choix d'Augaton).
