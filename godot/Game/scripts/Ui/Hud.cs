@@ -97,7 +97,7 @@ public partial class Hud : CanvasLayer
     /// <summary>Whether the player was told their station may pick its doctrine.</summary>
     bool doctrineTold;
     Minimap minimap = null!;
-    readonly ToastStack toasts = new();
+    readonly ToastStack toasts = new(compact: true);
     PanelContainer? sandboxPanel;
     OptionButton? spawnFaction, spawnWhat;
     Button? spawnButton;

@@ -721,6 +721,7 @@ HUD, menus, écrans, codex, didacticiels, ergonomie, réglages graphiques, fonds
 - Interface de bataille minimaliste (2026-12-28, demande « Menu minimaliste in game ? (Car elle reste grande et envahissante) »).
   - Plus de barre en haut : crédits et revenu à gauche ; objectif, pause, vitesse et menu en icônes à droite. La vitesse est un seul bouton (clic : plus vite, clic droit : moins vite).
   - L'objectif disparaît après 9 s ; le drapeau en haut à droite le rouvre. « Inactifs » et « Alerte » n'apparaissent au-dessus de la minicarte que s'il y en a.
+  - Messages en haut à gauche : 330 px de large au plus au lieu de 520, texte plus petit (la carte de la galaxie garde les siens).
   - Tuiles de 36 px sans texte ; le nom et la touche sont dans l'infobulle. Replié, la posture est une tuile qui passe à la suivante ; « … » montre les quatre et le reste.
   - Production : trois icônes avec leur nombre en cours et leur avancement. Ouverte, une grille d'icônes avec les prix ; le nom, le prix et la durée du bouton survolé s'écrivent aussitôt en haut. La file est au-dessus des boutons, qui ne bougent donc pas sous le pointeur.
   - Le bouton de niveau d'un bâtiment ne se montre que s'il ne manque que des crédits.

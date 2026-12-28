@@ -12,7 +12,10 @@ public sealed class ToastStack
     const double Life = 2200, AlertLife = 4500, Fading = 400;
     const int Most = 4;
     /// <summary>A long message wraps past this width, in pixels, rather than run under a panel.</summary>
-    const float Widest = 520;
+    readonly float widest;
+    readonly int size, padX, padY;
+
+    public ToastStack(bool compact = false) => (widest, size, padX, padY) = compact ? (330, 13, 8, 3) : (520, UiTheme.FontSize, 12, 6);
 
     readonly Dictionary<Control, (double Fade, double End, string Text, int Count, Label Label)> times = [];
 
@@ -36,7 +39,7 @@ public sealed class ToastStack
             Box.MoveChild(same, -1);
             return;
         }
-        var t = HudKit.Plate(12, 6, frame ?? (see is not null ? Palette.Danger : null));
+        var t = HudKit.Plate(padX, padY, frame ?? (see is not null ? Palette.Danger : null));
         t.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
         var row = HudKit.Row(12);
         t.AddChild(row);
@@ -46,26 +49,26 @@ public sealed class ToastStack
         lines.AddChild(label);
         foreach (var line in more ?? []) lines.AddChild(Line(line, Palette.Muted, false));
         row.AddChild(lines);
-        if (see is not null) row.AddChild(HudKit.Button("Voir", see, $"{Bindings.Label(Bindings.LastAlert)} : aller à la dernière alerte", 32));
+        if (see is not null) row.AddChild(HudKit.Button("Voir", see, $"{Bindings.Label(Bindings.LastAlert)} : aller à la dernière alerte", size < UiTheme.FontSize ? 26 : 32));
         else t.MouseFilter = Control.MouseFilterEnum.Ignore;
         Box.AddChild(t);
         while (Box.GetChildCount() > Most) Remove(Box.GetChild<Control>(0));
         times[t] = (now + stay, now + stay + Fading, text, 1, label);
     }
 
-    static Label Line(string text, Color color, bool bold)
+    Label Line(string text, Color color, bool bold)
     {
-        var l = HudKit.Text("", color, bold: bold, wrap: true);
+        var l = HudKit.Text("", color, size, bold: bold, wrap: true);
         Fit(l, text);
         return l;
     }
 
-    /// <summary>A label's text, and as wide as it reads in the language shown, up to Widest.</summary>
-    static void Fit(Label l, string text)
+    /// <summary>A label's text, and as wide as it reads in the language shown, up to widest.</summary>
+    void Fit(Label l, string text)
     {
         l.Text = text;
-        var width = UiTheme.Mono.GetStringSize(Lang.T(text), HorizontalAlignment.Left, -1, UiTheme.FontSize).X + 2;
-        l.CustomMinimumSize = new Vector2(Math.Min(Widest, width), 0);
+        var width = UiTheme.Mono.GetStringSize(Lang.T(text), HorizontalAlignment.Left, -1, size).X + 2;
+        l.CustomMinimumSize = new Vector2(Math.Min(widest, width), 0);
     }
 
     void Remove(Control t)
