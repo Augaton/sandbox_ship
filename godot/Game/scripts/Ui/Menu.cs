@@ -1248,7 +1248,7 @@ public partial class Menu : Node
     /// <summary>A race's ship, its scout or the one asked for, cut to a square of `box` pixels at its own scale, or its emblem if it has no sprite.</summary>
     static Control Ship(Faction race, float box, ShipClass cls = ShipClass.Frigate)
     {
-        if (Assets.ShipSprite(race, cls) is { } key && Assets.Has(key)) return new Crop(key, box);
+        if (Assets.ShipSprite(race, cls) is { } key && Assets.Has(key)) return new Crop(key, box, Math.Min(1, box * 0.85f / (float)Assets.OpaqueSize(key)));
         return Picture(Logos.Emblem(race, 2), new Vector2(box, box));
     }
 
