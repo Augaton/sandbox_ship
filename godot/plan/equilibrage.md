@@ -478,3 +478,17 @@ Prix, puissances, traits de race et modes, réglés sur des mesures entre IA. En
     Bruit : 3 points en escarmouche, 4 en Zones et à l'Assaut. Assaut, victoires de la défense : 112 → 118 sur 240.
   - **Réglage.** Premier essai : Charge blindée −40 % de dégâts reçus et chocs +50 %, obus à 50 %. Livré : −30 %, +25 %, 40 %.
   - Pas mesuré : Régicide, campagne, Survie, Convoi, Attrition, partie contre un joueur. Les rediffusions d'avant divergent.
+- Cinq nouvelles races (2026-12-28 ; depuis `dev` 4bfbc39). Escarmouche à deux entre IA normales, sans terrain, chaque paire de races dans les deux sens, victoires en % :
+
+    | Graines | Parties | Kla'ed | Nairan | Nautolan | Orghast | Vahri | Aelith | Xyrr | Mékhane |
+    | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+    | 1 à 4, premier essai | 224 | 55 | 54 | 62 | 38 | 45 | 29 | 61 | 50 |
+    | 1 à 4 | 224 | 38 | 34 | 62 | 46 | 62 | 59 | 39 | 48 |
+    | 100 à 108 | 504 | 49 | 50 | 56 | 61 | 47 | 48 | 43 | 43 |
+    | 300 à 308 | 504 | 55 | 43 | 53 | 59 | 45 | 54 | 44 | 41 |
+    | 500 à 508, livré | 504 | 50 | 40 | 54 | 54 | 49 | 55 | 46 | 48 |
+
+    Bruit : 7 points sur 224 parties, 4,5 sur 504. Les traits changent d'une ligne à l'autre ; les graines aussi à partir de la troisième.
+  - **Livré.** Orghast coques +20 %, vitesse −8 %, Mur-rempart 3 800 ; Vahri vitesse +15 %, primes +90 % ; Aelith portée +15 %, dégâts +7 % ; Xyrr construction −30 %, prix −15 %, coques −5 % ; Mékhane recharge −30 %, boucliers +30 %.
+  - **À surveiller.** Les Nairan à 40 % sur la dernière série (43 et 50 % sur les deux d'avant) : rien n'a changé chez eux.
+  - Pas mesuré : Zones, Assaut, Régicide, Survie, campagne, partie contre un joueur.

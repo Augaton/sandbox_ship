@@ -570,7 +570,7 @@ public partial class BattleScreen : Node
         var dx = (double)Math.Sign(World.Width / 2 - station.X);
         var (x0, y0) = (station.X + dx * 300, station.Y - 260);
         var row = 0;
-        foreach (var type in new[] { BuildableType.Platform, BuildableType.Mine, BuildableType.Lab, BuildableType.RepairDock, BuildableType.IonCannon, BuildableType.Outpost })
+        foreach (var type in new[] { BuildableType.Platform, BuildableType.Mine, BuildableType.Lab, BuildableType.RepairDock, BuildableType.IonCannon, BuildableType.Outpost }.Concat(Factions.Trait(f.Race).Building is BuildableType own ? [own] : []))
         {
             var levels = 1 + (Buildables.Defs[type].Tiers?.Count ?? 0);
             for (var level = 1; level <= levels; level++)

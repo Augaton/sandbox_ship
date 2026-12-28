@@ -80,6 +80,9 @@ public partial class Codex : VBoxContainer
         var top = new HFlowContainer();
         top.AddThemeConstantOverride("h_separation", 24);
         top.AddThemeConstantOverride("v_separation", 8);
+        kinds.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        races.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        races.CustomMinimumSize = new Vector2(480, 0);
         top.AddChild(kinds);
         top.AddChild(races);
         AddChild(top);

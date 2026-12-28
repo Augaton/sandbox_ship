@@ -28,8 +28,8 @@ public class VeteransMeasureTests(ITestOutputHelper output)
     void Series(bool veterans)
     {
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        var wins = Factions.All.ToDictionary(f => f, _ => 0);
-        var games = Factions.All.ToDictionary(f => f, _ => 0);
+        var wins = Factions.Founders.ToDictionary(f => f, _ => 0);
+        var games = Factions.Founders.ToDictionary(f => f, _ => 0);
         var lengths = new List<double>();
         // Ships built, and the highest rank each reached.
         var reached = new int[Veterans.MaxRank + 1];
@@ -39,9 +39,9 @@ public class VeteransMeasureTests(ITestOutputHelper output)
         // Escape pods by what became of them (CrewFate), and the crews that boarded a ship or still waited at the end.
         var fates = new int[3];
         int boarded = 0, waiting = 0;
-        foreach (var a in Factions.All)
+        foreach (var a in Factions.Founders)
         {
-            foreach (var b in Factions.All)
+            foreach (var b in Factions.Founders)
             {
                 if (a == b) continue;
                 for (var seed = 1; seed <= Seeds; seed++)
@@ -90,7 +90,7 @@ public class VeteransMeasureTests(ITestOutputHelper output)
             }
         }
         Say($"--- {(veterans ? "avec" : "sans")} vétérans ({Js.Round(clock.Elapsed.TotalMinutes)} min de calcul) ---");
-        foreach (var f in Factions.All) Say($"{f}: {wins[f]} / {games[f]} ({Js.Round(100.0 * wins[f] / games[f])} %)");
+        foreach (var f in Factions.Founders) Say($"{f}: {wins[f]} / {games[f]} ({Js.Round(100.0 * wins[f] / games[f])} %)");
         Say($"nuls ({Limit / 60} min sans vainqueur): {draws}");
         lengths.Sort();
         if (lengths.Count > 0)
