@@ -1189,6 +1189,7 @@ public partial class BattleScreen
             if (t is not null) Brackets(g, t, BracketGap / z, red with { A = p.Firing ? 1 : 0.6f }, BracketStroke / z, AllCorners, z);
         }
         if (ctl.Mode is AbilityMode am) DrawAiming(g, am.Id, z);
+        else if (Hud.PointedAbility is AbilityId pointedAbility) DrawReach(g, pointedAbility, z);
         if (ctl.Mode is BombardMode) DrawBombardAim(g, z);
         // A patrol being picked: from the ships through its points so far to the pointer, and back.
         if (ctl.Mode is PatrolMode picking)
@@ -1236,28 +1237,71 @@ public partial class BattleScreen
         }
     }
 
-    /// <summary>Reach of the casters, and where the ability would land under the cursor.</summary>
+    const int ReachRings = 12;
+
+    void DrawReach(CanvasItem g, AbilityId id, double z)
+    {
+        var def = Abilities.Defs[id];
+        if ((def.Target == AbilityTarget.Self ? def.Radius : def.Range) is not double reach || reach > 1e5) return;
+        var color = Palette.Hex(def.Color);
+        var left = ReachRings;
+        foreach (var s in Controls.Casters())
+        {
+            if (!s.Abilities.Exists(a => a.Id == id)) continue;
+            if (left-- == 0) break;
+            var ready = s.Abilities.Exists(a => a.Id == id && a.Cooldown == 0);
+            if (def.Target == AbilityTarget.Self) Draw.Disc(g, s.X, s.Y, reach, color with { A = ready ? 0.07f : 0.02f }, z);
+            Draw.Ring(g, s.X, s.Y, reach, color with { A = ready ? 0.7f : 0.25f }, 1.5 / z, z);
+        }
+    }
+
     void DrawAiming(CanvasItem g, AbilityId id, double z)
     {
         var def = Abilities.Defs[id];
         var color = Palette.Hex(def.Color);
         var h = Controls.Hover;
+        var range = def.Range ?? 0;
+        var aimer = Controls.Aimer(id, h.X, h.Y);
+        var left = ReachRings;
         foreach (var s in Controls.Casters())
         {
-            if (!s.Abilities.Exists(a => a.Id == id)) continue;
-            if (def.Range is double range)
-            {
-                Draw.Ring(g, s.X, s.Y, range, color with { A = 0.35f }, 1.5 / z, z);
-                if (id == AbilityId.Spinal)
-                {
-                    var a = Math.Atan2(h.Y - s.Y, h.X - s.X);
-                    Draw.Line(g, s.X, s.Y, s.X + Math.Cos(a) * range, s.Y + Math.Sin(a) * range, color with { A = 0.15f }, 80);
-                }
-            }
+            if (s == aimer || !s.Abilities.Exists(a => a.Id == id)) continue;
+            if (left-- == 0) break;
+            Draw.Ring(g, s.X, s.Y, range, color with { A = 0.15f }, 1.5 / z, z);
         }
-        if (def.Target == AbilityTarget.Point && def.Radius is double radius) Draw.Ring(g, h.X, h.Y, radius, color with { A = 0.8f }, 2 / z, z);
+        if (aimer is null) return;
+        Draw.Ring(g, aimer.X, aimer.Y, range, color with { A = 0.5f }, 1.5 / z, z);
+        var (dx, dy) = (h.X - aimer.X, h.Y - aimer.Y);
+        var d = Math.Max(1, Math.Sqrt(dx * dx + dy * dy));
+        if (id == AbilityId.Spinal)
+        {
+            Draw.Line(g, aimer.X, aimer.Y, aimer.X + dx / d * range, aimer.Y + dy / d * range, color with { A = 0.15f }, 80);
+            return;
+        }
+        var k = def.Target == AbilityTarget.Point ? Math.Min(1, range / d) : 1;
+        var (x, y) = (aimer.X + dx * k, aimer.Y + dy * k);
+        Draw.Line(g, aimer.X, aimer.Y, x, y, color with { A = 0.35f }, 1.5 / z);
+        if (def.Target == AbilityTarget.Point && def.Radius is double radius)
+        {
+            Draw.Disc(g, x, y, radius, color with { A = 0.1f }, z);
+            Draw.Ring(g, x, y, radius, color with { A = 0.85f }, 2 / z, z);
+        }
         if (def.Target == AbilityTarget.Enemy && Controls.Hovered() is { } t && Worlds.Foes(World, t.Side, Opts.Player))
-            Brackets(g, t, BracketGap / z, color with { A = 0.9f }, BracketStroke / z, AllCorners, z);
+            Brackets(g, t, BracketGap / z, color with { A = Worlds.Gap(t, aimer.X, aimer.Y) <= range ? 0.9f : 0.3f }, BracketStroke / z, AllCorners, z);
+    }
+
+    void SaturationCast(AbilityUsed a)
+    {
+        var def = Abilities.Defs[a.Id];
+        var color = Palette.Hex(def.Color);
+        var radius = def.Radius!.Value;
+        if (!OnScreen(a.Tx, a.Ty) && !OnScreen(a.X, a.Y)) return;
+        Add(fxList, 3500, (g, k) =>
+        {
+            var fade = (float)(1 - k * k);
+            Draw.Disc(g, a.Tx, a.Ty, radius, color with { A = 0.08f * fade }, Zoom);
+            Draw.DashedRing(g, a.Tx, a.Ty, radius, color with { A = 0.7f * fade }, 2 / Zoom, Zoom);
+        });
     }
 
     /// <summary>

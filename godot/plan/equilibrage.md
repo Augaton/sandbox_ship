@@ -465,3 +465,16 @@ Prix, puissances, traits de race et modes, réglés sur des mesures entre IA. En
   - **Écartés**, sur les premières graines : Éperonneur à 1 800 avec le Rempart à 2 000, Kla'ed 58 % en escarmouche et 73 % à l'Assaut ; IA qui prend deux fois moins de Furtifs, de Brouilleurs et de Remparts, Kla'ed 58 et 68 %, Nautolan 41 % ; armes à +19 %, Kla'ed 57 et 64 %.
   - **À surveiller.** Les Kla'ed en Zones (34 et 40 %, contre 44 avant) : le mode ne profite pas des exclusivités et subit la baisse des armes.
   - Pas mesuré : campagne (les IA autres que les Nairan n'y construisent plus de fantômes), Survie, Convoi, Attrition, chasse au Colosse, partie contre un joueur. Les rediffusions d'avant divergent.
+- Compétences de la Corvette, de l'Artillerie et de l'Éperonneur (2026-12-27, PR 11 ; depuis `dev` 272985a). Pas d'écart mesurable avec les valeurs livrées.
+  - **Mesures** entre IA normales, sans terrain, victoires Kla'ed / Nairan / Nautolan :
+
+    | | Graines | Parties | Avant | Premier essai | Livré |
+    | --- | --- | --- | --- | --- | --- |
+    | Escarmouche | 9001 à 9060 | 360 | 51 / 51 / 48 | 57 / 48 / 44 | 48 / 53 / 47 |
+    | Escarmouche | 11001 à 11060 | 360 | 55 / 49 / 46 | | 52 / 50 / 47 |
+    | Zones | 9001 à 9040 | 240 | 40 / 56 / 54 | | 41 / 55 / 54 |
+    | Assaut | 9001 à 9040 | 240 | 63 / 40 / 47 | | 66 / 38 / 46 |
+
+    Bruit : 3 points en escarmouche, 4 en Zones et à l'Assaut. Assaut, victoires de la défense : 112 → 118 sur 240.
+  - **Réglage.** Premier essai : Charge blindée −40 % de dégâts reçus et chocs +50 %, obus à 50 %. Livré : −30 %, +25 %, 40 %.
+  - Pas mesuré : Régicide, campagne, Survie, Convoi, Attrition, partie contre un joueur. Les rediffusions d'avant divergent.

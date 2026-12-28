@@ -198,6 +198,7 @@ public sealed class BattleHost(World world, Action<int, Message> send)
         if (Remove(peer) is not Side side || !world.Factions.TryGetValue(side, out var f)) return;
         f.AI ??= Worlds.NewAI();
         f.AutoAbilities = true;
+        f.ManualAbilities = 0;
     }
 
     /// <summary>Stops serving a player, its hand-flown ship given back; the side it played, null if none or if it only watched.</summary>

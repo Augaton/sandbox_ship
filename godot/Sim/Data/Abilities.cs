@@ -13,6 +13,7 @@ public enum AbilityId
     Swarm, Spores, Graft,
     // Not in the web version: the star lance's blow, the jammer's, the citadel's.
     StarLance, Jam, SiegeShield,
+    Flares, Saturation, Charge,
 }
 
 /// <summary>What the player picks to use it: nothing, a spot on the map, or an enemy.</summary>
@@ -55,6 +56,9 @@ public static class Abilities
     /// in it takes, the ship or structure it is on taking the whole of it once.
     /// </summary>
     public const double PartShare = 0.25;
+    public const int SaturationShells = 6;
+    public const double SaturationShare = 0.4;
+    public const double ChargeTaken = 0.7, ChargeBlow = 1.25;
 
     public static readonly IReadOnlyDictionary<AbilityId, AbilityDef> Defs = new Dictionary<AbilityId, AbilityDef>
     {
@@ -89,5 +93,15 @@ public static class Abilities
         // The citadel's (station level 5): the shield dome's rule over the whole base.
         [AbilityId.SiegeShield] = new(AbilityId.SiegeShield, "Bouclier de siège",
             "La station et ses bâtiments à moins de 650 encaissent 50 % de dégâts en moins pendant 20 s.", 180, 20, AbilityTarget.Self, Blue, Radius: 650),
+        [AbilityId.Flares] = new(AbilityId.Flares, "Leurres",
+            "Détruit en vol les torpilles, missiles et obus ennemis à 380 ou moins.", 24, 0, AbilityTarget.Self, Gold, Radius: 380),
+        [AbilityId.Saturation] = new(AbilityId.Saturation, "Tir de saturation",
+            "Six obus à 40 % de puissance s'abattent l'un après l'autre dans la zone visée. La défense antimissile peut les arrêter.", 40, 0, AbilityTarget.Point, Red, Range: 950, Radius: 200),
+        [AbilityId.Charge] = new(AbilityId.Charge, "Charge blindée",
+            "Pendant 6 s, il encaisse 30 % de dégâts en moins et ses chocs font 25 % de dégâts en plus.", 35, 6, AbilityTarget.Self, Red),
     };
+
+    public const uint AllMask = (1u << 24) - 1;
+
+    public static uint Bit(AbilityId id) => 1u << (int)id;
 }

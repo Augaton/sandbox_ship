@@ -31,6 +31,8 @@ public static class Controls
         new(Label(Stance), "Posture suivante : agressive (poursuit loin), défensive (riposte et revient), tenir la position, passive (ne tire pas). Sous 30 % de coque, un vaisseau sans ordre direct part seul se faire réparer, s'il a un réparateur", null),
         new(Label(Stop), "Stop", null),
         new(Label(Ability), "Capacité des vaisseaux sélectionnés (puis clic pour viser si elle se vise)", null),
+        Same("Alt + 1 à 9", "Une seule capacité, par son numéro dans le panneau de sélection : le vaisseau le mieux placé s'en sert (Maj : tous). Une deuxième fois : tirer sous le curseur"),
+        Same("Clic droit sur une capacité", "La garder à la main, ou la laisser automatique"),
         new(Label(Pilot), $"Piloter le vaisseau sélectionné : {Movement()} ou flèches, clic gauche pour tirer", null),
         Same("Ctrl + 1 à 9", "Créer un groupe avec la sélection"),
         Same("Maj + 1 à 9", "Ajouter la sélection à un groupe"),

@@ -427,7 +427,7 @@ public class FuzzTests
         [
             new Command.Move(ids, 100.5, 200.25, true), new Command.Attack(ids, ids[0]), new Command.Stop(ids),
             new Command.EnqueueShip(ShipClass.Frigate, 5), new Command.PlaceStructure(BuildableType.Mine, 300, 400),
-            new Command.UseAbility(ids[0], AbilityId.Cloak, new Aim(1, 2, 3)), new Command.SetAutoAbilities(true),
+            new Command.UseAbility(ids[0], AbilityId.Cloak, new Aim(1, 2, 3)), new Command.SetAutoAbilities(true), new Command.SetManualAbilities(Abilities.AllMask),
             new Command.Move(ids, 5, 6, Queued: true), new Command.Patrol(ids, [new Point(1, 2), new Point(300, 400)], true),
             new Command.Guard(ids, ids[0], true), new Command.SetStance(ids, Stance.Hold), new Command.ChooseEliteDoctrine(ids, EliteDoctrine.Gunner),
             new Command.Attack(ids, ids[0], Queued: true), new Command.SetRally(10, 20), new Command.PilotInput(ids[0], 1, -1, 30, 40, true),

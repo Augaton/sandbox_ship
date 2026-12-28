@@ -386,7 +386,7 @@ public class CommandsTests
             new Command.EnqueueShip(ShipClass.Titan, 5), new Command.EnqueueHero(new HeroId(Faction.Nairan, HeroRole.Ace)), new Command.UpgradeStation(),
             new Command.UpgradeStructure(12), new Command.StartResearch(TechId.Energy), new Command.PlaceStructure(BuildableType.StarLance, 1, 2),
             new Command.CancelQueued(3, QueueSide.Buildings), new Command.CancelConstruction(13), new Command.CancelResearch(2),
-            new Command.SetRally(100, 200), new Command.SetLoop(ShipClass.Bomber, true), new Command.SetAutoAbilities(true),
+            new Command.SetRally(100, 200), new Command.SetLoop(ShipClass.Bomber, true), new Command.SetAutoAbilities(true), new Command.SetManualAbilities(5),
             new Command.StartPilot(14), new Command.StopPilot(14), new Command.PilotInput(14, -1, 0.5, 1e6, -7.125, true),
             new Command.Spawn(Faction.Errant, "colossus", 5, 6, Math.PI), new Command.GrantCredits(5000), new Command.SetFog(false),
             new Command.SetAI(new Side(5), Difficulty.Hard), new Command.SetAI(new Side(4), null), new Command.Destroy([1, 2]),

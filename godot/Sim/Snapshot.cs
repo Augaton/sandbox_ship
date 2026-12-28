@@ -59,7 +59,7 @@ public static partial class Snapshot
     /// 23: two hulls that hit each other (Collided), and a ship of the viewer's that rams, in its stance's byte.
     /// 24: the rammer (a ship class).
     /// </summary>
-    public const ushort Version = 25;
+    public const ushort Version = 26;
     /// <summary>In a stance's byte: the ship is falling back to be repaired (Mending). The flags have no bit left, and few ships are.</summary>
     const byte MendingBit = 0x80;
     /// <summary>In a stance's byte too: the ship is out of guns and rams (Ramming).</summary>
@@ -369,6 +369,7 @@ public static partial class Snapshot
         w.Write(f.Credits);
         w.Write(f.Bounties);
         w.Write(f.AutoAbilities);
+        w.Write(f.ManualAbilities);
         w.Write((float)f.RallyX);
         w.Write((float)f.RallyY);
         WriteQueue(w, f.Queue);
