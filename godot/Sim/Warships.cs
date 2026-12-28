@@ -31,23 +31,25 @@ public static partial class Warships
         var seed = (int)cls * 7 + (int)f * 101 + 1;
         var broad = cls is ShipClass.Titan or ShipClass.Leviathan or ShipClass.Colossus ? 0.75 : 1.04;
         var s = new Slab(half * broad + 2, half * 1.16 + 3, Density(def.Radius), seed);
-        Yard y = f switch
-        {
-            Faction.Klaed => new Hammer(s, seed),
-            Faction.Nairan => new Dagger(s, seed),
-            Faction.Orghast => new Block(s, seed),
-            Faction.Vahri => new Fang(s, seed),
-            Faction.Aelith => new Gem(s, seed),
-            Faction.Xyrr => new Hive(s, seed),
-            Faction.Mekhane => new Engine(s, seed),
-            _ => new Ray(s, seed),
-        };
+        var y = YardOf(f, s, seed);
         y.Lay(cls, half);
         y.Fittings(def, half);
         s = s.Trim(half * 0.14);
         var (sprite, color, facing) = s.Render(LiveryOf(f));
         return new Warship(s.Width, s.Height, sprite, color, facing, s.PerUnit, [.. s.Nozzles.Select(n => ((n.X * s.PerUnit) + s.Width / 2.0, n.Y * s.PerUnit + s.Height / 2.0, n.R * s.PerUnit))]);
     }
+
+    static Yard YardOf(Faction f, Slab s, int seed) => f switch
+    {
+        Faction.Klaed => new Hammer(s, seed),
+        Faction.Nairan => new Dagger(s, seed),
+        Faction.Orghast => new Block(s, seed),
+        Faction.Vahri => new Fang(s, seed),
+        Faction.Aelith => new Gem(s, seed),
+        Faction.Xyrr => new Hive(s, seed),
+        Faction.Mekhane => new Engine(s, seed),
+        _ => new Ray(s, seed),
+    };
 
     public static byte[] Flames(Warship w, Faction f, int frames)
     {
@@ -70,7 +72,7 @@ public static partial class Warships
         return strip;
     }
 
-    abstract class Yard(Slab s, int seed)
+    abstract partial class Yard(Slab s, int seed)
     {
         protected readonly Slab S = s;
         protected readonly double U = s.Pixel;

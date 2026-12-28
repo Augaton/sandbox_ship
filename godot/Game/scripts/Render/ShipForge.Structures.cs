@@ -2,6 +2,7 @@
 // ships are: plates lit from the upper left, panel lines, rivets, lit windows. Not in the web
 // version, whose stations are assembled from the Space Breaker pack, one look recolored for all.
 using Godot;
+using SandboxShip.Sim;
 using SandboxShip.Sim.Data;
 
 namespace SandboxShip.Render;
@@ -16,23 +17,20 @@ public static partial class ShipForge
 
     static double P(double world) => world / StructurePixel;
 
-    /// <summary>What a turret carries, as drawn: one silhouette per kind of weapon.</summary>
-    public enum Gun { Laser, HeavyLaser, Ray, Flak, Beam, Burst, Swarm, Ion, Torpedo, Rail, Rocket }
-
     /// <summary>The silhouette of a weapon, on a part of `role`.</summary>
-    public static Gun GunOf(WeaponDef? w, HardpointRole role) => w?.Kind switch
+    public static GunShape GunOf(WeaponDef? w, HardpointRole role) => w?.Kind switch
     {
-        WeaponKind.Bullet when w.PointDefense => Gun.Flak,
-        WeaponKind.Bullet when w.Burst > 1 => Gun.Burst,
-        WeaponKind.Bullet when w.IsRail => Gun.Rail,
-        WeaponKind.Bullet => Gun.Flak,
-        WeaponKind.Ray => Gun.Ray,
-        WeaponKind.Beam => Gun.Beam,
-        WeaponKind.Missile when w.IsRocket => Gun.Rocket,
-        WeaponKind.Missile => Gun.Swarm,
-        WeaponKind.Ion => Gun.Ion,
-        WeaponKind.Torpedo => Gun.Torpedo,
-        _ => role == HardpointRole.HeavyTurret ? Gun.HeavyLaser : Gun.Laser,
+        WeaponKind.Bullet when w.PointDefense => GunShape.Flak,
+        WeaponKind.Bullet when w.Burst > 1 => GunShape.Burst,
+        WeaponKind.Bullet when w.IsRail => GunShape.Rail,
+        WeaponKind.Bullet => GunShape.Flak,
+        WeaponKind.Ray => GunShape.Ray,
+        WeaponKind.Beam => GunShape.Beam,
+        WeaponKind.Missile when w.IsRocket => GunShape.Rocket,
+        WeaponKind.Missile => GunShape.Swarm,
+        WeaponKind.Ion => GunShape.Ion,
+        WeaponKind.Torpedo => GunShape.Torpedo,
+        _ => role == HardpointRole.HeavyTurret ? GunShape.HeavyLaser : GunShape.Laser,
     };
 
     /// <summary>
@@ -42,7 +40,7 @@ public static partial class ShipForge
     public readonly record struct Lamp(float X, float Y, Color Color, float Phase, bool Blink);
 
     /// <summary>A structure's image and the lights the battle view makes live on it.</summary>
-    public sealed record Built(Image Image, IReadOnlyList<Lamp> Lamps);
+    public sealed record Built(Image Image, IReadOnlyList<Lamp> Lamps, double Pixel = StructurePixel, (byte[] Color, byte[] Facing)? Fine = null);
 
     /// <summary>
     /// A structure on the drawing board: an odd number of columns and rows, so that the middle
@@ -789,7 +787,7 @@ public static partial class ShipForge
     // The parts: a collar in the race's hand, and over it what the part does.
 
     /// <summary>A part of a station or a ship, as designed for its role's radius, pointing up.</summary>
-    public static Built Part(Faction f, HardpointRole role, Gun gun)
+    public static Built Part(Faction f, HardpointRole role, GunShape gun)
     {
         if (role == HardpointRole.Arm) return Arm(f);
         var r = P(Hardpoints.Defs[role].Radius);
@@ -867,7 +865,7 @@ public static partial class ShipForge
     /// A gun's housing and barrels, pointing up from (0, cy), `r` round; `heavy` for the heavy
     /// turrets' bigger guns; `reach` holds an ion projector that much farther out, in capacitor rings.
     /// </summary>
-    static void Weapon(Yard y, Gun gun, double cy, double r, bool heavy, double reach = 1)
+    static void Weapon(Yard y, GunShape gun, double cy, double r, bool heavy, double reach = 1)
     {
         var (c, h) = (y.C, y.H);
         var hr = r * 0.78;
@@ -879,39 +877,39 @@ public static partial class ShipForge
         }
         switch (gun)
         {
-            case Gun.Laser or Gun.HeavyLaser:
+            case GunShape.Laser or GunShape.HeavyLaser:
                 h.Housing(cy, hr);
-                var w = gun == Gun.HeavyLaser || heavy ? 3 : 2;
+                var w = gun == GunShape.HeavyLaser || heavy ? 3 : 2;
                 Barrel(r * 0.38, r * 0.3, r * 2.3, w);
-                if (gun == Gun.HeavyLaser) for (var t = r * 1.1; t < r * 2.1; t += 4) c.Glow(c.Rect(r * 0.38 - w / 2.0, cy - t, r * 0.38 + w / 2.0, cy - t + 1), M.Accent, 1);
+                if (gun == GunShape.HeavyLaser) for (var t = r * 1.1; t < r * 2.1; t += 4) c.Glow(c.Rect(r * 0.38 - w / 2.0, cy - t, r * 0.38 + w / 2.0, cy - t + 1), M.Accent, 1);
                 break;
-            case Gun.Ray:
+            case GunShape.Ray:
                 h.Housing(cy, hr * 1.05);
                 c.Raise(c.Rect(-2.5, cy - r * 2.35, 2.5, cy - r * 0.3), M.Plate, 10, 1.2f);
                 for (var t = r * 1.05; t < r * 2.05; t += 3) c.Raise(c.Rect(-3.5, cy - t - 1, 3.5, cy - t), M.Trim, 11, 0.8f);
                 c.Glow(c.Rect(-1.5, cy - r * 2.35, 1.5, cy - r * 2.35 + 2), M.Core, 2);
                 c.Glow(c.Rect(-0.5, cy - r * 2.2, 0.5, cy - r * 0.5), M.Core, 1);
                 break;
-            case Gun.Flak:
+            case GunShape.Flak:
                 h.Housing(cy, hr * 0.9);
                 foreach (var dx in new[] { r * 0.2, r * 0.55 }) Barrel(dx, r * 0.3, r * 1.75, 1, M.Accent);
                 c.Raise(c.Rect(-r * 0.6, cy + r * 0.25, r * 0.6, cy + r * 0.7), M.Trim, 7, 1);
                 break;
-            case Gun.Beam:
+            case GunShape.Beam:
                 // A focusing fork: two prongs round a crystal lit from within.
                 h.Housing(cy, hr);
                 foreach (var t in new[] { 0.0 }) c.Raise(c.Stroke((r * 0.5, cy - r * 0.2 - t), (r * 0.7, cy - r * 1.25), (r * 0.3, cy - r * 2.1), 2.5, 1.5), M.Plate, 9, 1);
                 c.Glow(c.Oval(0, cy - r * 1.35, r * 0.26, r * 0.4), M.Glass, 1);
                 c.Glow(c.Oval(0, cy - r * 1.4, r * 0.11, r * 0.18), M.Light, 2);
                 break;
-            case Gun.Burst:
+            case GunShape.Burst:
                 // A rotary cannon: barrels in a cluster round a drum.
                 h.Housing(cy, hr);
                 c.Raise(c.Oval(0, cy - r * 0.45, r * 0.45, r * 0.4), M.Plate, 9, 1.2f);
                 foreach (var dx in new[] { 0.0, 1.5 }) Barrel(dx, r * 0.7, r * 2.2, 1, M.Accent);
                 c.Glow(c.Rect(-r * 0.45, cy - r * 0.48, r * 0.45, cy - r * 0.42), M.Accent, 1);
                 break;
-            case Gun.Swarm:
+            case GunShape.Swarm:
                 // A missile pod: a block of tubes, their mouths ringed with the race's light.
                 h.Housing(cy, hr * 0.9);
                 var pod = c.Rect(-r * 0.8, cy - r * 1.6, r * 0.8, cy + r * 0.05);
@@ -926,7 +924,7 @@ public static partial class ShipForge
                     }
                 }
                 break;
-            case Gun.Ion:
+            case GunShape.Ion:
                 // A ring projector held out on two arms, its eye blue-white.
                 h.Housing(cy, hr);
                 var eye = r * 1.7 * reach;
@@ -940,7 +938,7 @@ public static partial class ShipForge
                 c.Glow(c.Oval(0, cy - eye, r * 0.36, r * 0.36), M.Glass, 1);
                 c.Glow(c.Oval(0, cy - eye, r * 0.15, r * 0.15), M.Light, 2);
                 break;
-            case Gun.Rail:
+            case GunShape.Rail:
                 // A railgun: two long rails held out on a capacitor block, a lit gap between them.
                 h.Housing(cy, hr);
                 c.Raise(c.Rect(-r * 0.55, cy - r * 0.95, r * 0.55, cy + r * 0.1), M.Plate, 10, 1.2f);
@@ -948,7 +946,7 @@ public static partial class ShipForge
                 c.Glow(c.Rect(-0.5, cy - r * 2.5, 0.5, cy - r * 0.9), M.Glass, 1);
                 c.Raise(c.Rect(-r * 0.5, cy - r * 1.55 - 1, r * 0.5, cy - r * 1.55), M.Trim, 11, 0.8f);
                 break;
-            case Gun.Rocket:
+            case GunShape.Rocket:
                 // A rocket launcher: two wide tubes side by side in a cradle, a warhead lit in each mouth.
                 h.Housing(cy, hr * 0.95);
                 foreach (var dx in new[] { -r * 0.42, r * 0.42 })
@@ -1155,16 +1153,16 @@ public static partial class ShipForge
     {
         var gun = (type, level) switch
         {
-            (BuildableType.Platform, 1) => Gun.Laser,
-            (BuildableType.Platform, 2) => Gun.HeavyLaser,
-            (BuildableType.Platform, _) => Gun.Ray,
-            (BuildableType.Outpost, 1) => Gun.Flak,
-            (BuildableType.Outpost, 2) => Gun.Laser,
-            (BuildableType.Outpost, _) => Gun.HeavyLaser,
-            (BuildableType.IonCannon, _) => Gun.Ion,
-            (BuildableType.Spire, _) => Gun.Ray,
-            (BuildableType.Mine, _) => (Gun?)null,
-            _ => (Gun?)null,
+            (BuildableType.Platform, 1) => GunShape.Laser,
+            (BuildableType.Platform, 2) => GunShape.HeavyLaser,
+            (BuildableType.Platform, _) => GunShape.Ray,
+            (BuildableType.Outpost, 1) => GunShape.Flak,
+            (BuildableType.Outpost, 2) => GunShape.Laser,
+            (BuildableType.Outpost, _) => GunShape.HeavyLaser,
+            (BuildableType.IonCannon, _) => GunShape.Ion,
+            (BuildableType.Spire, _) => GunShape.Ray,
+            (BuildableType.Mine, _) => (GunShape?)null,
+            _ => (GunShape?)null,
         };
         var r = P(Buildables.Defs[type].Radius);
         if (type == BuildableType.Mine)
@@ -1182,7 +1180,7 @@ public static partial class ShipForge
             c.Glow(c.Oval(0, cy, rr * 0.3, rr * 0.3), M.Accent, 2);
             return y.Paint();
         }
-        if (gun is not Gun g) return null;
+        if (gun is not GunShape g) return null;
         // The ion cannon is all gun; an outpost's sits on its narrow hub.
         var size = type switch { BuildableType.IonCannon => r * 0.88, BuildableType.Spire => r * (0.6 + level * 0.06), BuildableType.Outpost => r * (0.3 + level * 0.04), _ => r * (0.45 + level * 0.06) };
         // The ion cannon's second level holds its projector farther out, in capacitor rings.
