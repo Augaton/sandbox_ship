@@ -28,12 +28,20 @@ public static class Assets
     /// A sprite's frames in a texture: in a row from its corner, or once packed (Pack), from (X, Y)
     /// in rows of `Columns` frames.
     /// </summary>
-    sealed record Strip(Texture2D Texture, int FrameW, int FrameH, int Frames, int X = 0, int Y = 0, int Columns = 0)
+    sealed record Strip(Texture2D Texture, int FrameW, int FrameH, int Frames, int X = 0, int Y = 0, int Columns = 0, Rect2I? Inked = null)
     {
-        public Rect2 FrameRect(int i)
+        public Rect2I Ink => Inked ?? new Rect2I(0, 0, FrameW, FrameH);
+
+        public AtlasTexture FrameTexture(int i)
         {
             var row = Columns > 0 ? Columns : Frames;
-            return new Rect2(X + i % row * FrameW, Y + i / row * FrameH, FrameW, FrameH);
+            var ink = Ink;
+            return new AtlasTexture
+            {
+                Atlas = Texture,
+                Region = new Rect2(X + i % row * ink.Size.X, Y + i / row * ink.Size.Y, ink.Size.X, ink.Size.Y),
+                Margin = new Rect2(ink.Position.X, ink.Position.Y, FrameW - ink.Size.X, FrameH - ink.Size.Y),
+            };
         }
     }
 
@@ -490,7 +498,7 @@ public static class Assets
     {
         if (frame0.TryGetValue(key, out var t)) return t;
         var s = strips[key];
-        t = s.Frames > 1 || s.Columns > 0 ? new AtlasTexture { Atlas = s.Texture, Region = s.FrameRect(0) } : s.Texture;
+        t = s.Frames > 1 || s.Columns > 0 ? s.FrameTexture(0) : s.Texture;
         frame0[key] = t;
         return t;
     }
@@ -504,7 +512,7 @@ public static class Assets
         a = new SpriteFrames();
         a.SetAnimationLoopMode("default", loop ? SpriteFrames.LoopMode.Linear : SpriteFrames.LoopMode.None);
         a.SetAnimationSpeed("default", fps);
-        for (var i = 0; i < s.Frames; i++) a.AddFrame("default", new AtlasTexture { Atlas = s.Texture, Region = s.FrameRect(i) });
+        for (var i = 0; i < s.Frames; i++) a.AddFrame("default", s.FrameTexture(i));
         anims[name] = a;
         return a;
     }
@@ -776,6 +784,7 @@ public static class Assets
     {
         var keys = new List<string>();
         var seen = new HashSet<string>();
+        var engines = new HashSet<string>();
         void Want(string? key)
         {
             if (key is not null && strips.TryGetValue(key, out var st) && pixels.TryGetValue(key, out var img) && (st.Frames == 1 ? img.GetWidth() : st.FrameW) + 2 * PagePadding <= PageSize && seen.Add(key)) keys.Add(key);
@@ -784,6 +793,7 @@ public static class Assets
         {
             foreach (var l in look.Layers) Want(l.Key);
             Want(look.Engine);
+            if (look.Engine is not null) engines.Add(look.Engine);
             Want(look.Gun?.Key);
             Want(look.Rig?.Key);
         }
@@ -795,9 +805,11 @@ public static class Assets
         {
             var st = strips[k];
             if (st.Frames == 1) st = st with { FrameW = pixels[k].GetWidth(), FrameH = pixels[k].GetHeight() };
-            var columns = Math.Min(st.Frames, (PageSize - 2 * PagePadding) / st.FrameW);
+            else if (engines.Contains(k)) st = st with { Inked = InkOf(pixels[k], st) };
+            var ink = st.Ink.Size;
+            var columns = Math.Min(st.Frames, (PageSize - 2 * PagePadding) / ink.X);
             var rows = (st.Frames + columns - 1) / columns;
-            return (Key: k, Strip: st, Columns: columns, W: columns * st.FrameW + 2 * PagePadding, H: rows * st.FrameH + 2 * PagePadding);
+            return (Key: k, Strip: st, Columns: columns, W: columns * ink.X + 2 * PagePadding, H: rows * ink.Y + 2 * PagePadding);
         }).Where(b => b.H <= PageSize).OrderByDescending(b => reliefs.ContainsKey(b.Key)).ThenByDescending(b => b.H).ThenBy(b => b.Key, StringComparer.Ordinal).ToList();
         var pages = new List<List<(string Key, Strip Strip, int Columns, int X, int Y)>>();
         var heights = new List<int>();
@@ -841,7 +853,7 @@ public static class Assets
                 var img = pixels[key];
                 if (img.GetFormat() != Image.Format.Rgba8) img.Convert(Image.Format.Rgba8);
                 for (var i = 0; i < st.Frames; i++)
-                    page.BlitRect(img, new Rect2I(i * st.FrameW, 0, st.FrameW, st.FrameH), new Vector2I(px + i % columns * st.FrameW, py + i / columns * st.FrameH));
+                    page.BlitRect(img, new Rect2I(i * st.FrameW + st.Ink.Position.X, st.Ink.Position.Y, st.Ink.Size), new Vector2I(px + i % columns * st.Ink.Size.X, py + i / columns * st.Ink.Size.Y));
             }
             var texture = ImageTexture.CreateFromImage(page);
             CoverPage(texture, pages[p].Where(b => reliefs.ContainsKey(b.Key)).Select(b => (b.Key, b.Strip.FrameW, b.Strip.FrameH, b.X, b.Y)).ToList());
@@ -859,6 +871,19 @@ public static class Assets
         foreach (var t in replaced) t.Dispose();
         if (Core.Dev.Measure || Core.Dev.Start == "stress")
             GD.Print($"atlas: {blocks.Count} sprites of {keys.Count}, {blocks.Sum(b => (double)b.W * b.H) / 1e6:F1} Mpx, in {pages.Count} pages of {PageSize} x {string.Join(", ", heights)}; {replaced.Count} textures let go");
+    }
+
+    static Rect2I InkOf(Image strip, Strip st)
+    {
+        var whole = new Rect2I(0, 0, st.FrameW, st.FrameH);
+        Rect2I? ink = null;
+        for (var i = 0; i < st.Frames; i++)
+        {
+            using var frame = strip.GetRegion(new Rect2I(i * st.FrameW, 0, st.FrameW, st.FrameH));
+            var used = frame.GetUsedRect();
+            if (used.HasArea()) ink = ink?.Merge(used) ?? used;
+        }
+        return ink?.Grow(1).Intersection(whole) ?? new Rect2I(0, 0, 1, 1);
     }
 
     /// <summary>

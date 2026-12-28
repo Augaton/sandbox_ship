@@ -193,7 +193,7 @@ public class FixtureTests
                 ("turnRate", d.TurnRate), ("radius", d.Radius), ("cost", built ? 0 : d.Cost), ("buildTime", built ? 0 : d.BuildTime) })
             {
                 if (Dearer.Contains(cls) && name is "cost" or "buildTime" || Repriced.Contains(cls) && name == "cost" || Reshaped.Contains(cls) && name == "radius") continue;
-                Assert.Equal(j.GetProperty(name).GetDouble() * (name is "hull" or "shield" ? power : 1), value);
+                Assert.Equal(j.GetProperty(name).GetDouble() * (name is "hull" or "shield" ? power * (cls == ShipClass.Titan ? 1.1 : 1) : 1), value, 6);
             }
             // The titan waits for the fourth level here, the third in the web version.
             Assert.Equal(j.GetProperty("minStationLevel").GetInt32() + (cls == ShipClass.Titan ? 1 : 0), d.MinStationLevel);

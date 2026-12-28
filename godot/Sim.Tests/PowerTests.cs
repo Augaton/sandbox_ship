@@ -26,9 +26,9 @@ public class PowerTests
     [Theory]
     [InlineData(ShipClass.Battlecruiser, 1100, 600, 1.15)]
     [InlineData(ShipClass.Dreadnought, 2800, 1500, 1.2)]
-    [InlineData(ShipClass.Titan, 6000, 3500, 2.6)]
-    [InlineData(ShipClass.Leviathan, 12000, 7000, 1.95)]
-    [InlineData(ShipClass.Colossus, 30000, 16000, 1.0)]
+    [InlineData(ShipClass.Titan, 6600, 3850, 2.6)]
+    [InlineData(ShipClass.Leviathan, 13800, 8000, 1.95)]
+    [InlineData(ShipClass.Colossus, 33000, 17500, 1.0)]
     [InlineData(ShipClass.Frigate, 600, 250, 1.0)]
     public void A_capital_class_is_its_table_times_its_power(ShipClass cls, double hull, double shield, double power)
     {

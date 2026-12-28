@@ -24,7 +24,7 @@ public static partial class Warships
         var def = Ships.Defs[cls];
         var half = def.Radius * 1.25;
         var seed = (int)cls * 7 + (int)f * 101 + 1;
-        var broad = cls is ShipClass.Titan or ShipClass.Leviathan or ShipClass.Colossus ? 0.42 : 1.04;
+        var broad = cls is ShipClass.Titan or ShipClass.Leviathan or ShipClass.Colossus ? 0.75 : 1.04;
         var s = new Slab(half * broad + 2, half * 1.16 + 3, Density(def.Radius), seed);
         Yard y = f switch
         {
@@ -339,52 +339,55 @@ public static partial class Warships
                     Nozzle(0.56 * h, 0.95 * h, 0.07 * h);
                     break;
                 case ShipClass.Titan:
-                    Wing(38, 92, 66, 62, 7);
-                    Flank(33, -6, 160, 14, 10);
-                    Prong(16, -150, -60, 7, 9);
-                    Main(-h, 182, 25, 0.5);
-                    foreach (var (w, a, b, z) in new[] { (17.0, -18.0, 84.0, 15.0), (12.0, -4.0, 72.0, 19.0) }) Plate(S.Rise(S.Box(0, a, b, w, 4), z, 2.5, Metal.Steel, 1.05), 9, 0.5);
-                    Bridge(0, 40, 9, 17, 21);
-                    Turret(0, 8, 4.5, 20, 3);
-                    foreach (var y in new[] { -85.0, -70.0 }) Turret(16, y, 3.2, 10);
-                    Lamps(23, -40, 175, 15);
-                    Nozzle(0, h, 8);
-                    Nozzle(16, 183, 6.5);
-                    Nozzle(33, 171, 8);
+                    Wing(76, 104, 122, 84, 10);
+                    Flank(62, -26, 186, 25, 17);
+                    Prong(31, -200, -62, 16, 15);
+                    Main(-h, 202, 50, 0.5);
+                    Regalia(h, 50, 62, 25);
+                    Citadel(-16, 88, 34, 28);
+                    Bridge(0, 40, 17, 25, 44);
+                    foreach (var y in new[] { -8.0, 74.0 }) Turret(29, y, 8, 26, 3);
+                    Lamps(46, -40, 190, 15);
+                    Nozzle(0, h, 15);
+                    Nozzle(32, 206, 12);
+                    Nozzle(62, 196, 15);
                     break;
                 case ShipClass.Leviathan:
-                    Wing(74, 120, 102, 88, 8);
-                    foreach (var y in new[] { -30.0, 30.0, 92.0, 150.0, 200.0 }) S.Rise(S.Box(42, y, y + 14, 22, 2), 8, 2, Metal.Dark, 1.1);
-                    Flank(62, -72, 214, 21, 14);
-                    Prong(22, -h, -90, 14, 13);
-                    S.Rise(S.Box(35, 14, 72, 17, 4), 13, 3);
-                    Main(-214, 246, 38, 0.55);
-                    foreach (var (w, a, b, z) in new[] { (22.0, 18.0, 74.0, 23.0), (15.0, 24.0, 70.0, 28.0) }) Plate(S.Rise(S.Box(0, a, b, w, 5), z, 3, Metal.Steel, 1.05), 11, 0.5);
-                    Bridge(0, 46, 11, 18, 30);
-                    Plate(S.Rise(S.Box(0, 150, 226, 20, 5), 22, 3, Metal.Steel, 0.95), 11, 0.7);
-                    Heart(0, 166, 9, 23);
-                    foreach (var y in new[] { 102.0, 118.0 }) Turret(20, y, 4.5, 20, 3);
-                    Lamps(35, -60, 230, 18);
-                    Nozzle(0, h - 3, 12);
-                    Nozzle(26, 252, 9);
-                    Nozzle(62, 226, 12);
+                    Wing(118, 130, 178, 118, 13);
+                    foreach (var y in new[] { -40.0, 20.0, 84.0, 150.0, 212.0 }) S.Rise(S.Box(70, y, y + 20, 34, 3), 11, 3, Metal.Dark, 1.1);
+                    Flank(100, -96, 246, 36, 24);
+                    Prong(38, -h, -96, 24, 21);
+                    S.Rise(S.Box(58, 14, 82, 26, 6), 20, 4);
+                    Main(-250, 280, 72, 0.55);
+                    Regalia(h, 72, 100, 36);
+                    Citadel(6, 88, 46, 40);
+                    Bridge(0, 48, 22, 30, 62);
+                    Plate(S.Rise(S.Box(0, 182, 252, 40, 9), 38, 5, Metal.Steel, 0.95), 13, 0.7);
+                    Heart(0, 192, 16, 40);
+                    foreach (var y in new[] { 112.0, 138.0 }) Turret(40, y, 9, 36, 3);
+                    Lamps(66, -70, 260, 18);
+                    Nozzle(0, h - 2, 21);
+                    Nozzle(45, 286, 16);
+                    Nozzle(100, 258, 21);
                     break;
                 case ShipClass.Colossus:
-                    foreach (var y in new[] { -110.0, -30.0, 50.0, 120.0, 190.0, 245.0 }) S.Rise(S.Box(54, y, y + 16, 24, 2), 9, 2.5, Metal.Dark, 1.1);
-                    Wing(92, 170, 122, 90, 9);
-                    Flank(80, -150, 268, 24, 17);
-                    Prong(47, -h, -70, 18, 16);
-                    Main(-232, 292, 42, 0.6);
-                    foreach (var (w, a, b, z) in new[] { (28.0, 82.0, 128.0, 27.0), (20.0, 88.0, 124.0, 33.0) }) Plate(S.Rise(S.Box(0, a, b, w, 6), z, 3.5, Metal.Steel, 1.05), 13, 0.5);
-                    Bridge(0, 106, 13, 16, 35);
-                    Plate(S.Rise(S.Box(0, -24, 56, 28, 8), 25, 4, Metal.Steel, 0.95), 13, 0.7);
-                    Heart(0, 14, 16, 26);
-                    Plate(S.Rise(S.Box(0, 208, 246, 26, 6), 25, 3, Metal.Steel, 1.0), 12, 0.7);
-                    foreach (var y in new[] { 158.0, 176.0 }) Turret(20, y, 5, 22, 3);
-                    foreach (var y in new[] { -195.0, -178.0 }) Turret(20, y, 5, 18, 3);
-                    Lamps(39, -120, 280, 20);
-                    Nozzle(16, h, 12);
-                    Nozzle(80, 279, 14);
+                    foreach (var y in new[] { -120.0, -36.0, 58.0, 140.0, 216.0, 280.0 }) S.Rise(S.Box(90, y, y + 24, 42, 3), 15, 4, Metal.Dark, 1.1);
+                    Wing(148, 190, 226, 126, 15);
+                    Flank(128, -180, 312, 42, 29);
+                    Prong(74, -h, -84, 31, 26);
+                    Main(-290, 344, 84, 0.6);
+                    Regalia(h, 84, 128, 42);
+                    Citadel(98, 150, 56, 47);
+                    Bridge(0, 122, 26, 28, 72);
+                    Plate(S.Rise(S.Box(0, -28, 66, 54, 14), 44, 6, Metal.Steel, 0.95), 15, 0.7);
+                    Heart(0, 18, 30, 46);
+                    Plate(S.Rise(S.Box(0, 240, 286, 50, 10), 44, 5, Metal.Steel, 1.0), 14, 0.7);
+                    foreach (var y in new[] { 188.0, 214.0 }) Turret(26, y, 10, 42, 3);
+                    foreach (var y in new[] { -232.0, -208.0 }) Turret(32, y, 10, 34, 3);
+                    Lamps(78, -130, 320, 20);
+                    Nozzle(29, h, 23);
+                    Nozzle(76, 352, 16);
+                    Nozzle(128, 326, 25);
                     break;
             }
         }
@@ -421,6 +424,14 @@ public static partial class Warships
             S.Color(S.Shape(true, (0.2 * h, -0.46 * h), (0.26 * h, -0.38 * h), (0.26 * h, -0.22 * h), (0.2 * h, -0.3 * h)));
             S.Color(S.Shape(true, (0.09 * h, -0.62 * h), (0.15 * h, -0.54 * h), (0.15 * h, -0.38 * h), (0.09 * h, -0.46 * h)));
         }
+
+        void Citadel(double from, double to, double w, double h)
+        {
+            foreach (var (k, trim, z) in new[] { (1.0, 0.0, 1.0), (0.76, 0.08, 1.25), (0.54, 0.16, 1.5) })
+                Plate(S.Rise(S.Box(0, from + (to - from) * trim, to - (to - from) * trim * 0.6, w * k, w * 0.2), h * z, w * 0.08, Metal.Steel, 1.0 + 0.06 * k), 10, 0.5);
+        }
+
+        protected abstract void Regalia(double h, double w, double flank, double pod);
 
         void Heart(double x, double y, double r, double z)
         {

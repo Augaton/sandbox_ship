@@ -32,7 +32,7 @@ public class CollisionTests
         IssueStop(w, [a.Id, b.Id]);
         Run(w, 1);
         // The two bows may touch, no more: they used to overlap by 84.
-        Expect.GreaterOrEqual(Dist(a, b), Bow(a) + Bow(b) - 10);
+        Expect.GreaterOrEqual(Dist(a, b), Bow(a) + Bow(b) - (a.Girth + b.Girth) * 0.1 - 1);
     }
 
     [Fact]
