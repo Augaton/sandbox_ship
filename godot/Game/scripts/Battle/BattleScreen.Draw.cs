@@ -379,7 +379,7 @@ public partial class BattleScreen
         foreach (var (rock, spin) in driftRocks) if (rect.HasPoint(rock.Position)) rock.Rotation += spin * (float)flow;
     }
 
-    static CanvasItem Sprite(string key, double scale, Color? tint)
+    static CanvasItem Sprite(string key, double scale, Color? tint, bool still = false)
     {
         CanvasItem s;
         if (Assets.Frames(key) > 1)
@@ -389,7 +389,7 @@ public partial class BattleScreen
             s = a;
         }
         else s = new Sprite2D { Texture = Assets.Plated(key) };
-        s.Material = Assets.Plate(key);
+        s.Material = Coat(s, key, still);
         ((Node2D)s).Scale = new Vector2((float)scale, (float)scale);
         if (tint is Color c) s.Modulate = c;
         return s;
@@ -397,6 +397,10 @@ public partial class BattleScreen
 
     /// <summary>Scale that gives the visible part of a layer its intended size on screen.</summary>
     static double LayerScale(Entity e, string key, double size) => e.Radius * 2 * size / Assets.OpaqueSize(key);
+
+    static Material? Coat(CanvasItem s, string key, bool still) => still || !Plating.Lease(s) ? Assets.PartPlate(key) : Assets.Plate(key);
+
+    static bool Steady(Entity e) => e.Kind == EntityKind.Hardpoint || Plating.Scarce && e.Kind == EntityKind.Ship && e.Size == SizeClass.Small;
 
     View CreateView(Entity e)
     {
@@ -417,18 +421,18 @@ public partial class BattleScreen
             foreach (var l in look.Layers)
                 shadow.AddChild(new Sprite2D
                 {
-                    Texture = Assets.Plated(l.Key), Material = Assets.Plate(l.Key), Position = new Vector2((float)(l.X * e.Radius), (float)(l.Y * e.Radius)),
+                    Texture = Assets.Plated(l.Key), Material = Assets.ShadowPlate(l.Key), Position = new Vector2((float)(l.X * e.Radius), (float)(l.Y * e.Radius)),
                     Scale = Vector2.One * (float)LayerScale(e, l.Key, l.Size),
                 });
             root.AddChild(shadow);
         }
-        var engine = look.Engine is string ek ? Sprite(ek, scale, null) : null;
+        var engine = look.Engine is string ek ? Sprite(ek, scale, null, Plating.Scarce) : null;
         if (engine is not null) root.AddChild(engine);
         var hull = new List<CanvasItem>();
         foreach (var l in look.Layers)
         {
             var key = l.Key;
-            var s = (Node2D)Sprite(key, LayerScale(e, key, l.Size), tint);
+            var s = (Node2D)Sprite(key, LayerScale(e, key, l.Size), tint, Steady(e));
             s.Position = new Vector2((float)(l.X * e.Radius), (float)(l.Y * e.Radius));
             root.AddChild(s);
             hull.Add(s);
