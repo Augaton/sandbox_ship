@@ -14,6 +14,15 @@ Les noms de faction Kla'ed, Nairan et Nautolan viennent des packs de Foozle. L'o
 version native montre aussi sa bannière (CC0, recadrée et ramenée à un pixel par pixel de
 dessin ; voir `godot/Game/assets/credits/LICENSE-foozle.txt`).
 
+## Portraits
+
+| Œuvre | Auteur | Licence | Lien |
+|---|---|---|---|
+| Maillage, formes et peaux de MakeHuman | Data Collection AB, Joel Palmius, Jonas Hauquier | CC0 | <http://www.makehumancommunity.org> |
+
+Les représentants de la diplomatie (`godot/Game/assets/envoys`) partent de ce maillage, transformé, habillé et
+rendu avec Blender par `godot/tools/envoys` ; le détail est dans `godot/Game/assets/credits/LICENSE-makehuman.txt`.
+
 ## Sons
 
 | Œuvre | Auteur | Licence | Lien |

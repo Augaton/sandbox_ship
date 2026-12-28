@@ -45,7 +45,7 @@ public partial class GalaxyHud
         return new Part($"scene:{r}:{f.AI is null}", () =>
         {
             lastWords = "";
-            var stage = Envoy.Live.Of(f.Race, Palette.Of(G, r), new Vector2I(960, 280), 0.19f);
+            var stage = Envoy.Live.Of(f.Race, Palette.Of(G, r), new Vector2I(960, 280));
             stage.Name = "stage";
             var over = Ignore(new MarginContainer());
             over.SetAnchorsPreset(Control.LayoutPreset.FullRect);
