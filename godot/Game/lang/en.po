@@ -13370,8 +13370,8 @@ msgid "Xyrr"
 msgstr "Xyrr"
 
 #: Sim/Data/Units.cs
-msgid "Vaisseaux construits 30 % plus vite et 15 % moins chers, coques −2 %. Vaisseau exclusif : Couveuse"
-msgstr "Ships built 30 % faster and 15 % cheaper, hulls −2 %. Exclusive ship: Broodship"
+msgid "Vaisseaux construits 30 % plus vite et 12 % moins chers, dégâts +7 %, coques −2 %. Vaisseau exclusif : Couveuse"
+msgstr "Ships built 30 % faster and 12 % cheaper, damage +7 %, hulls −2 %. Exclusive ship: Broodship"
 
 #: Sim/Data/Units.cs
 msgid "Mékhane"

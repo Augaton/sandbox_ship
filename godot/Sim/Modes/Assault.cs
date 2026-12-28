@@ -20,6 +20,7 @@ public static class Assault
     /// <summary>Seconds before the end when the attacking AI throws in everything it has.</summary>
     const double AllIn = 180;
 
+    const double DiscountShare = 0.5;
     static readonly (ShipClass Cls, int Count)[] Garrison =
         [(ShipClass.Frigate, 4), (ShipClass.Torpedo, 2), (ShipClass.Battlecruiser, 2), (ShipClass.Bulwark, 1)];
     // The opening clash mostly decides an assault between AIs, and it tips sharply: with 6
@@ -72,7 +73,7 @@ public static class Assault
             foreach (var (cls, n) in fleet)
             {
                 ships.Increase(cls, n);
-                f.Credits += n * (Ships.Defs[cls].Cost - Ships.Cost(cls, f.Race));
+                f.Credits += DiscountShare * n * (Ships.Defs[cls].Cost - Ships.Cost(cls, f.Race));
             }
             Battle.PlaceShips(world, new BattleSide { Side = f.Id, Ships = ships },
                 station.X + Math.Cos(toward) * 600, station.Y + Math.Sin(toward) * 600, toward);

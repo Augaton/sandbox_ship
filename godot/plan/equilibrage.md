@@ -516,3 +516,27 @@ Prix, puissances, traits de race et modes, réglés sur des mesures entre IA. En
   - Les duels d'une même race servent à comparer les atouts : une race qui gagne déjà avec un Titan presque intact (Mékhane) ne montre plus de gain contre les autres.
   - Le Titan coûte toujours 28 000 crédits et compte pour 17 500 au combat : l'atout n'entre pas dans cette valeur.
   - Les IA ne sortent pas de Titan en escarmouche : ses taux de victoire n'ont pas été remesurés. Pas mesuré non plus : Léviathan et Colosse, campagne, partie contre un joueur.
+- Titans des IA et huit races (2026-12-28, demande d'Augaton ; depuis `dev` 40dc56b).
+  - **Titans.** L'IA Normale ou Difficile dont l'armée vaut celle de l'ennemi met 75 % de son revenu de côté pour la station niveau 4, puis pour un Titan (`Ai.WantsCapital`). Station niveau 4 : 30 000 → 22 000, et le troisième niveau d'académie avec elle. Titan : 28 000 → 22 000, 240 → 150 s.
+    Escarmouche, graines 31001 à 31004 : 25 → 72 camps sur 448 sortent un Titan, à 61 → 53 min (médiane) ; niveau 4 dans 70 → 125 camps ; durée médiane 48 → 47 min.
+    Nouvelle IA d'un seul côté : 162 victoires contre 169 pour la référence, sur 336 parties, donc pas d'avantage mesuré. L'épargne sans condition d'armée affaiblissait l'IA (95 contre 121 sur 224) : écartée.
+  - **Races.** Nairan boucliers +40 → +50 % ; Nautolan régénération 1 → 0,7 % par seconde ; Orghast coques +27 → +24 %, vitesse −8 → −5 % ; Vahri dégâts +4 %, primes +90 → +60 % ; Aelith dégâts +5 → +8 % ; Xyrr prix −15 → −12 %, dégâts +7 %, coques −5 → −2 %, Couveuse 1 500 → 2 100. Kla'ed et Mékhane inchangés.
+  - **Assaut.** Une race aux vaisseaux moins chers reçoit en crédits la moitié de ce que sa flotte de départ aurait économisé. Armada : 9 → 8 frégates.
+  - **Mesures**, IA normales à deux, toutes les paires dans les deux sens, victoires en % :
+
+    | Mode | Graines | Parties | Kla'ed | Nairan | Nautolan | Orghast | Vahri | Aelith | Xyrr | Mékhane |
+    | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+    | Escarmouche, avant | 20001 à 20010 | 560 | 51 | 43 | 55 | 52 | 53 | 46 | 52 | 46 |
+    | Escarmouche, livré | 30001 à 30010 | 560 | 46 | 52 | 49 | 56 | 56 | 44 | 48 | 49 |
+    | Campagne, avant | 201 à 212 | 672 | 52 | 47 | 56 | 43 | 48 | 38 | 66 | 50 |
+    | Campagne, livré | 401 à 412 | 672 | 51 | 45 | 60 | 52 | 50 | 41 | 56 | 46 |
+    | Zones, avant | 20001 à 20015 | 840 | 53 | 65 | 59 | 44 | 51 | 37 | 41 | 50 |
+    | Zones, livré | 30001 à 30014 | 784 | 44 | 61 | 62 | 49 | 46 | 41 | 41 | 56 |
+    | Assaut, avant | 20001 à 20012 | 672 | 60 | 38 | 46 | 66 | 44 | 52 | 45 | 51 |
+    | Assaut, livré | 30001 à 30012 | 672 | 58 | 41 | 41 | 54 | 45 | 62 | 57 | 44 |
+
+    Bruit : environ 4 points. « Avant » et « livré » n'ont pas les mêmes graines. Campagne : petite galaxie à deux, indépendants, capitales fortifiées, dix minutes de paix. Assaut, victoires de la défense : 41 % dans les deux cas.
+  - **Régicide** (280 parties, graines 20001 à 20005), un pas avant le réglage des Xyrr : 46 / 40 / 53 / 53 / 50 / 61 / 44 / 51 → 41 / 51 / 50 / 56 / 64 / 47 / 47 / 43. Bruit : 6 points.
+  - **À surveiller.** Zones : pas mieux qu'avant, Nairan et Nautolan devant, Aelith et Xyrr derrière. Assaut : Aelith fortes, attaque favorisée. Campagne : Nautolan.
+  - Performances inchangées : 1,6 à 1,9 ms par pas avant, 1,5 à 1,6 après, dans la bataille de mesure (environ 1 600 entités). Protocole inchangé. Les rediffusions d'avant divergent.
+  - Pas mesuré : Survie, Convoi, Attrition, campagne à trois ou plus, partie contre un joueur.

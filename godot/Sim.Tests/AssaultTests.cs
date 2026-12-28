@@ -23,6 +23,20 @@ public class AssaultTests
         w.Entities.Where(e => e.Side == side && e.Kind == EntityKind.Ship && !e.Launched).Sum(e => Ships.UnitValue(e.Cls));
 
     [Fact]
+    public void A_race_with_cheaper_ships_starts_with_half_its_discount_in_credits()
+    {
+        double Credits(Faction attacker) => Scenario.CreateSkirmish(new SkirmishOptions
+        {
+            Mode = BattleMode.Assault, AssaultMinutes = 15, Seed = 5,
+            Slots = [new(Faction.Klaed, Faction.Klaed, Sim.Assault.Defenders), new(Fourth, attacker, Sim.Assault.Attackers)],
+        }).Factions[Fourth].Credits;
+        var list = 8 * Ships.Defs[ShipClass.Frigate].Cost + 4 * Ships.Defs[ShipClass.Torpedo].Cost + 4 * Ships.Defs[ShipClass.Bomber].Cost
+            + 2 * Ships.Defs[ShipClass.Support].Cost + 4 * Ships.Defs[ShipClass.Battlecruiser].Cost;
+        Assert.Equal(Credits(Faction.Klaed), Credits(Faction.Nairan));
+        Assert.InRange(Credits(Faction.Nautolan) - Credits(Faction.Klaed), list * 0.049, list * 0.051);
+    }
+
+    [Fact]
     public void The_defenders_hold_a_fortress_and_the_attackers_come_with_a_fleet()
     {
         var w = Assault();

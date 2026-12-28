@@ -104,7 +104,7 @@ Ce que font les vaisseaux, les pièces, les capacités, les structures et le ter
 - Station : quatrième niveau, plus solide à chaque niveau ; améliorations bien plus chères
   (4 000, 9 000, 18 000). L'IA épargne la moitié de son revenu pour le niveau suivant et attaque
   par vagues plus grosses : parties d'environ 24 min en médiane entre IA, jusqu'à près d'une heure.
-  Depuis le 2026-12-26 : 6 000, 14 000, 30 000 et 50 000 (entrée « Niveaux plus longs et tout plus cher » d'equilibrage.md).
+  Depuis le 2026-12-26 : 6 000, 14 000, 30 000 et 50 000 (entrée « Niveaux plus longs et tout plus cher » d'equilibrage.md), puis 22 000 pour le niveau 4 le 2026-12-28.
 - Les Errants sont une vraie faction, toujours neutre et non jouable : trait « Gardiens » (bouclier et
   coque ×1,2, vitesse ×0,8) et une flotte entière à eux (toutes les classes), forgée par `ShipForge`
   dans une palette bronze, or et turquoise.

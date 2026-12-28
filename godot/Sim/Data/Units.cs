@@ -164,8 +164,8 @@ public static class Factions
             Speed: 1.15, Damage: 1.04, Bounty: 1.6)),
         [Faction.Aelith] = new("Aelith", 0xf06aae, new("Cristal", "Portée des armes +15 %, dégâts +8 %. Bâtiment exclusif : Aiguille de cristal",
             Range: 1.15, Damage: 1.08, Building: BuildableType.Spire)),
-        [Faction.Xyrr] = new("Xyrr", 0xd4f05a, new("Essaim", "Vaisseaux construits 30 % plus vite et 15 % moins chers, coques −2 %. Vaisseau exclusif : Couveuse",
-            Hull: 0.98, Cost: 0.85, BuildTime: 0.7)),
+        [Faction.Xyrr] = new("Xyrr", 0xd4f05a, new("Essaim", "Vaisseaux construits 30 % plus vite et 12 % moins chers, dégâts +7 %, coques −2 %. Vaisseau exclusif : Couveuse",
+            Hull: 0.98, Damage: 1.07, Cost: 0.88, BuildTime: 0.7)),
         [Faction.Mekhane] = new("Mékhane", 0x9a6cf0, new("Synchronie", "Capacités rechargées 30 % plus vite, boucliers +30 %. Bâtiment exclusif : Relais",
             Shield: 1.3, Recharge: 0.7, Building: BuildableType.Relay)),
     };
@@ -599,7 +599,7 @@ public static class Ships
             Ability: AbilityId.Sprint, Squad: 3, Race: Faction.Vahri),
         [ShipClass.Brood] = new(ShipClass.Brood, "Couveuse", SizeClass.Medium,
             Hull: 750, Shield: 200, ShieldRegen: 4, Speed: 80, Accel: 70, TurnRate: 1.1, Radius: 30,
-            FromHangar: false, Cost: 1500, BuildTime: 26, MinStationLevel: 1,
+            FromHangar: false, Cost: 2100, BuildTime: 26, MinStationLevel: 1,
             Weapons: [Weapons.Flak],
             Hardpoints: [
                 new(HardpointRole.Hangar, 2, 0, Hull: 300, Radius: 9, Hangar: new([new(ShipClass.Fighter, 3)], Cap: 6, Interval: 18)),
