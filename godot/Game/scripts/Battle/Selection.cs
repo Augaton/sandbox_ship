@@ -4,6 +4,7 @@
 // are physical positions (ZQSD on AZERTY, WASD on QWERTY); Échap and the groups' digits stay.
 using Godot;
 using SandboxShip.Core;
+using SandboxShip.Render;
 using SandboxShip.Sim;
 using SandboxShip.Sim.Data;
 
@@ -249,11 +250,8 @@ public partial class Selection : Node
                 break;
             }
             case SpawnMode m:
-            {
-                var r = Sink.Send(new Command.Spawn(m.Faction, m.What, w.X, w.Y, random.NextDouble() * Math.Tau));
-                if (!r.Ok) scene.Hud.Toast(r.Reason);
+                Spawn(m, w.X, w.Y);
                 break;
-            }
             case DeployMode m:
                 CallIn(m, w.X, w.Y, shift);
                 break;
@@ -261,6 +259,18 @@ public partial class Selection : Node
                 return false;
         }
         return true;
+    }
+
+    async void Spawn(SpawnMode m, double x, double y)
+    {
+        if (!Assets.Ready(m.Faction))
+        {
+            scene.Hud.Toast($"{Factions.Defs[m.Faction].Name} : en préparation, placement dès que c'est prêt");
+            await Assets.Need([m.Faction]);
+            if (!GodotObject.IsInstanceValid(scene) || !scene.IsInsideTree() || scene.IsQueuedForDeletion()) return;
+        }
+        var r = Sink.Send(new Command.Spawn(m.Faction, m.What, x, y, random.NextDouble() * Math.Tau));
+        if (!r.Ok) scene.Hud.Toast(r.Reason);
     }
 
     /// <summary>A ship of the reserve, from its button: picked up to be dropped on the battlefield, or clicked there.</summary>
