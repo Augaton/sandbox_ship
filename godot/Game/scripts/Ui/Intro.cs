@@ -18,7 +18,7 @@ public partial class Intro : CanvasLayer
     ColorRect top = null!, bottom = null!;
     Tween? film, pulse;
     float unit = 1, matte;
-    bool loaded, passed, titled, named, over, due;
+    bool loaded, passed, titled, named, over;
 
     public Task Done => done.Task;
 
@@ -63,10 +63,10 @@ public partial class Intro : CanvasLayer
         mark.Position = new Vector2((size.X - mark.Size.X) / 2, size.Y * 0.36f - mark.Size.Y / 2);
         mark.PivotOffset = mark.Size / 2;
         Row(tagline, mark.Position.Y + mark.Size.Y + 2 * unit);
-        Row(prompt, size.Y * 0.885f);
-        Row(status, size.Y * 0.885f);
+        Row(prompt, size.Y * 0.585f);
+        Row(status, size.Y * 0.585f);
         bar.Size = new Vector2(260 * unit, Math.Max(2, 2 * unit));
-        bar.Position = new Vector2((size.X - bar.Size.X) / 2, size.Y * 0.885f - 12 * unit);
+        bar.Position = new Vector2((size.X - bar.Size.X) / 2, size.Y * 0.585f - 12 * unit);
 
         void Row(Control c, float y)
         {
@@ -100,14 +100,8 @@ public partial class Intro : CanvasLayer
         film.TweenCallback(Callable.From(() => ShowTitle(0.62f)));
         GetTree().CreateTimer(at - Lead).Timeout += () =>
         {
-            due = true;
-            Sails();
+            if (!over && IsInsideTree()) vista.Launch();
         };
-    }
-
-    void Sails()
-    {
-        if (due && loaded && !over && IsInsideTree()) vista.Launch();
     }
 
     readonly List<double> holds = [];
@@ -308,7 +302,6 @@ public partial class Intro : CanvasLayer
     public void Loaded()
     {
         loaded = true;
-        Sails();
         Invite();
         Settle();
     }

@@ -714,7 +714,8 @@ HUD, menus, écrans, codex, didacticiels, ergonomie, réglages graphiques, fonds
   - Mercenaires à droite des onglets ; héros dans la même grille que les vaisseaux.
   - Seul l'onglet ouvert est recalculé (10 fois par seconde) ; fermé, seules les files le sont.
 - Ouverture refaite (2026-12-28, demande « un truc plus de AAA ») : une seule scène continue au lieu de trois cartes sur fond noir.
-  - `Vista` : planète de nuit, villes allumées, soleil qui se lève et flotte nairane. Un seul shader plein écran ; sol, nébuleuse et étoiles sont calculés une fois dans des textures.
+  - `Vista` : planète de nuit, villes allumées, soleil qui se lève. Un seul shader plein écran ; sol, nébuleuse et étoiles sont calculés une fois dans des textures.
+  - Flotte (retour d'Augaton : les sprites aplatis étaient « moyens ») : quatre vaisseaux modélisés et rendus par Blender, vus de l'arrière, avec une image des moteurs à part ajoutée en lumière. `python3 godot/tools/fleet/ships.py DOSSIER flagship,cruiser,frigate,fighter 80 1` les refait (`bpy`, `numpy`, `scipy`, `pillow`) ; les `.webp` vont dans `Game/assets/fleet`. « Appuie sur une touche » est sous le titre, hors de leur route.
   - `Wordmark` : titre en métal, lettres tracées puis converties en champ de distance, net à toute taille. Il remplace le logo en pixels dans l'ouverture, l'écran de chargement et l'accueil. `boot.png` garde l'ancien.
   - `Credits` : une seule liste de noms pour l'ouverture et la page Crédits, dont les noms ouvrent leur page web.
   - Une touche pendant les noms mène au menu dès que le jeu est chargé ; sans touche, le titre attend « Appuie sur une touche ». `--intro` passe seul au menu.

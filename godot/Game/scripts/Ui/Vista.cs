@@ -1,7 +1,6 @@
 using Godot;
 using SandboxShip.Core;
 using SandboxShip.Render;
-using SandboxShip.Sim.Data;
 
 namespace SandboxShip.Ui;
 
@@ -118,31 +117,23 @@ public partial class Vista : Control
         }
         """;
 
-    sealed class Hull(Node2D node, double x, double back, double speed, float size, IReadOnlyList<Vector3> nozzles)
-    {
-        public readonly Node2D Node = node;
-        public readonly double X = x, Back = back, Speed = speed;
-        public readonly float Size = size;
-        public readonly IReadOnlyList<Vector3> Nozzles = nozzles;
-        public float K, Alpha;
-        public Vector2 At;
-    }
+    sealed record Hull(Node2D Node, Sprite2D Fire, Vector2 Lane, float Lead, float Size);
 
-    static readonly (ShipClass Class, double X, double Back)[] formation =
+    static readonly (string Ship, float X, float Y, float Lead, float Size, bool Flip)[] formation =
     [
-        (ShipClass.Titan, 0.5, 0), (ShipClass.Dreadnought, -1.45, 0.55), (ShipClass.Dreadnought, 2.15, 0.8),
-        (ShipClass.Battlecruiser, -0.55, 1.6), (ShipClass.Battlecruiser, 1.55, 1.9), (ShipClass.Frigate, -2.3, 1.7), (ShipClass.Frigate, 3.0, 2.1),
-        (ShipClass.Frigate, 0.45, 2.7), (ShipClass.Fighter, -1.0, -0.5), (ShipClass.Fighter, -0.72, -0.8), (ShipClass.Fighter, -1.28, -0.8),
-        (ShipClass.Fighter, 1.55, -0.4), (ShipClass.Fighter, 1.83, -0.7), (ShipClass.Fighter, 1.27, -0.7),
+        ("frigate", -0.62f, 0.03f, 2.3f, 0.36f, true), ("frigate", 0.75f, 0.04f, 2.1f, 0.36f, false),
+        ("cruiser", 0.88f, 0.1f, 1.5f, 0.66f, false), ("cruiser", -0.78f, 0.13f, 1.4f, 0.66f, true),
+        ("fighter", -0.36f, 0.02f, 1.3f, 0.14f, true), ("fighter", -0.27f, 0.05f, 1.22f, 0.14f, true), ("fighter", -0.45f, 0.055f, 1.2f, 0.14f, true),
+        ("flagship", 0.13f, 0.14f, 1, 1.12f, false),
+        ("frigate", -0.5f, 0.27f, 0.92f, 0.36f, true), ("fighter", 0.62f, 0.2f, 0.88f, 0.14f, false), ("fighter", 0.72f, 0.23f, 0.84f, 0.14f, false),
     ];
 
-    const float Flat = 0.44f;
+    const double Near = 0.7, Pace = 0.135, Far = 9, Again = 23;
 
     readonly ColorRect sky = new() { MouseFilter = MouseFilterEnum.Ignore };
     readonly ShaderMaterial look = Cosmos.Material(SkyCode);
     readonly Node2D fleet = new();
-    readonly Node2D fires = new() { Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } };
-    readonly GlowBatch glows = new();
+    readonly CanvasItemMaterial add = new() { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
     readonly List<Hull> hulls = [];
     double sailed, drift;
 
@@ -152,7 +143,7 @@ public partial class Vista : Control
         set
         {
             look.SetShaderParameter("bright", value);
-            fleet.Modulate = fires.Modulate = new Color(value, value, value);
+            fleet.Modulate = new Color(value, value, value);
         }
     }
 
@@ -172,9 +163,7 @@ public partial class Vista : Control
         sky.Material = look;
         sky.SetAnchorsPreset(LayoutPreset.FullRect);
         AddChild(sky);
-        AddChild(fires);
         AddChild(fleet);
-        fires.Draw += Burn;
         Resized += Fit;
         Fit();
     }
@@ -184,20 +173,19 @@ public partial class Vista : Control
     public void Launch()
     {
         if (hulls.Count > 0 || Settings.Current.ReduceMotion) return;
-        foreach (var (cls, x, back) in formation)
+        foreach (var (ship, x, y, lead, size, flip) in formation)
         {
-            var art = Assets.ShipLook(Faction.Nairan, cls);
-            var key = art.Layers[0].Key;
-            var node = new Node2D { Material = Assets.Plate(key), Visible = false };
-            node.Draw += () => ShipArt.Draw(node, Faction.Nairan, cls, Vector2.Zero, 1, -Math.PI / 2);
+            Sprite2D Part(string file, Material? material) => new()
+            {
+                Texture = GD.Load<Texture2D>($"res://assets/fleet/{file}.webp"), FlipH = flip, Material = material, TextureFilter = TextureFilterEnum.LinearWithMipmaps,
+            };
+            var node = new Node2D { Visible = false };
+            var fire = Part($"{ship}-light", add);
+            node.AddChild(Part(ship, null));
+            node.AddChild(fire);
             fleet.AddChild(node);
-            var unit = (float)(Ships.Defs[cls].Radius * 2 * art.Layers[0].Size / Assets.OpaqueSize(key));
-            var frame = new Vector2(Assets.FrameWidth(key) ?? 0, Assets.FrameHeight(key) ?? 0) / 2;
-            var nozzles = art.Engine is { } e && Assets.FlameOf(e) is { } flame
-                ? flame.Nozzles.Select(n => new Vector3(((float)n.X - frame.X) * unit, (flame.Top - frame.Y) * unit, (float)n.W * unit)).ToList() : [];
-            hulls.Add(new Hull(node, x, back, 1, (float)Ships.Defs[cls].Radius, nozzles));
+            hulls.Add(new Hull(node, fire, new Vector2(x, y), lead, size));
         }
-        foreach (var h in hulls.OrderBy(h => h.Size)) fleet.MoveChild(h.Node, -1);
     }
 
     public override void _Process(double delta)
@@ -205,47 +193,21 @@ public partial class Vista : Control
         if (!Settings.Current.ReduceMotion) drift += delta;
         look.SetShaderParameter("drift", drift);
         if (hulls.Count == 0) return;
-        sailed += delta;
-        if (hulls.TrueForAll(h => h.Alpha <= 0) && sailed > 6) sailed = -4;
-        var goal = new Vector2(Size.X / 2 + 0.36f * Size.Y, 0.8f * Size.Y);
-        foreach (var h in hulls)
+        sailed = (sailed + delta) % Again;
+        var goal = new Vector2(Size.X / 2 + 0.375f * Size.Y, 0.79f * Size.Y);
+        for (var i = 0; i < hulls.Count; i++)
         {
-            var z = 0.55 + (sailed * 0.36 - h.Back * 0.5) * (1 + Math.Max(0, sailed - h.Back) * 0.07);
-            h.Node.Visible = z > 0.42;
-            if (!h.Node.Visible)
-            {
-                h.Alpha = 0;
-                continue;
-            }
-            var near = (float)(1 / z);
-            h.K = near * Size.Y / 330;
-            h.At = goal + new Vector2((float)(h.X - 0.5) * 0.52f - 0.16f, 0.42f) * near * Size.Y;
-            h.Alpha = (float)Math.Clamp((9 - z) / 3, 0, 1);
-            var shade = Mathf.Lerp(0.72f, 0.34f, Math.Clamp((float)(z - 1) / 5, 0, 1));
-            h.Node.Position = h.At;
-            h.Node.Scale = new Vector2(h.K, h.K * Flat);
-            h.Node.Modulate = new Color(shade * 0.95f, shade, shade * 1.15f, h.Alpha);
+            var h = hulls[i];
+            var z = (float)(Near * h.Lead * Math.Exp(Pace * sailed));
+            var sway = new Vector2(MathF.Sin((float)sailed * 0.7f + i * 1.9f), MathF.Cos((float)sailed * 0.9f + i * 2.3f)) * 0.004f;
+            var alpha = Math.Clamp(((float)Far - z) / 4, 0, 1) * Math.Clamp((float)(Again - sailed), 0, 1);
+            h.Node.Visible = alpha > 0;
+            var climb = new Vector2(0, 0.9f * MathF.Exp(-1.5f * (float)sailed));
+            h.Node.Position = goal + (h.Lane + sway + climb) * Size.Y / z;
+            h.Node.Scale = Vector2.One * (h.Size * Size.Y / z / h.Fire.Texture.GetWidth());
+            var haze = Math.Clamp((z - 1) / 7, 0, 1);
+            h.Node.Modulate = new Color(0.78f - 0.14f * haze, 0.82f - 0.12f * haze, 0.92f - 0.05f * haze, alpha);
+            h.Fire.SelfModulate = Colors.White with { A = 0.86f + 0.14f * MathF.Sin((float)sailed * 23 + i * 2.1f) * MathF.Sin((float)sailed * 9 + i) };
         }
-        fires.QueueRedraw();
-    }
-
-    void Burn()
-    {
-        foreach (var h in hulls)
-        {
-            if (h.Alpha <= 0) continue;
-            for (var i = 0; i < h.Nozzles.Count; i++)
-            {
-                var n = h.Nozzles[i];
-                var flick = 0.88f + 0.12f * MathF.Sin((float)sailed * 31 + i * 2.1f + h.Size);
-                var at = h.At + new Vector2(n.X * h.K, n.Y * h.K * Flat);
-                var wide = Math.Max(n.Z * h.K * 0.8f, 1.6f);
-                var tail = at + new Vector2(0, wide * 7 * flick);
-                glows.Band(at, tail, wide, new Color(0.35f, 0.65f, 1, 0.75f * h.Alpha), new Color(0.2f, 0.4f, 1, 0));
-                glows.Spot(at, wide * 4.2f * flick, new Color(0.3f, 0.6f, 1, 0.7f * h.Alpha));
-                glows.Spot(at, wide * 1.2f, new Color(0.9f, 0.97f, 1, 0.95f * h.Alpha));
-            }
-        }
-        glows.Flush(fires);
     }
 }
