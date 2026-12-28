@@ -12764,14 +12764,6 @@ msgid "Coques"
 msgstr "Hulls"
 
 #: Game/scripts/Ui/Hud.Selection.cs
-msgid "Puis clic où viser : le vaisseau le plus proche tire. Maj + clic : encore un autre ; Ctrl + clic : tous ensemble."
-msgstr "Then click where to aim: the nearest ship fires. Shift + click: one more; Ctrl + click: all together."
-
-#: Game/scripts/Ui/Hud.Selection.cs
-msgid "Puis clic sur un ennemi : le vaisseau le plus proche s'en charge. Maj + clic : encore un autre ; Ctrl + clic : tous ensemble."
-msgstr "Then click an enemy: the nearest ship sees to it. Shift + click: one more; Ctrl + click: all together."
-
-#: Game/scripts/Ui/Hud.Selection.cs
 msgid "Tous les vaisseaux sélectionnés s'en servent."
 msgstr "Every selected ship uses it."
 
@@ -12848,13 +12840,41 @@ msgid "Alt + 1 à 9"
 msgstr "Alt + 1 to 9"
 
 #: Game/scripts/Ui/Controls.cs
-msgid "Une seule capacité, par son numéro dans le panneau de sélection : le vaisseau le mieux placé s'en sert (Maj : tous)"
-msgstr "A single ability, by its number in the selection panel: the best placed ship uses it (Shift: all)"
-
-#: Game/scripts/Ui/Controls.cs
 msgid "Clic droit sur une capacité"
 msgstr "Right-click an ability"
 
 #: Game/scripts/Ui/Controls.cs
 msgid "La garder à la main, ou la laisser automatique"
 msgstr "Keep it by hand, or let it go by itself"
+
+#: Game/scripts/Ui/Controls.cs
+msgid "Une seule capacité, par son numéro dans le panneau de sélection : le vaisseau le mieux placé s'en sert (Maj : tous). Une deuxième fois : tirer sous le curseur"
+msgstr "A single ability, by its number in the selection panel: the best placed ship uses it (Shift: all). A second time: fire under the cursor"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Plus de détails"
+msgstr "More details"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Moins de détails"
+msgstr "Fewer details"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Montre le rang, les pièces et l'état de la sélection"
+msgstr "Shows the selection's rank, parts and state"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Libère la vue : ne garde que l'essentiel"
+msgstr "Frees the view: keeps only the essentials"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Choisir la doctrine d'élite"
+msgstr "Choose the elite doctrine"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Puis clic où viser, ou la même touche une deuxième fois : le vaisseau le plus proche tire. Maj + clic : encore un autre ; Ctrl + clic : tous ensemble."
+msgstr "Then click where to aim, or press the same key again: the nearest ship fires. Shift + click: one more; Ctrl + click: all together."
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Puis clic sur un ennemi, ou la même touche une deuxième fois au-dessus de lui : le vaisseau le plus proche s'en charge. Maj + clic : encore un autre ; Ctrl + clic : tous ensemble."
+msgstr "Then click an enemy, or press the same key again over it: the nearest ship takes care of it. Shift + click: one more; Ctrl + click: all together."

@@ -761,6 +761,12 @@ public partial class Selection : Node
 
     public void UseAbilities(AbilityId? only = null)
     {
+        if (Mode is AbilityMode aiming && (only ?? aiming.Id) == aiming.Id)
+        {
+            if (PointerOver) ModeClick(Hover, Input.IsKeyPressed(Key.Shift), Slop);
+            else SetMode(new SelectMode());
+            return;
+        }
         var ships = Wielders();
         var row = only is AbilityId one ? [one] : AbilityRow();
         var ready = row.Where(id => ships.Exists(s => CanCast(s, id))).ToList();

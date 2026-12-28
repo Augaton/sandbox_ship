@@ -87,7 +87,7 @@ The main battle controls; all of them are in the game, Options, "Controls" tab:
 | Right click on the minimap | Send the selection there, or set the station's rally point there |
 | F then click | Attack-move: engages everything on the way |
 | E | Abilities of the selected ships |
-| Alt + 1 to 9 | A single ability, by its number in the panel (Shift: all ships together) |
+| Alt + 1 to 9 | A single ability, by its number in the panel (Shift: all ships together); a second time, fire under the cursor |
 | Right-click an ability | Keep it by hand, or let it go by itself |
 | P | Fly the selected ship |
 | B | Open or fold the production |

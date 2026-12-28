@@ -19,6 +19,41 @@ public partial class Hud
     /// <summary>The panel's command buttons (classes of a mixed selection, stances, orders): a line of four fits its width.</summary>
     const int CommandFont = 15, CommandHeight = 30;
 
+    bool Folded(List<Entity> ents) => !Settings.Current.SelectionDetails && Foldable(ents);
+
+    bool Foldable(List<Entity> ents) => ents.Count > 0 && ents.All(e => e.Side == Player && e.Kind == EntityKind.Ship && !e.Pod);
+
+    void ToggleDetails()
+    {
+        Settings.Current.SelectionDetails = !Settings.Current.SelectionDetails;
+        Settings.Current.Save();
+        timer = 0;
+    }
+
+    Button FoldButton()
+    {
+        var b = Button("", ToggleDetails, "", 24);
+        b.AddThemeFontSizeOverride("font_size", 12);
+        b.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        return b;
+    }
+
+    static void PaintFold(Button b)
+    {
+        var folded = !Settings.Current.SelectionDetails;
+        b.Text = folded ? "Plus de détails" : "Moins de détails";
+        b.TooltipText = folded ? "Montre le rang, les pièces et l'état de la sélection" : "Libère la vue : ne garde que l'essentiel";
+    }
+
+    List<Part> Essentials(List<Entity> ents)
+    {
+        List<Part> parts = [];
+        if (Undecided(ents).Count > 0) parts.Add(new Part("choose-doctrine", () => CommandButton("Choisir la doctrine d'élite", ToggleDetails, "")));
+        if (ents.Count == 1) parts.Add(TextPart(ents[0].Pilot is not null ? "Piloté" : Doing(ents[0]), Palette.Muted, 13));
+        else parts.Add(States(ents));
+        return parts;
+    }
+
     /// <summary>
     /// What is selected, from the top: what it is, its hull and shields, its ability (what it does and
     /// whether it is ready, the "automatic" box under it), its state, then the stances and the orders.
@@ -41,7 +76,7 @@ public partial class Hud
         }
         else if (ents.Count == 1)
         {
-            parts = Describe(ents[0]);
+            parts = Folded(ents) ? [Title(Names.EntityName(ents[0]), ents[0].Rank, true), .. FleetGauges(ents), .. Essentials(ents)] : Describe(ents[0]);
         }
         else
         {
@@ -53,11 +88,11 @@ public partial class Hud
                 if (i >= 0) counts[i] = counts[i] with { N = counts[i].N + 1, E = e.Rank > counts[i].E.Rank ? e : counts[i].E };
                 else counts.Add((e.Type, 1, e));
             }
-            parts = [Title($"{ents.Count} unités"), Chips(counts), .. FleetGauges(ents), .. DoctrineParts(ents), .. GroupUpgrade(ents), States(ents)];
+            parts = [Title($"{ents.Count} unités", 0, Foldable(ents)), Chips(counts), .. FleetGauges(ents), .. Folded(ents) ? Essentials(ents) : [.. DoctrineParts(ents), .. GroupUpgrade(ents), States(ents)]];
         }
         var groups = AbilityGroups(ents);
         Sync(selection, parts);
-        Sync(detail, AbilityDetail(groups));
+        Sync(detail, AbilityDetail(groups, Folded(ents)));
         detail.Visible = detail.GetChildCount() > 0;
         Sync(commands, [.. AbilityTiles(groups), .. OrderParts(ents)]);
         commands.Visible = commands.GetChildCount() > 0;
@@ -152,8 +187,8 @@ public partial class Hud
         }
         if (maxHull <= 0) return [];
         var parts = new List<Part> { GapPart(6) };
-        if (maxShield > 0) parts.Add(GaugePart("Boucliers", Math.Floor(shield), Js.Round(maxShield), Palette.Shield));
-        parts.Add(GaugePart("Coques", Math.Ceiling(hull), Js.Round(maxHull), HullColor(hull / maxHull)));
+        if (maxShield > 0) parts.Add(GaugePart(ents.Count > 1 ? "Boucliers" : "Bouclier", Math.Floor(shield), Js.Round(maxShield), Palette.Shield));
+        parts.Add(GaugePart(ents.Count > 1 ? "Coques" : "Coque", Math.Ceiling(hull), Js.Round(maxHull), HullColor(hull / maxHull)));
         parts.Add(GapPart(2));
         return parts;
     }
@@ -170,13 +205,18 @@ public partial class Hud
     };
 
     /// <summary>The panel's title, a veteran's insignia right after it (none below rank 1).</summary>
-    Part Title(string text, int rank = 0) => new("title", () =>
+    Part Title(string text, int rank = 0, bool fold = false) => new(fold ? "title:fold" : "title", () =>
     {
         var m = Ignore(new MarginContainer());
         m.AddThemeConstantOverride("margin_bottom", 6);
         var row = Row(8);
         row.AddChild(Text("", bold: true, wrap: true));
         row.AddChild(new InsigniaIcon(0, 20));
+        if (fold)
+        {
+            row.AddChild(Ignore(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill }));
+            row.AddChild(FoldButton());
+        }
         m.AddChild(row);
         return m;
     }, n =>
@@ -186,9 +226,10 @@ public partial class Hud
         label.Text = text;
         // As wide as its text, wrapped past the panel's width less the insignia's: the insignia stays beside it.
         var width = Bold.GetStringSize(label.Tr(text), HorizontalAlignment.Left, -1, UiTheme.FontSize).X + 2;
-        var room = (selection.Size.X > 0 ? selection.Size.X : SideWidth - 20) - 28;
+        var room = (selection.Size.X > 0 ? selection.Size.X : SideWidth - 20) - (fold ? 160 : 28);
         label.CustomMinimumSize = new Vector2(Math.Min(width, room), 0);
         row.GetChild<InsigniaIcon>(1).Rank = rank;
+        if (fold) PaintFold(row.GetChild<Button>(3));
     });
 
     /// <summary>One button per class in a mixed selection, the insignia of its best veteran in its corner: a click keeps only that class.</summary>
@@ -284,7 +325,7 @@ public partial class Hud
     {
         if (e.Pod) return PodParts(e);
         var own = e.Side == Player;
-        var lines = new List<Part> { Title(Names.EntityName(e), e.Kind == EntityKind.Ship ? e.Rank : 0) };
+        var lines = new List<Part> { Title(Names.EntityName(e), e.Kind == EntityKind.Ship ? e.Rank : 0, Foldable([e])) };
         if (e.Hero is HeroId hero) lines.Add(TextPart($"{Heroes.Defs[hero].Title}, {Heroes.Defs[hero].Description}", Palette.Muted));
         lines.Add(TextPart(Factions.Defs[e.Race].Name + (own ? "" : $" ({Relation(e)})"), Palette.Muted));
         lines.Add(GapPart(4));
@@ -573,8 +614,8 @@ public partial class Hud
 
     static string HowTo(AbilityDef def) => def.Target switch
     {
-        AbilityTarget.Point => "Puis clic où viser : le vaisseau le plus proche tire. Maj + clic : encore un autre ; Ctrl + clic : tous ensemble.",
-        AbilityTarget.Enemy => "Puis clic sur un ennemi : le vaisseau le plus proche s'en charge. Maj + clic : encore un autre ; Ctrl + clic : tous ensemble.",
+        AbilityTarget.Point => "Puis clic où viser, ou la même touche une deuxième fois : le vaisseau le plus proche tire. Maj + clic : encore un autre ; Ctrl + clic : tous ensemble.",
+        AbilityTarget.Enemy => "Puis clic sur un ennemi, ou la même touche une deuxième fois au-dessus de lui : le vaisseau le plus proche s'en charge. Maj + clic : encore un autre ; Ctrl + clic : tous ensemble.",
         _ => def.Radius is null ? "Tous les vaisseaux sélectionnés s'en servent." : "Le vaisseau le mieux placé s'en sert. Maj : tous ensemble.",
     };
 
@@ -595,12 +636,12 @@ public partial class Hud
         timer = 0;
     }
 
-    List<Part> AbilityDetail(List<AbilityGroup> groups)
+    List<Part> AbilityDetail(List<AbilityGroup> groups, bool folded)
     {
         var id = scene.Controls.Mode is AbilityMode m ? m.Id : overTile;
         if (groups.Find(g => g.Id == id) is not { } a)
         {
-            if (groups.Count != 1) return [];
+            if (folded || groups.Count != 1) return [];
             a = groups[0];
         }
         var def = Abilities.Defs[a.Id];
