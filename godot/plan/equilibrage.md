@@ -489,6 +489,17 @@ Prix, puissances, traits de race et modes, réglés sur des mesures entre IA. En
     | 500 à 508, livré | 504 | 50 | 40 | 54 | 54 | 49 | 55 | 46 | 48 |
 
     Bruit : 7 points sur 224 parties, 4,5 sur 504. Les traits changent d'une ligne à l'autre ; les graines aussi à partir de la troisième.
-  - **Livré.** Orghast coques +20 %, vitesse −8 %, Mur-rempart 3 800 ; Vahri vitesse +15 %, primes +90 % ; Aelith portée +15 %, dégâts +7 % ; Xyrr construction −30 %, prix −15 %, coques −5 % ; Mékhane recharge −30 %, boucliers +30 %.
-  - **À surveiller.** Les Nairan à 40 % sur la dernière série (43 et 50 % sur les deux d'avant) : rien n'a changé chez eux.
-  - Pas mesuré : Zones, Assaut, Régicide, Survie, campagne, partie contre un joueur.
+  - **Premier réglage.** Orghast coques +20 %, vitesse −8 %, Mur-rempart 3 800 ; Vahri vitesse +15 %, primes +90 % ; Aelith portée +15 %, dégâts +7 % ; Xyrr construction −30 %, prix −15 %, coques −5 % ; Mékhane recharge −30 %, boucliers +30 %.
+  - **Nairan.** 40 % sur la dernière série, 49 % sur 98 parties neuves (graines 900 à 906) : le creux ne se confirme pas, rien de changé.
+  - **Orghast et Aelith, second réglage (même jour, demande « peaufiner et améliorer »).** Mesurés dans les autres modes, les Orghast ne gagnaient que 31 % de leurs parties en Zones (154), mais 67 % en Régicide (42) et 57 % à l'Assaut (140) ; les Aelith 62 à 64 % en Régicide et à l'Assaut (84 chacun).
+    Livré : Orghast coques +27 %, Mur-rempart 2 600 puis 4 800, que l'IA ne pose plus en Zones, amiral coque ×1,8 et bouclier ×1,4 ; Aelith dégâts +5 %, amirale bouclier ×1,6. Vahri, Xyrr et Mékhane inchangés.
+
+    | Mode, graines 4000 et suivantes | Parties | Kla'ed | Nairan | Nautolan | Orghast | Vahri | Aelith | Xyrr | Mékhane |
+    | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+    | Escarmouche | 280 | 60 | 43 | 47 | 63 | 41 | 49 | 49 | 47 |
+    | Zones | 336 | 50 | 63 | 55 | 45 | 44 | 51 | 35 | 57 |
+    | Assaut | 224 | 62 | 54 | 38 | 59 | 38 | 52 | 39 | 59 |
+
+    Bruit : 6 points en escarmouche, 5,5 en Zones, 6,7 à l'Assaut. Régicide, 84 parties par race, un pas avant la fin du réglage : Orghast 57 %, Aelith 54 % (avec dégâts +3 %). Orghast en escarmouche sur les deux séries d'avant (dégâts des Aelith à +7 %) : 47 et 50 %.
+  - **À surveiller.** Xyrr en Zones (35 % ici, 48 % sur 224 parties avant) et Orghast en escarmouche.
+  - Pas mesuré : Survie, Convoi, Attrition, campagne, partie contre un joueur.

@@ -307,14 +307,12 @@ public static partial class GalaxySnapshot
             p.Mines = Level(r);
             p.Platforms = Level(r);
             p.PlatformTier = Level(r);
-            p.Lab = Level(r);
-            p.RepairDock = Level(r);
-            p.IonCannon = Level(r);
-            p.Landmark = Math.Min(Level(r), 1);
-            p.StarLance = Level(r);
+            var single = r.ReadByte();
+            int Has(int bit) => (single & bit) != 0 ? 1 : 0;
+            (p.Lab, p.RepairDock, p.IonCannon) = (Has(HasLab), Has(HasDock), Has(HasCannon));
+            (p.Landmark, p.StarLance, p.Institute) = (Has(HasLandmark), Has(HasLance), Has(HasInstitute));
             if (p.StarLance > 0) p.LanceCharge = r.ReadSingle();
             p.Academy = Math.Min(Level(r), Galaxies.AcademyLevels);
-            p.Institute = Math.Min(Level(r), 1);
             if ((flags & Occupied) != 0) p.Occupation = new Occupation { Side = SideOf(r), Remaining = r.ReadSingle() };
         }
         p.Site = null;

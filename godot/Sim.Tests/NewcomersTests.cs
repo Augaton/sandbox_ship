@@ -82,6 +82,18 @@ public class NewcomersTests
     }
 
     [Fact]
+    public void The_reach_shown_is_the_reach_built()
+    {
+        foreach (var race in Factions.All)
+        {
+            var w = Battle(race);
+            foreach (var type in Buildables.All.Where(t => Buildables.Builds(race, t) && Buildables.Defs[t].Weapons.Count > 0 && Buildables.Defs[t].Zone is null && t != BuildableType.Relay))
+                Assert.Equal(Worlds.SpawnStructure(w, Me, type, 500, 500).Range, Buildables.Reach(race, type), 6);
+        }
+        Assert.Equal(Buildables.RelayRadius, Buildables.Reach(Faction.Mekhane, BuildableType.Relay));
+    }
+
+    [Fact]
     public void A_relay_speeds_up_the_recharge_of_friends_near_it_only()
     {
         var w = Battle(Faction.Mekhane);

@@ -39,8 +39,8 @@ seul contre l'IA ou jusqu'à six joueurs en réseau, par équipes.
 - **Huit races** jouables, chacune avec son style, son trait, trois héros et son exclusivité :
   - Kla'ed (armes +17 %) : Éperonneur ; Nairan (boucliers +40 %) : Croiseur furtif et Brouilleur ;
     Nautolan (coques qui se régénèrent) : Rempart ;
-  - Orghast (coques +20 %, plus lents) : le bâtiment Mur-rempart ; Vahri (plus rapides, primes +90 %) :
-    Intercepteur ; Aelith (portée +15 %, dégâts +7 %) : le bâtiment Aiguille de cristal ; Xyrr (vaisseaux
+  - Orghast (coques +27 %, plus lents) : le bâtiment Mur-rempart ; Vahri (plus rapides, primes +90 %) :
+    Intercepteur ; Aelith (portée +15 %, dégâts +5 %) : le bâtiment Aiguille de cristal ; Xyrr (vaisseaux
     plus vite construits et moins chers) : Couveuse ; Mékhane (capacités rechargées plus vite,
     boucliers +30 %) : le bâtiment Relais.
 

@@ -335,7 +335,7 @@ public static class Ai
             if (fleet >= 3 && Count(world, f, "repairDock") == 0 && AiRand(world) < 0.1) return new AIGoal(GoalKind.Structure, BuildableType.RepairDock);
             if (Count(world, f, "lab") == 0 && AiRand(world) < def.LabOdds) return new AIGoal(GoalKind.Structure, BuildableType.Lab);
             if (station.Level >= 3 && Count(world, f, "ionCannon") == 0 && AiRand(world) < 0.15) return new AIGoal(GoalKind.Structure, BuildableType.IonCannon);
-            if (Factions.Trait(f.Race).Building is BuildableType own && station.Level >= Buildables.Defs[own].MinStationLevel && fleet >= 2 && Count(world, f, Ids.Of(own)) < (own == BuildableType.Relay ? 1 : station.Level - Buildables.Defs[own].MinStationLevel + 1)
+            if (Factions.Trait(f.Race).Building is BuildableType own && (own != BuildableType.Wall || world.Mode.Kind != BattleMode.Zones) && station.Level >= Buildables.Defs[own].MinStationLevel && fleet >= 2 && Count(world, f, Ids.Of(own)) < (own == BuildableType.Relay ? 1 : station.Level - Buildables.Defs[own].MinStationLevel + 1)
                 && AiRand(world) < 0.15) return new AIGoal(GoalKind.Structure, own);
             // The endgame weapon, once most of its price is there: the rest is saved up while waiting.
             if (station.Level >= Buildables.Defs[BuildableType.StarLance].MinStationLevel && Count(world, f, "starLance") == 0 && fleet >= def.LanceFleet && f.Credits >= Buildables.Defs[BuildableType.StarLance].Cost * 0.8

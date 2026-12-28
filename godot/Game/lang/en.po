@@ -13088,8 +13088,8 @@ msgid "Orghast"
 msgstr "Orghast"
 
 #: Sim/Data/Units.cs
-msgid "Coques +20 %, vaisseaux 8 % plus lents. Bâtiment exclusif : Mur-rempart"
-msgstr "Hulls +20 %, ships 8 % slower. Exclusive building: Rampart wall"
+msgid "Coques +27 %, vaisseaux 8 % plus lents. Bâtiment exclusif : Mur-rempart"
+msgstr "Hulls +27 %, ships 8 % slower. Exclusive building: Rampart wall"
 
 #: Sim/Data/Units.cs
 msgid "Vahri"
@@ -13112,8 +13112,8 @@ msgid "Cristal"
 msgstr "Crystal"
 
 #: Sim/Data/Units.cs
-msgid "Portée des armes +15 %, dégâts +7 %. Bâtiment exclusif : Aiguille de cristal"
-msgstr "Weapon range +15 %, damage +7 %. Exclusive building: Crystal spire"
+msgid "Portée des armes +15 %, dégâts +5 %. Bâtiment exclusif : Aiguille de cristal"
+msgstr "Weapon range +15 %, damage +5 %. Exclusive building: Crystal spire"
 
 #: Sim/Data/Units.cs
 msgid "Xyrr"
@@ -13202,3 +13202,15 @@ msgstr "Every banner"
 #: Sim/Profile.cs
 msgid "Gagner une bataille avec chacune des huit races."
 msgstr "Win a battle with each of the eight races."
+
+#: Game/scripts/Ui/Codex.cs
+msgid "{0} cr, {1} s, station niveau {2}"
+msgstr "{0} cr, {1} s, level {2} station"
+
+#: Game/scripts/Ui/Codex.cs
+msgid "Exclusivité"
+msgstr "Exclusive"
+
+#: Game/scripts/Ui/Hud.cs
+msgid "Recharge des capacités"
+msgstr "Ability recharge"

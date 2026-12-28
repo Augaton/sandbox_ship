@@ -35,8 +35,8 @@ The screenshots show the game in French; it plays in English too (Options, Langu
 - **Eight playable races**, each with its look, its trait, three heroes and something of its own:
   - Kla'ed (weapons +17%): Rammer; Nairan (shields +40%): Stealth cruiser and Jammer; Nautolan
     (regenerating hulls): Bulwark;
-  - Orghast (hulls +20%, slower): the Rampart wall, a building; Vahri (faster, bounties +90%):
-    Interceptor; Aelith (range +15%, damage +7%): the Crystal spire, a building; Xyrr (ships built
+  - Orghast (hulls +27%, slower): the Rampart wall, a building; Vahri (faster, bounties +90%):
+    Interceptor; Aelith (range +15%, damage +5%): the Crystal spire, a building; Xyrr (ships built
     faster and cheaper): Broodship; Mekhane (abilities recharge faster, shields +30%): the Relay, a building.
 
   Exclusive ships can be hired as mercenaries, buildings cannot. The Errants, neutral, guard the raid sites.

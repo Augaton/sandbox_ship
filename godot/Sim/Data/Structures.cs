@@ -159,6 +159,15 @@ public static class Buildables
 
     public static readonly IReadOnlyList<BuildableType> All = Enum.GetValues<BuildableType>();
 
+    public static double Reach(Faction race, BuildableType type)
+    {
+        var def = Defs[type];
+        if (type == BuildableType.Relay) return RelayRadius;
+        if (def.Zone is double zone) return zone;
+        if (def.Repair is { } repair) return repair.Range;
+        return Weapons.MaxRange(def.Weapons) * Factions.Trait(race).Range;
+    }
+
     public static bool Builds(Faction race, BuildableType type) => Defs[type].Race is not Faction only || only == race;
 
     /// <summary>The ion cannon's bolt: it tears down shields, three times its damage.</summary>
@@ -225,9 +234,9 @@ public static class Buildables
         // striking anywhere on the map every four minutes. Bring it down to stop it.
         [BuildableType.StarLance] = new(BuildableType.StarLance, "Lance stellaire", Hull: 8000, Shield: 3000, ShieldRegen: 15, Radius: 52,
             Cost: 50000, BuildTime: 300, MinStationLevel: Station.SiegeLevel, Weapons: [], Ability: AbilityId.StarLance),
-        [BuildableType.Wall] = new(BuildableType.Wall, "Mur-rempart", Hull: 3800, Shield: 800, ShieldRegen: 8, Radius: 34,
+        [BuildableType.Wall] = new(BuildableType.Wall, "Mur-rempart", Hull: 2600, Shield: 600, ShieldRegen: 8, Radius: 34,
             Cost: 750, BuildTime: 28, MinStationLevel: 1, Weapons: [], NearMines: true,
-            Tiers: [new(1500, 45, 6800, 1400, MinStationLevel: 2)], Ability: AbilityId.Taunt, Race: Faction.Orghast),
+            Tiers: [new(1500, 45, 4800, 1000, MinStationLevel: 2)], Ability: AbilityId.Taunt, Race: Faction.Orghast),
         [BuildableType.Spire] = new(BuildableType.Spire, "Aiguille de cristal", Hull: 1100, Shield: 500, ShieldRegen: 6, Radius: 26,
             Cost: 1300, BuildTime: 32, MinStationLevel: 2, Weapons: [Weapons.Beam with { Range = 700, Damage = 26 }],
             Tiers: [new(2400, 55, 1600, 750, [Weapons.Beam with { Range = 800, Damage = 40 }], MinStationLevel: 3)], Race: Faction.Aelith),

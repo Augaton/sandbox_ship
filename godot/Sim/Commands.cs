@@ -464,7 +464,6 @@ public static partial class Commands
 
     static bool Hero(HeroId id) => Heroes.Defs.ContainsKey(id);
 
-    /// <summary>Places a unit or structure of a race for the sandbox, on that race's own side; refused once the battle is full.</summary>
     public static Side? SeatFor(World world, Faction race)
     {
         Side own = race;
@@ -480,6 +479,7 @@ public static partial class Commands
         return own;
     }
 
+    /// <summary>Places a unit or structure of a race for the sandbox, on that race's own side; refused once the battle is full.</summary>
     static Result Spawn(World world, Faction race, string what, double x, double y, double angle)
     {
         if (world.Entities.Count >= MaxEntities) return Result.Fail($"Limite de {MaxEntities} éléments atteinte");

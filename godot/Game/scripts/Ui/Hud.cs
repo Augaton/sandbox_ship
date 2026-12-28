@@ -1053,14 +1053,15 @@ public partial class Hud : CanvasLayer
     }
 
     /// <summary>A building's figures at its first level, a line each, for its button's tooltip. Each word is translated before they are joined.</summary>
-    static string BuildingFigures(BuildableDef def)
+    public static string BuildingFigures(BuildableDef def, Faction race)
     {
         var lines = new List<string> { $"{Lang.T("Coque")} : {N(def.Hull)}" };
         if (def.Shield > 0) lines.Add($"{Lang.T("Bouclier")} : {N(def.Shield)}");
         if (def.Income > 0) lines.Add($"{Lang.T("Revenu")} : +{N(def.Income)} cr/s");
-        if (def.Weapons.Count > 0) lines.Add($"{Lang.T("Portée")} : {N(Weapons.MaxRange(def.Weapons))}");
+        if (def.Weapons.Count > 0) lines.Add($"{Lang.T("Portée")} : {N(Js.Round(Weapons.MaxRange(def.Weapons) * Factions.Trait(race).Range))}");
         if (def.Repair is { } repair) lines.Add($"{Lang.T("Réparation")} : {N(repair.Rate)} /s, {Lang.T("Portée")} {N(repair.Range)}");
         if (def.Zone is double zone) lines.Add($"{Lang.T("Zone")} : {N(zone)}");
+        if (def.Id == BuildableType.Relay) lines.Add($"{Lang.T("Zone")} : {N(Buildables.RelayRadius)}, {Lang.T("Recharge des capacités")} +{N(Js.Round((Buildables.RelayPace - 1) * 100))} %");
         return "\n" + string.Join("\n", lines);
     }
 
@@ -1170,7 +1171,7 @@ public partial class Hud : CanvasLayer
             var r = (station?.Level ?? 1) < def.MinStationLevel ? Result.Fail(Locked[def.MinStationLevel])
                 : f.Credits < cost ? Result.Fail("Crédits insuffisants")
                 : Result.OK;
-            SetButton(b, r, Detail(1, (int)type, (int)cost, cost, def.BuildTime), before: Lang.T(Names.BuildingRole(type)) + "\n", after: BuildingFigures(def));
+            SetButton(b, r, Detail(1, (int)type, (int)cost, cost, def.BuildTime), before: Lang.T(Names.BuildingRole(type)) + "\n", after: BuildingFigures(def, f.Race));
             RefreshTier(type);
         }
         var next = station is not null && station.Level < Station.Levels.Count ? Station.Levels[station.Level] : null;
