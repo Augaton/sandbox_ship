@@ -55,8 +55,8 @@ public static class ModeScenes
         [
             Planet(170, 430, 1.5f, 0), Planet(390, 220, 0.9f, 1), Planet(450, 580, 0.8f, 2), Planet(660, 380, 1.1f, 3),
             Planet(800, 130, 0.8f, 4), Planet(880, 590, 0.9f, 2), Planet(1010, 330, 0.8f, 3), Planet(1240, 190, 1.5f, 5),
-            Planet(1200, 500, 0.9f, 1), Ship(You, Frigate, 540, 308, 121), Ship(You, Fighter, 500, 262, 121), Ship(You, Fighter, 478, 300, 121),
-            Ship(Foe, Frigate, 1056, 540, 254), Ship(Foe, Fighter, 1104, 506, 254), Ship(Foe, Fighter, 1112, 548, 254),
+            Planet(1200, 500, 0.9f, 1), Ship(You, Frigate, 530, 304, 121, 1.25f), Ship(You, Fighter, 500, 252, 121, 1.25f), Ship(You, Fighter, 468, 306, 121, 1.25f),
+            Ship(Foe, Frigate, 1030, 548, 254, 1.25f), Ship(Foe, Fighter, 1080, 505, 254, 1.25f), Ship(Foe, Fighter, 1096, 562, 254, 1.25f),
         ],
         [
             Lane(170, 430, 390, 220), Lane(170, 430, 450, 580), Lane(390, 220, 660, 380), Lane(450, 580, 660, 380), Lane(390, 220, 800, 130),
@@ -73,7 +73,7 @@ public static class ModeScenes
             Ship(You, Battlecruiser, 370, 565, 80), Ship(You, Fighter, 650, 150, 100), Ship(You, Fighter, 690, 205, 100),
             Ship(You, Fighter, 640, 250, 100), Ship(You, Bomber, 655, 470, 80), Ship(You, Bomber, 620, 530, 80), Ship(Foe, Dreadnought, 920, 330, 270),
             Ship(Foe, Frigate, 880, 190, 264), Ship(Foe, Frigate, 890, 480, 276), Ship(Foe, Battlecruiser, 1020, 110, 262),
-            Ship(Foe, Fighter, 770, 290, 268), Ship(Foe, Fighter, 780, 350, 268), Ship(Foe, Bomber, 780, 430, 280), Ship(Foe, Bomber, 800, 550, 285),
+            Ship(Foe, Fighter, 722, 262, 268), Ship(Foe, Fighter, 736, 372, 268), Ship(Foe, Bomber, 780, 430, 280), Ship(Foe, Bomber, 800, 550, 285),
         ],
         [
             Shot(You, 548, 345, 690, 338), Shot(You, 530, 190, 620, 190), Shot(You, 528, 500, 600, 494), Shot(Foe, 850, 326, 745, 322),
@@ -83,8 +83,8 @@ public static class ModeScenes
 
     static ModeScene Waves() => new(
         [
-            Base(You, 4, 700, 340, 1.25f), Ship(You, Frigate, 780, 119, 20), Ship(You, Frigate, 927, 279, 75), Ship(You, Battlecruiser, 893, 475, 125),
-            Ship(You, Frigate, 700, 575, 180), Ship(You, Frigate, 507, 475, 235), Ship(You, Battlecruiser, 479, 260, 290),
+            Base(You, 4, 700, 340, 1.25f), Ship(You, Frigate, 780, 119, 20), Ship(You, Frigate, 927, 279, 75), Ship(You, Battlecruiser, 925, 500, 125),
+            Ship(You, Frigate, 700, 575, 180), Ship(You, Frigate, 507, 475, 235), Ship(You, Battlecruiser, 452, 236, 290),
             Ship(Wild, Dreadnought, 1215, 350, 270), Ship(Wild, Frigate, 1115, 220, 262), Ship(Wild, Frigate, 1050, 545, 285),
             Ship(Wild, Fighter, 1035, 280, 265), Ship(Wild, Fighter, 1025, 420, 275), Ship(Wild, Battlecruiser, 165, 130, 112),
             Ship(Wild, Frigate, 290, 90, 118), Ship(Wild, Frigate, 170, 270, 100), Ship(Wild, Fighter, 330, 185, 112),
@@ -92,7 +92,7 @@ public static class ModeScenes
             Ship(Wild, Fighter, 330, 630, 55), Ship(Wild, Fighter, 760, 20, 184), Ship(Wild, Fighter, 690, -6, 180), Ship(Wild, Bomber, 830, -10, 190),
         ],
         [
-            Route(Wild, 985, 350, 955, 349), Route(Wild, 395, 215, 430, 232), Route(Wild, 395, 510, 432, 490), Route(Wild, 748, 62, 744, 92),
+            Route(Wild, 985, 350, 955, 349), Route(Wild, 395, 510, 432, 490), Route(Wild, 748, 62, 744, 92),
         ],
         [Tag("Ta station", 700, 664, You), Tag($"Un boss toutes les {Survival.BossEvery} vagues", 1262, 478, Wild), Tag("Vague", 165, 28, Wild)]);
 
@@ -130,13 +130,13 @@ public static class ModeScenes
     static ModeScene Flagships() => new(
         [
             Ship(You, Dreadnought, 400, 410, 72, 2.4f), Ship(Foe, Dreadnought, 1010, 260, 252, 2.4f), Ship(You, Frigate, 300, 240, 75),
-            Ship(You, Frigate, 470, 600, 68), Ship(You, Bulwark, 590, 440, 72), Ship(You, Bulwark, 560, 250, 72), Ship(You, Fighter, 690, 360, 72),
-            Ship(You, Fighter, 670, 500, 72), Ship(You, Support, 230, 470, 72), Ship(Foe, Frigate, 1205, 400, 255), Ship(Foe, Frigate, 930, 80, 248),
-            Ship(Foe, Bulwark, 820, 240, 252), Ship(Foe, Bulwark, 850, 430, 252), Ship(Foe, Fighter, 740, 200, 252),
-            Ship(Foe, Support, 1215, 235, 252),
+            Ship(You, Frigate, 470, 600, 68), Ship(You, Bulwark, 645, 425, 72), Ship(You, Bulwark, 590, 235, 72), Ship(You, Fighter, 735, 330, 72),
+            Ship(You, Fighter, 700, 545, 72), Ship(You, Support, 170, 470, 72), Ship(Foe, Frigate, 1205, 400, 255), Ship(Foe, Frigate, 930, 80, 248),
+            Ship(Foe, Bulwark, 775, 180, 252), Ship(Foe, Bulwark, 845, 440, 252), Ship(Foe, Fighter, 690, 90, 252),
+            Ship(Foe, Support, 1245, 200, 252),
         ],
         [
-            Crown(You, 400, 268), Crown(Foe, 1010, 112),
+            Crown(You, 385, 268), Crown(Foe, 1010, 112), Shot(You, 700, 340, 850, 280), Shot(You, 740, 420, 800, 435), Shot(Foe, 700, 205, 640, 232), Shot(Foe, 770, 465, 700, 440),
         ],
         [Tag("Ton vaisseau amiral", 235, 580, You), Tag("L'amiral ennemi", 1050, 430, Foe)]);
 
@@ -182,7 +182,7 @@ public static class ModeScenes
             Streak(You, 110, 200, 215, 200), Streak(You, 110, 480, 215, 480), Streak(Foe, 1290, 200, 1185, 200), Streak(Foe, 1290, 480, 1185, 480),
             Shot(You, 596, 250, 690, 252), Shot(You, 596, 430, 680, 428), Shot(Foe, 804, 256, 730, 262), Shot(Foe, 804, 424, 735, 420),
         ],
-        [Tag("Renforts, chaque minute", 250, 560, You), Tag("Les mêmes en face", 1150, 560, Foe)]);
+        [Tag("Renforts, chaque minute", 220, 588, You), Tag("Les mêmes en face", 1180, 588, Foe)]);
 
     static ModeScene Sandbox() => new(
         [
@@ -211,7 +211,7 @@ public static class ModeScenes
     public static ModeScene FirstCampaign() => new(
         [
             Planet(230, 440, 2, 0), Planet(560, 220, 1.4f, 1), Planet(900, 440, 1.4f, 3), Planet(1190, 220, 2, 5),
-            Ship(You, Frigate, 390, 333, 56), Ship(You, Fighter, 338, 340, 56), Ship(You, Fighter, 362, 376, 56),
+            Ship(You, Frigate, 390, 333, 56, 1.25f), Ship(You, Fighter, 330, 340, 56, 1.25f), Ship(You, Fighter, 366, 390, 56, 1.25f),
         ],
         [
             Lane(230, 440, 560, 220), Lane(560, 220, 900, 440), Lane(900, 440, 1190, 220), Ring(You, 230, 440, 108), Ring(Foe, 1190, 220, 108),
