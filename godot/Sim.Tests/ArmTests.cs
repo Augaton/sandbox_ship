@@ -70,6 +70,13 @@ public class ArmTests
         Assert.Null(ArmSystem.Mount(w, SpawnShip(w, Faction.Errant, ShipClass.Colossus, 1000, 1000)));
     }
 
+    [Theory, InlineData(ShipClass.Titan), InlineData(ShipClass.Leviathan), InlineData(ShipClass.Colossus)]
+    public void Each_race_carries_its_arm_somewhere_else(ShipClass cls)
+    {
+        var places = Factions.All.Select(f => Arms.SlotOf(f, cls)!).Select(s => (s.X, s.Y)).ToList();
+        Assert.Equal(places.Count, places.Distinct().Count());
+    }
+
     [Theory, MemberData(nameof(Strikers))]
     public void Every_arm_hurts_what_it_is_aimed_at(Faction race)
     {

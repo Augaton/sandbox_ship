@@ -34,12 +34,12 @@ public partial class BattleScreen
     {
         if (World.Strikes.Count == 0) swarms.Clear();
         foreach (var s in World.Strikes)
-            if (s.Kind == StrikeKind.Arm && s.Mount is int mount && !Loosed(s)) armAims[mount] = (Math.Atan2(s.Y2 - s.Y, s.X2 - s.X), Seconds + ArmHold);
+            if (s.Kind == StrikeKind.Arm && s.Mount is int mount && Arms.Turns(s.Arm) && !Loosed(s)) armAims[mount] = (Math.Atan2(s.Y2 - s.Y, s.X2 - s.X), Seconds + ArmHold);
     }
 
     float ArmFacing(Entity e, float now, double delta)
     {
-        var rest = e.Angle;
+        var rest = e.Angle + Arms.Rest(e.Race);
         if (armAims.TryGetValue(e.Id, out var aim))
         {
             if (Seconds < aim.Until) rest = aim.Angle;
@@ -55,7 +55,7 @@ public partial class BattleScreen
         return new Vector2((float)(x + (tx - x) / d * radius * 2.4), (float)(y + (ty - y) / d * radius * 2.4));
     }
 
-    Vector2 MuzzleOf(Strike s) => Muzzle(s.X, s.Y, s.X2, s.Y2, World.Entities.Get(s.Mount)?.Radius ?? 34);
+    Vector2 MuzzleOf(Strike s) => !Arms.Turns(s.Arm) ? new Vector2((float)s.X, (float)s.Y) : Muzzle(s.X, s.Y, s.X2, s.Y2, World.Entities.Get(s.Mount)?.Radius ?? 34);
 
     bool Crosses(double x, double y, double x2, double y2, double pad) =>
         ViewRect().Grow((float)pad).Intersects(new Rect2((float)Math.Min(x, x2), (float)Math.Min(y, y2), (float)Math.Abs(x2 - x) + 1, (float)Math.Abs(y2 - y) + 1));
@@ -107,7 +107,7 @@ public partial class BattleScreen
         Cables(g, z);
         foreach (var e in World.Entities)
         {
-            if (e.Kind != EntityKind.Ship || !Arms.Slots.ContainsKey(e.Cls) || Running(e, AbilityId.Aegis).Amp is not (> 0 and var amp) || !CanSee(e)) continue;
+            if (e.Kind != EntityKind.Ship || !Arms.Carries(e.Cls) || Running(e, AbilityId.Aegis).Amp is not (> 0 and var amp) || !CanSee(e)) continue;
             var r = Abilities.Defs[AbilityId.Aegis].Radius!.Value;
             if (!Crosses(e.X - r, e.Y - r, e.X + r, e.Y + r, 0)) continue;
             var blue = ArmColor(AbilityId.Aegis);

@@ -43,7 +43,7 @@ seul contre l'IA ou jusqu'à six joueurs en réseau, par équipes.
     Intercepteur ; Aelith (portée +15 %, dégâts +5 %) : le bâtiment Aiguille de cristal ; Xyrr (vaisseaux
     plus vite construits et moins chers) : Couveuse ; Mékhane (capacités rechargées plus vite,
     boucliers +30 %) : le bâtiment Relais.
-  - Titan, Léviathan et Colosse portent sur le flanc l'atout de leur race, puissant, lent à recharger et
+  - Titan, Léviathan et Colosse portent l'atout de leur race, chacune à sa place sur la coque, puissant, lent à recharger et
     destructible : canon géant, bouclier de flotte, dard siphon, catapulte à astéroïdes, harpon, prisme,
     nuée de moustiques ou escadre d'intercepteurs.
 

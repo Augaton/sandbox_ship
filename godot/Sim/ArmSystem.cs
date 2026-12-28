@@ -7,7 +7,7 @@ public static class ArmSystem
 {
     public static Entity? Mount(World world, Entity ship)
     {
-        if (ship.Kind != EntityKind.Ship || !Arms.Slots.ContainsKey(ship.Cls)) return null;
+        if (ship.Kind != EntityKind.Ship || !Arms.Carries(ship.Cls)) return null;
         foreach (var part in ChildrenOf(world, ship.Id)) if (part.Type == Arms.Part && part.Hull > 0) return part;
         return null;
     }

@@ -507,12 +507,12 @@ Prix, puissances, traits de race et modes, réglés sur des mesures entre IA. En
 
   | | Kla'ed | Nairan | Nautolan | Orghast | Vahri | Aelith | Xyrr | Mékhane |
   | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-  | Même race, un seul camp a l'atout : score (60 graines) | 0,36 | 0,47 | 0,23 | 0,41 | 0,37 | 0,42 | 0,40 | 0,49 |
-  | Même race, un seul camp a l'atout : victoires | 86 % | 96 % | 75 % | 100 % | 90 % | 88 % | 91 % | 93 % |
+  | Même race, un seul camp a l'atout : score (60 graines) | 0,36 | 0,48 | 0,24 | 0,45 | 0,36 | 0,45 | 0,43 | 0,44 |
+  | Même race, un seul camp a l'atout : victoires | 86 % | 96 % | 81 % | 100 % | 88 % | 90 % | 96 % | 95 % |
   | Entre races, personne ne l'a (56 batailles) | −0,04 | 0,13 | 0,21 | 0,22 | −0,33 | −0,23 | −0,40 | 0,35 |
-  | Entre races, tout le monde l'a (112 batailles) | −0,02 | 0,15 | 0,17 | 0,38 | −0,28 | −0,17 | −0,46 | 0,24 |
+  | Entre races, tout le monde l'a (112 batailles) | 0,04 | 0,13 | 0,15 | 0,38 | −0,30 | −0,15 | −0,43 | 0,18 |
 
-  - Entre races, les atouts déplacent les scores de 0,16 au plus (Orghast +0,16, Mékhane −0,11). Les gros écarts viennent de cette composition de flotte et existaient sans eux.
+  - Entre races, les atouts déplacent les scores de 0,17 au plus (Orghast +0,16, Mékhane −0,17). Les gros écarts viennent de cette composition de flotte et existaient sans eux.
   - Les duels d'une même race servent à comparer les atouts : une race qui gagne déjà avec un Titan presque intact (Mékhane) ne montre plus de gain contre les autres.
   - Le Titan coûte toujours 28 000 crédits et compte pour 17 500 au combat : l'atout n'entre pas dans cette valeur.
   - Les IA ne sortent pas de Titan en escarmouche : ses taux de victoire n'ont pas été remesurés. Pas mesuré non plus : Léviathan et Colosse, campagne, partie contre un joueur.

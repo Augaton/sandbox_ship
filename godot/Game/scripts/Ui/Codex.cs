@@ -458,7 +458,7 @@ public partial class Codex : VBoxContainer
 
     static string ArmNote(ShipClass c)
     {
-        var note = "Monté sur le flanc : l'ennemi peut le détruire.";
+        var note = "Visible sur la coque : l'ennemi peut le détruire.";
         return Arms.Power(c) is > 1 and var power ? $"{Lang.T(note)} {Lang.T($"Sur ce vaisseau, effet ×{N(power)}.")}" : note;
     }
 

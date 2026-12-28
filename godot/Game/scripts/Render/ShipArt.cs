@@ -19,12 +19,12 @@ public static class ShipArt
     {
         var def = Ships.Defs[cls];
         var look = Assets.ShipLook(race, cls);
-        void Sprite(string key, double radius, double size, double x, double y, Color tint)
+        void Sprite(string key, double radius, double size, double x, double y, Color tint, double turn = 0)
         {
             var tex = g.Material is null ? Assets.Frame(key) : Assets.Plated(key);
             var s = (float)(radius * 2 * size / Assets.OpaqueSize(key) * k);
             // A sprite is drawn bow up: a quarter turn brings it to the right.
-            g.DrawSetTransform(at + new Vector2((float)(x * k), (float)(y * k)).Rotated((float)angle), (float)(angle + Math.PI / 2), new Vector2(s, s));
+            g.DrawSetTransform(at + new Vector2((float)(x * k), (float)(y * k)).Rotated((float)angle), (float)(angle + turn + Math.PI / 2), new Vector2(s, s));
             g.DrawTexture(tex, -tex.GetSize() / 2, tint with { A = alpha });
         }
         foreach (var l in look.Layers) Sprite(l.Key, def.Radius, l.Size, -l.Y * def.Radius, l.X * def.Radius, look.Tint ? Palette.Of(race) : Colors.White);
@@ -33,7 +33,7 @@ public static class ShipArt
         {
             var weapon = (slot.Weapons ?? Hardpoints.Defs[slot.Role].Weapons).FirstOrDefault();
             if (Assets.PartLook(race, slot.Role, weapon) is not { } part) continue;
-            Sprite(part.Layers[0].Key, slot.Radius ?? Hardpoints.Defs[slot.Role].Radius, part.Layers[0].Size, slot.X, slot.Y, Colors.White);
+            Sprite(part.Layers[0].Key, slot.Radius ?? Hardpoints.Defs[slot.Role].Radius, part.Layers[0].Size, slot.X, slot.Y, Colors.White, slot.Role == HardpointRole.Arm ? Arms.Rest(race) : 0);
         }
         g.DrawSetTransform(Vector2.Zero, 0, Vector2.One);
     }

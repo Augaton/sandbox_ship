@@ -450,7 +450,14 @@ public partial class BattleScreen : Node
     Entity Dress(Entity e, Faction race)
     {
         e.Race = race;
-        foreach (var part in World.Entities.Where(p => p.ParentId == e.Id)) part.Race = race;
+        foreach (var part in World.Entities.Where(p => p.ParentId == e.Id)) {
+            part.Race = race;
+            if (part.Type == Arms.Part && Arms.SlotOf(race, e.Cls) is { } slot) {
+                (part.Ox, part.Oy, part.Radius) = (slot.X, slot.Y, slot.Radius!.Value);
+                var (c, d) = (Math.Cos(e.Angle), Math.Sin(e.Angle));
+                (part.X, part.Y) = (e.X + slot.X * c - slot.Y * d, e.Y + slot.X * d + slot.Y * c);
+            }
+        }
         if (Arms.AbilityOf(race, e.Cls) is AbilityId arm) foreach (var a in e.Abilities) if (Arms.Is(a.Id)) a.Id = arm;
         return e;
     }
@@ -516,7 +523,7 @@ public partial class BattleScreen : Node
         for (var i = 0; i < Factions.All.Count; i++)
         {
             var race = Factions.All[i];
-            var (x, y) = (900.0 + i % 2 * 1900, 500.0 + i / 2 * 760);
+            var (x, y) = (1400.0 + i % 2 * 1900, 500.0 + i / 2 * 760);
             var ship = Dress(Worlds.SpawnShip(World, me, cls, x, y), race);
             var target = Worlds.SpawnShip(World, foe, ShipClass.Dreadnought, x + 780, y + 60, Math.PI);
             Worlds.SpawnShip(World, foe, ShipClass.Battlecruiser, x + 900, y - 130, Math.PI);
@@ -526,7 +533,7 @@ public partial class BattleScreen : Node
             foreach (var e in World.Entities) if (ArmSystem.OfWing(e)) (e.Race, e.CarrierId) = (race, null);
             Movement.IssueMove(World, World.Entities.Where(ArmSystem.OfWing).Select(e => e.Id).ToArray(), target.X, target.Y, true);
         }
-        CenterOn(1350, 880);
+        CenterOn(1850, 880);
     }
 
     /// <summary>

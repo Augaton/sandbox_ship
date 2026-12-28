@@ -13220,8 +13220,8 @@ msgid "Atout de race"
 msgstr "Racial asset"
 
 #: Game/scripts/Ui/Codex.cs
-msgid "Monté sur le flanc : l'ennemi peut le détruire."
-msgstr "Mounted on the flank: the enemy can destroy it."
+msgid "Visible sur la coque : l'ennemi peut le détruire."
+msgstr "Visible on the hull: the enemy can destroy it."
 
 #: Game/scripts/Ui/Codex.cs
 msgid "Sur ce vaisseau, effet ×{0}."

@@ -445,7 +445,7 @@ public partial class BattleScreen
         var view = new View
         {
             Root = root, Engine = engine, Look = look, Scale = scale, Level = e.Level, ShipPart = e.Kind == EntityKind.Hardpoint && parent?.Kind == EntityKind.Ship,
-            Arm = e.Type == Arms.Part, Rotation = e.Type == Arms.Part ? (float)(e.Angle + Facing) : 0, Gun = gun, Spin = look.Spin, Rig = rig, Shadow = shadow,
+            Arm = e.Type == Arms.Part, Rotation = e.Type == Arms.Part ? (float)(e.Angle + Arms.Rest(e.Race) + Facing) : 0, Gun = gun, Spin = look.Spin, Rig = rig, Shadow = shadow,
         };
         view.Hull.AddRange(hull);
         view.Wear.Seed = (float)(e.Id * 0.618034 % 1);
