@@ -10,12 +10,11 @@ public sealed class ToastStack
 {
     /// <summary>How long a message and an alert stay, then how long they fade, in milliseconds.</summary>
     const double Life = 2200, AlertLife = 4500, Fading = 400;
-    const int Most = 4;
     /// <summary>A long message wraps past this width, in pixels, rather than run under a panel.</summary>
     readonly float widest;
-    readonly int size, padX, padY;
+    readonly int size, padX, padY, most;
 
-    public ToastStack(bool compact = false) => (widest, size, padX, padY) = compact ? (330, 13, 8, 3) : (520, UiTheme.FontSize, 12, 6);
+    public ToastStack(bool compact = false) => (widest, size, padX, padY, most) = compact ? (330, 13, 8, 3, 2) : (520, UiTheme.FontSize, 12, 6, 4);
 
     readonly Dictionary<Control, (double Fade, double End, string Text, int Count, Label Label)> times = [];
 
@@ -52,7 +51,7 @@ public sealed class ToastStack
         if (see is not null) row.AddChild(HudKit.Button("Voir", see, $"{Bindings.Label(Bindings.LastAlert)} : aller à la dernière alerte", size < UiTheme.FontSize ? 26 : 32));
         else t.MouseFilter = Control.MouseFilterEnum.Ignore;
         Box.AddChild(t);
-        while (Box.GetChildCount() > Most) Remove(Box.GetChild<Control>(0));
+        while (Box.GetChildCount() > most) Remove(Box.GetChild<Control>(0));
         times[t] = (now + stay, now + stay + Fading, text, 1, label);
     }
 

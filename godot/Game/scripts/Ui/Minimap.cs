@@ -30,7 +30,7 @@ public partial class Minimap : Control
     public Minimap(BattleScreen scene)
     {
         this.scene = scene;
-        CustomMinimumSize = new Vector2(168, 112);
+        CustomMinimumSize = new Vector2(150, 100);
         MouseFilter = MouseFilterEnum.Stop;
         MouseDefaultCursorShape = CursorShape.Cross;
         ClipContents = true;
@@ -75,7 +75,7 @@ public partial class Minimap : Control
         var player = scene.Opts.Player;
         var sx = Size.X / w.Width;
         var sy = Size.Y / w.Height;
-        DrawRect(new Rect2(Vector2.Zero, Size), Palette.Bg);
+        DrawRect(new Rect2(Vector2.Zero, Size), Palette.Bg with { A = 0.65f });
         foreach (var f in w.Fields)
         {
             DrawCircle(new Vector2((float)(f.X * sx), (float)(f.Y * sy)), (float)Math.Max(2, f.Radius * sx), Palette.Line);

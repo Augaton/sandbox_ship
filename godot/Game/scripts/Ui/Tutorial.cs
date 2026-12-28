@@ -65,13 +65,13 @@ public partial class Tutorial : Guide
             // The key first: "Clic droit", as the list writes it, begins the sentence.
             Keyed("Attaquer", $"{Key("Déplacer, ou attaquer")} sur un ennemi : tes vaisseaux sélectionnés l'attaquent. Attaque-mouvement ({attackMove.First}, ou {attackMove.Last}) : ils engagent tout ce qu'ils croisent.",
                 () => Did.Contains("attack")),
-            Keyed("Postures", $"{Key("Posture suivante")} change la posture des vaisseaux sélectionnés : agressive, défensive, tenir la position ou passive. L'icône de la posture, dans le panneau de sélection, fait de même.",
+            Keyed("Postures", $"{Key("Posture suivante")} change la posture des vaisseaux sélectionnés : agressive, défensive, tenir la position ou passive. L'icône de la posture, qui apparaît quand tu passes la souris sur la sélection en bas, fait de même.",
                 () => Did.Contains("stance")),
             Keyed("Ordres", $"{Key("Patrouille")} : ils patrouillent, aller-retour. {guard.First}, ou {guard.Last} : ils le gardent. {Key("Ordre en file")} : l'ordre passe après ceux déjà donnés. Plus tard, l'artillerie pourra aussi bombarder une zone ({Key("Bombarder une zone")}).",
                 () => Did.Contains("orders")),
             // Abilities go off by themselves by default: the frigates' may be recharging from the attack, and the key
             // pressed then does the step all the same (TutorialBattle.TaughtByKey, seen in _UnhandledInput).
-            Keyed("Une capacité", $"Chaque vaisseau a une capacité, une icône du panneau de sélection : sélectionne une frégate et appuie sur {Key("Capacité")}. Tes vaisseaux s'en servent aussi seuls (bouton « Auto ») : elle est peut-être déjà en recharge.",
+            Keyed("Une capacité", $"Chaque vaisseau a une capacité, une icône en bas de l'écran : sélectionne une frégate et appuie sur {Key("Capacité")}. Tes vaisseaux s'en servent aussi seuls (bouton « Auto », au survol de la sélection) : elle est peut-être déjà en recharge.",
                 () => Did.Contains("ability")),
             Keyed("Un groupe", $"{Key("Créer un groupe")} garde la sélection sous un chiffre ; {Key("Rappeler un groupe")} la rappelle.",
                 () => scene.Controls.GroupSizes().Count > 0),

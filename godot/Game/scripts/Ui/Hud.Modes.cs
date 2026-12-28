@@ -75,7 +75,7 @@ public partial class Hud
     }
 
     /// <summary>How long the objective shows open at the start of a battle, in milliseconds: then it folds to its title.</summary>
-    const double ObjectiveLife = 9000;
+    const double ObjectiveLife = 6000;
 
     PanelContainer? objective;
     Label objectiveTitle = null!, objectiveText = null!;

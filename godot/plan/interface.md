@@ -727,6 +727,12 @@ HUD, menus, écrans, codex, didacticiels, ergonomie, réglages graphiques, fonds
   - Le bouton de niveau d'un bâtiment ne se montre que s'il ne manque que des crédits.
   - Surface couverte en 1280 × 720, objectif fermé : 14,6 → 4,2 % sans sélection, 33 → 13 % avec une flotte de sept classes, 35 → 14 % station ouverte (rectangles des panneaux mesurés sur les captures).
   - Coût de l'interface (`--start=stress`, un lancement chacun, même machine) : 0,89 → 0,95 ms production ouverte, 0,71 → 0,67 ms fermée : inchangé.
+- Interface de bataille encore réduite (2026-12-28, « Sa reste encore un peu envahissants ? »), à la suite de la précédente, dont les tailles ci-dessus sont dépassées.
+  - Sélection, réserve, crédits et production fermée sans cadre : seules les tuiles (32 px) restent, le vide entre elles laisse cliquer la carte.
+  - Ordres, posture et « Auto » n'apparaissent qu'au survol de la sélection, au-dessus, pour que rien ne bouge sous le pointeur. La doctrine à choisir allume « … ».
+  - Sa station sélectionnée : son nom et deux fines jauges, le reste dans « … ».
+  - Minicarte 150 × 100 et translucide, deux messages au plus, objectif 6 s.
+  - Surface couverte en 1280 × 720 : 2,8 % sans sélection, 5 % avec sept classes, 8 % station ouverte.
 - Ouverture refaite (2026-12-28, demande « un truc plus de AAA ») : une seule scène continue au lieu de trois cartes sur fond noir.
   - `Vista` : planète de nuit, villes allumées, soleil qui se lève. Un seul shader plein écran sur deux images précalculées, ciel 4096 × 2304 et sol 8192 × 2048, importées en BC7. Pour les refaire, depuis `godot/tools/opening` (`numba`, `numpy`, `scipy`, `pillow`) : `python3 sky.py ../../Game/assets/opening/sky.webp 4096 2 80` et `python3 ground.py ../../Game/assets/opening/planet.webp 8192`.
   - Pas de vaisseaux sur l'écran titre (choix d'Augaton).

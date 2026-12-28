@@ -5,7 +5,7 @@ namespace SandboxShip.Ui;
 
 public partial class HudTile : Button
 {
-    public const int Side = 36, Gap = 4;
+    public const int Side = 32, Gap = 3;
 
     public readonly record struct Look(string Key, string Count, int Wait, int Sweep, int Left, bool Armed, bool Manual = false, bool Off = false, int Done = 0);
 
@@ -62,7 +62,7 @@ public partial class HudTile : Button
         var ink = look.Off ? Palette.Muted : look.Armed ? Palette.Accent : tint;
         if (waiting) ink = ink.Lerp(UiTheme.Face, 0.62f);
         var center = new Vector2(Size.X / 2, Size.Y / 2 + (look.Key != "" || look.Count != "" ? 3 : 0));
-        if (path != "") Glyphs.Draw(this, path, center, look.Key != "" || look.Count != "" ? 20 : Math.Min(22, Size.Y - 6), ink, 1.5f);
+        if (path != "") Glyphs.Draw(this, path, center, look.Key != "" || look.Count != "" ? 18 : Math.Min(22, Size.Y - 6), ink, 1.5f);
         if (waiting)
         {
             Sweep(look.Sweep / 60f);

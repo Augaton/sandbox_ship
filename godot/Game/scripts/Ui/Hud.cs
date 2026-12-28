@@ -32,7 +32,7 @@ public partial class Hud : CanvasLayer
         }.Concat(Ships.All).Distinct().Where(c => !Ships.Defs[c].FromHangar && !Ships.Defs[c].Antique),
     ];
     const int ColumnWidth = 176, ColumnGap = 4, TileWidth = 46, TileHeight = 50, TierWidth = 40;
-    const int SideWidth = 304, DetailWidth = 360, BuildWidth = 420;
+    const int SideWidth = 350, DetailWidth = 360, BuildWidth = 420;
 
     readonly BattleScreen scene;
     readonly bool sandbox;
@@ -47,7 +47,7 @@ public partial class Hud : CanvasLayer
     HFlowContainer quickbar = null!, groupbar = null!;
     VBoxContainer center = null!;
     PanelContainer radar = null!;
-    bool selectionFramed;
+    bool? selectionFramed;
     /// <summary>The reserve: large hulls built and waiting to be dragged onto the battlefield; hidden while empty.</summary>
     PanelContainer reservePanel = null!;
     HFlowContainer reserveRow = null!;
@@ -58,7 +58,7 @@ public partial class Hud : CanvasLayer
     /// <summary>Whether a ship come into the reserve was announced already.</summary>
     bool reserveTold;
     ScrollContainer selectionScroll = null!;
-    VBoxContainer selection = null!, detail = null!, commands = null!;
+    VBoxContainer selection = null!, detail = null!, commands = null!, extras = null!;
     /// <summary>A production tab: its button and its name, what it shows, how many it has under way.</summary>
     sealed record TabParts(HudTile Button, string Label, Control Body, int Queued = 0, int Done = 0);
 
@@ -157,12 +157,10 @@ public partial class Hud : CanvasLayer
     void BuildTopbar()
     {
         var f = Factions.Defs[Race];
-        var bar = Plate(8, 3);
-        bar.Position = new Vector2(8, 8);
-        root.AddChild(bar);
         var row = Row(8);
+        row.Position = new Vector2(10, 6);
         row.CustomMinimumSize = new Vector2(0, 28);
-        bar.AddChild(row);
+        root.AddChild(row);
         var emblem = row.Add(Emblem(Player));
         emblem.MouseFilter = Control.MouseFilterEnum.Stop;
         emblem.TooltipText = $"{Lang.T(f.Name)}\n{Lang.T(f.Trait.Name)} : {Lang.T(f.Trait.Description)}";
@@ -174,6 +172,11 @@ public partial class Hud : CanvasLayer
             income = row.Add(Readout("", Palette.Muted, 13));
         }
         level = row.Add(Text("", Palette.Accent, 13));
+        foreach (var label in row.GetChildren().OfType<Label>())
+        {
+            label.AddThemeConstantOverride("outline_size", 5);
+            label.AddThemeColorOverride("font_outline_color", UiTheme.Ink);
+        }
 
         var tools = Row(4);
         tools.SetAnchorsPreset(Control.LayoutPreset.TopRight);
@@ -183,17 +186,18 @@ public partial class Hud : CanvasLayer
         root.AddChild(tools);
         if (campaign is not null && scene.Opts.Campaign is { NoRetreat: false } && scene.Opts.Campaign.Attacker == Player && scene.Opts.Net is not { Watching: true })
         {
-            tools.AddChild(Button("Retraite", scene.Retreat, "Les survivants regagnent la planète d'où ils venaient", 34));
+            tools.AddChild(Button("Retraite", scene.Retreat, "Les survivants regagnent la planète d'où ils venaient", 28));
         }
-        HudTile Tool(OrderGlyph glyph, Action act) => tools.Add(new HudTile(Glyphs.Of(glyph), Palette.Text, act).Sized(34, 34));
+        HudTile Tool(OrderGlyph glyph, Action act) => tools.Add(new HudTile(Glyphs.Of(glyph), Palette.Text, act).Sized(28, 28));
         objectiveButton = Tool(OrderGlyph.Goal, ToggleObjective);
         objectiveButton.TooltipText = "Objectif : le lire ou le replier";
         objectiveButton.Visible = false;
         pauseButton = Tool(OrderGlyph.Pause, scene.TogglePause);
         if (scene.Opts.Net is null)
         {
-            speedButton = tools.Add(Button("×1", () => StepSpeed(1), "Vitesse : clic, plus vite ; clic droit, moins vite", 34));
-            speedButton.CustomMinimumSize = new Vector2(48, 34);
+            speedButton = tools.Add(Button("×1", () => StepSpeed(1), "Vitesse : clic, plus vite ; clic droit, moins vite", 28));
+            speedButton.CustomMinimumSize = new Vector2(42, 28);
+            speedButton.AddThemeFontSizeOverride("font_size", 14);
             speedButton.GuiInput += ev =>
             {
                 if (ev is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right }) return;
@@ -250,7 +254,8 @@ public partial class Hud : CanvasLayer
         bar.AddChild(left);
         quickbar = Flow(4);
         left.AddChild(quickbar);
-        radar = Plate(6, 6);
+        radar = Plate(3, 3);
+        radar.AddThemeStyleboxOverride("panel", UiTheme.Cut(UiTheme.Ink with { A = 0.5f }, UiTheme.Steel, 0, 3, 3));
         minimap = new Minimap(scene);
         radar.AddChild(minimap);
         left.AddChild(radar);
@@ -262,7 +267,9 @@ public partial class Hud : CanvasLayer
         // Amber, the color of what is chosen, while something is selected; steel while nothing is.
         selectionPanel = Plate();
         center.AddChild(selectionPanel);
-        var inside = Column(6);
+        var inside = Column(HudTile.Gap);
+        extras = Column(0);
+        inside.AddChild(extras);
         selection = Column(0);
         selectionScroll = Scroll(selection);
         inside.AddChild(selectionScroll);
@@ -273,7 +280,8 @@ public partial class Hud : CanvasLayer
         groupbar = Flow(4);
         inside.AddChild(groupbar);
         selectionPanel.AddChild(inside);
-        reservePanel = Plate(6, 6);
+        reservePanel = Ignore(Plate());
+        reservePanel.AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
         reservePanel.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
         reservePanel.Visible = false;
         reserveRow = Flow(4);
@@ -549,6 +557,8 @@ public partial class Hud : CanvasLayer
             t.Body.Visible = key == tab && buildOpen;
         }
         foreach (var s in buildScrolls) s.Visible = buildOpen;
+        buildPanel.AddThemeStyleboxOverride("panel", buildOpen ? UiTheme.Cut(UiTheme.Ink, UiTheme.Steel, UiTheme.PlateCut, 8, 8) : new StyleBoxEmpty());
+        buildPanel.MouseFilter = buildOpen ? Control.MouseFilterEnum.Stop : Control.MouseFilterEnum.Ignore;
         buildPanel.CustomMinimumSize = new Vector2(buildOpen ? BuildWidth : 0, 0);
         pointedLine!.Visible = buildOpen;
         hireCheck!.Visible = buildOpen && tab == Tab.Ships;
@@ -655,7 +665,7 @@ public partial class Hud : CanvasLayer
         new((Faction)spawnFaction!.GetItemMetadata(spawnFaction.Selected).AsInt32(), spawnWhat!.GetItemMetadata(spawnWhat.Selected).AsString());
 
     /// <summary>Where the toasts start, under the top bar, on the left: the middle is the battle's.</summary>
-    const float ToastTop = 52;
+    const float ToastTop = 42;
 
     /// <summary>Toasts on the left, the piloting banner centered, the tooltip by the pointer: above the panels.</summary>
     void BuildOverlays()
@@ -742,6 +752,7 @@ public partial class Hud : CanvasLayer
         PlaceTip();
         toasts.Tick();
         FoldObjective();
+        PointSelection();
         var paused = scene.Paused && !menuPaused && modal is null;
         pauseBanner.Visible = paused;
         if (paused && pauseText.Text != PauseLine()) pauseText.Text = PauseLine();
@@ -772,7 +783,7 @@ public partial class Hud : CanvasLayer
         // The selection opens upwards over the reserve: as tall as what it shows, 56 % of the screen at most (a veteran's
         // rank with an ability, the stances and the orders, in 1280 × 800), and never up into the tutorial's card. Under
         // the scrolled area: the groups, the plate's margins (10 each), the reserve and the column's gap (6).
-        var under = (detail.Visible ? detail.GetCombinedMinimumSize().Y + 6 : 0) + (commands.Visible ? commands.GetCombinedMinimumSize().Y + 6 : 0) + (groupbar.Visible ? groupbar.Size.Y + 6 : 0) + 20 + (reservePanel.Visible ? reservePanel.Size.Y + 6 : 0) + 8;
+        var under = (extras.Visible ? extras.GetCombinedMinimumSize().Y + 6 : 0) + (detail.Visible ? detail.GetCombinedMinimumSize().Y + 6 : 0) + (commands.Visible ? commands.GetCombinedMinimumSize().Y + 6 : 0) + (groupbar.Visible ? groupbar.Size.Y + 6 : 0) + 20 + (reservePanel.Visible ? reservePanel.Size.Y + 6 : 0) + 8;
         var ceiling = top;
         if (objective is { Visible: true } goal && goal.GetGlobalRect() is var box && box.Position.X < selectionPanel.GetGlobalRect().End.X) ceiling = Math.Max(ceiling, box.End.Y + 8);
         Fit(selectionScroll, Math.Min(h * 0.56, h - under - ceiling));
@@ -934,7 +945,7 @@ public partial class Hud : CanvasLayer
             var held = armed == ship;
             parts.Add(new Part($"reserve:{ship.Cls}:{ship.Hero}", () =>
             {
-                var b = new HudTile(Assets.ShipIcon(Race, ship.Cls), () => { }).Sized(TileWidth, HudTile.Side + 4);
+                var b = new HudTile(Assets.ShipIcon(Race, ship.Cls), () => { }).Sized(TileWidth, HudTile.Side);
                 // A campaign fleet's veterans: the insignia of the next to come, on the corner of the ship's picture.
                 b.AddChild(new InsigniaIcon(0, 14) { Position = new Vector2(2, 1), Size = new Vector2(14, 14) });
                 b.ButtonDown += () => c.ArmDeploy(ship);
@@ -960,7 +971,7 @@ public partial class Hud : CanvasLayer
             }));
         }
         Sync(reserveRow, parts);
-        var wide = Math.Min(parts.Count * (TileWidth + 4) - 4, SideWidth - 12);
+        var wide = Math.Min(parts.Count * (TileWidth + 4) - 4, SideWidth);
         if (reserveRow.CustomMinimumSize.X != wide) reserveRow.CustomMinimumSize = new Vector2(wide, 0);
     }
 

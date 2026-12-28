@@ -13693,14 +13693,6 @@ msgstr "Mines bring in credits. Open \"Buildings\" at the bottom right, pick the
 msgid "Clique ta station, puis commande une frégate dans « Vaisseaux », en bas à droite. Une fois prête, elle attend en réserve, son icône en bas de l'écran."
 msgstr "Click your station, then order a frigate in \"Ships\", at the bottom right. Once ready, it waits in reserve, its icon at the bottom of the screen."
 
-#: Game/scripts/Ui/Tutorial.cs
-msgid "{0} change la posture des vaisseaux sélectionnés : agressive, défensive, tenir la position ou passive. L'icône de la posture, dans le panneau de sélection, fait de même."
-msgstr "{0} changes the stance of the selected ships: aggressive, defensive, hold position or passive. The stance icon in the selection panel does the same."
-
-#: Game/scripts/Ui/Tutorial.cs
-msgid "Chaque vaisseau a une capacité, une icône du panneau de sélection : sélectionne une frégate et appuie sur {0}. Tes vaisseaux s'en servent aussi seuls (bouton « Auto ») : elle est peut-être déjà en recharge."
-msgstr "Every ship has an ability, an icon in the selection panel: select a frigate and press {0}. Your ships also use theirs on their own (\"Auto\" button): it may already be recharging."
-
 #: Game/scripts/Ui/Hud.cs
 msgid "Maj + clic : 5 d'un coup. Clic droit : production en boucle."
 msgstr "Shift + click: 5 at once. Right click: production loop."
@@ -13708,3 +13700,11 @@ msgstr "Shift + click: 5 at once. Right click: production loop."
 #: Game/scripts/Ui/Hud.cs
 msgid "Mercenaire : livré en réserve à l'instant."
 msgstr "Mercenary: delivered to the reserve instantly."
+
+#: Game/scripts/Ui/Tutorial.cs
+msgid "{0} change la posture des vaisseaux sélectionnés : agressive, défensive, tenir la position ou passive. L'icône de la posture, qui apparaît quand tu passes la souris sur la sélection en bas, fait de même."
+msgstr "{0} changes the stance of the selected ships: aggressive, defensive, hold position or passive. The stance icon, which appears when the mouse is over the selection at the bottom, does the same."
+
+#: Game/scripts/Ui/Tutorial.cs
+msgid "Chaque vaisseau a une capacité, une icône en bas de l'écran : sélectionne une frégate et appuie sur {0}. Tes vaisseaux s'en servent aussi seuls (bouton « Auto », au survol de la sélection) : elle est peut-être déjà en recharge."
+msgstr "Every ship has an ability, an icon at the bottom of the screen: select a frigate and press {0}. Your ships also use theirs on their own (\"Auto\" button, shown when the mouse is over the selection): it may already be recharging."
