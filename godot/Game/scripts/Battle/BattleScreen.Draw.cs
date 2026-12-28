@@ -613,8 +613,24 @@ public partial class BattleScreen
         v.Root.Visible = shown;
     }
 
+    readonly HashSet<Faction> dressing = [];
+
+    async void Await(Faction race)
+    {
+        await Assets.Need([race]);
+        if (!IsInstanceValid(this) || !IsInsideTree() || IsQueuedForDeletion()) return;
+        dressing.Remove(race);
+        foreach (var (id, v) in views)
+        {
+            if (World.Entities.Get(id)?.Race != race) continue;
+            v.Root.QueueFree();
+            views.Remove(id);
+        }
+    }
+
     void SyncViews(double delta)
     {
+        foreach (var f in World.Factions.Values) if (!Assets.Ready(f.Race) && dressing.Add(f.Race)) Await(f.Race);
         var z = Zoom;
         var rect = ViewRect();
         var simple = z < LodSimple;

@@ -13710,3 +13710,11 @@ msgstr "Interceptor Wing"
 #: Sim/Data/Abilities.cs
 msgid "Lâche 12 intercepteurs d'élite qui foncent sur l'ennemi pendant 30 s."
 msgstr "Launches 12 elite interceptors that rush the enemy for 30 s."
+
+#: Game/scripts/Battle/Selection.cs
+msgid "{0} : en préparation, placement dès que c'est prêt"
+msgstr "{0}: getting ready, placed as soon as it is done"
+
+#: Game/scripts/Ui/Hud.cs
+msgid "Placer au clic (préparation…)"
+msgstr "Click to place (getting ready…)"

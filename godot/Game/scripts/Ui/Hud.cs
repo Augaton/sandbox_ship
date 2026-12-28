@@ -555,10 +555,9 @@ public partial class Hud : CanvasLayer
         faction.ItemSelected += async _ =>
         {
             var race = PickSpawn().Faction;
-            if (Assets.Ready(race)) return;
-            spawnButton!.Disabled = true;
+            spawnButton!.Text = Assets.Ready(race) ? "Placer au clic" : "Placer au clic (préparation…)";
             await Assets.Need([race]);
-            if (IsInstanceValid(this) && IsInstanceValid(spawnButton)) spawnButton.Disabled = false;
+            if (IsInstanceValid(this) && IsInstanceValid(spawnButton) && Assets.Ready(PickSpawn().Faction)) spawnButton.Text = "Placer au clic";
         };
         var what = new OptionButton { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 40) };
         void Item(string name, string value)

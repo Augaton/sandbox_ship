@@ -142,9 +142,10 @@ public class NewcomersTests
     {
         var w = Battle(Faction.Klaed, Faction.Nairan);
         w.SandboxTools = true;
-        foreach (var race in Newcomers.Take(3)) Assert.True(Commands.Apply(w, Me, new Command.Spawn(race, "frigate", 400, 400, 0)).Ok);
+        foreach (var race in Newcomers.Take(4)) Assert.True(Commands.Apply(w, Me, new Command.Spawn(race, "frigate", 400, 400, 0)).Ok);
+        Assert.Equal("Plus de camp libre pour cette race", Commands.Apply(w, Me, new Command.Spawn(Newcomers[4], "frigate", 400, 400, 0)).Reason);
         Assert.All(w.Factions.Keys, s => Assert.InRange(s.Id, 0, Lobby.MaxSide));
         Assert.False(Commands.Apply(w, Me, new Command.Spawn(Faction.Klaed, "wall", 400, 400, 0)).Ok);
-        Assert.Equal(Newcomers.Take(3), w.Factions.Values.Select(f => f.Race).Where(r => r > Faction.Errant).OrderBy(r => r));
+        Assert.Equal(Newcomers.Take(4), w.Factions.Values.Select(f => f.Race).Where(r => r > Faction.Errant).OrderBy(r => r));
     }
 }
