@@ -711,3 +711,9 @@ HUD, menus, écrans, codex, didacticiels, ergonomie, réglages graphiques, fonds
   - Cause : `ModeStage` posait la coque seule, sans tourelles ni hangar, et la dimensionnait en pixels de son image ; les coques militaires en ont environ deux fois plus que les anciennes, d'où des vaisseaux trop gros, empilés et troués.
   - `ShipArt` dessine maintenant ces vaisseaux avec leurs pièces, et les stations avec les leurs. Leur longueur vient du rayon de la classe (`ModeScenes.Length`), plus de l'image.
   - Sur la coque, un emplacement vide est un capot blindé et un hangar des portes fermées (`Yard.Socket`) : plus de trou noir vu de loin, dans les icônes ou une fois la pièce détruite.
+- Interface de bataille allégée (2026-12-28, demande « rend le menu en jeu simple, efficace »).
+  - Rien de sélectionné : pas de cadre (il ne reste que les groupes, s'il y en a). Files de production vides : rien n'est affiché. Titres « Radar » et « Capacités » retirés.
+  - Un clic sur sa station ouvre la production, et la referme quand on la quitte (`Hud.FollowStation`) , même après un changement d'onglet. Ouverte à la main, elle reste ouverte.
+  - Panneau replié : bouclier et coque sur une ligne, en pourcentage ; l'état n'est dit que pour un repli. L'automatique des capacités est la tuile « Auto » au bout des capacités.
+  - Mercenaires à droite des onglets ; héros dans la même grille que les vaisseaux.
+  - Seul l'onglet ouvert est recalculé (10 fois par seconde) ; fermé, seules les files le sont.
