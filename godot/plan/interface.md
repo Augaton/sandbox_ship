@@ -718,6 +718,14 @@ HUD, menus, écrans, codex, didacticiels, ergonomie, réglages graphiques, fonds
   - Panneau replié : bouclier et coque sur une ligne, en pourcentage ; l'état n'est dit que pour un repli. L'automatique des capacités est la tuile « Auto » au bout des capacités.
   - Mercenaires à droite des onglets ; héros dans la même grille que les vaisseaux.
   - Seul l'onglet ouvert est recalculé (10 fois par seconde) ; fermé, seules les files le sont.
+- Interface de bataille minimaliste (2026-12-28, demande « Menu minimaliste in game ? (Car elle reste grande et envahissante) »).
+  - Plus de barre en haut : crédits et revenu à gauche ; objectif, pause, vitesse et menu en icônes à droite. La vitesse est un seul bouton (clic : plus vite, clic droit : moins vite).
+  - L'objectif disparaît après 9 s ; le drapeau en haut à droite le rouvre. « Inactifs » et « Alerte » n'apparaissent au-dessus de la minicarte que s'il y en a.
+  - Tuiles de 36 px sans texte ; le nom et la touche sont dans l'infobulle. Replié, la posture est une tuile qui passe à la suivante ; « … » montre les quatre et le reste.
+  - Production : trois icônes avec leur nombre en cours et leur avancement. Ouverte, une grille d'icônes avec les prix ; le nom, le prix et la durée du bouton survolé s'écrivent aussitôt en haut. La file est au-dessus des boutons, qui ne bougent donc pas sous le pointeur.
+  - Le bouton de niveau d'un bâtiment ne se montre que s'il ne manque que des crédits.
+  - Surface couverte en 1280 × 720, objectif fermé : 14,6 → 4,2 % sans sélection, 33 → 13 % avec une flotte de sept classes, 35 → 14 % station ouverte (rectangles des panneaux mesurés sur les captures).
+  - Coût de l'interface (`--start=stress`, un lancement chacun, même machine) : 0,89 → 0,95 ms production ouverte, 0,71 → 0,67 ms fermée : inchangé.
 - Ouverture refaite (2026-12-28, demande « un truc plus de AAA ») : une seule scène continue au lieu de trois cartes sur fond noir.
   - `Vista` : planète de nuit, villes allumées, soleil qui se lève. Un seul shader plein écran sur deux images précalculées, ciel 4096 × 2304 et sol 8192 × 2048, importées en BC7. Pour les refaire, depuis `godot/tools/opening` (`numba`, `numpy`, `scipy`, `pillow`) : `python3 sky.py ../../Game/assets/opening/sky.webp 4096 2 80` et `python3 ground.py ../../Game/assets/opening/planet.webp 8192`.
   - Pas de vaisseaux sur l'écran titre (choix d'Augaton).

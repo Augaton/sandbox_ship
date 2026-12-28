@@ -30,7 +30,7 @@ public partial class Minimap : Control
     public Minimap(BattleScreen scene)
     {
         this.scene = scene;
-        CustomMinimumSize = new Vector2(240, 160);
+        CustomMinimumSize = new Vector2(168, 112);
         MouseFilter = MouseFilterEnum.Stop;
         MouseDefaultCursorShape = CursorShape.Cross;
         ClipContents = true;

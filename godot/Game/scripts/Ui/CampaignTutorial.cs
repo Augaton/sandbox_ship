@@ -105,7 +105,7 @@ public partial class CampaignTutorial : Guide
         // under the replies, which come from the top: at the bottom left, it hid the intentions that
         // open downwards, at the step that asks to use them.
         var screen = GetViewport().GetVisibleRect().Size;
-        Card.Position = battle is not null ? new Vector2(8, 64)
+        Card.Position = battle is not null ? new Vector2(8, 52)
             : galaxy.Hud.DiplomacyOpen ? new Vector2(screen.X - Card.Size.X - 8, screen.Y - Card.Size.Y - 8)
             : new Vector2(8, screen.Y - Card.Size.Y - 8 - galaxy.Hud.BarRoom);
         if (battle is null) galaxy.MakeRoom(Card.Size.Y + 8);

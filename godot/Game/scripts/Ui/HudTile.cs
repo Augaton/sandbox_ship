@@ -5,12 +5,13 @@ namespace SandboxShip.Ui;
 
 public partial class HudTile : Button
 {
-    public const int Side = 52, Gap = 5;
+    public const int Side = 36, Gap = 4;
 
-    public readonly record struct Look(string Key, string Foot, string Count, int Wait, int Sweep, int Left, bool Armed);
+    public readonly record struct Look(string Key, string Count, int Wait, int Sweep, int Left, bool Armed, bool Manual = false, bool Off = false, int Done = 0);
 
-    readonly string path = "";
+    string path = "";
     readonly Color tint;
+    readonly Texture2D? picture;
     Look look;
 
     public HudTile() { }
@@ -24,6 +25,26 @@ public partial class HudTile : Button
         Pressed += press;
     }
 
+    public HudTile(Texture2D? picture, Action press) : this("", Colors.White, press)
+    {
+        this.picture = picture;
+        TextureFilter = TextureFilterEnum.Nearest;
+    }
+
+    public HudTile Sized(float width, float height)
+    {
+        CustomMinimumSize = new Vector2(width, height);
+        SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        return this;
+    }
+
+    public void Show(string glyph)
+    {
+        if (path == glyph) return;
+        path = glyph;
+        QueueRedraw();
+    }
+
     public void Set(Look next)
     {
         if (next == look) return;
@@ -32,30 +53,26 @@ public partial class HudTile : Button
         QueueRedraw();
     }
 
+    public override GodotObject _MakeCustomTooltip(string forText) => HudKit.Tip(forText);
+
     public override void _Draw()
     {
-        if (path == "") return;
+        if (picture is not null) DrawTexture(picture, ((Size - picture.GetSize()) / 2).Floor(), new Color(1, 1, 1, look.Off ? 0.45f : 1));
         var waiting = look.Wait > 0;
-        var ink = look.Armed ? Palette.Accent : tint;
+        var ink = look.Off ? Palette.Muted : look.Armed ? Palette.Accent : tint;
         if (waiting) ink = ink.Lerp(UiTheme.Face, 0.62f);
-        var center = new Vector2(Size.X / 2, look.Foot != "" ? Size.Y / 2 - 2 : look.Count != "" ? Size.Y / 2 + 6 : Size.Y / 2 + 1);
-        Glyphs.Draw(this, path, center, look.Foot != "" ? 20 : look.Count != "" ? 26 : 28, ink, 1.8f);
+        var center = new Vector2(Size.X / 2, Size.Y / 2 + (look.Key != "" || look.Count != "" ? 3 : 0));
+        if (path != "") Glyphs.Draw(this, path, center, look.Key != "" || look.Count != "" ? 20 : Math.Min(22, Size.Y - 6), ink, 1.5f);
         if (waiting)
         {
             Sweep(look.Sweep / 60f);
-            Write(look.Wait.ToString(), UiTheme.HeaderFace, 20, new Vector2(Size.X / 2, center.Y + 7), HorizontalAlignment.Center, Palette.Text);
+            Write(look.Wait.ToString(), UiTheme.HeaderFace, 16, new Vector2(Size.X / 2, center.Y + 5), HorizontalAlignment.Center, Palette.Text);
         }
         if (look.Left > 0) DrawRect(new Rect2(3, Size.Y - 5, (Size.X - 6) * look.Left / 60f, 3), Palette.Ok);
-        if (look.Key != "") Write(look.Key, UiTheme.HeaderFace, 13, new Vector2(8, 14), HorizontalAlignment.Left, look.Armed ? Palette.Accent : Palette.Muted);
-        if (look.Count != "") Write(look.Count, UiTheme.HeaderFace, 13, new Vector2(Size.X - 5, 14), HorizontalAlignment.Right, Palette.Text);
-        if (look.Foot != "") Write(Lang.T(look.Foot), UiTheme.TextFace, FootSize(Lang.T(look.Foot)), new Vector2(Size.X / 2, Size.Y - 6), HorizontalAlignment.Center, look.Armed ? Palette.Accent : Palette.Text);
-    }
-
-    int FootSize(string text)
-    {
-        var size = 13;
-        while (size > 9 && UiTheme.TextFace.GetStringSize(text, HorizontalAlignment.Left, -1, size).X > Size.X - 6) size--;
-        return size;
+        if (look.Done > 0) DrawRect(new Rect2(3, Size.Y - 5, (Size.X - 6) * look.Done / 60f, 3), Palette.Accent);
+        if (look.Key != "") Write(look.Key, UiTheme.HeaderFace, 11, new Vector2(4, 11), HorizontalAlignment.Left, look.Armed ? Palette.Accent : Palette.Muted);
+        if (look.Count != "") Write(look.Count, UiTheme.HeaderFace, 11, new Vector2(Size.X - 3, Size.Y - 4), HorizontalAlignment.Right, Palette.Text);
+        if (look.Manual) DrawRect(new Rect2(Size.X - 8, Size.Y - 8, 4, 4), Palette.Accent);
     }
 
     void Sweep(float left)

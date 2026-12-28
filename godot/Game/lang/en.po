@@ -1755,18 +1755,6 @@ msgid "Les survivants regagnent la planète d'où ils venaient"
 msgstr "The survivors go back to the planet they came from"
 
 #: Game/scripts/Ui/Hud.cs
-msgid ", Lance stellaire en construction {0}"
-msgstr ", Star lance under construction {0}"
-
-#: Game/scripts/Ui/Hud.cs
-msgid ", Lance stellaire {0}"
-msgstr ", Star lance {0}"
-
-#: Game/scripts/Ui/Hud.cs
-msgid ", Lance stellaire prête"
-msgstr ", Star lance ready"
-
-#: Game/scripts/Ui/Hud.cs
 msgid "allié"
 msgstr "ally"
 
@@ -1844,16 +1832,8 @@ msgid "Crédits insuffisants"
 msgstr "Not enough credits"
 
 #: Game/scripts/Ui/Hud.cs
-msgid ". Armes : {0}. Maj + clic : 5 d'un coup. Clic droit : production en boucle."
-msgstr ". Weapons: {0}. Shift + click: 5 at once. Right click: production loop."
-
-#: Game/scripts/Ui/Hud.cs
 msgid "Station niveau {0} requise"
 msgstr "Station level {0} required"
-
-#: Game/scripts/Ui/Hud.cs
-msgid "Améliorer la station au niveau {0} ({1} cr){2}"
-msgstr "Upgrade the station to level {0} ({1} cr){2}"
 
 #: Game/scripts/Ui/Hud.cs
 msgid "Station au niveau maximum"
@@ -2427,10 +2407,6 @@ msgstr "{0} on a free spot: the selected ships go there, in formation."
 #: Game/scripts/Ui/Tutorial.cs
 msgid "Une mine"
 msgstr "A mine"
-
-#: Game/scripts/Ui/Tutorial.cs
-msgid "Les mines rapportent des crédits. Onglet « Bâtiments » en bas, choisis la mine, puis clique sur un champ d'astéroïdes près de ta station."
-msgstr "Mines bring in credits. \"Buildings\" tab at the bottom, pick the mine, then click an asteroid field near your station."
 
 #: Game/scripts/Ui/Tutorial.cs
 msgid "Une capacité"
@@ -4227,10 +4203,6 @@ msgstr "turrets {0} / {1}"
 #: Game/scripts/Ui/Hud.Selection.cs
 msgid "recharge {0} s"
 msgstr "recharging {0} s"
-
-#: Game/scripts/Ui/Hud.cs
-msgid "Pause · {0}"
-msgstr "Pause · {0}"
 
 #: Game/scripts/Ui/Hud.cs
 msgid ", bouclier {0} / {1}"
@@ -6905,10 +6877,6 @@ msgid "Niveau {0} dans {1} s"
 msgstr "Level {0} in {1} s"
 
 #: Game/scripts/Ui/Hud.cs
-msgid "Réserve : glisse un vaisseau sur la carte"
-msgstr "Reserve: drag a ship onto the map"
-
-#: Game/scripts/Ui/Hud.cs
 msgid "{0} en réserve : glisse-le sur la carte"
 msgstr "{0} in reserve: drag it onto the map"
 
@@ -8419,10 +8387,6 @@ msgid "Postures"
 msgstr "Stances"
 
 #: Game/scripts/Ui/Tutorial.cs
-msgid "{0} change la posture des vaisseaux sélectionnés : agressive, défensive, tenir la position ou passive. Le panneau de sélection a un bouton pour chacune."
-msgstr "{0} changes the selected ships' stance: aggressive, defensive, hold position or passive. The selection panel has a button for each."
-
-#: Game/scripts/Ui/Tutorial.cs
 msgid "Ordres"
 msgstr "Orders"
 
@@ -9792,10 +9756,6 @@ msgstr "Hire instead of building: the ship joins the reserve at once, for {0} ti
 #: Game/scripts/Ui/Hud.cs
 msgid "{0} cr, tout de suite"
 msgstr "{0} cr, at once"
-
-#: Game/scripts/Ui/Hud.cs
-msgid ". Mercenaire : livré en réserve à l'instant."
-msgstr ". Mercenary: delivered to the reserve instantly."
 
 #: Sim/GalaxyNomads.cs
 msgid "Pas de mercenaires de cette classe"
@@ -11290,10 +11250,6 @@ msgid "Réduire"
 msgstr "Fold"
 
 #: Game/scripts/Ui/Hud.Modes.cs
-msgid "Afficher"
-msgstr "Show"
-
-#: Game/scripts/Ui/Hud.Modes.cs
 msgid "Objectif : le lire ou le replier"
 msgstr "Goal: read it or fold it"
 
@@ -11492,10 +11448,6 @@ msgstr "Lv. {0}"
 #: Game/scripts/Ui/Hud.cs
 msgid "Maj + clic : tous ceux que tes crédits permettent. Clic droit : les montrer sur la carte."
 msgstr "Shift + click: all those your credits allow. Right click: show them on the map."
-
-#: Game/scripts/Ui/Hud.cs
-msgid "trop serré"
-msgstr "no room"
 
 #: Game/scripts/Ui/Names.cs
 msgid "Défend la zone autour d'elle, vaisseaux et missiles."
@@ -13053,10 +13005,6 @@ msgstr "For 6 s, it takes 30% less damage and its impacts deal 25% more."
 msgid "clique pour viser"
 msgstr "click to aim"
 
-#. HudTile.cs
-msgid "manuel"
-msgstr "manual"
-
 #: Game/scripts/Ui/Controls.cs
 msgid "Alt + 1 à 9"
 msgstr "Alt + 1 to 9"
@@ -13698,10 +13646,6 @@ msgid "[b]Capacités.[/b] Chaque classe de vaisseau et chaque héros en a une. L
 msgstr "[b]Abilities.[/b] Every ship class and every hero has one. The selection panel says what it does and whether it is ready, active or recharging. {0} (or its button) triggers it; some are aimed with a click. \"Auto\" button: your ships use them by themselves when it helps. On the battlefield, a colored ring shows an active ability, and its name appears when it goes off."
 
 #: Game/scripts/Ui/Hud.Selection.cs
-msgid "Détails"
-msgstr "Details"
-
-#: Game/scripts/Ui/Hud.Selection.cs
 msgid "Active d'abord « Auto »"
 msgstr "Turn “Auto” on first"
 
@@ -13717,10 +13661,50 @@ msgstr "Automatic abilities"
 msgid "Capacités à la main"
 msgstr "Manual abilities"
 
-#: Game/scripts/Ui/Tutorial.cs
-msgid "Clique ta station, puis commande une frégate dans l'onglet « Vaisseaux ». Une fois prête, elle attend en réserve, dans le panneau qui s'ouvre en bas, sous celui de la sélection."
-msgstr "Click your station, then order a frigate in the \"Ships\" tab. Once ready, it waits in reserve, in the panel that opens at the bottom, under the selection's."
+#: Game/scripts/Ui/Hud.cs
+msgid "Vitesse : clic, plus vite ; clic droit, moins vite"
+msgstr "Speed: click for faster, right click for slower"
+
+#: Game/scripts/Ui/Hud.cs
+msgid "Lance stellaire en construction {0}"
+msgstr "Star Lance under construction {0}"
+
+#: Game/scripts/Ui/Hud.cs
+msgid "Lance stellaire {0}"
+msgstr "Star Lance {0}"
+
+#: Game/scripts/Ui/Hud.cs
+msgid "En pause ({0}) : {1} lance le temps"
+msgstr "Paused ({0}): {1} starts time"
+
+#: Game/scripts/Ui/Hud.cs
+msgid "Station niveau {0} : {1} cr"
+msgstr "Station level {0}: {1} cr"
+
+#: Game/scripts/Ui/Hud.cs
+msgid "Clic droit : annuler"
+msgstr "Right click: cancel"
 
 #: Game/scripts/Ui/Tutorial.cs
-msgid "Chaque vaisseau a une capacité, décrite dans le panneau de sélection : sélectionne une frégate et appuie sur {0}. Tes vaisseaux s'en servent aussi seuls (bouton « Auto ») : elle est peut-être déjà en recharge."
-msgstr "Every ship has an ability, described in the selection panel: select a frigate and press {0}. Your ships also use theirs by themselves (\"Auto\" button): it may be recharging already."
+msgid "Les mines rapportent des crédits. Ouvre « Bâtiments » en bas à droite, choisis la mine, puis clique sur un champ d'astéroïdes près de ta station."
+msgstr "Mines bring in credits. Open \"Buildings\" at the bottom right, pick the mine, then click an asteroid field near your station."
+
+#: Game/scripts/Ui/Tutorial.cs
+msgid "Clique ta station, puis commande une frégate dans « Vaisseaux », en bas à droite. Une fois prête, elle attend en réserve, son icône en bas de l'écran."
+msgstr "Click your station, then order a frigate in \"Ships\", at the bottom right. Once ready, it waits in reserve, its icon at the bottom of the screen."
+
+#: Game/scripts/Ui/Tutorial.cs
+msgid "{0} change la posture des vaisseaux sélectionnés : agressive, défensive, tenir la position ou passive. L'icône de la posture, dans le panneau de sélection, fait de même."
+msgstr "{0} changes the stance of the selected ships: aggressive, defensive, hold position or passive. The stance icon in the selection panel does the same."
+
+#: Game/scripts/Ui/Tutorial.cs
+msgid "Chaque vaisseau a une capacité, une icône du panneau de sélection : sélectionne une frégate et appuie sur {0}. Tes vaisseaux s'en servent aussi seuls (bouton « Auto ») : elle est peut-être déjà en recharge."
+msgstr "Every ship has an ability, an icon in the selection panel: select a frigate and press {0}. Your ships also use theirs on their own (\"Auto\" button): it may already be recharging."
+
+#: Game/scripts/Ui/Hud.cs
+msgid "Maj + clic : 5 d'un coup. Clic droit : production en boucle."
+msgstr "Shift + click: 5 at once. Right click: production loop."
+
+#: Game/scripts/Ui/Hud.cs
+msgid "Mercenaire : livré en réserve à l'instant."
+msgstr "Mercenary: delivered to the reserve instantly."

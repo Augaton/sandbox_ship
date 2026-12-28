@@ -42,7 +42,7 @@ public partial class SpectatorBar(World world) : CanvasLayer
         var panel = HudKit.Plate(10, 6);
         panel.AddChild(bar);
         root.AddChild(panel);
-        void Place() => panel.Position = new Vector2(Mathf.Floor((root.Size.X - panel.Size.X) / 2), 64);
+        void Place() => panel.Position = new Vector2(Mathf.Floor((root.Size.X - panel.Size.X) / 2), 8);
         root.Resized += Place;
         panel.Resized += Place;
         Place();

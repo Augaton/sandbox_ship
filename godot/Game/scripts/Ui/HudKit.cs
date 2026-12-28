@@ -250,6 +250,17 @@ public static class HudKit
         return ImageTexture.CreateFromImage(img);
     }
 
+    public static Label Tip(string text)
+    {
+        const int size = 14, widest = 380;
+        var l = Text(text, Palette.Text, size, wrap: true);
+        var font = UiTheme.Hud().DefaultFont ?? ThemeDB.FallbackFont;
+        var longest = text.Split('\n').Max(line => font.GetStringSize(line, HorizontalAlignment.Left, -1, size).X);
+        l.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
+        l.CustomMinimumSize = new Vector2(Math.Min(widest, longest + 8), 0);
+        return l;
+    }
+
     /// <summary>A scrolled area as tall as its content, up to `max` pixels.</summary>
     public static ScrollContainer Scroll(Control content)
     {
@@ -406,6 +417,8 @@ public partial class LabelButton : Button
         return l;
     }
 
+    public override GodotObject _MakeCustomTooltip(string forText) => HudKit.Tip(forText);
+
     public Label Line(int i) => box.GetChild<Label>(i);
 
     /// <summary>A control after the lines, in their box: an insignia beside a name.</summary>
@@ -440,6 +453,35 @@ public partial class LabelButton : Button
         }
         icon.Texture = texture;
         Fit();
+    }
+
+    public bool Compact { get; private set; }
+    Label? badge;
+
+    public void SetTop(Control picture)
+    {
+        Compact = true;
+        Line(0).Visible = false;
+        picture.MouseFilter = MouseFilterEnum.Ignore;
+        picture.SetAnchorsPreset(LayoutPreset.TopWide);
+        picture.OffsetTop = picture is GlyphIcon ? 11 : 1;
+        picture.OffsetBottom = Render.Assets.IconSize + 1;
+        AddChild(picture);
+        box.OffsetTop = Render.Assets.IconSize;
+        box.OffsetBottom = -1;
+        badge = HudKit.Text("", Palette.Text, 11);
+        badge.HorizontalAlignment = HorizontalAlignment.Right;
+        badge.SetAnchorsPreset(LayoutPreset.TopWide);
+        badge.OffsetRight = -4;
+        badge.AddThemeConstantOverride("outline_size", 4);
+        badge.AddThemeColorOverride("font_outline_color", UiTheme.Ink);
+        AddChild(badge);
+        Fit();
+    }
+
+    public void SetBadge(string text)
+    {
+        if (badge is not null && badge.Text != text) badge.Text = text;
     }
 
     public Control? Face { get; private set; }
@@ -490,6 +532,11 @@ public partial class LabelButton : Button
     {
         var m = box.GetCombinedMinimumSize();
         if (icon is not null) m = new Vector2(m.X + IconRoom, Math.Max(m.Y, Render.Assets.IconSize));
+        if (Compact)
+        {
+            if (CustomMinimumSize != MinSize) CustomMinimumSize = MinSize;
+            return;
+        }
         var size = new Vector2(Math.Max(MinSize.X, m.X + 2 * padX), Math.Max(MinSize.Y, m.Y + 2 * padY));
         if (CustomMinimumSize != size) CustomMinimumSize = size;
     }

@@ -47,7 +47,7 @@ public abstract partial class Guide : CanvasLayer
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(root);
         Card = HudKit.Panel(16, 12, Palette.Accent with { A = 0.6f });
-        Card.Position = new Vector2(8, 64);
+        Card.Position = new Vector2(8, 52);
         Card.CustomMinimumSize = new Vector2(width, 0);
         root.AddChild(Card);
         var column = new VBoxContainer();
