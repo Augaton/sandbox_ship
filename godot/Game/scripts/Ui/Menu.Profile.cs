@@ -39,7 +39,7 @@ public partial class Menu
             // The sandbox has no winner, nor survival, which goes on until everyone falls: their games only.
             .Select(m => (m.Name, m.Mode is LobbyMode.Sandbox or LobbyMode.Survival ? $"{HudKit.N(s.PlayedIn(m.Mode))} parties"
                 : $"{HudKit.N(s.WonIn(m.Mode))} victoires sur {HudKit.N(s.PlayedIn(m.Mode))}"))]);
-        var races = Pairs([.. new[] { Faction.Klaed, Faction.Nairan, Faction.Nautolan }
+        var races = Pairs([.. Factions.All
             .Where(f => s.PlayedAs.GetValueOrDefault(f.ToString()) > 0)
             .Select(f => (Factions.Defs[f].Name, $"{HudKit.N(s.WonWith(f))} victoires sur {HudKit.N(s.PlayedAs[f.ToString()])}"))]);
         body.AddChild(Section("Statistiques", main));

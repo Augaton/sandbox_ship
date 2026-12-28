@@ -32,7 +32,7 @@ public partial class Menu
     ];
 
     /// <summary>The names of Lobby.Colors, in its order: the races' three, then the players' six.</summary>
-    static readonly string[] ColorNames = ["Rouge", "Bleu", "Vert", "Violet", "Cyan", "Rose", "Citron", "Argent", "Lavande"];
+    static readonly string[] ColorNames = ["Rouge", "Bleu", "Vert", "Argent", "Cyan", "Rose", "Citron", "Violet", "Lavande"];
 
     const string LobbyPath = "user://lobby.json";
 
@@ -136,10 +136,18 @@ public partial class Menu
     /// right the map, where each seat's start is a button, beside the card of the seat shown, then
     /// the rules, each with what the choice made does.
     /// </summary>
+    async void Forge(Faction[] races)
+    {
+        if (races.All(Assets.Ready)) return;
+        await Assets.Need(races);
+        if (IsInstanceValid(this) && IsInsideTree() && !IsQueuedForDeletion() && screen == Screen.Lobby) Rebuild(lastKey);
+    }
+
     void LobbyScreen()
     {
         var l = Current;
         var shown = ShownSeat(l);
+        Forge([.. l.Seats.Select(s => s.Race).Distinct()]);
         lobbyRoom = LobbyRoom;
         LobbyHeader(l);
 

@@ -322,6 +322,7 @@ public static partial class GalaxySnapshot
             w.Write7BitEncodedInt(p.Lab);
             w.Write7BitEncodedInt(p.RepairDock);
             w.Write7BitEncodedInt(p.IonCannon);
+            w.Write7BitEncodedInt(p.Landmark);
             w.Write7BitEncodedInt(p.StarLance);
             if (p.StarLance > 0) w.Write((float)p.LanceCharge);
             w.Write7BitEncodedInt(p.Academy);
@@ -579,7 +580,7 @@ public static partial class GalaxySnapshot
     /// <summary>n station, platforms, mines, repair dock, ion cannon, platform tier.</summary>
     static void WriteDefense(BinaryWriter w, PlanetDefense d)
     {
-        foreach (var n in new[] { d.Station, d.Platforms, d.Mines, d.RepairDock, d.IonCannon, d.PlatformTier }) w.Write7BitEncodedInt(n);
+        foreach (var n in new[] { d.Station, d.Platforms, d.Mines, d.RepairDock, d.IonCannon, d.PlatformTier, d.Landmark }) w.Write7BitEncodedInt(n);
     }
 
     /// <summary>Each side's losses, attacker first: ships, n heroes (each a hero); f32 the salvage of a raid beaten; u8 whether the planet's defenses follow, then those before and after.</summary>

@@ -245,6 +245,13 @@ public partial class Main : Node
                 Campaign.GalaxyScreen => "Chargement de la galaxie",
                 _ => "",
             });
+            if (next is Campaign.GalaxyScreen campaign) campaign.Prepare();
+            await Assets.Need(next switch
+            {
+                BattleScreen battle => battle.RacesAhead(),
+                Campaign.GalaxyScreen galaxy => galaxy.Galaxy.Factions.Values.Select(f => f.Race),
+                _ => [],
+            });
             // Asked again meanwhile: the latest wins.
             next = pending;
             pending = null;

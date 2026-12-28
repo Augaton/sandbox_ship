@@ -71,6 +71,11 @@ public static partial class ShipForge
                 Faction.Klaed => new KlaedHand(this),
                 Faction.Nairan => new NairanHand(this),
                 Faction.Errant => new ErrantHand(this),
+                Faction.Orghast => new OrghastHand(this),
+                Faction.Vahri => new VahriHand(this),
+                Faction.Aelith => new AelithHand(this),
+                Faction.Xyrr => new XyrrHand(this),
+                Faction.Mekhane => new MekhaneHand(this),
                 _ => new NautolanHand(this),
             };
         }
@@ -1093,6 +1098,31 @@ public static partial class ShipForge
                 h.Hub(cy, r * 0.58);
                 foreach (var s in new[] { -1.0, 1.0 }) y.Lamp(r * 0.94, cy + s * r * 0.94, M.Light, true);
                 break;
+            case BuildableType.Wall:
+                h.Spar(0, cy, r * 1.08, cy, 8);
+                foreach (var s in new[] { -1.0, 1.0 }) h.Spar(r * 0.72, cy, r * 0.72, cy + s * r * 0.8, 5);
+                h.Armor(c.Rect(-r * 0.62, cy - r * 0.92, r * 0.62, cy - r * 0.5));
+                h.Armor(c.Rect(-r * 0.62, cy + r * 0.5, r * 0.62, cy + r * 0.92));
+                h.Module(r * 0.86, cy, r * 0.3, r * (level >= 2 ? 0.92 : 0.7));
+                if (level >= 2) foreach (var s in new[] { -1.0, 1.0 }) h.Module(r * 0.46, cy + s * r * 0.86, r * 0.2, r * 0.2);
+                h.Hub(cy, r * 0.56);
+                break;
+            case BuildableType.Spire:
+                foreach (var a in new[] { -Math.PI / 6, Math.PI / 6, Math.PI / 2 })
+                    h.Spar(Math.Cos(a) * r * 0.3, cy + Math.Sin(a) * r * 0.3, Math.Cos(a) * r * 1.12, cy + Math.Sin(a) * r * 1.12, level >= 2 ? 8 : 6);
+                if (level >= 2) h.Ring(cy, r * 0.86, 4);
+                h.Hub(cy, r * 0.6);
+                break;
+            case BuildableType.Relay:
+                foreach (var a in new[] { -Math.PI / 4, Math.PI / 4 })
+                {
+                    h.Spar(Math.Cos(a) * r * 0.3, cy + Math.Sin(a) * r * 0.3, Math.Cos(a) * r, cy + Math.Sin(a) * r, 4);
+                    h.Module(Math.Cos(a) * r, cy + Math.Sin(a) * r, r * 0.2, r * 0.2);
+                }
+                h.Hub(cy, r * 0.6);
+                c.Glow(c.Oval(0, cy, r * 0.3, r * 0.3), M.Glass, 1);
+                c.Glow(c.Oval(0, cy, r * 0.14, r * 0.14), M.Light, 2);
+                break;
             default:
                 // The lab: a great glass dome in the middle of an accelerator's ring, which turns
                 // round it (BuildingRig), a dish on a mast ahead; at level 2 two smaller domes
@@ -1131,6 +1161,7 @@ public static partial class ShipForge
             (BuildableType.Outpost, 2) => Gun.Laser,
             (BuildableType.Outpost, _) => Gun.HeavyLaser,
             (BuildableType.IonCannon, _) => Gun.Ion,
+            (BuildableType.Spire, _) => Gun.Ray,
             (BuildableType.Mine, _) => (Gun?)null,
             _ => (Gun?)null,
         };
@@ -1152,7 +1183,7 @@ public static partial class ShipForge
         }
         if (gun is not Gun g) return null;
         // The ion cannon is all gun; an outpost's sits on its narrow hub.
-        var size = type switch { BuildableType.IonCannon => r * 0.88, BuildableType.Outpost => r * (0.3 + level * 0.04), _ => r * (0.45 + level * 0.06) };
+        var size = type switch { BuildableType.IonCannon => r * 0.88, BuildableType.Spire => r * (0.6 + level * 0.06), BuildableType.Outpost => r * (0.3 + level * 0.04), _ => r * (0.45 + level * 0.06) };
         // The ion cannon's second level holds its projector farther out, in capacitor rings.
         var reach = type == BuildableType.IonCannon && level >= 2 ? 1.3 : 1;
         var yard = new Yard((int)Math.Ceiling(size * 1.1) + 1, (int)Math.Ceiling(size * (reach > 1 ? 2.8 : 2.2)) + 1, f, 950 + (int)type * 5 + level);
@@ -1170,6 +1201,7 @@ public static partial class ShipForge
     {
         BuildableType.RepairDock => (RigMotion.Run, 0.35, 0.42),
         BuildableType.Outpost => (RigMotion.Turn, 0.9, 0),
+        BuildableType.Relay => (RigMotion.Turn, 0.5, 0),
         _ => (RigMotion.Turn, 0.22, 0),
     };
 
@@ -1199,6 +1231,14 @@ public static partial class ShipForge
                     var (x, yy) = (Math.Cos(a) * r * 0.8, cy + Math.Sin(a) * r * 0.8);
                     c.Raise(c.Oval(x, yy, 2.6, 2.6), M.Plate, 9, 1.2f);
                     c.Glow(c.Oval(x, yy, 1, 1), M.Glass, 2);
+                }
+                return y.Paint();
+            case BuildableType.Relay:
+                h.Ring(cy, r * 0.76, 3);
+                foreach (var yy in new[] { cy - r * 0.76, cy + r * 0.76 })
+                {
+                    c.Raise(c.Oval(0, yy, 3, 3), M.Trim, 10, 1.2f);
+                    c.Glow(c.Oval(0, yy, 1.4, 1.4), M.Light, 2);
                 }
                 return y.Paint();
             case BuildableType.Outpost:

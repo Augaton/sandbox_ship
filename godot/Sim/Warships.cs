@@ -14,6 +14,11 @@ public static partial class Warships
     {
         Faction.Klaed => new(new(0.335f, 0.315f, 0.30f), new(0.15f, 0.142f, 0.138f), new(0.56f, 0.12f, 0.075f), new(1f, 0.62f, 0.24f), new(1f, 0.50f, 0.20f), new(0.31f, 0.19f, 0.12f), 0.36f, 0.36f, 0.34f, 1f, 0f),
         Faction.Nairan => new(new(0.47f, 0.50f, 0.545f), new(0.155f, 0.175f, 0.215f), new(0.10f, 0.29f, 0.56f), new(0.50f, 0.84f, 1f), new(0.32f, 0.72f, 1f), new(0.33f, 0.37f, 0.43f), 0.4f, 0.14f, 0.12f, 0.6f, 0.4f),
+        Faction.Orghast => new(new(0.44f, 0.415f, 0.375f), new(0.17f, 0.16f, 0.15f), new(0.80f, 0.79f, 0.75f), new(1f, 0.84f, 0.5f), new(1f, 0.90f, 0.72f), new(0.27f, 0.24f, 0.19f), 0.45f, 0.5f, 0.2f, 0.5f, 0f),
+        Faction.Vahri => new(new(0.25f, 0.30f, 0.32f), new(0.10f, 0.125f, 0.14f), new(0.05f, 0.56f, 0.55f), new(0.35f, 1f, 0.94f), new(0.2f, 0.95f, 0.9f), new(0.30f, 0.20f, 0.13f), 0.55f, 0.36f, 0.36f, 1f, 0.15f),
+        Faction.Aelith => new(new(0.56f, 0.38f, 0.55f), new(0.24f, 0.13f, 0.27f), new(0.86f, 0.22f, 0.52f), new(1f, 0.62f, 0.90f), new(1f, 0.45f, 0.78f), new(0.42f, 0.30f, 0.52f), 0.35f, 0.2f, 0.05f, 0.35f, 1f),
+        Faction.Xyrr => new(new(0.40f, 0.35f, 0.15f), new(0.145f, 0.12f, 0.075f), new(0.66f, 0.72f, 0.10f), new(0.86f, 1f, 0.32f), new(0.80f, 1f, 0.25f), new(0.24f, 0.15f, 0.08f), 0.45f, 0.36f, 0.12f, 0.6f, 0.5f),
+        Faction.Mekhane => new(new(0.345f, 0.335f, 0.40f), new(0.12f, 0.115f, 0.16f), new(0.36f, 0.20f, 0.66f), new(0.76f, 0.56f, 1f), new(0.62f, 0.42f, 1f), new(0.20f, 0.19f, 0.27f), 0.2f, 0.08f, 0.06f, 0.35f, 0.6f),
         _ => new(new(0.285f, 0.30f, 0.265f), new(0.12f, 0.14f, 0.13f), new(0.17f, 0.33f, 0.17f), new(0.56f, 1f, 0.44f), new(0.45f, 1f, 0.45f), new(0.23f, 0.185f, 0.15f), 0.5f, 0.42f, 0.14f, 0.85f, 0.3f),
     };
 
@@ -30,6 +35,11 @@ public static partial class Warships
         {
             Faction.Klaed => new Hammer(s, seed),
             Faction.Nairan => new Dagger(s, seed),
+            Faction.Orghast => new Block(s, seed),
+            Faction.Vahri => new Fang(s, seed),
+            Faction.Aelith => new Gem(s, seed),
+            Faction.Xyrr => new Hive(s, seed),
+            Faction.Mekhane => new Engine(s, seed),
             _ => new Ray(s, seed),
         };
         y.Lay(cls, half);
@@ -204,6 +214,21 @@ public static partial class Warships
                     Main(-0.98 * h, 0.8 * h, 0.23 * h, 0.15);
                     Canopy(-0.3 * h, 0.12 * h);
                     Nozzle(0.16 * h, 0.95 * h, 0.13 * h);
+                    break;
+                case ShipClass.Interceptor:
+                    Wing(0.18 * h, 0.14 * h, 0.86 * h, 0.44 * h, 0.12 * h);
+                    foreach (var x in new[] { 0.34, 0.54 }) Launcher(x * h, (x == 0.34 ? -0.52 : -0.3) * h, 0.44 * h, 0.085 * h);
+                    Main(-0.98 * h, 0.86 * h, 0.24 * h, 0.2);
+                    Canopy(-0.34 * h, 0.12 * h);
+                    Nozzle(0.15 * h, h, 0.13 * h);
+                    break;
+                case ShipClass.Brood:
+                    Wing(0.3 * h, 0.36 * h, 0.82 * h, 0.4 * h, 0.09 * h);
+                    Flank(0.52 * h, -0.36 * h, 0.76 * h, 0.17 * h, 0.17 * h);
+                    Main(-0.96 * h, 0.92 * h, 0.4 * h, 0.4);
+                    Bridge(0, 0.68 * h, 0.11 * h, 0.12 * h, 0.26 * h);
+                    Turret(0, -0.62 * h, 0.075 * h, 0.2 * h);
+                    Nozzle(0.2 * h, h, 0.11 * h);
                     break;
                 case ShipClass.Bomber:
                     Wing(0.3 * h, 0.0, 0.94 * h, 0.5 * h, 0.12 * h);

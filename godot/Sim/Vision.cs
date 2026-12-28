@@ -13,6 +13,7 @@ public static class Vision
         ["frigate"] = 750, ["battlecruiser"] = 850, ["dreadnought"] = 900, ["titan"] = 1000,
         ["bulwark"] = 750, ["carrier"] = 1000, ["leviathan"] = 1100, ["colossus"] = 1300, ["sentinel"] = 1000,
         ["artillery"] = 800, ["corvette"] = 650, ["jammer"] = 850, ["stealth"] = 750, ["escapePod"] = 450, ["rammer"] = 700,
+        ["interceptor"] = 600, ["brood"] = 800,
     };
     /// <summary>
     /// A stealth cruiser is seen by its foes from this close at most, until it fires and for
@@ -22,6 +23,7 @@ public static class Vision
     static readonly Dictionary<string, double> StructureVision = new()
     {
         ["station"] = 1100, ["platform"] = 850, ["mine"] = 500, ["outpost"] = 900, ["repairDock"] = 550, ["ionCannon"] = 1000, ["starLance"] = 1000,
+        ["wall"] = 600, ["spire"] = 950, ["relay"] = 800,
     };
     /// <summary>Seconds between two vision updates.</summary>
     const double Interval = 0.2;

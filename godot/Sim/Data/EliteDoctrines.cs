@@ -61,13 +61,13 @@ public static class EliteDoctrines
     public static (EliteDoctrine Offense, EliteDoctrine Defense)? Of(ShipClass c) => c switch
     {
         ShipClass.Frigate or ShipClass.Battlecruiser or ShipClass.Dreadnought or ShipClass.Titan or ShipClass.Leviathan or ShipClass.Sentinel => (EliteDoctrine.Gunner, EliteDoctrine.Plating),
-        ShipClass.Scout or ShipClass.Fighter or ShipClass.Bomber or ShipClass.Corvette => (EliteDoctrine.Tracker, EliteDoctrine.Duelist),
+        ShipClass.Scout or ShipClass.Fighter or ShipClass.Bomber or ShipClass.Corvette or ShipClass.Interceptor => (EliteDoctrine.Tracker, EliteDoctrine.Duelist),
         ShipClass.Torpedo or ShipClass.Artillery or ShipClass.Stealth or ShipClass.Jammer => (EliteDoctrine.Volleys, EliteDoctrine.Spyglass),
         // Faster, it hits harder.
         ShipClass.Rammer => (EliteDoctrine.Tracker, EliteDoctrine.Plating),
         ShipClass.Support => (EliteDoctrine.Mechanics, EliteDoctrine.Armored),
         ShipClass.Bulwark => (EliteDoctrine.Bastion, EliteDoctrine.Anchored),
-        ShipClass.Carrier => (EliteDoctrine.FlightDeck, EliteDoctrine.Escort),
+        ShipClass.Carrier or ShipClass.Brood => (EliteDoctrine.FlightDeck, EliteDoctrine.Escort),
         _ => null,
     };
 }

@@ -38,6 +38,8 @@ public partial class Codex : VBoxContainer
         [ShipClass.Jammer] = "À peine armé : son brouillage raccourcit la portée ennemie et coupe la recharge des boucliers.",
         [ShipClass.Stealth] = "Invisible de loin tant qu'il ne tire pas : il chasse les mines et les avant-postes. En campagne, un à quatre croiseurs furtifs seuls sont un fantôme : l'ennemi ne les voit pas, ils entrent sans combat chez lui et y mènent des missions.",
         [ShipClass.Rammer] = "Sans une seule arme : il fonce sur l'ennemi à pleine puissance et l'écrase de sa proue blindée, les grosses coques d'abord. Les appareils lui échappent, et la flotte adverse a le temps de tirer avant le choc.",
+        [ShipClass.Interceptor] = "Par trois, très rapide : sa salve de roquettes harcèle la ligne puis il repart avant la riposte.",
+        [ShipClass.Brood] = "Petit porte-vaisseaux bon marché : elle enfante des chasseurs sans relâche, à l'abri derrière la flotte.",
         [ShipClass.Sentinel] = "Antique, unique : trois rayons anciens et un dôme de bouclier sur la flotte. Se débloque par l'étude des ruines, en campagne seulement.",
     };
 
@@ -59,7 +61,8 @@ public partial class Codex : VBoxContainer
     /// <summary>The race the Races page shows: one of the playable three, or the Errants.</summary>
     Faction shownRace;
     readonly bool focusable;
-    readonly HBoxContainer kinds = Row(4), races = Row(4);
+    readonly HBoxContainer kinds = Row(4);
+    readonly HFlowContainer races = Flow(4);
     readonly VBoxContainer list = Column(4), detail = Column(14);
     readonly ScrollContainer listScroll, detailScroll;
 
@@ -178,6 +181,7 @@ public partial class Codex : VBoxContainer
             Outline(b, k == kind ? Palette.Accent : null, square: true);
             kinds.AddChild(b);
         }
+        if (!Assets.Ready(race)) Forge(race);
         // The race whose sprites, prices and heroes show: the player's at first.
         foreach (var f in Factions.All)
         {
@@ -208,6 +212,12 @@ public partial class Codex : VBoxContainer
         }
         detailScroll.ScrollVertical = 0;
         if (refocus && focusable && selected is not null && selected.IsInsideTree()) selected.GrabFocus();
+    }
+
+    async void Forge(Faction f)
+    {
+        await Assets.Need([f]);
+        if (IsInstanceValid(this) && !IsQueuedForDeletion() && race == f) Rebuild();
     }
 
     void Show(Kind k)
@@ -274,7 +284,7 @@ public partial class Codex : VBoxContainer
             ShipClass.Support => $"Apprend des dégâts qu'il inflige et de ses réparations : {Share(Veterans.MendShare)} de la coque rendue aux alliés.",
             ShipClass.Bulwark => $"Apprend des dégâts qu'il inflige et, pendant sa Provocation, de ceux qu'il encaisse, comptés {Times(Veterans.TauntShare)}.",
             ShipClass.Jammer => $"Apprend des dégâts qu'il inflige et de chaque Brouillage : {Share(Veterans.JamShare)} de la robustesse de chaque ennemi pris dedans.",
-            ShipClass.Carrier => $"Apprend des dégâts qu'il inflige, et de {Share(Veterans.CraftShare)} de ceux de ses appareils.",
+            ShipClass.Carrier or ShipClass.Brood => $"Apprend des dégâts qu'il inflige, et de {Share(Veterans.CraftShare)} de ceux de ses appareils.",
             _ => $"Apprend des dégâts qu'il inflige, et de {Share(Veterans.KillShare)} de la robustesse de la cible pour le coup de grâce.",
         };
         // What a building teaches, every class alike.

@@ -465,30 +465,46 @@ public static partial class Commands
     static bool Hero(HeroId id) => Heroes.Defs.ContainsKey(id);
 
     /// <summary>Places a unit or structure of a race for the sandbox, on that race's own side; refused once the battle is full.</summary>
+    public static Side? SeatFor(World world, Faction race)
+    {
+        Side own = race;
+        if (world.Factions.TryGetValue(own, out var f) && f.Race == race) return own;
+        foreach (var side in world.Factions.Values) if (side.Race == race) return side.Id;
+        if (race > Faction.Errant || world.Factions.ContainsKey(own))
+        {
+            var free = Enumerable.Range(0, Lobby.MaxSeats).Select(Lobby.SideOf).Where(s => !world.Factions.ContainsKey(s)).ToList();
+            if (free.Count == 0) return null;
+            own = free[^1];
+        }
+        Worlds.AddSide(world, own, race, 0);
+        return own;
+    }
+
     static Result Spawn(World world, Faction race, string what, double x, double y, double angle)
     {
         if (world.Entities.Count >= MaxEntities) return Result.Fail($"Limite de {MaxEntities} éléments atteinte");
-        if (!world.Factions.ContainsKey(race)) Worlds.AddFaction(world, race, 0);
+        if (Ids.IsBuildable(what, out var only) && !Buildables.Builds(race, only)) return Result.Fail($"Réservé aux {Factions.Defs[Buildables.Defs[only].Race!.Value].Name}");
+        if (SeatFor(world, race) is not Side side) return Result.Fail("Plus de camp libre pour cette race");
         if (what == "station")
         {
-            if (Worlds.StationOf(world, race) is null) Worlds.SpawnStation(world, race, x, y);
+            if (Worlds.StationOf(world, side) is null) Worlds.SpawnStation(world, side, x, y);
         }
         else if (Enum.TryParse<HeroRole>(what, true, out var role) && Defined(role))
         {
             // The Errants have no heroes.
             var id = new HeroId(race, role);
             if (!Hero(id)) return Result.Fail("Aucun héros pour cette faction");
-            Worlds.SpawnHero(world, race, id, x, y, angle);
+            Worlds.SpawnHero(world, side, id, x, y, angle);
         }
         else if (Ids.IsShip(what))
         {
             // A pod only comes out of an elite's wreck, with its crew (Rescues.cs).
             if (Ids.Ship(what) == ShipClass.EscapePod) return Invalid;
-            Worlds.SpawnShip(world, race, Ids.Ship(what), x, y, angle);
+            Worlds.SpawnShip(world, side, Ids.Ship(what), x, y, angle);
         }
         else if (Ids.IsBuildable(what, out var type))
         {
-            var e = Worlds.SpawnStructure(world, race, type, x, y);
+            var e = Worlds.SpawnStructure(world, side, type, x, y);
             var field = type == BuildableType.Mine ? world.Fields.Find(f => f.MineId is null && Worlds.Dist(f, e) <= f.Radius) : null;
             if (field is not null)
             {

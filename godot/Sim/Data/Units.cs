@@ -7,6 +7,7 @@ public enum Faction
     Klaed, Nairan, Nautolan,
     // Not playable, not in the web version: the neutral guardians of raid sites.
     Errant,
+    Orghast, Vahri, Aelith, Xyrr, Mekhane,
 }
 
 /// <summary>Damage multipliers are keyed by the size class of the target.</summary>
@@ -36,6 +37,7 @@ public enum ShipClass
     Sentinel,
     // Not in the web version: no gun, an armored prow, it charges what it is sent at (Movement.Ram, Collisions.cs).
     Rammer,
+    Interceptor, Brood,
 }
 
 /// <summary>What sets a faction apart. Multipliers apply to everything it fields.</summary>
@@ -45,7 +47,9 @@ public sealed record FactionTrait(
     // Ship prices.
     double Cost = 1,
     // Share of max hull a ship repairs by itself each second.
-    double HullRegen = 0);
+    double HullRegen = 0,
+    double Range = 1, double BuildTime = 1, double Recharge = 1, double Bounty = 1,
+    BuildableType? Building = null);
 
 public sealed record FactionDef(string Name, uint Color, FactionTrait Trait);
 
@@ -136,7 +140,9 @@ public sealed record ShipDef(
 public static class Factions
 {
     /// <summary>The playable factions; the Errants are neutral and only guard raid sites.</summary>
-    public static readonly IReadOnlyList<Faction> All = [Faction.Klaed, Faction.Nairan, Faction.Nautolan];
+    public static readonly IReadOnlyList<Faction> All = [Faction.Klaed, Faction.Nairan, Faction.Nautolan, Faction.Orghast, Faction.Vahri, Faction.Aelith, Faction.Xyrr, Faction.Mekhane];
+
+    public static readonly IReadOnlyList<Faction> Founders = [Faction.Klaed, Faction.Nairan, Faction.Nautolan];
 
     public static readonly IReadOnlyDictionary<Faction, FactionDef> Defs = new Dictionary<Faction, FactionDef>
     {
@@ -152,9 +158,21 @@ public static class Factions
         [Faction.Errant] = new("Errants", 0xd6b25a, new("Gardiens",
             "Neutres, ils gardent leur site et frappent quiconque s'en approche. Coques et boucliers +20 %, vaisseaux 20 % plus lents",
             Shield: 1.2, Hull: 1.2, Speed: 0.8)),
+        [Faction.Orghast] = new("Orghast", 0xdfe3ea, new("Forteresse", "Coques +20 %, vaisseaux 10 % plus lents. Bâtiment exclusif : Mur-rempart",
+            Hull: 1.2, Speed: 0.9, Building: BuildableType.Wall)),
+        [Faction.Vahri] = new("Vahri", 0x3fd6d0, new("Course", "Vaisseaux 15 % plus rapides, primes de destruction +60 %. Vaisseau exclusif : Intercepteur",
+            Speed: 1.15, Bounty: 1.6)),
+        [Faction.Aelith] = new("Aelith", 0xf06aae, new("Cristal", "Portée des armes +10 %. Bâtiment exclusif : Aiguille de cristal",
+            Range: 1.1, Building: BuildableType.Spire)),
+        [Faction.Xyrr] = new("Xyrr", 0xd4f05a, new("Essaim", "Vaisseaux construits 30 % plus vite et 12 % moins chers, coques −5 %. Vaisseau exclusif : Couveuse",
+            Hull: 0.95, Cost: 0.88, BuildTime: 0.7)),
+        [Faction.Mekhane] = new("Mékhane", 0x9a6cf0, new("Synchronie", "Capacités rechargées 30 % plus vite, boucliers +15 %. Bâtiment exclusif : Relais",
+            Shield: 1.15, Recharge: 0.7, Building: BuildableType.Relay)),
     };
 
-    public static FactionTrait Trait(Faction f) => Defs[f].Trait;
+    static readonly FactionTrait[] Traits = [.. Enum.GetValues<Faction>().Select(f => Defs[f].Trait)];
+
+    public static FactionTrait Trait(Faction f) => Traits[(int)f];
 
     /// <summary>
     /// Colors of the sides past the races' own (see Worlds.DefaultColor): violet, cyan, pink,
@@ -574,6 +592,19 @@ public static class Ships
             Hull: 1000, Shield: 300, ShieldRegen: 4, Speed: 95, Accel: 90, TurnRate: 1.3, Radius: 28,
             FromHangar: false, Cost: 1500, BuildTime: 24, MinStationLevel: 2,
             Weapons: [], Ability: AbilityId.Charge, Prow: 1.4, Race: Faction.Klaed),
+        [ShipClass.Interceptor] = new(ShipClass.Interceptor, "Intercepteur", SizeClass.Small,
+            Hull: 80, Shield: 30, ShieldRegen: 2, Speed: 220, Accel: 300, TurnRate: 4, Radius: 11,
+            FromHangar: false, Cost: 560, BuildTime: 14, MinStationLevel: 1,
+            Weapons: [Weapons.Rockets with { Range = 280, Damage = 6 }],
+            Ability: AbilityId.Sprint, Squad: 3, Race: Faction.Vahri),
+        [ShipClass.Brood] = new(ShipClass.Brood, "Couveuse", SizeClass.Medium,
+            Hull: 750, Shield: 200, ShieldRegen: 4, Speed: 80, Accel: 70, TurnRate: 1.1, Radius: 30,
+            FromHangar: false, Cost: 1500, BuildTime: 26, MinStationLevel: 1,
+            Weapons: [Weapons.Flak],
+            Hardpoints: [
+                new(HardpointRole.Hangar, 2, 0, Hull: 300, Radius: 9, Hangar: new([new(ShipClass.Fighter, 3)], Cap: 6, Interval: 18)),
+            ],
+            Ability: AbilityId.Launch, Race: Faction.Xyrr),
     });
 
     /// <summary>Every class but the escape pod: what the codex, the gallery and the sandbox list, what fights.</summary>

@@ -314,6 +314,7 @@ public static partial class ShipForge
     /// <summary>A faction's colors: per material, from the deepest tone to the brightest.</summary>
     static Dictionary<M, Color[]> Colors(Faction f)
     {
+        if (f > Faction.Errant) return NewcomerColors(f);
         static Color[] R(params uint[] rgb) => [.. rgb.Select(c => new Color(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f))];
         var plate = R(0x1c151d, 0x2e222f, 0x3e3546, 0x625565, 0x7f708a);
         var core = R(0xae2334, 0xe83b3b, 0xff9b8a);
@@ -912,6 +913,7 @@ public static partial class ShipForge
         Faction.Klaed => new KlaedKit(c),
         Faction.Nairan => new NairanKit(c),
         Faction.Errant => new ErrantKit(c),
+        > Faction.Errant => new NewcomerKit(f, c),
         _ => new NautolanKit(c),
     };
 
@@ -1536,7 +1538,7 @@ public static partial class ShipForge
     [
         ShipClass.Bulwark, ShipClass.Carrier, ShipClass.Titan, ShipClass.Leviathan, ShipClass.Colossus,
         ShipClass.Artillery, ShipClass.Corvette, ShipClass.Jammer, ShipClass.Stealth, ShipClass.EscapePod, ShipClass.Sentinel,
-        ShipClass.Rammer,
+        ShipClass.Rammer, ShipClass.Interceptor, ShipClass.Brood,
     ];
 
     /// <summary>The classes drawn here for a faction: those the packs lack, and every one for the Errants, who have no pack.</summary>
@@ -1603,6 +1605,8 @@ public static partial class ShipForge
             ShipClass.Jammer => (Jammer(faction), 0),
             ShipClass.Stealth => (Stealth(faction), 1),
             ShipClass.Rammer => (Rammer(faction), 0),
+            ShipClass.Interceptor => (Interceptor(faction), 0),
+            ShipClass.Brood => (Brood(faction), 0),
             ShipClass.EscapePod => (Pod(), 0),
             ShipClass.Sentinel => (Sentinel(faction), 1),
             _ => throw new ArgumentOutOfRangeException(nameof(cls)),

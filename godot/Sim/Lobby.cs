@@ -54,7 +54,7 @@ public sealed class Lobby
     /// <summary>Survival: how strong the waves may be, in percent of their usual value, in the menu's order.</summary>
     public static readonly IReadOnlyList<int> WaveStrengths = [70, 100, 140];
     /// <summary>The colors a seat can take: the races' own, then the players'. Never the Errants' gold.</summary>
-    public static readonly IReadOnlyList<uint> Colors = [.. Factions.All.Select(f => Factions.Defs[f].Color), .. Factions.PlayerColors];
+    public static readonly IReadOnlyList<uint> Colors = [.. Factions.All.Select(f => Factions.Defs[f].Color), .. Factions.PlayerColors.Where(c => !Factions.All.Any(f => Factions.Defs[f].Color == c))];
 
     /// <summary>How a lobby reads and writes as JSON: names in camel case, enums by name.</summary>
     public static readonly JsonSerializerOptions Json = new()

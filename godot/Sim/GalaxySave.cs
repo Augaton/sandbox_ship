@@ -316,6 +316,7 @@ public static class GalaxySave
             p.PlatformTier = Math.Clamp(p.PlatformTier, 1, 1 + Buildables.Defs[BuildableType.Platform].Tiers!.Count);
             (p.Platforms, p.Mines, p.MineSlots) = (Count(p.Platforms), Count(p.Mines), Count(p.MineSlots));
             (p.Lab, p.RepairDock, p.IonCannon, p.StarLance) = (Count(p.Lab), Count(p.RepairDock), Count(p.IonCannon), Count(p.StarLance));
+            p.Landmark = Math.Clamp(p.Landmark, 0, 1);
             p.Academy = Math.Clamp(p.Academy, 0, Galaxies.AcademyLevels);
             Galaxies.FromOldSpecial(p);
             Galaxies.SaneSite(p);

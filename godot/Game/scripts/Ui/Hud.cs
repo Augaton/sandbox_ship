@@ -27,8 +27,8 @@ public partial class Hud : CanvasLayer
     [
         .. new[]
         {
-            ShipClass.Scout, ShipClass.Fighter, ShipClass.Bomber, ShipClass.Corvette, ShipClass.Support, ShipClass.Torpedo,
-            ShipClass.Frigate, ShipClass.Rammer, ShipClass.Jammer, ShipClass.Stealth, ShipClass.Artillery,
+            ShipClass.Scout, ShipClass.Fighter, ShipClass.Interceptor, ShipClass.Bomber, ShipClass.Corvette, ShipClass.Support, ShipClass.Torpedo,
+            ShipClass.Frigate, ShipClass.Rammer, ShipClass.Jammer, ShipClass.Stealth, ShipClass.Artillery, ShipClass.Brood,
         }.Concat(Ships.All).Distinct().Where(c => !Ships.Defs[c].FromHangar && !Ships.Defs[c].Antique),
     ];
     /// <summary>Build buttons are laid out in columns at least this wide (a picture, then room for the name), 6 pixels apart.</summary>
@@ -395,7 +395,7 @@ public partial class Hud : CanvasLayer
         }
         // Each kind of building: the button that places one and, once some stand, the one that takes them up a level.
         var structureRow = Grid(buildingList, ColumnWidth + TierWidth + 2);
-        foreach (var type in Buildables.All)
+        foreach (var type in Buildables.All.Where(t => Buildables.Builds(Race, t)))
         {
             var pair = structureRow.Add(Row(2));
             pair.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -552,6 +552,14 @@ public partial class Hud : CanvasLayer
             if (scene.Opts.Slots.Count > 1 && id == scene.Opts.Slots[1].Race) faction.Select(faction.ItemCount - 1);
         }
         Field("Faction").AddChild(faction);
+        faction.ItemSelected += async _ =>
+        {
+            var race = PickSpawn().Faction;
+            if (Assets.Ready(race)) return;
+            spawnButton!.Disabled = true;
+            await Assets.Need([race]);
+            if (IsInstanceValid(this) && IsInstanceValid(spawnButton)) spawnButton.Disabled = false;
+        };
         var what = new OptionButton { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 40) };
         void Item(string name, string value)
         {
