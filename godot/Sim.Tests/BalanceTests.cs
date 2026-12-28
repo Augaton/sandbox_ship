@@ -27,13 +27,13 @@ public class BalanceTests(ITestOutputHelper output)
     [Measure("BALANCE")]
     public void Measures_the_factions_against_each_other()
     {
-        var wins = Factions.All.ToDictionary(f => f, _ => 0);
-        var games = Factions.All.ToDictionary(f => f, _ => 0);
+        var wins = Factions.Founders.ToDictionary(f => f, _ => 0);
+        var games = Factions.Founders.ToDictionary(f => f, _ => 0);
         var lengths = new List<double>();
         var built = new Dictionary<string, int>();
         var draws = 0;
         var pace = new Pace();
-        var pairs = from a in Factions.All from b in Factions.All where a != b from seed in Enumerable.Range(1, Seeds) select (a, b, seed);
+        var pairs = from a in Factions.Founders from b in Factions.Founders where a != b from seed in Enumerable.Range(1, Seeds) select (a, b, seed);
         var played = pairs.AsParallel().AsOrdered().Select(p => Play(p.a, p.b, p.seed)).ToList();
         foreach (var (a, b, seed, winner, time, made, tracks) in played)
         {
@@ -50,7 +50,7 @@ public class BalanceTests(ITestOutputHelper output)
             output.WriteLine($"{a} contre {b}, graine {seed}: {winner?.ToString() ?? "nul"} en {Js.Round(time / 60)} min");
         }
         output.WriteLine("--- victoires ---");
-        foreach (var f in Factions.All) output.WriteLine($"{f}: {wins[f]} / {games[f]} ({Js.Round(100.0 * wins[f] / games[f])} %)");
+        foreach (var f in Factions.Founders) output.WriteLine($"{f}: {wins[f]} / {games[f]} ({Js.Round(100.0 * wins[f] / games[f])} %)");
         output.WriteLine($"nuls ({Limit / 60} min sans vainqueur): {draws}");
         lengths.Sort();
         if (lengths.Count > 0)

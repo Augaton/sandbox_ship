@@ -70,6 +70,7 @@ public partial class BattleScreen
         var tint = e.Race switch
         {
             not Faction.Errant when Assets.Military => C8(164, 164, 166),
+            > Faction.Errant => C8(164, 164, 166),
             Faction.Klaed => C8(236, 104, 84), Faction.Nairan => C8(134, 176, 142), Faction.Errant => C8(214, 160, 92), _ => C8(168, 148, 178),
         };
         for (var i = 0; i < 1 + 6 * hard; i++)

@@ -32,12 +32,15 @@ The screenshots show the game in French; it plays in English too (Options, Langu
 - **Battle events**: a derelict fleet to claim, an Errant freighter to raid, a stellar flare that drops
   every shield; on or off in the lobby.
 - **Sandbox**: AI off, plenty of credits, place what you want where you want.
-- **Three playable races**, each with its trait and three heroes: the Kla'ed (weapons +17%), the
-  Nairan (shields +40%), the Nautolan (regenerating hulls). Four classes are exclusive: the Rammer to
-  the Kla'ed, the Stealth cruiser and the Jammer to the Nairan, the Bulwark to the Nautolan; other
-  races only get them as mercenaries. The Errants, neutral, guard the raid
-  sites.
-- **Eighteen ship classes**, from the scout to the Colossus. The big ones have destructible
+- **Eight playable races**, each with its look, its trait, three heroes and something of its own:
+  - Kla'ed (weapons +17%): Rammer; Nairan (shields +40%): Stealth cruiser and Jammer; Nautolan
+    (regenerating hulls): Bulwark;
+  - Orghast (hulls +27%, slower): the Rampart wall, a building; Vahri (faster, bounties +90%):
+    Interceptor; Aelith (range +15%, damage +5%): the Crystal spire, a building; Xyrr (ships built
+    faster and cheaper): Broodship; Mekhane (abilities recharge faster, shields +30%): the Relay, a building.
+
+  Exclusive ships can be hired as mercenaries, buildings cannot. The Errants, neutral, guard the raid sites.
+- **Twenty ship classes**, from the scout to the Colossus. The big ones have destructible
   parts: turrets, engines, shield generators, hangars. Bullets, lasers, torpedoes, rays,
   continuous beams, bursts that reload, missile swarms and ion cannons; flak shoots missiles down
   in flight. Enemy hulls that collide damage each other, and a ship with no turret left rams;

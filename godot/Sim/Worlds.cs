@@ -155,7 +155,7 @@ public static class Worlds
         e.Shield = e.MaxShield = def.Shield;
         e.ShieldRegen = def.ShieldRegen;
         e.Weapons = Armed(def.Weapons);
-        e.Range = Weapons.MaxRange(def.Weapons);
+        e.Range = Weapons.MaxRange(def.Weapons) * Factions.Trait(e.Race).Range;
         e.Retarget = Rand(world) * 0.5;
         if (def.Ability is AbilityId a) e.Abilities = [new AbilityState(a), .. (def.Extra ?? []).Select(x => new AbilityState(x))];
         ScaleDefenses(world, e);
@@ -195,7 +195,7 @@ public static class Worlds
         e.Shield = e.MaxShield = lvl.Shield;
         e.ShieldRegen = lvl.ShieldRegen;
         e.Weapons = Armed(Station.Weapons);
-        e.Range = Weapons.MaxRange(Station.Weapons);
+        e.Range = Weapons.MaxRange(Station.Weapons) * Factions.Trait(e.Race).Range;
         ScaleDefenses(world, e);
         world.Entities.Add(e);
         for (var i = 0; i < level; i++) AddHardpoints(world, e, Station.Levels[i].Hardpoints);
@@ -225,7 +225,7 @@ public static class Worlds
             e.Hull = e.MaxHull = hull;
             e.Size = parent.Kind == EntityKind.Ship ? parent.Size : SizeClass.Structure;
             e.Weapons = Armed(weapons);
-            e.Range = Weapons.MaxRange(weapons);
+            e.Range = Weapons.MaxRange(weapons) * Factions.Trait(e.Race).Range;
             e.ParentId = parent.Id;
             e.Ox = slot.X;
             e.Oy = slot.Y;
@@ -249,7 +249,7 @@ public static class Worlds
 
     /// <summary>Whether a part is one its ship fights with (Entity.Guns): a turret, and a carrier's hangar, whose craft are its weapon.</summary>
     static bool Arms(Entity part, Entity ship) =>
-        ship.Kind == EntityKind.Ship && (part.Weapons.Count > 0 || (part.Hangar is not null && ship.Cls == ShipClass.Carrier));
+        ship.Kind == EntityKind.Ship && (part.Weapons.Count > 0 || (part.Hangar is not null && ship.Cls is ShipClass.Carrier or ShipClass.Brood));
 
     static void PlaceOnParent(Entity e, Entity p)
     {
@@ -283,7 +283,7 @@ public static class Worlds
         e.MaxShield = def.Shield;
         e.ShieldRegen = def.ShieldRegen;
         e.Weapons = Armed(def.Weapons);
-        e.Range = Weapons.MaxRange(def.Weapons);
+        e.Range = Weapons.MaxRange(def.Weapons) * Factions.Trait(e.Race).Range;
         e.Build = built ? 1 : 0;
         e.BuildTime = def.BuildTime;
         e.Level = 1;
@@ -404,6 +404,7 @@ public static class Worlds
             {
                 // A trading post's share is larger (StationDoctrines.TradeBounty).
                 var bounty = paid.Doctrine == StationDoctrine.Trade ? Js.Round(BountyOf(e) * StationDoctrines.TradeBounty / KillShare) : BountyOf(e);
+                if (Factions.Trait(paid.Race).Bounty is var share && share != 1) bounty = Js.Round(bounty * share);
                 paid.Credits += bounty;
                 paid.Bounties += bounty;
                 paid.Stats.Earned += bounty;

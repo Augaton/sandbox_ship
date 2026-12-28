@@ -245,6 +245,11 @@ public partial class BattleScreen
         Faction.Klaed => C8(127, 240, 224),
         Faction.Nairan => C8(255, 181, 58),
         Faction.Nautolan => C8(110, 240, 150),
+        Faction.Orghast => C8(255, 214, 128),
+        Faction.Vahri => C8(90, 235, 225),
+        Faction.Aelith => C8(255, 140, 205),
+        Faction.Xyrr => C8(210, 240, 80),
+        Faction.Mekhane => C8(180, 132, 255),
         _ => C8(255, 214, 160),
     };
 

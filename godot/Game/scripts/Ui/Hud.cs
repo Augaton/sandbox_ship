@@ -27,8 +27,8 @@ public partial class Hud : CanvasLayer
     [
         .. new[]
         {
-            ShipClass.Scout, ShipClass.Fighter, ShipClass.Bomber, ShipClass.Corvette, ShipClass.Support, ShipClass.Torpedo,
-            ShipClass.Frigate, ShipClass.Rammer, ShipClass.Jammer, ShipClass.Stealth, ShipClass.Artillery,
+            ShipClass.Scout, ShipClass.Fighter, ShipClass.Interceptor, ShipClass.Bomber, ShipClass.Corvette, ShipClass.Support, ShipClass.Torpedo,
+            ShipClass.Frigate, ShipClass.Rammer, ShipClass.Jammer, ShipClass.Stealth, ShipClass.Artillery, ShipClass.Brood,
         }.Concat(Ships.All).Distinct().Where(c => !Ships.Defs[c].FromHangar && !Ships.Defs[c].Antique),
     ];
     /// <summary>Build buttons are laid out in columns at least this wide (a picture, then room for the name), 6 pixels apart.</summary>
@@ -395,7 +395,7 @@ public partial class Hud : CanvasLayer
         }
         // Each kind of building: the button that places one and, once some stand, the one that takes them up a level.
         var structureRow = Grid(buildingList, ColumnWidth + TierWidth + 2);
-        foreach (var type in Buildables.All)
+        foreach (var type in Buildables.All.Where(t => Buildables.Builds(Race, t)))
         {
             var pair = structureRow.Add(Row(2));
             pair.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -552,6 +552,14 @@ public partial class Hud : CanvasLayer
             if (scene.Opts.Slots.Count > 1 && id == scene.Opts.Slots[1].Race) faction.Select(faction.ItemCount - 1);
         }
         Field("Faction").AddChild(faction);
+        faction.ItemSelected += async _ =>
+        {
+            var race = PickSpawn().Faction;
+            if (Assets.Ready(race)) return;
+            spawnButton!.Disabled = true;
+            await Assets.Need([race]);
+            if (IsInstanceValid(this) && IsInstanceValid(spawnButton)) spawnButton.Disabled = false;
+        };
         var what = new OptionButton { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 40) };
         void Item(string name, string value)
         {
@@ -1045,14 +1053,15 @@ public partial class Hud : CanvasLayer
     }
 
     /// <summary>A building's figures at its first level, a line each, for its button's tooltip. Each word is translated before they are joined.</summary>
-    static string BuildingFigures(BuildableDef def)
+    public static string BuildingFigures(BuildableDef def, Faction race)
     {
         var lines = new List<string> { $"{Lang.T("Coque")} : {N(def.Hull)}" };
         if (def.Shield > 0) lines.Add($"{Lang.T("Bouclier")} : {N(def.Shield)}");
         if (def.Income > 0) lines.Add($"{Lang.T("Revenu")} : +{N(def.Income)} cr/s");
-        if (def.Weapons.Count > 0) lines.Add($"{Lang.T("Portée")} : {N(Weapons.MaxRange(def.Weapons))}");
+        if (def.Weapons.Count > 0) lines.Add($"{Lang.T("Portée")} : {N(Js.Round(Weapons.MaxRange(def.Weapons) * Factions.Trait(race).Range))}");
         if (def.Repair is { } repair) lines.Add($"{Lang.T("Réparation")} : {N(repair.Rate)} /s, {Lang.T("Portée")} {N(repair.Range)}");
         if (def.Zone is double zone) lines.Add($"{Lang.T("Zone")} : {N(zone)}");
+        if (def.Id == BuildableType.Relay) lines.Add($"{Lang.T("Zone")} : {N(Buildables.RelayRadius)}, {Lang.T("Recharge des capacités")} +{N(Js.Round((Buildables.RelayPace - 1) * 100))} %");
         return "\n" + string.Join("\n", lines);
     }
 
@@ -1162,7 +1171,7 @@ public partial class Hud : CanvasLayer
             var r = (station?.Level ?? 1) < def.MinStationLevel ? Result.Fail(Locked[def.MinStationLevel])
                 : f.Credits < cost ? Result.Fail("Crédits insuffisants")
                 : Result.OK;
-            SetButton(b, r, Detail(1, (int)type, (int)cost, cost, def.BuildTime), before: Lang.T(Names.BuildingRole(type)) + "\n", after: BuildingFigures(def));
+            SetButton(b, r, Detail(1, (int)type, (int)cost, cost, def.BuildTime), before: Lang.T(Names.BuildingRole(type)) + "\n", after: BuildingFigures(def, f.Race));
             RefreshTier(type);
         }
         var next = station is not null && station.Level < Station.Levels.Count ? Station.Levels[station.Level] : null;

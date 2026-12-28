@@ -52,6 +52,21 @@ public static class Heroes
         Hero(Faction.Nautolan, HeroRole.Admiral, AbilityId.Swarm, "Ysh'ra", "Mère-nef", "Cuirassé vivant, à la coque immense, qui enfante des essaims.", d => d with { Hull = 1.9 }),
         Hero(Faction.Nautolan, HeroRole.Ace, AbilityId.Spores, "Kael", "Rôdeur", "Chasseur organique et tenace. Ses spores rongent les coques.", d => d with { Hull = 16 }),
         Hero(Faction.Nautolan, HeroRole.Engineer, AbilityId.Graft, "Om", "Greffeur", "Fait repousser les coques de toute une flotte."),
+        Hero(Faction.Orghast, HeroRole.Admiral, AbilityId.Taunt, "Dorn Karrag", "Amiral", "Cuirassé taillé dans la roche. Il attire tous les tirs sur sa coque.", d => d with { Hull = 1.8, Shield = 1.4 }),
+        Hero(Faction.Orghast, HeroRole.Ace, AbilityId.Flares, "Brunn", "Sentinelle", "Éclaireur lourd et tenace. Ses leurres égarent les missiles.", d => d with { Hull = 16 }),
+        Hero(Faction.Orghast, HeroRole.Engineer, AbilityId.FieldTurret, "Hilde Voss", "Bâtisseuse", "Répare en continu et dresse des tourelles en pleine bataille."),
+        Hero(Faction.Vahri, HeroRole.Admiral, AbilityId.Barrage, "Sirra Vane", "Capitaine", "Cuirassé corsaire, rapide et lourdement armé. Déclenche un feu nourri.", d => d with { Damage = 1.6, Speed = 1.3 }),
+        Hero(Faction.Vahri, HeroRole.Ace, AbilityId.HuntMark, "Jex", "Chasseur de primes", "Marque une proie que toute la flotte achève.", d => d with { Speed = 1.4 }),
+        Hero(Faction.Vahri, HeroRole.Engineer, AbilityId.Jam, "Nim Okar", "Contrebandier", "Son brouillage raccourcit la portée ennemie et coupe la recharge des boucliers."),
+        Hero(Faction.Aelith, HeroRole.Admiral, AbilityId.Spinal, "Iriane", "Prisme", "Cuirassé de cristal. Son rayon traverse toute une ligne ennemie.", d => d with { Shield = 1.6 }),
+        Hero(Faction.Aelith, HeroRole.Ace, AbilityId.Cloak, "Seli", "Reflet", "Éclaireur qui plie la lumière. Disparaît pour frapper par surprise."),
+        Hero(Faction.Aelith, HeroRole.Engineer, AbilityId.ShieldDome, "Oriel", "Façonneuse", "Répare en continu et couvre la flotte d'un dôme."),
+        Hero(Faction.Xyrr, HeroRole.Admiral, AbilityId.Swarm, "Zikkra", "Reine", "Cuirassé-ruche. Enfante des essaims de chasseurs."),
+        Hero(Faction.Xyrr, HeroRole.Ace, AbilityId.Spores, "Tch'ik", "Dard", "Éclaireur venimeux. Ses spores rongent les coques.", d => d with { Damage = 6 }),
+        Hero(Faction.Xyrr, HeroRole.Engineer, AbilityId.Graft, "Mazz", "Nourrice", "Fait repousser les coques de toute une flotte."),
+        Hero(Faction.Mekhane, HeroRole.Admiral, AbilityId.OrbitalStrike, "Unité Zéro", "Cerveau", "Cuirassé autonome. Calcule et appelle un bombardement orbital.", d => d with { Damage = 1.6 }),
+        Hero(Faction.Mekhane, HeroRole.Ace, AbilityId.Emp, "Vecteur", "Traqueur", "Éclaireur sans pilote. Son impulsion paralyse les vaisseaux ennemis."),
+        Hero(Faction.Mekhane, HeroRole.Engineer, AbilityId.Repair, "Rouage", "Régulateur", "Répare vite et souvent toute la flotte autour de lui.", d => d with { Hull = 4 }),
     ];
 
     public static readonly IReadOnlyDictionary<HeroId, HeroDef> Defs = All.ToDictionary(h => h.Id);

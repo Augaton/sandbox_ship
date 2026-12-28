@@ -43,7 +43,7 @@ public static class Formations
         if (s.Size == SizeClass.Small) return Rank.Craft;
         if (def.Repair is not null) return Rank.Support;
         if (def.AreaRange > 0) return Rank.Artillery;
-        if (s.Cls == ShipClass.Carrier) return Rank.Carrier;
+        if (s.Cls is ShipClass.Carrier or ShipClass.Brood) return Rank.Carrier;
         return s.Size == SizeClass.Large || def.Prow > 0 ? Rank.Heavy : Rank.Line;
     }
 

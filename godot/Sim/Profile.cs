@@ -108,7 +108,7 @@ public static class Profiles
     static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
     static readonly LobbyMode[] BattleModes = [LobbyMode.Skirmish, LobbyMode.Zones, LobbyMode.Assault, LobbyMode.Regicide];
-    static readonly Faction[] Races = [Faction.Klaed, Faction.Nairan, Faction.Nautolan];
+    static readonly IReadOnlyList<Faction> Races = Factions.All;
 
     public static readonly IReadOnlyList<AchievementDef> All =
     [
@@ -129,7 +129,13 @@ public static class Profiles
         new("klaed", "Fer de lance", "Gagner une bataille avec les Kla'ed.", "race:Klaed", s => s.WonWith(Faction.Klaed) >= 1),
         new("nairan", "Bouclier d'azur", "Gagner une bataille avec les Nairan.", "race:Nairan", s => s.WonWith(Faction.Nairan) >= 1),
         new("nautolan", "Marée verte", "Gagner une bataille avec les Nautolan.", "race:Nautolan", s => s.WonWith(Faction.Nautolan) >= 1),
-        new("all-races", "Trois bannières", "Gagner une bataille avec chacune des trois races.", "medal", s => Races.All(r => s.WonWith(r) >= 1)),
+        new("orghast", "Pierre après pierre", "Gagner une bataille avec les Orghast.", "race:Orghast", s => s.WonWith(Faction.Orghast) >= 1),
+        new("vahri", "Pavillon noir", "Gagner une bataille avec les Vahri.", "race:Vahri", s => s.WonWith(Faction.Vahri) >= 1),
+        new("aelith", "Éclat pur", "Gagner une bataille avec les Aelith.", "race:Aelith", s => s.WonWith(Faction.Aelith) >= 1),
+        new("xyrr", "La ruche a faim", "Gagner une bataille avec les Xyrr.", "race:Xyrr", s => s.WonWith(Faction.Xyrr) >= 1),
+        new("mekhane", "Calcul exact", "Gagner une bataille avec les Mékhane.", "race:Mekhane", s => s.WonWith(Faction.Mekhane) >= 1),
+        new("all-races", "Trois bannières", "Gagner une bataille avec les Kla'ed, les Nairan et les Nautolan.", "medal", s => Factions.Founders.All(r => s.WonWith(r) >= 1)),
+        new("every-race", "Toutes les bannières", "Gagner une bataille avec chacune des huit races.", "medal", s => Races.All(r => s.WonWith(r) >= 1)),
         new("kills-100", "Chasseur", "Détruire 100 vaisseaux ennemis.", "target", s => s.Kills >= 100),
         new("kills-1000", "Fléau", "Détruire 1 000 vaisseaux ennemis.", "target", s => s.Kills >= 1000),
         new("kills-10000", "Apocalypse", "Détruire 10 000 vaisseaux ennemis.", "skull", s => s.Kills >= 10000),

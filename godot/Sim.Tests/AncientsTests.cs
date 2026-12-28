@@ -602,13 +602,13 @@ public class AncientsTests
             using (var w = new BinaryWriter(ms)) Commands.Write(w, c);
             Assert.Equal(c, Commands.ReadGalaxyCommand(new BinaryReader(new MemoryStream(ms.ToArray()))));
         }
-        Assert.Equal(20, Commands.WireVersion);
+        Assert.Equal(22, Commands.WireVersion);
         Assert.Throws<EndOfStreamException>(() => Commands.ReadGalaxyCommand(new BinaryReader(new MemoryStream([30]))));
         Assert.Throws<InvalidDataException>(() => Commands.ReadGalaxyCommand(new BinaryReader(new MemoryStream([33, 200]))));
         Assert.Throws<InvalidDataException>(() => Commands.ReadGalaxyCommand(new BinaryReader(new MemoryStream([34, 200, 1]))));
         // A planet number far past any galaxy.
         Assert.Throws<InvalidDataException>(() => Commands.ReadGalaxyCommand(new BinaryReader(new MemoryStream([30, 0xff, 0xff, 0xff, 0x7f]))));
-        Assert.Equal(49, Net.Protocol.Version);
+        Assert.Equal(51, Net.Protocol.Version);
     }
 
     // Snapshots and saves.
@@ -624,7 +624,7 @@ public class AncientsTests
         return g;
     }
 
-    static Galaxy Replica(Galaxy g, Side viewer, out List<GalaxyEvent> events)
+    internal static Galaxy Replica(Galaxy g, Side viewer, out List<GalaxyEvent> events)
     {
         using var ms = new MemoryStream();
         using (var w = new BinaryWriter(ms)) GalaxySnapshot.Write(g, viewer, w, null, null, default);

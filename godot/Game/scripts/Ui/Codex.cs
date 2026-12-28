@@ -38,6 +38,8 @@ public partial class Codex : VBoxContainer
         [ShipClass.Jammer] = "À peine armé : son brouillage raccourcit la portée ennemie et coupe la recharge des boucliers.",
         [ShipClass.Stealth] = "Invisible de loin tant qu'il ne tire pas : il chasse les mines et les avant-postes. En campagne, un à quatre croiseurs furtifs seuls sont un fantôme : l'ennemi ne les voit pas, ils entrent sans combat chez lui et y mènent des missions.",
         [ShipClass.Rammer] = "Sans une seule arme : il fonce sur l'ennemi à pleine puissance et l'écrase de sa proue blindée, les grosses coques d'abord. Les appareils lui échappent, et la flotte adverse a le temps de tirer avant le choc.",
+        [ShipClass.Interceptor] = "Par trois, très rapide : sa salve de roquettes harcèle la ligne puis il repart avant la riposte.",
+        [ShipClass.Brood] = "Petit porte-vaisseaux bon marché : elle enfante des chasseurs sans relâche, à l'abri derrière la flotte.",
         [ShipClass.Sentinel] = "Antique, unique : trois rayons anciens et un dôme de bouclier sur la flotte. Se débloque par l'étude des ruines, en campagne seulement.",
     };
 
@@ -59,7 +61,8 @@ public partial class Codex : VBoxContainer
     /// <summary>The race the Races page shows: one of the playable three, or the Errants.</summary>
     Faction shownRace;
     readonly bool focusable;
-    readonly HBoxContainer kinds = Row(4), races = Row(4);
+    readonly HBoxContainer kinds = Row(4);
+    readonly HFlowContainer races = Flow(4);
     readonly VBoxContainer list = Column(4), detail = Column(14);
     readonly ScrollContainer listScroll, detailScroll;
 
@@ -77,6 +80,9 @@ public partial class Codex : VBoxContainer
         var top = new HFlowContainer();
         top.AddThemeConstantOverride("h_separation", 24);
         top.AddThemeConstantOverride("v_separation", 8);
+        kinds.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        races.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        races.CustomMinimumSize = new Vector2(480, 0);
         top.AddChild(kinds);
         top.AddChild(races);
         AddChild(top);
@@ -178,6 +184,7 @@ public partial class Codex : VBoxContainer
             Outline(b, k == kind ? Palette.Accent : null, square: true);
             kinds.AddChild(b);
         }
+        if (!Assets.Ready(race)) Forge(race);
         // The race whose sprites, prices and heroes show: the player's at first.
         foreach (var f in Factions.All)
         {
@@ -208,6 +215,12 @@ public partial class Codex : VBoxContainer
         }
         detailScroll.ScrollVertical = 0;
         if (refocus && focusable && selected is not null && selected.IsInsideTree()) selected.GrabFocus();
+    }
+
+    async void Forge(Faction f)
+    {
+        await Assets.Need([f]);
+        if (IsInstanceValid(this) && !IsQueuedForDeletion() && race == f) Rebuild();
     }
 
     void Show(Kind k)
@@ -274,7 +287,7 @@ public partial class Codex : VBoxContainer
             ShipClass.Support => $"Apprend des dégâts qu'il inflige et de ses réparations : {Share(Veterans.MendShare)} de la coque rendue aux alliés.",
             ShipClass.Bulwark => $"Apprend des dégâts qu'il inflige et, pendant sa Provocation, de ceux qu'il encaisse, comptés {Times(Veterans.TauntShare)}.",
             ShipClass.Jammer => $"Apprend des dégâts qu'il inflige et de chaque Brouillage : {Share(Veterans.JamShare)} de la robustesse de chaque ennemi pris dedans.",
-            ShipClass.Carrier => $"Apprend des dégâts qu'il inflige, et de {Share(Veterans.CraftShare)} de ceux de ses appareils.",
+            ShipClass.Carrier or ShipClass.Brood => $"Apprend des dégâts qu'il inflige, et de {Share(Veterans.CraftShare)} de ceux de ses appareils.",
             _ => $"Apprend des dégâts qu'il inflige, et de {Share(Veterans.KillShare)} de la robustesse de la cible pour le coup de grâce.",
         };
         // What a building teaches, every class alike.
@@ -406,7 +419,7 @@ public partial class Codex : VBoxContainer
     }
 
     /// <summary>What the weapons say that their names do not: point defense, ions, a reach past the defenses.</summary>
-    static List<string> Notes(ShipClass c)
+    List<string> Notes(ShipClass c)
     {
         var notes = new List<string>();
         var weapons = Sim.Counters.WeaponsOf(c).ToList();
@@ -414,7 +427,7 @@ public partial class Codex : VBoxContainer
         if (weapons.FirstOrDefault(w => w.ShieldMult != 1 || w.HullMult != 1) is { } ion)
             notes.Add($"{Times(ion.ShieldMult)} contre les boucliers, {Times(ion.HullMult)} contre la coque ({Names.WeaponName(ion)}).");
         // A reach past the defenses, all of them or all but one: the siege gun's, the capital ships'.
-        var range = Sim.Counters.RangeOf(c);
+        var range = Js.Round(Sim.Counters.RangeOf(c) * Factions.Trait(race).Range);
         var short_ = Sim.Counters.Defenses().Where(d => d.Range >= range).Select(d => d.Name).ToList();
         if (short_.Count == 0) notes.Add($"Portée {N(range)} : plus loin que toutes les défenses.");
         else if (short_.Count == 1) notes.Add($"Portée {N(range)} : plus loin que toutes les défenses sauf : {short_[0]}.");
@@ -431,7 +444,7 @@ public partial class Codex : VBoxContainer
         lines.Add($"{Ships.OrderName(c)} : {N(Ships.Cost(c, race))} cr, {N(def.BuildTime)} s, station niveau {def.MinStationLevel}");
         Header(new ShipPicture(race, c), def.Name, Roles[c], [.. lines]);
         Figures(("Coque", N(Js.Round(def.Hull * trait.Hull))), ("Bouclier", N(Js.Round(def.Shield * trait.Shield))),
-            ("Vitesse", N(Js.Round(def.Speed * trait.Speed))), ("Portée", N(Sim.Counters.RangeOf(c))));
+            ("Vitesse", N(Js.Round(def.Speed * trait.Speed))), ("Portée", N(Js.Round(Sim.Counters.RangeOf(c) * trait.Range))));
         Section("Armes", Para(Names.Armament(c)));
         IEnumerable<AbilityId> abilities = def.Ability is AbilityId a ? [a, .. def.Extra ?? []] : [];
         if (abilities.Any()) Section(abilities.Count() > 1 ? "Capacités" : "Capacité", [.. abilities.Select(AbilityLine)]);
@@ -448,7 +461,7 @@ public partial class Codex : VBoxContainer
         Header(new ShipPicture(race, h.Base), h.Name, h.Description, $"{h.Title}, vaisseau : {ship.Name}",
             $"{N(h.Cost)} cr, {N(h.BuildTime)} s, station niveau {h.MinStationLevel}. Reconstruit {N(h.Respawn)} s après sa perte");
         Figures(("Coque", N(Js.Round(ship.Hull * h.Hull * trait.Hull))), ("Bouclier", N(Js.Round(ship.Shield * h.Shield * trait.Shield))),
-            ("Vitesse", N(Js.Round(ship.Speed * h.Speed * trait.Speed))), ("Portée", N(Sim.Counters.RangeOf(h.Base))), ("Dégâts", Times(h.Damage)));
+            ("Vitesse", N(Js.Round(ship.Speed * h.Speed * trait.Speed))), ("Portée", N(Js.Round(Sim.Counters.RangeOf(h.Base) * trait.Range))), ("Dégâts", Times(h.Damage)));
         Section("Armes", Para(Names.Armament(h.Base)));
         Section("Pouvoir", AbilityLine(h.Ability));
         if (h.Id.Role == HeroRole.Admiral)
@@ -464,6 +477,7 @@ public partial class Codex : VBoxContainer
             Texture = Logos.Emblem(f, 6), StretchMode = TextureRect.StretchModeEnum.KeepCentered, CustomMinimumSize = new Vector2(PictureSize.Y, PictureSize.Y),
         });
         Header(emblem, def.Name, $"{def.Trait.Name} : {def.Trait.Description}");
+        Exclusives(f);
         var heroes = Heroes.Of(f).ToList();
         if (heroes.Count == 0) return;
         var col = Column(8);
@@ -485,6 +499,44 @@ public partial class Codex : VBoxContainer
             col.AddChild(b);
         }
         Section("Héros", col);
+    }
+
+    void Exclusives(Faction f)
+    {
+        var col = Column(8);
+        foreach (var c in Ships.All.Where(c => Ships.Defs[c].Race == f))
+        {
+            var ship = Ships.Defs[c];
+            var b = new LabelButton(true, 8, 3) { MinSize = new Vector2(0, 44), SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            if (focusable) b.FocusMode = FocusModeEnum.All;
+            b.Add(ship.Name, Palette.Text, 14, wrap: true);
+            b.Add(Roles[c], Palette.Muted, 12, wrap: true);
+            b.SetIcon(Assets.ShipIcon(f, c));
+            b.Paint();
+            b.Pressed += () => Callable.From(() =>
+            {
+                race = f;
+                ShowShip(c);
+                Rebuild();
+            }).CallDeferred();
+            col.AddChild(b);
+        }
+        if (Factions.Trait(f).Building is BuildableType type)
+        {
+            var building = Buildables.Defs[type];
+            var row = Row(12);
+            row.AddChild(Ignore(new TextureRect { Texture = Assets.BuildingIcon(f, type, 1 + (building.Tiers?.Count ?? 0)), StretchMode = TextureRect.StretchModeEnum.KeepCentered, CustomMinimumSize = new Vector2(56, 56) }));
+            var lines = Column(2);
+            lines.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            lines.AddChild(Text(building.Name, Palette.Text, 16));
+            lines.AddChild(Para(Names.BuildingRole(type), Palette.Muted));
+            lines.AddChild(Para($"{N(building.Cost)} cr, {N(building.BuildTime)} s, station niveau {building.MinStationLevel}", Palette.Muted));
+            lines.AddChild(Para(Hud.BuildingFigures(building, f).Trim(), Palette.Muted));
+            row.AddChild(lines);
+            col.AddChild(row);
+        }
+        if (col.GetChildCount() > 0) Section("Exclusivité", col);
+        else col.Free();
     }
 
     /// <summary>

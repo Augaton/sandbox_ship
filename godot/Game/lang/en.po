@@ -4809,10 +4809,6 @@ msgid "Trois bannières"
 msgstr "Three banners"
 
 #: Sim/Profile.cs
-msgid "Gagner une bataille avec chacune des trois races."
-msgstr "Win a battle with each of the three races."
-
-#: Sim/Profile.cs
 msgid "Détruire 100 vaisseaux ennemis."
 msgstr "Destroy 100 enemy ships."
 
@@ -12878,3 +12874,343 @@ msgstr "Then click where to aim, or press the same key again: the nearest ship f
 #: Game/scripts/Ui/Hud.Selection.cs
 msgid "Puis clic sur un ennemi, ou la même touche une deuxième fois au-dessus de lui : le vaisseau le plus proche s'en charge. Maj + clic : encore un autre ; Ctrl + clic : tous ensemble."
 msgstr "Then click an enemy, or press the same key again over it: the nearest ship takes care of it. Shift + click: one more; Ctrl + click: all together."
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "Bâtiment exclusif perdu"
+msgstr "Exclusive building lost"
+
+#: Game/scripts/Galaxy/GalaxyHud.cs
+msgid "bâtiment exclusif"
+msgstr "exclusive building"
+
+#: Game/scripts/Ui/Codex.cs
+msgid "Par trois, très rapide : sa salve de roquettes harcèle la ligne puis il repart avant la riposte."
+msgstr "In threes, very fast: its rocket salvo harries the line, and it is gone before the answer."
+
+#: Game/scripts/Ui/Codex.cs
+msgid "Petit porte-vaisseaux bon marché : elle enfante des chasseurs sans relâche, à l'abri derrière la flotte."
+msgstr "A small, cheap carrier: it breeds fighters without rest, sheltered behind the fleet."
+
+#: Game/scripts/Ui/Names.cs
+msgid "Rempart très résistant : il attire les tirs ennemis."
+msgstr "A very tough rampart: it draws enemy fire."
+
+#: Game/scripts/Ui/Names.cs
+msgid "Rayon de cristal continu, à très longue portée."
+msgstr "A continuous crystal beam, at very long range."
+
+#: Game/scripts/Ui/Names.cs
+msgid "Les vaisseaux à sa portée rechargent leurs capacités plus vite."
+msgstr "Ships within its reach recharge their abilities faster."
+
+#: Sim/Commands.cs
+msgid "Plus de camp libre pour cette race"
+msgstr "No side left for this race"
+
+#: Sim/Data/Heroes.cs
+msgid "Dorn Karrag"
+msgstr "Dorn Karrag"
+
+#: Sim/Data/Heroes.cs
+msgid "Cuirassé taillé dans la roche. Il attire tous les tirs sur sa coque."
+msgstr "A dreadnought carved out of rock. It draws all fire onto its hull."
+
+#: Sim/Data/Heroes.cs
+msgid "Brunn"
+msgstr "Brunn"
+
+#: Sim/Data/Heroes.cs
+msgid "Sentinelle"
+msgstr "Sentinel"
+
+#: Sim/Data/Heroes.cs
+msgid "Éclaireur lourd et tenace. Ses leurres égarent les missiles."
+msgstr "A heavy, stubborn scout. Its flares lead missiles astray."
+
+#: Sim/Data/Heroes.cs
+msgid "Hilde Voss"
+msgstr "Hilde Voss"
+
+#: Sim/Data/Heroes.cs
+msgid "Bâtisseuse"
+msgstr "Builder"
+
+#: Sim/Data/Heroes.cs
+msgid "Répare en continu et dresse des tourelles en pleine bataille."
+msgstr "Repairs without pause and raises turrets in mid-battle."
+
+#: Sim/Data/Heroes.cs
+msgid "Sirra Vane"
+msgstr "Sirra Vane"
+
+#: Sim/Data/Heroes.cs
+msgid "Capitaine"
+msgstr "Captain"
+
+#: Sim/Data/Heroes.cs
+msgid "Cuirassé corsaire, rapide et lourdement armé. Déclenche un feu nourri."
+msgstr "A corsair dreadnought, fast and heavily armed. Unleashes a hail of fire."
+
+#: Sim/Data/Heroes.cs
+msgid "Jex"
+msgstr "Jex"
+
+#: Sim/Data/Heroes.cs
+msgid "Chasseur de primes"
+msgstr "Bounty hunter"
+
+#: Sim/Data/Heroes.cs
+msgid "Marque une proie que toute la flotte achève."
+msgstr "Marks a prey the whole fleet finishes off."
+
+#: Sim/Data/Heroes.cs
+msgid "Nim Okar"
+msgstr "Nim Okar"
+
+#: Sim/Data/Heroes.cs
+msgid "Contrebandier"
+msgstr "Smuggler"
+
+#: Sim/Data/Heroes.cs
+msgid "Son brouillage raccourcit la portée ennemie et coupe la recharge des boucliers."
+msgstr "Its jamming shortens enemy range and cuts shield recharge."
+
+#: Sim/Data/Heroes.cs
+msgid "Iriane"
+msgstr "Iriane"
+
+#: Sim/Data/Heroes.cs
+msgid "Prisme"
+msgstr "Prism"
+
+#: Sim/Data/Heroes.cs
+msgid "Cuirassé de cristal. Son rayon traverse toute une ligne ennemie."
+msgstr "A crystal dreadnought. Its beam runs through a whole enemy line."
+
+#: Sim/Data/Heroes.cs
+msgid "Seli"
+msgstr "Seli"
+
+#: Sim/Data/Heroes.cs
+msgid "Reflet"
+msgstr "Reflection"
+
+#: Sim/Data/Heroes.cs
+msgid "Éclaireur qui plie la lumière. Disparaît pour frapper par surprise."
+msgstr "A scout that bends light. Vanishes to strike by surprise."
+
+#: Sim/Data/Heroes.cs
+msgid "Oriel"
+msgstr "Oriel"
+
+#: Sim/Data/Heroes.cs
+msgid "Façonneuse"
+msgstr "Shaper"
+
+#: Sim/Data/Heroes.cs
+msgid "Répare en continu et couvre la flotte d'un dôme."
+msgstr "Repairs without pause and covers the fleet with a dome."
+
+#: Sim/Data/Heroes.cs
+msgid "Zikkra"
+msgstr "Zikkra"
+
+#: Sim/Data/Heroes.cs
+msgid "Reine"
+msgstr "Queen"
+
+#: Sim/Data/Heroes.cs
+msgid "Cuirassé-ruche. Enfante des essaims de chasseurs."
+msgstr "A hive dreadnought. Breeds swarms of fighters."
+
+#: Sim/Data/Heroes.cs
+msgid "Tch'ik"
+msgstr "Tch'ik"
+
+#: Sim/Data/Heroes.cs
+msgid "Dard"
+msgstr "Stinger"
+
+#: Sim/Data/Heroes.cs
+msgid "Éclaireur venimeux. Ses spores rongent les coques."
+msgstr "A venomous scout. Its spores eat hulls away."
+
+#: Sim/Data/Heroes.cs
+msgid "Mazz"
+msgstr "Mazz"
+
+#: Sim/Data/Heroes.cs
+msgid "Nourrice"
+msgstr "Nurse"
+
+#: Sim/Data/Heroes.cs
+msgid "Unité Zéro"
+msgstr "Unit Zero"
+
+#: Sim/Data/Heroes.cs
+msgid "Cerveau"
+msgstr "Brain"
+
+#: Sim/Data/Heroes.cs
+msgid "Cuirassé autonome. Calcule et appelle un bombardement orbital."
+msgstr "An autonomous dreadnought. Computes and calls an orbital strike."
+
+#: Sim/Data/Heroes.cs
+msgid "Vecteur"
+msgstr "Vector"
+
+#: Sim/Data/Heroes.cs
+msgid "Éclaireur sans pilote. Son impulsion paralyse les vaisseaux ennemis."
+msgstr "An unmanned scout. Its pulse paralyses enemy ships."
+
+#: Sim/Data/Heroes.cs
+msgid "Rouage"
+msgstr "Cog"
+
+#: Sim/Data/Heroes.cs
+msgid "Régulateur"
+msgstr "Regulator"
+
+#: Sim/Data/Heroes.cs
+msgid "Répare vite et souvent toute la flotte autour de lui."
+msgstr "Repairs the whole fleet around it, fast and often."
+
+#: Sim/Data/Structures.cs
+msgid "Mur-rempart"
+msgstr "Rampart wall"
+
+#: Sim/Data/Structures.cs
+msgid "Aiguille de cristal"
+msgstr "Crystal spire"
+
+#: Sim/Data/Units.cs
+msgid "Orghast"
+msgstr "Orghast"
+
+#: Sim/Data/Units.cs
+msgid "Coques +27 %, vaisseaux 8 % plus lents. Bâtiment exclusif : Mur-rempart"
+msgstr "Hulls +27 %, ships 8 % slower. Exclusive building: Rampart wall"
+
+#: Sim/Data/Units.cs
+msgid "Vahri"
+msgstr "Vahri"
+
+#: Sim/Data/Units.cs
+msgid "Course"
+msgstr "Privateering"
+
+#: Sim/Data/Units.cs
+msgid "Vaisseaux 15 % plus rapides, primes de destruction +90 %. Vaisseau exclusif : Intercepteur"
+msgstr "Ships 15 % faster, bounties for kills +90 %. Exclusive ship: Interceptor"
+
+#: Sim/Data/Units.cs
+msgid "Aelith"
+msgstr "Aelith"
+
+#: Sim/Data/Units.cs
+msgid "Cristal"
+msgstr "Crystal"
+
+#: Sim/Data/Units.cs
+msgid "Portée des armes +15 %, dégâts +5 %. Bâtiment exclusif : Aiguille de cristal"
+msgstr "Weapon range +15 %, damage +5 %. Exclusive building: Crystal spire"
+
+#: Sim/Data/Units.cs
+msgid "Xyrr"
+msgstr "Xyrr"
+
+#: Sim/Data/Units.cs
+msgid "Vaisseaux construits 30 % plus vite et 15 % moins chers, coques −5 %. Vaisseau exclusif : Couveuse"
+msgstr "Ships built 30 % faster and 15 % cheaper, hulls −5 %. Exclusive ship: Broodship"
+
+#: Sim/Data/Units.cs
+msgid "Mékhane"
+msgstr "Mekhane"
+
+#: Sim/Data/Units.cs
+msgid "Synchronie"
+msgstr "Synchrony"
+
+#: Sim/Data/Units.cs
+msgid "Capacités rechargées 30 % plus vite, boucliers +30 %. Bâtiment exclusif : Relais"
+msgstr "Abilities recharge 30 % faster, shields +30 %. Exclusive building: Relay"
+
+#: Sim/Data/Units.cs
+msgid "Intercepteur"
+msgstr "Interceptor"
+
+#: Sim/Data/Units.cs
+msgid "Couveuse"
+msgstr "Broodship"
+
+#: Sim/Galaxy.cs
+msgid "Bâtiment exclusif"
+msgstr "Exclusive building"
+
+#: Sim/Galaxy.cs
+msgid "Ta race n'a pas de bâtiment exclusif"
+msgstr "Your race has no exclusive building"
+
+#: Sim/Profile.cs
+msgid "Pierre après pierre"
+msgstr "Stone by stone"
+
+#: Sim/Profile.cs
+msgid "Gagner une bataille avec les Orghast."
+msgstr "Win a battle with the Orghast."
+
+#: Sim/Profile.cs
+msgid "Pavillon noir"
+msgstr "Black flag"
+
+#: Sim/Profile.cs
+msgid "Gagner une bataille avec les Vahri."
+msgstr "Win a battle with the Vahri."
+
+#: Sim/Profile.cs
+msgid "Éclat pur"
+msgstr "Pure shine"
+
+#: Sim/Profile.cs
+msgid "Gagner une bataille avec les Aelith."
+msgstr "Win a battle with the Aelith."
+
+#: Sim/Profile.cs
+msgid "La ruche a faim"
+msgstr "The hive hungers"
+
+#: Sim/Profile.cs
+msgid "Gagner une bataille avec les Xyrr."
+msgstr "Win a battle with the Xyrr."
+
+#: Sim/Profile.cs
+msgid "Calcul exact"
+msgstr "Exact computation"
+
+#: Sim/Profile.cs
+msgid "Gagner une bataille avec les Mékhane."
+msgstr "Win a battle with the Mekhane."
+
+#: Sim/Profile.cs
+msgid "Gagner une bataille avec les Kla'ed, les Nairan et les Nautolan."
+msgstr "Win a battle with the Kla'ed, the Nairan and the Nautolan."
+
+#: Sim/Profile.cs
+msgid "Toutes les bannières"
+msgstr "Every banner"
+
+#: Sim/Profile.cs
+msgid "Gagner une bataille avec chacune des huit races."
+msgstr "Win a battle with each of the eight races."
+
+#: Game/scripts/Ui/Codex.cs
+msgid "{0} cr, {1} s, station niveau {2}"
+msgstr "{0} cr, {1} s, level {2} station"
+
+#: Game/scripts/Ui/Codex.cs
+msgid "Exclusivité"
+msgstr "Exclusive"
+
+#: Game/scripts/Ui/Hud.cs
+msgid "Recharge des capacités"
+msgstr "Ability recharge"

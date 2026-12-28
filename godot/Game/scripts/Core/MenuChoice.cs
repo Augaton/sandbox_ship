@@ -108,6 +108,8 @@ public static class Dev
     /// <summary>--terrain=none|light|dense: the battle terrain of a dev run; null: none for --start, the lobby's own otherwise.</summary>
     public static TerrainDensity? Terrain;
     public static int Seats;
+    public static Faction[] Races = [Faction.Klaed, Faction.Nairan];
+    public static List<Slot> Versus => [.. Races.Select((r, i) => new Slot(Lobby.SideOf(i), r, 0, i == 0 ? null : Difficulty.Normal))];
     public static int[] Teams = [];
     public static BattleMode Mode = BattleMode.Standard;
     public static bool Host, Server, Relay, Online, Probe;
@@ -230,6 +232,7 @@ public static class Dev
                 case "--menu": Menu = value; break;
                 case "--size": Size = Enum.Parse<MapSize>(value, true); break;
                 case "--terrain": Terrain = Enum.Parse<TerrainDensity>(value, true); break;
+                case "--races": Races = [.. value.Split(',').Select(r => Enum.Parse<Faction>(r, true))]; break;
                 case "--seats": Seats = int.Parse(value); break;
                 case "--teams": Teams = [.. value.Split(',').Select(int.Parse)]; break;
                 case "--mode" when value == "campaign": Campaign = true; break;

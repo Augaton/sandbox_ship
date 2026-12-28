@@ -48,6 +48,7 @@ public static class Ai
         [ShipClass.Titan] = 1, [ShipClass.Leviathan] = 1, [ShipClass.Colossus] = 0.5,
         [ShipClass.Artillery] = 1, [ShipClass.Corvette] = 1, [ShipClass.Jammer] = 0.6, [ShipClass.Stealth] = 0.8,
         [ShipClass.Rammer] = 0.8,
+        [ShipClass.Interceptor] = 2, [ShipClass.Brood] = 1.5,
     };
 
     /// <summary>Goal failures worth waiting through: the AI keeps the goal instead of picking another.</summary>
@@ -245,6 +246,7 @@ public static class Ai
         weights[ShipClass.Torpedo] = (weights[ShipClass.Torpedo] + 6 * large) * (1 - 0.8 * small);
         weights[ShipClass.Rammer] = (weights[ShipClass.Rammer] + 3 * large) * (1 - 0.9 * small);
         weights[ShipClass.Fighter] *= 2 * small;
+        weights[ShipClass.Interceptor] += 3 * medium;
         weights[ShipClass.Scout] *= 0.3;
     }
 
@@ -333,6 +335,8 @@ public static class Ai
             if (fleet >= 3 && Count(world, f, "repairDock") == 0 && AiRand(world) < 0.1) return new AIGoal(GoalKind.Structure, BuildableType.RepairDock);
             if (Count(world, f, "lab") == 0 && AiRand(world) < def.LabOdds) return new AIGoal(GoalKind.Structure, BuildableType.Lab);
             if (station.Level >= 3 && Count(world, f, "ionCannon") == 0 && AiRand(world) < 0.15) return new AIGoal(GoalKind.Structure, BuildableType.IonCannon);
+            if (Factions.Trait(f.Race).Building is BuildableType own && (own != BuildableType.Wall || world.Mode.Kind != BattleMode.Zones) && station.Level >= Buildables.Defs[own].MinStationLevel && fleet >= 2 && Count(world, f, Ids.Of(own)) < (own == BuildableType.Relay ? 1 : station.Level - Buildables.Defs[own].MinStationLevel + 1)
+                && AiRand(world) < 0.15) return new AIGoal(GoalKind.Structure, own);
             // The endgame weapon, once most of its price is there: the rest is saved up while waiting.
             if (station.Level >= Buildables.Defs[BuildableType.StarLance].MinStationLevel && Count(world, f, "starLance") == 0 && fleet >= def.LanceFleet && f.Credits >= Buildables.Defs[BuildableType.StarLance].Cost * 0.8
                 && AiRand(world) < def.LanceOdds) return new AIGoal(GoalKind.Structure, BuildableType.StarLance);
@@ -406,7 +410,7 @@ public static class Ai
         {
             if (e.Side != f.Id || e.Build < 1 || e.Kind != EntityKind.Structure) continue;
             var defensive = f.AI!.Personality == Personality.Defensive;
-            var rank = e.Type switch { "mine" => defensive ? 1 : 0, "platform" => defensive ? 0 : 1, "lab" => 2, _ => -1 };
+            var rank = e.Type switch { "mine" => defensive ? 1 : 0, "platform" => defensive ? 0 : 1, "lab" => 2, "wall" or "spire" => 1, _ => -1 };
             if (rank < 0 || !Ids.IsBuildable(e.Type, out var type) || Buildables.Defs[type].Tiers is not { } tiers || e.Level > tiers.Count) continue;
             if ((rank == 1 && e.Level >= station.Level) || (rank == 2 && f.Researching is null) || station.Level < tiers[e.Level - 1].MinStationLevel) continue;
             var score = e.Level * 3 + rank;
@@ -503,7 +507,7 @@ public static class Ai
         if (type == BuildableType.Platform && StationRoom(world, f, station) == 0) return PlacePlatformAway(world, f, toward ?? station);
         var bearing = toward is not null ? Math.Atan2(toward.Y - station.Y, toward.X - station.X) : 0;
         // A star lance is no defense: it goes behind the station, away from the enemy.
-        if (type == BuildableType.StarLance) bearing += Math.PI;
+        if (type is BuildableType.StarLance or BuildableType.Relay) bearing += Math.PI;
         var r = Result.Fail("Aucun emplacement");
         for (var i = 0; i < 6 && !r.Ok; i++)
         {

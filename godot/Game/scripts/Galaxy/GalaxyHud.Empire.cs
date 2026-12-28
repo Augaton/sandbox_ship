@@ -246,11 +246,11 @@ public partial class GalaxyHud
     }
 
     /// <summary>The element under way in a queue, how far it is, and how many wait behind it.</summary>
-    static string QueueHead(Planet p, List<GalaxyQueueItem> queue)
+    string QueueHead(Planet p, List<GalaxyQueueItem> queue)
     {
         var q = queue[0];
         // Named as they were ordered: "Station", not "Améliorer la station".
-        var name = q.Kind == GalaxyBuildKind.Ship ? Ships.OrderName(q.Cls) : Galaxies.BuildName(new Planet { PlatformTier = p.PlatformTier }, q.Build);
+        var name = q.Kind == GalaxyBuildKind.Ship ? Ships.OrderName(q.Cls) : Galaxies.BuildName(new Planet { PlatformTier = p.PlatformTier }, q.Build, Race);
         return $"{name} {HudKit.Percent(1 - q.Remaining / q.Total)}{(queue.Count > 1 ? $" (+{queue.Count - 1})" : "")}";
     }
 

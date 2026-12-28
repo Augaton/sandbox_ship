@@ -66,6 +66,7 @@ public static partial class Galaxies
         var t = g.Planets[target];
         t.Platforms = 0;
         t.IonCannon = 0;
+        t.Landmark = 0;
         t.RepairDock = 0;
         t.Station = Math.Max(0, t.Station - 1);
         t.Mines = Math.Max(0, t.Mines - 1);

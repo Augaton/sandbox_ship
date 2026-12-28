@@ -43,12 +43,12 @@ public class ModeBalanceTests(ITestOutputHelper output)
     }
 
     static List<(Faction A, Faction B, int Seed)> Pairs() =>
-        [.. from a in Factions.All from b in Factions.All where a != b from s in Enumerable.Range(1, Seeds) select (a, b, s)];
+        [.. from a in Factions.Founders from b in Factions.Founders where a != b from s in Enumerable.Range(1, Seeds) select (a, b, s)];
 
     [Measure("BALANCE")]
     public void Measures_survival()
     {
-        var games = Factions.All.SelectMany(a => Enumerable.Range(1, Seeds).SelectMany(s => new[]
+        var games = Factions.Founders.SelectMany(a => Enumerable.Range(1, Seeds).SelectMany(s => new[]
         {
             ($"{a} seul, graine {s}", new SkirmishOptions { Mode = BattleMode.Survival, Slots = [Seat(a, a)], Seed = s * 101 }),
             ($"{a} et {(Faction)(((int)a + 1) % 3)}, graine {s}", new SkirmishOptions
@@ -92,7 +92,7 @@ public class ModeBalanceTests(ITestOutputHelper output)
         Report("assaut", [.. games.Select(g => (g.Game, g.World, g.Outcome))]);
         output.WriteLine($"défense {games.Count(g => g.Held)}, attaque {games.Count(g => g.World.Winner is not null && !g.Held)} sur {games.Count}");
         // Each race's wins in both roles, as in PLAN.md's table.
-        foreach (var f in Factions.All)
+        foreach (var f in Factions.Founders)
         {
             int held = games.Count(g => g.Defender == f && g.Held), taken = games.Count(g => g.Attacker == f && g.World.Winner is not null && !g.Held);
             int asDefender = games.Count(g => g.Defender == f), asAttacker = games.Count(g => g.Attacker == f);
@@ -147,7 +147,7 @@ public class ModeBalanceTests(ITestOutputHelper output)
     {
         var duels = Environment.GetEnvironmentVariable("SEEDS") is null ? 2 : Seeds;
         var games = Pairs().Where(p => p.Seed <= duels).Select(p => (Game: $"{p.A} contre {p.B}, graine {p.Seed}", Slots: new List<Slot> { Seat(p.A, p.A), Seat(p.B, p.B) }, p.Seed))
-            .Concat(Enumerable.Range(1, 3).Select(s => (Game: $"trois, graine {s}", Slots: Factions.All.Select(f => Seat(f, f)).ToList(), Seed: s)))
+            .Concat(Enumerable.Range(1, 3).Select(s => (Game: $"trois, graine {s}", Slots: Factions.Founders.Select(f => Seat(f, f)).ToList(), Seed: s)))
             .AsParallel().AsOrdered().Select(g =>
             {
                 var w = Play(new SkirmishOptions { Mode = BattleMode.Regicide, Slots = g.Slots, Seed = g.Seed * 101 });

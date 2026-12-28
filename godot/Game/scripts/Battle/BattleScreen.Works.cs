@@ -227,8 +227,9 @@ public partial class BattleScreen
     void DrawPlacement(DrawCanvas g, Ghost ghost, Color color, double z)
     {
         var def = Buildables.Defs[ghost.Type];
-        var look = Assets.BuildingLook(Worlds.RaceOf(World, Opts.Player), ghost.Type, 1);
-        var reach = def.Weapons.Count > 0 && def.Zone is null ? Weapons.MaxRange(def.Weapons) : def.Repair?.Range ?? def.Zone ?? 0;
+        var race = Worlds.RaceOf(World, Opts.Player);
+        var look = Assets.BuildingLook(race, ghost.Type, 1);
+        var reach = Buildables.Reach(race, ghost.Type);
         if (reach > 0) Draw.Ring(g, ghost.X, ghost.Y, reach, color with { A = 0.35f }, 1.5 / z, z);
         if (look is not null)
         {

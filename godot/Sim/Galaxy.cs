@@ -5,7 +5,7 @@ using SandboxShip.Sim.Data;
 
 namespace SandboxShip.Sim;
 
-public enum GalaxyBuildKind { Ship, Hero, Station, Mine, Platform, PlatformTier, Lab, RepairDock, IonCannon, StarLance, Academy, Institute }
+public enum GalaxyBuildKind { Ship, Hero, Station, Mine, Platform, PlatformTier, Lab, RepairDock, IonCannon, StarLance, Academy, Institute, Landmark }
 
 /// <summary>Something a planet can build: a ship class, a hero, or a building.</summary>
 public readonly record struct GalaxyBuild(GalaxyBuildKind Kind, ShipClass Cls = default, HeroId Hero = default)
@@ -49,7 +49,7 @@ public sealed partial class Planet : IPoint
     public int Mines, Platforms;
     /// <summary>A lab lets its owner research; it stays on the ground, out of space battles.</summary>
     public int Lab;
-    public int RepairDock, IonCannon;
+    public int RepairDock, IonCannon, Landmark;
     /// <summary>Level of the military academy, 0 without one, up to Galaxies.AcademyLevels (GalaxyAcademy.cs); it stays on the ground like a lab.</summary>
     public int Academy;
     /// <summary>A star lance stands here (not in the web version), and the seconds before it can fire again.</summary>
@@ -881,6 +881,7 @@ public static partial class Galaxies
         planet.PlatformTier = 1;
         planet.RepairDock = 0;
         planet.IonCannon = 0;
+        planet.Landmark = 0;
         planet.StarLance = 0;
         planet.LanceCharge = 0;
         planet.Units = [];
@@ -894,11 +895,11 @@ public static partial class Galaxies
 
     static PlanetDefense DefenseOf(Planet p) => new()
     {
-        Station = p.Station, Platforms = p.Platforms, Mines = p.Mines, RepairDock = p.RepairDock, IonCannon = p.IonCannon, PlatformTier = p.PlatformTier,
+        Station = p.Station, Platforms = p.Platforms, Mines = p.Mines, RepairDock = p.RepairDock, IonCannon = p.IonCannon, PlatformTier = p.PlatformTier, Landmark = p.Landmark,
     };
 
     /// <summary>Whether the planet has anything in orbit that fights back.</summary>
-    public static bool Fortified(Planet p) => p.Station > 0 || p.Platforms > 0 || p.IonCannon > 0 || p.RepairDock > 0;
+    public static bool Fortified(Planet p) => p.Station > 0 || p.Platforms > 0 || p.IonCannon > 0 || p.RepairDock > 0 || p.Landmark > 0;
 
     /// <summary>
     /// What a platform is worth at its level, for estimates: its price, grown as its hull and
@@ -919,6 +920,7 @@ public static partial class Galaxies
         var levels = Station.Levels.Take(planet.Station).Sum(l => l.Hull + l.Shield);
         // Five credits for eight points of hull and shield: a half until 2026-12-26, when every ship rose by a quarter.
         return levels * 0.625 + planet.Platforms * PlatformValue(planet.PlatformTier) + planet.IonCannon * Buildables.Defs[BuildableType.IonCannon].Cost
+            + (planet.Landmark > 0 && LandmarkOf(g, planet) is BuildableType own ? Buildables.Defs[own].Cost : 0)
             + fleets.Sum(FleetStrength);
     }
 
@@ -1171,11 +1173,12 @@ public static partial class Galaxies
             planet.Mines = left.Mines;
             planet.RepairDock = left.RepairDock;
             planet.IonCannon = left.IonCannon;
+            planet.Landmark = left.Landmark;
             planet.PlatformTier = left.PlatformTier;
             // Without a station or a ship, what is left in orbit holds nothing (Battle.Outcome):
             // the defender lost, and it falls too. Left standing, it defended the planet again,
             // and the same battle started at every step against a war band that never takes it.
-            if (result == BattleResult.Attacker) planet.Platforms = planet.IonCannon = planet.RepairDock = 0;
+            if (result == BattleResult.Attacker) planet.Platforms = planet.IonCannon = planet.RepairDock = planet.Landmark = 0;
         }
         if (result == BattleResult.Attacker)
         {
@@ -1369,7 +1372,10 @@ public static partial class Galaxies
         [GalaxyBuildKind.StarLance] = Buildables.Defs[BuildableType.StarLance].Name,
         [GalaxyBuildKind.Academy] = "Académie militaire",
         [GalaxyBuildKind.Institute] = "Institut des antiques",
+        [GalaxyBuildKind.Landmark] = "Bâtiment exclusif",
     };
+
+    public static BuildableType? LandmarkOf(Galaxy g, Planet planet) => planet.Owner is Side owner ? Factions.Trait(RaceOf(g, owner)).Building : null;
 
     static BuildableType BuildableOf(GalaxyBuildKind kind) => kind switch
     {
@@ -1380,8 +1386,9 @@ public static partial class Galaxies
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 
-    public static string BuildName(Planet planet, GalaxyBuild build) => build.Kind switch
+    public static string BuildName(Planet planet, GalaxyBuild build, Faction race = Faction.Errant) => build.Kind switch
     {
+        GalaxyBuildKind.Landmark when Factions.Trait(race).Building is BuildableType own => Buildables.Defs[own].Name,
         GalaxyBuildKind.Ship => Data.Ships.OrderName(build.Cls),
         GalaxyBuildKind.Hero => $"{Data.Heroes.Defs[build.Hero].Name} ({Data.Heroes.Defs[build.Hero].Title})",
         GalaxyBuildKind.Station when planet.Station > 0 => "Améliorer la station",
@@ -1403,7 +1410,7 @@ public static partial class Galaxies
             }
             case GalaxyBuildKind.Ship:
                 return (Data.Ships.Cost(build.Cls, planet.Owner is Side owner ? RaceOf(g, owner) : Faction.Klaed),
-                    Data.Ships.Defs[build.Cls].BuildTime * yard * (1 - Techs.LogisticsBonus * logistics));
+                    Data.Ships.Defs[build.Cls].BuildTime * yard * (1 - Techs.LogisticsBonus * logistics) * (planet.Owner is Side builder ? Factions.Trait(RaceOf(g, builder)).BuildTime : 1));
             case GalaxyBuildKind.Station:
                 if (station == 0) return (GalaxyRules.StationCost, GalaxyRules.StationTime);
                 // At the top level there is no next one: nothing to pay (CanBuild refuses it anyway).
@@ -1424,7 +1431,7 @@ public static partial class Galaxies
             }
             default:
             {
-                var def = Buildables.Defs[BuildableOf(build.Kind)];
+                var def = Buildables.Defs[build.Kind == GalaxyBuildKind.Landmark ? LandmarkOf(g, planet) ?? BuildableType.Wall : BuildableOf(build.Kind)];
                 return (def.Cost, def.BuildTime);
             }
         }
@@ -1483,6 +1490,7 @@ public static partial class Galaxies
             GalaxyBuildKind.Lab => planet.Lab,
             GalaxyBuildKind.RepairDock => planet.RepairDock,
             GalaxyBuildKind.IonCannon => planet.IonCannon,
+            GalaxyBuildKind.Landmark => planet.Landmark,
             GalaxyBuildKind.Academy => planet.Academy,
             GalaxyBuildKind.Institute => planet.Institute,
             _ => 0,
@@ -1516,6 +1524,11 @@ public static partial class Galaxies
                 if (Have(build.Kind) >= 1) return Result.Fail("Déjà construit");
                 break;
             }
+            case GalaxyBuildKind.Landmark:
+                if (Factions.Trait(f.Race).Building is not BuildableType own) return Result.Fail("Ta race n'a pas de bâtiment exclusif");
+                if (planet.Station < Buildables.Defs[own].MinStationLevel) return Result.Fail(Buildables.Defs[own].MinStationLevel == 1 ? "Station requise" : $"Station niveau {Buildables.Defs[own].MinStationLevel} requise");
+                if (Have(GalaxyBuildKind.Landmark) >= 1) return Result.Fail("Déjà construit");
+                break;
             case GalaxyBuildKind.Academy:
                 // One level at a time, and a station of that level to teach in.
                 if (Queued(GalaxyBuildKind.Academy) > 0) return Result.Fail("Déjà en cours");
@@ -1666,6 +1679,7 @@ public static partial class Galaxies
                     case GalaxyBuildKind.Lab: planet.Lab++; break;
                     case GalaxyBuildKind.RepairDock: planet.RepairDock++; break;
                     case GalaxyBuildKind.IonCannon: planet.IonCannon++; break;
+                    case GalaxyBuildKind.Landmark: planet.Landmark = 1; break;
                     case GalaxyBuildKind.StarLance:
                         planet.StarLance = 1;
                         planet.LanceCharge = LanceRecharge;

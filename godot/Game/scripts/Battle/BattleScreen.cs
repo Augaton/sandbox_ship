@@ -65,6 +65,14 @@ public partial class BattleScreen : Node
 
     public static BattleScreen Create(BattleOptions opts) => new() { Opts = opts };
 
+    public IEnumerable<Faction> RacesAhead()
+    {
+        if (Dev.Dump is not null || Dev.Start == "gallery") return Factions.All;
+        if (Opts.Demo) return [];
+        var world = Opts.Resume?.World ?? Opts.Net?.World ?? Opts.Campaign?.World ?? (Opts.Replay is { } recorded ? new ReplayPlayer(recorded).World : null);
+        return world is null ? Opts.Slots.Select(s => s.Race) : world.Factions.Values.Select(f => f.Race).Concat(world.Entities.Select(e => e.Race)).Distinct();
+    }
+
     /// <summary>Milliseconds since start, as Phaser's scene clock.</summary>
     public static double Now => Godot.Time.GetTicksMsec();
 
@@ -438,6 +446,13 @@ public partial class BattleScreen : Node
         if (Opts.Campaign is not null) net.Session.LeftFront(net);
     }
 
+    Entity Dress(Entity e, Faction race)
+    {
+        e.Race = race;
+        foreach (var part in World.Entities.Where(p => p.ParentId == e.Id)) part.Race = race;
+        return e;
+    }
+
     /// <summary>Checking the looks: one ship of each class per faction, the neutral Errants last, platforms at each level, a lab, a star lance charging; paused.</summary>
     void Gallery()
     {
@@ -446,14 +461,14 @@ public partial class BattleScreen : Node
         var y = 200 + rowGap / 2;
         foreach (var f in Factions.All.Append(Faction.Errant))
         {
-            if (!World.Factions.ContainsKey(f)) Worlds.AddFaction(World, f, 0);
+            var side = Commands.SeatFor(World, f) ?? Opts.Player;
             var x = 400.0;
             foreach (var c in Ships.All)
             {
                 // Bow up: a long hull takes the room of its girth across, and its length down the row.
                 var r = Ships.Defs[c].Beam > 0 ? Ships.Defs[c].Beam * 1.3 : Ships.Defs[c].Radius;
                 x += r + 40;
-                Worlds.SpawnShip(World, f, c, x, y, -Math.PI / 2);
+                Dress(Worlds.SpawnShip(World, side, c, x, y, -Math.PI / 2), f);
                 x += r + 40;
             }
             y += rowGap;
@@ -461,20 +476,22 @@ public partial class BattleScreen : Node
         // Each race's stations, levels 1 to 4 with their parts, then each of its buildings at each of its levels.
         foreach (var f in Factions.All.Append(Faction.Errant))
         {
+            var side = Commands.SeatFor(World, f) ?? Opts.Player;
             var x = 300.0;
             for (var level = 1; level <= Station.Levels.Count; level++)
             {
                 x += 190;
-                Worlds.SpawnStation(World, f, x, y, level);
+                Dress(Worlds.SpawnStation(World, side, x, y, level), f);
                 x += 190;
             }
             foreach (var type in Buildables.All)
             {
                 var def = Buildables.Defs[type];
+                if (!Buildables.Builds(f, type)) continue;
                 for (var level = 1; level <= 1 + (def.Tiers?.Count ?? 0); level++)
                 {
                     x += def.Radius + 45;
-                    var b = Worlds.SpawnStructure(World, f, type, x, y);
+                    var b = Dress(Worlds.SpawnStructure(World, side, type, x, y), f);
                     for (var t = 1; t < level; t++) Structures.ApplyTier(World, b);
                     if (type == BuildableType.StarLance) b.Abilities[0].Cooldown *= 0.4;
                     x += def.Radius + 45;
@@ -553,7 +570,7 @@ public partial class BattleScreen : Node
         var dx = (double)Math.Sign(World.Width / 2 - station.X);
         var (x0, y0) = (station.X + dx * 300, station.Y - 260);
         var row = 0;
-        foreach (var type in new[] { BuildableType.Platform, BuildableType.Mine, BuildableType.Lab, BuildableType.RepairDock, BuildableType.IonCannon, BuildableType.Outpost })
+        foreach (var type in new[] { BuildableType.Platform, BuildableType.Mine, BuildableType.Lab, BuildableType.RepairDock, BuildableType.IonCannon, BuildableType.Outpost }.Concat(Factions.Trait(f.Race).Building is BuildableType own ? [own] : []))
         {
             var levels = 1 + (Buildables.Defs[type].Tiers?.Count ?? 0);
             for (var level = 1; level <= levels; level++)

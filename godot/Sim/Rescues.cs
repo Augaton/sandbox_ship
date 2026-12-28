@@ -28,7 +28,7 @@ public static class Rescues
     /// <summary>What takes a pod of `side`'s aboard: a station or a carrier of its camp.</summary>
     static bool Haven(World world, Side side, Entity e) =>
         Allies(world, side, e.Side) && e.Hull > 0
-        && (e.Kind == EntityKind.Structure ? e.Type == "station" && e.Build >= 1 : e.Kind == EntityKind.Ship && e.Cls == ShipClass.Carrier);
+        && (e.Kind == EntityKind.Structure ? e.Type == "station" && e.Build >= 1 : e.Kind == EntityKind.Ship && e.Cls is ShipClass.Carrier or ShipClass.Brood);
 
     /// <summary>The haven of `side`'s nearest (x, y), if any.</summary>
     public static Entity? Nearest(World world, Side side, double x, double y)

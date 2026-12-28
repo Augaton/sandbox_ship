@@ -144,7 +144,7 @@ public static class AbilitySystem
             point = new Point(e.X + (p.X - e.X) * k, e.Y + (p.Y - e.Y) * k);
         }
         // Research speeds up what ships do, not the star lance, whose pace is what makes it bearable.
-        a.Cooldown = e.Kind == EntityKind.Ship ? def.Cooldown * (1 - Techs.EnergyBonus * ResearchLevel(world, e.Side, TechId.Energy)) : def.Cooldown;
+        a.Cooldown = e.Kind == EntityKind.Ship ? def.Cooldown * (1 - Techs.EnergyBonus * ResearchLevel(world, e.Side, TechId.Energy)) * Factions.Trait(e.Race).Recharge : def.Cooldown;
         a.Active = def.Duration + Bastion(e, a.Id);
         Apply(world, e, def, point, target);
         world.Events.Add(new AbilityUsed(a.Id, e.Side, e.Id, e.X, e.Y, point.X, point.Y));
@@ -492,9 +492,15 @@ public static class AbilitySystem
     {
         // Zones follow the units that cast them; admirals command around them all the time.
         world.Zones.Clear();
+        var relays = false;
         foreach (var e in world.Entities)
         {
             if (e.Hero?.Role == HeroRole.Admiral) world.Zones.Add(new Zone(ZoneKind.Command, e.Side, e.X, e.Y, Abilities.CommandRadius));
+            if (e.Type == "relay" && e.Build >= 1)
+            {
+                world.Zones.Add(new Zone(ZoneKind.Relay, e.Side, e.X, e.Y, Buildables.RelayRadius));
+                relays = true;
+            }
             foreach (var ab in e.Abilities)
             {
                 if (ab.Active > 0 && ab.Id is AbilityId.ShieldDome or AbilityId.Graft or AbilityId.SiegeShield)
@@ -527,15 +533,16 @@ public static class AbilitySystem
             }
             // By index: an ability may add entities, never abilities, but stay safe if one does.
             // A star lance under construction is not charging yet.
+            var pace = relays && e.Kind == EntityKind.Ship && e.Abilities.Count > 0 && InZone(world, e, ZoneKind.Relay) ? dt * Buildables.RelayPace : dt;
             for (var i = 0; i < e.Abilities.Count && e.Build >= 1; i++)
             {
                 var a = e.Abilities[i];
-                a.Cooldown = Math.Max(0, a.Cooldown - dt);
+                a.Cooldown = Math.Max(0, a.Cooldown - pace);
                 a.Active = Math.Max(0, a.Active - dt);
                 if (!think || a.Cooldown > 0 || e.Pilot is not null || fx.Stunned > 0) continue;
                 if (!world.Factions.TryGetValue(e.Side, out var f) || !f.AutoAbilities || (f.ManualAbilities & Abilities.Bit(a.Id)) != 0) continue;
                 // A player's star lance fires only when the player says so.
-                if (e.Kind == EntityKind.Structure && f.AI is null) continue;
+                if (e.Kind == EntityKind.Structure && f.AI is null && a.Id != AbilityId.Taunt) continue;
                 if (AutoAim(world, e, a) is not Aim aim) continue;
                 // An AI with its mind elsewhere lets the chance go by, until the next one this long after.
                 if (f.AI is { } ai && Difficulties[ai.Difficulty].AbilityUse < 1 && AiRand(world) >= Difficulties[ai.Difficulty].AbilityUse) a.Cooldown = Abilities.Defs[a.Id].Cooldown;

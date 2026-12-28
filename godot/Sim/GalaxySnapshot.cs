@@ -295,13 +295,15 @@ public static partial class GalaxySnapshot
     // Planet flags.
     const int Owned = 1, Seen = 2, Occupied = 4, Own = 8, Rallied = 16, Camped = 32;
 
+    const int HasLab = 1, HasDock = 2, HasCannon = 4, HasLandmark = 8, HasLance = 16, HasInstitute = 32;
+
     // A ruin's flags: it has a site, someone dug it, the viewer knows what it holds.
     const int HasSite = 1, Dug = 2, KnownSite = 4;
 
     /// <summary>
     /// u8 special (255: none: ruins explored go), u8 flags, [n owner]; where the team has eyes: n
-    /// station, mines, platforms, platform tier, lab, repair dock, ion cannon, star lance, [f32
-    /// lance charge], academy, institute, [n occupier, f32 left]; for ruins, u8 flags, [n who dug it], [u8 what it holds, n its guard]; the viewer's own: its two queues, n loops (each u8
+    /// station, mines, platforms, platform tier, u8 single buildings, [f32
+    /// lance charge], n academy, [n occupier, f32 left]; for ruins, u8 flags, [n who dug it], [u8 what it holds, n its guard]; the viewer's own: its two queues, n loops (each u8
     /// class), [n rally point]. The rest is the chart's.
     /// </summary>
     static void WritePlanet(Galaxy g, BinaryWriter w, Planet p, Side viewer, HashSet<int> seen)
@@ -319,13 +321,10 @@ public static partial class GalaxySnapshot
             w.Write7BitEncodedInt(p.Mines);
             w.Write7BitEncodedInt(p.Platforms);
             w.Write7BitEncodedInt(p.PlatformTier);
-            w.Write7BitEncodedInt(p.Lab);
-            w.Write7BitEncodedInt(p.RepairDock);
-            w.Write7BitEncodedInt(p.IonCannon);
-            w.Write7BitEncodedInt(p.StarLance);
+            w.Write((byte)((p.Lab > 0 ? HasLab : 0) | (p.RepairDock > 0 ? HasDock : 0) | (p.IonCannon > 0 ? HasCannon : 0) | (p.Landmark > 0 ? HasLandmark : 0)
+                | (p.StarLance > 0 ? HasLance : 0) | (p.Institute > 0 ? HasInstitute : 0)));
             if (p.StarLance > 0) w.Write((float)p.LanceCharge);
             w.Write7BitEncodedInt(p.Academy);
-            w.Write7BitEncodedInt(p.Institute);
             if (occupied)
             {
                 w.Write7BitEncodedInt(p.Occupation!.Side.Id);
@@ -576,10 +575,10 @@ public static partial class GalaxySnapshot
         }
     }
 
-    /// <summary>n station, platforms, mines, repair dock, ion cannon, platform tier.</summary>
+    /// <summary>n station, platforms, mines, repair dock, ion cannon, platform tier, landmark.</summary>
     static void WriteDefense(BinaryWriter w, PlanetDefense d)
     {
-        foreach (var n in new[] { d.Station, d.Platforms, d.Mines, d.RepairDock, d.IonCannon, d.PlatformTier }) w.Write7BitEncodedInt(n);
+        foreach (var n in new[] { d.Station, d.Platforms, d.Mines, d.RepairDock, d.IonCannon, d.PlatformTier, d.Landmark }) w.Write7BitEncodedInt(n);
     }
 
     /// <summary>Each side's losses, attacker first: ships, n heroes (each a hero); f32 the salvage of a raid beaten; u8 whether the planet's defenses follow, then those before and after.</summary>
