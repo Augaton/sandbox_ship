@@ -736,3 +736,6 @@ HUD, menus, écrans, codex, didacticiels, ergonomie, réglages graphiques, fonds
   - Une touche pendant les noms mène au menu dès que le jeu est chargé ; sans touche, le titre attend « Appuie sur une touche ». `--intro` passe seul au menu.
   - Mouvement réduit : fondus seuls, sans dérive ni glissement du titre.
   - Mesurer en rendu logiciel avec `compress/mode=0` sur ces deux images : le BC7 y est décodé par le processeur. Pas vérifié : une vraie carte graphique.
+- **Bâtiments militaires (2026-12-28).** Stations, pièces, tourelles, bâtiments et lance stellaire sont sculptés comme les coques (`Sim/Strongholds.cs`, un style par race dans `Sim/Strongholds.Races.cs`) : octogones rivetés et fournaises, lames lisses, carapace, forteresse carrée, ferraille à épines, cristaux, ruche, anneaux de machines.
+  - Les places des pièces, les rayons et les règles ne changent pas. Les Errants, et les trois races d'origine avec les vaisseaux « D'origine », gardent les anciens dessins (`ShipForge.Structures.cs`).
+  - Mesuré en version optimisée, sans carte graphique : environ 0,7 s de plus au démarrage (13 s auparavant), page de sprites de 5,6 à 6,2 Mpx, autant de sprites, même cadence dans la scène de charge.

@@ -141,6 +141,8 @@ public sealed class Slab
 
     public Zone Disc(double cx, double cy, double r) => Make(cx - r, cy - r, cx + r, cy + r, cx > 0, (x, y) => r - Math.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)));
 
+    public Zone Ring(double r, double half) => Make(-r - half, -r - half, r + half, r + half, false, (x, y) => half - Math.Abs(Math.Sqrt(x * x + y * y) - r));
+
     public Zone Bar(double ax, double ay, double bx, double by, double r)
     {
         var (ex, ey) = (bx - ax, by - ay);

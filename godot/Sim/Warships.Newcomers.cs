@@ -2,7 +2,7 @@ namespace SandboxShip.Sim;
 
 public static partial class Warships
 {
-    sealed class Block(Slab s, int seed) : Yard(s, seed)
+    sealed partial class Block(Slab s, int seed) : Yard(s, seed)
     {
         protected override (double X, double T)[] Profile => [(0.72, 0), (0.72, 0.09), (1.12, 0.09), (1.12, 0.26), (0.86, 0.26), (0.86, 0.36), (1.22, 0.36), (1.22, 0.66), (0.96, 0.66), (0.96, 0.75), (1.22, 0.75), (1.22, 0.97), (0.8, 0.97), (0.8, 1)];
 
@@ -144,7 +144,7 @@ public static partial class Warships
         protected override (double X, double Y)[] Facets => [(0.24, -1), (0.24, -0.62), (0.44, -0.62), (0.44, -0.05), (0.86, -0.05), (0.86, 0.5), (0.6, 0.5), (0.6, 0.84), (0.0, 0.84)];
     }
 
-    sealed class Fang(Slab s, int seed) : Yard(s, seed)
+    sealed partial class Fang(Slab s, int seed) : Yard(s, seed)
     {
         protected override (double X, double T)[] Profile => [(0.1, 0), (0.24, 0.06), (0.42, 0.3), (0.9, 0.38), (0.72, 0.52), (0.66, 0.62), (1.1, 0.74), (0.84, 0.88), (0.6, 0.92), (0.56, 1)];
 
@@ -282,7 +282,7 @@ public static partial class Warships
         protected override (double X, double Y)[] Facets => [(0.03, -1), (0.16, -0.5), (0.3, -0.1), (0.94, -0.56), (0.8, 0.16), (0.5, 0.42), (0.62, 0.86), (0.3, 0.7), (0.0, 0.88)];
     }
 
-    sealed class Gem(Slab s, int seed) : Yard(s, seed)
+    sealed partial class Gem(Slab s, int seed) : Yard(s, seed)
     {
         protected override (double X, double T)[] Profile => [(0.02, 0), (0.62, 0.2), (0.94, 0.5), (0.7, 0.8), (0.34, 1)];
 
@@ -426,7 +426,7 @@ public static partial class Warships
         protected override (double X, double Y)[] Facets => [(0.02, -1), (0.2, -0.56), (0.12, -0.3), (0.52, -0.34), (0.42, 0.0), (0.86, 0.2), (0.6, 0.5), (0.44, 0.92), (0.2, 0.64), (0.02, 0.9)];
     }
 
-    sealed class Hive(Slab s, int seed) : Yard(s, seed)
+    sealed partial class Hive(Slab s, int seed) : Yard(s, seed)
     {
         protected override (double X, double T)[] Profile => [(0.4, 0), (0.62, 0.06), (0.6, 0.18), (0.34, 0.24), (0.74, 0.32), (0.72, 0.42), (0.4, 0.47), (0.98, 0.56), (1.04, 0.72), (0.78, 0.88), (0.3, 1)];
 
@@ -596,7 +596,7 @@ public static partial class Warships
         protected override (double X, double Y)[] Facets => [(0.1, -1), (0.24, -0.86), (0.18, -0.6), (0.34, -0.46), (0.3, -0.3), (0.9, -0.2), (0.96, 0.24), (0.5, 0.34), (0.42, 0.7), (0.0, 0.94)];
     }
 
-    sealed class Engine(Slab s, int seed) : Yard(s, seed)
+    sealed partial class Engine(Slab s, int seed) : Yard(s, seed)
     {
         protected override (double X, double T)[] Profile => [(0.5, 0), (0.78, 0.07), (0.78, 0.36), (0.96, 0.42), (0.96, 0.84), (0.7, 0.94), (0.7, 1)];
 
