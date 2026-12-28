@@ -124,6 +124,23 @@ public static partial class Warships
             for (var k = -0.6; k < 0.8; k += 0.5) S.Light(S.Box(0, y + r * k, y + r * k + Math.Max(U, r * 0.24), r * 0.85), Metal.Lamp, 0.9);
         }
 
+        protected override void Regalia(double h, double w, double flank, double pod)
+        {
+            var ram = S.Rise(S.Body((w * 0.5, -h), (w * 1.05, -h * 0.97), (w * 1.28, -h * 0.9), (w * 1.28, -h * 0.79), (w * 0.95, -h * 0.75), (0.0, -h * 0.77)), w * 0.62, w * 0.1, Metal.Dark, 1.75);
+            Plate(ram, w * 0.3, 0.2);
+            for (var x = 0.18; x < 1.2; x += 0.26) S.Rise(S.Box(w * x, -h * 0.985 + Math.Max(0, x - 0.5) * h * 0.08, -h * 0.9, w * 0.07), w * 0.72, w * 0.04, Metal.Bright, 0.8);
+            Hazard(w * 0.8, -h * 0.82, w * 0.4, h * 0.03);
+            var shoulder = S.Rise(S.Shape(true, (w * 0.7, -h * 0.2), (flank + pod * 1.3, -h * 0.12), (flank + pod * 1.3, h * 0.02), (w * 0.7, h * 0.06)), w * 0.5, w * 0.08, Metal.Steel, 0.92);
+            Plate(shoulder, w * 0.3, 0.4);
+            S.Color(S.Box(flank + pod * 0.9, -h * 0.2, h * 0.05, pod * 0.25));
+            foreach (var k in new[] { 0.5, 0.62, 0.74 })
+            {
+                Stack(w * 0.84, h * k, w * 0.14, w * 0.85);
+                Furnace(flank - pod * 0.1, h * (k + 0.02), pod * 0.42, h * 0.05);
+            }
+            S.Tube(w * 0.86, h * 0.1, w * 0.86, h * 0.44, w * 0.09, w * 0.5, Metal.Bright, 0.65);
+        }
+
         protected override (double X, double Y)[] Facets => [(0.24, -1), (0.36, -0.88), (0.36, -0.3), (0.84, 0.2), (0.84, 0.72), (0.54, 0.72), (0.46, 0.92), (0.0, 0.86)];
     }
 
@@ -270,6 +287,23 @@ public static partial class Warships
             Plate(arc, 0.09 * h);
             S.Trace(arc, 0.07 * h, 0.022 * h, -2 * h, -0.3 * h, Metal.Lamp, 1.3);
             S.Color(S.Shape(true, (0.84 * h, -0.5 * h), (0.99 * h, -0.1 * h), (0.8 * h, -0.34 * h)), 0.95);
+        }
+
+        protected override void Regalia(double h, double w, double flank, double pod)
+        {
+            foreach (var (y, span, k) in new[] { (-0.5, 1.75, 0.5), (-0.24, 2.05, 0.6) })
+            {
+                var blade = S.Swell(S.Shape(true, (w * 0.4, h * (y - 0.12)), (w * span * 0.7, h * (y + 0.05)), (w * span, h * (y + 0.24)), (w * span * 0.72, h * (y + 0.16)), (w * 0.4, h * (y + 0.14))), w * k, w * 0.2, Metal.Steel, 1.08);
+                S.Rim(blade, w * 0.05, 0.8 * U, 0.6 * U);
+                S.Light(S.Bar(w * 0.8, h * (y + 0.05), w * span * 0.82, h * (y + 0.175), w * 0.022), Metal.Lamp, 1.2);
+                S.Color(S.Shape(true, (w * span * 0.82, h * (y + 0.1)), (w * span, h * (y + 0.24)), (w * span * 0.8, h * (y + 0.2))), 0.95);
+            }
+            foreach (var x in new[] { 0.36, 0.6 })
+            {
+                S.Rise(Spear(w * x, h * (x == 0.36 ? 0.4 : 0.5), h * 0.95, w * 0.075), w * (1.0 - x * 0.3), w * 0.07, Metal.Steel, 1.15);
+                S.Light(S.Bar(w * x, h * 0.62, w * x, h * 0.88, w * 0.02), Metal.Lamp, 1.3);
+            }
+            S.Swell(Spear(flank, -h * 0.16, h * 0.9, pod * 0.3, 0.7), pod * 1.0, pod * 0.25, Metal.Dark, 1.4);
         }
 
         protected override (double X, double Y)[] Facets => [(0.02, -1), (0.12, -0.5), (0.4, 0.1), (0.9, 0.86), (0.6, 0.66), (0.34, 0.9), (0.0, 0.74)];
@@ -420,6 +454,23 @@ public static partial class Warships
             foreach (var a in new[] { 0.085, 0.255, 0.43, 0.61 }) S.Light(S.Disc(a * h, (-0.86 + a * a * 0.4) * h, 0.026 * h), Metal.Lamp, 1.3);
             S.Rim(shell, 0.07 * h, U, 0.9 * U);
             S.Color(S.Shape(true, (0.86 * h, -0.66 * h), (1.1 * h, -0.4 * h), (0.9 * h, 0), (0.88 * h, -0.36 * h)), 0.9);
+        }
+
+        protected override void Regalia(double h, double w, double flank, double pod)
+        {
+            var o = flank + pod * 0.6;
+            var horn = S.Swell(S.Shape(true, Slab.Curve((flank * 0.72, h * 0.06), (o, -h * 0.12), (o + pod * 0.9, -h * 0.38), (o + pod * 0.5, -h * 0.66), (w * 0.95, -h * 0.9), (o - pod * 0.35, -h * 0.6), (o - pod * 0.15, -h * 0.36), (flank * 0.62, -h * 0.14))), w * 0.62, w * 0.3, Metal.Steel, 1.05);
+            S.Scales(horn, h * 0.07, 0.35, w * 0.07, 0, 0);
+            for (var i = 0; i < 5; i++)
+            {
+                var y = h * (0.02 + i * 0.15);
+                var reach = pod * (1.35 - 0.12 * i);
+                S.Swell(S.Shape(true, Slab.Curve((flank + pod * 0.3, y - h * 0.04), (flank + pod + reach * 0.5, y - h * 0.03), (flank + pod + reach * 0.75, y + h * 0.09), (flank + pod * 0.9, y + h * 0.05), (flank + pod * 0.3, y + h * 0.05))), pod * 0.7, pod * 0.3, Metal.Dark, 1.6);
+                S.Dome(flank - pod * 0.7, y + h * 0.05, pod * 0.24, pod * 0.75, 0.8, Metal.Dark, 1.3);
+                S.Light(S.Disc(flank - pod * 0.7, y + h * 0.05, pod * 0.15), Metal.Lamp, 1.15);
+            }
+            foreach (var k in new[] { 0.5, 0.64, 0.78 })
+                S.Swell(S.Shape(true, Slab.Curve((w * 0.3, h * (k - 0.03)), (w * 0.78, h * (k + 0.02)), (w * 0.92, h * (k + 0.13)), (w * 0.6, h * (k + 0.07)), (w * 0.3, h * (k + 0.05)))), w * 0.82, w * 0.12, Metal.Steel, 1.2);
         }
 
         protected override (double X, double Y)[] Facets => [(0.1, -0.86), (0.3, -0.62), (0.7, -0.2), (0.98, 0.34), (0.7, 0.24), (0.5, 0.56), (0.3, 0.4), (0.16, 0.96), (0.0, 0.84)];

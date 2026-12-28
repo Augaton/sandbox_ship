@@ -435,6 +435,20 @@ Prix, puissances, traits de race et modes, réglés sur des mesures entre IA. En
   - **À surveiller.** Les Kla'ed à l'Assaut (60 %) et en Zones (43 %). Personnalités, 160 parties de chaque côté, réglages d'IA inchangés : équilibrée 69 → 81 %, économe 63 → 47, technologique 47 → 42, agressive 34 → 45, défensive 36 → 34 (± 6). L'équilibrée, hors du tirage au hasard, domine. Le Croiseur furtif et le Brouilleur perdent toujours en ligne, quels que soient le prix ou la coque essayés : ce sont des outils.
   - Tests : les références de la version web tiennent compte des Nairan et des deux amiraux ; `NomadsManyTests` admet qu'une bande d'Errants ordinaire s'annonce dans la même seconde qu'un raid de camp.
   - Pas mesuré : campagne, Survie, Convoi, Attrition, chasse au Colosse, terrain, parties contre un joueur. Les rediffusions d'avant divergent.
+- Petits vaisseaux selon leur rôle (2026-12-27, demande d'Augaton ; depuis `dev` 272985a). Comportements dans `Sim/Movement.Craft.cs`.
+  - **Bombardier** : il fonce, lâche deux torpilles à la suite, puis s'éloigne pendant le rechargement et revient. Même cadence moyenne qu'avant (30 dégâts toutes les 3 s devient 2 × 30 toutes les 6 s).
+  - **Chasseur** : il se place derrière les petits appareils, passe au-dessus des gros d'un bord à l'autre et vise d'abord les bombardiers.
+  - **Éclaireur** : il tourne au bord de sa portée (90 % au lieu de 60) et vise d'abord soutiens, torpilleurs, artilleries et brouilleurs.
+  - **Appareils lancés** : ils laissent la cible de leur porteur pour une autre, près de lui, que leurs armes touchent au moins deux fois mieux.
+  - **Flotte mixte** (un quart du budget, 0 vaut la flotte de base, 24 batailles par flotte) : Bombardier −0,28 → +0,02, Chasseur −0,21 → −0,20, Éclaireur −0,22 → −0,23.
+  - **Réglages.** Transporteur : hangars de 8 appareils toutes les 17,5 s → 7 toutes les 26 s ; sans cela +0,03 → +0,18, avec +0,04 (40 batailles par flotte). Armada de l'Assaut : un quatrième Croiseur.
+  - **Escarmouche**, victoires Kla'ed / Nairan / Nautolan : 51 / 47 / 52 → 53 / 40 / 56 % (144 parties), puis sur graines neuves 52 / 47 / 50 → 50 / 51 / 47 % (216 parties).
+  - **Assaut** (144 parties) : défense 63 → 58 gagnées ; sans le Croiseur de plus, 50 sur 72 au lieu de 35. Races 58 / 44 / 48 → 60 / 51 / 39 %.
+  - **Zones** (72 parties, mesuré avec 7 Bombardiers dans l'armada, sans effet en Zones) : 18 / 20 / 34 → 20 / 20 / 32 victoires. Convoi, escorte 24 → 31 sur 72. Survie, médiane 16 → 17 min.
+  - **Écarté** : l'Éclaireur qui se replie dès que ses boucliers tombent. Les Kla'ed passaient de 51 à 16 % en escarmouche.
+  - **À surveiller** : les Nautolan à l'Assaut (39 %).
+  - Performances inchangées dans la bataille de mesure (environ 1 500 entités, 1,8 ms par pas avant, 1,7 après). Réseau et protocole inchangés. Les rediffusions d'avant divergent.
+  - Pas mesuré : Régicide en duel, campagne, Attrition, chasse au Colosse, parties contre un joueur.
 - Vaisseaux exclusifs (2026-12-27, demande d'Augaton, choix « Exclusifs, mercenaires permis » ; depuis `dev` aacd183). Éperonneur aux Kla'ed, Croiseur furtif et Brouilleur aux Nairan, Rempart aux Nautolan (`ShipDef.Race`). Les autres races ne les construisent ni ne les mettent en boucle, mais les engagent comme mercenaires à 2,5 fois le prix. L'Artillerie reste à tous : elle sert contre les défenses, et les Kla'ed mènent déjà à l'Assaut.
   - **Inchangé.** Garnison de l'Assaut (un Rempart), vagues de Survie (des Errants), renforts d'Attrition (les mêmes pour tous) et flottes trouvées en campagne.
   - **Mesures** entre IA normales, sans terrain, victoires Kla'ed / Nairan / Nautolan, bruit de 3 à 3,5 points :

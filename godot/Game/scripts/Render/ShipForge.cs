@@ -28,6 +28,21 @@ public static partial class ShipForge
         /// <summary>Engine nozzles (offset from the middle, y), each on both sides: where flames go.</summary>
         public readonly List<(double Dx, double Y, double Size)> Nozzles = [];
 
+        public Canvas Widened(double k)
+        {
+            var wide = new Canvas((int)Math.Round(W * k) / 2 * 2 + W % 2, H);
+            for (var y = 0; y < H; y++)
+            {
+                for (var x = 0; x < wide.W; x++)
+                {
+                    var from = y * W + Math.Clamp((int)Math.Round(Cx + (x - wide.Cx) / k), 0, W - 1);
+                    (wide.Mat[y * wide.W + x], wide.Z[y * wide.W + x]) = (Mat[from], Z[from]);
+                }
+            }
+            wide.Nozzles.AddRange(Nozzles.Select(n => (n.Dx * k, n.Y, n.Size)));
+            return wide;
+        }
+
         public M At(int x, int y) => x < 0 || y < 0 || x >= W || y >= H ? M.None : Mat[y * W + x];
         public float Height(int x, int y) => At(x, y) == M.None ? -2 : Z[y * W + x];
 
@@ -1591,6 +1606,13 @@ public static partial class ShipForge
             ShipClass.EscapePod => (Pod(), 0),
             ShipClass.Sentinel => (Sentinel(faction), 1),
             _ => throw new ArgumentOutOfRangeException(nameof(cls)),
+        };
+        canvas = cls switch
+        {
+            ShipClass.Titan => canvas.Widened(1.6),
+            ShipClass.Leviathan => canvas.Widened(1.4),
+            ShipClass.Colossus => canvas.Widened(1.36),
+            _ => canvas,
         };
         Bases(canvas, KitOf(faction, canvas), cls);
         var hull = Paint(canvas, faction, shade);

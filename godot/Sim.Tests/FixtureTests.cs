@@ -193,12 +193,18 @@ public class FixtureTests
                 ("turnRate", d.TurnRate), ("radius", d.Radius), ("cost", built ? 0 : d.Cost), ("buildTime", built ? 0 : d.BuildTime) })
             {
                 if (Dearer.Contains(cls) && name is "cost" or "buildTime" || Repriced.Contains(cls) && name == "cost" || Reshaped.Contains(cls) && name == "radius") continue;
-                Assert.Equal(j.GetProperty(name).GetDouble() * (name is "hull" or "shield" ? power : 1), value);
+                Assert.Equal(j.GetProperty(name).GetDouble() * (name is "hull" or "shield" ? power * (cls == ShipClass.Titan ? 1.1 : 1) : 1), value, 6);
             }
             // The titan waits for the fourth level here, the third in the web version.
             Assert.Equal(j.GetProperty("minStationLevel").GetInt32() + (cls == ShipClass.Titan ? 1 : 0), d.MinStationLevel);
             Assert.Equal(j.GetProperty("source").GetString() == "hangar", d.FromHangar || built);
-            SameWeapons(j.GetProperty("weapons"), d.Weapons, power);
+            if (cls == ShipClass.Bomber)
+            {
+                var (web, tube) = (j.GetProperty("weapons")[0], Assert.Single(d.Weapons));
+                Expect.Close(web.GetProperty("damage").GetDouble() / web.GetProperty("cooldown").GetDouble(),
+                    tube.Damage * tube.Burst / (tube.Cooldown + (tube.Burst - 1) * tube.BurstGap), 9);
+            }
+            else SameWeapons(j.GetProperty("weapons"), d.Weapons, power);
             SameSlots(j.TryGetProperty("hardpoints", out var hp) ? hp : default, d.Hardpoints, Rearmed.Contains(cls), Reshaped.Contains(cls), Reslotted.Contains(cls), power);
             if (j.TryGetProperty("ability", out var a)) SameName(a, d.Ability!.Value);
             else Assert.Null(d.Ability);
