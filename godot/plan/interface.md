@@ -733,7 +733,7 @@ HUD, menus, écrans, codex, didacticiels, ergonomie, réglages graphiques, fonds
   - Sa station sélectionnée : son nom et deux fines jauges, le reste dans « … ».
   - Menu de construction ouvert un peu agrandi (« peut être agrandir un peu le menu de construction ? (Pour avoir les infos) ») : 510 px, chaque bouton montre son nom, son prix et sa durée, ou pourquoi il est refusé, sans survol.
   - Minicarte 150 × 100 et translucide, deux messages au plus, objectif 6 s.
-  - Surface couverte en 1280 × 720 : 2,8 % sans sélection, 5 % avec sept classes, 8 % station ouverte.
+  - Surface couverte en 1280 × 720 : 2,8 % sans sélection, 5 % avec sept classes, 14 % station ouverte.
 - Ouverture refaite (2026-12-28, demande « un truc plus de AAA ») : une seule scène continue au lieu de trois cartes sur fond noir.
   - `Vista` : planète de nuit, villes allumées, soleil qui se lève. Un seul shader plein écran sur deux images précalculées, ciel 4096 × 2304 et sol 8192 × 2048, importées en BC7. Pour les refaire, depuis `godot/tools/opening` (`numba`, `numpy`, `scipy`, `pillow`) : `python3 sky.py ../../Game/assets/opening/sky.webp 4096 2 80` et `python3 ground.py ../../Game/assets/opening/planet.webp 8192`.
   - Pas de vaisseaux sur l'écran titre (choix d'Augaton).
