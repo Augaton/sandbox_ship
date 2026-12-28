@@ -1900,10 +1900,6 @@ msgstr "Void Fleet, Void Environment, Void Main Ship"
 msgid "Space Breaker"
 msgstr "Space Breaker"
 
-#: Game/scripts/Ui/Intro.cs
-msgid "Des packs offerts en CC0 : merci à eux."
-msgstr "Packs given away under CC0: our thanks to them."
-
 #: Game/scripts/Ui/KeysEditor.cs
 msgid "En bataille"
 msgstr "In battle"
@@ -2275,18 +2271,6 @@ msgstr "Delete for good"
 #: Game/scripts/Ui/Menu.Replays.cs
 msgid "Supprimer cette rediffusion"
 msgstr "Delete this replay"
-
-#: Game/scripts/Ui/Menu.cs
-msgid "Sprites : packs Void (flottes, environnement, vaisseau principal) de Foozle, et Space Breaker de zintoki, tous en CC0. Merci à eux."
-msgstr "Sprites: the Void packs (fleets, environment, main ship) by Foozle, and Space Breaker by zintoki, all under CC0. Our thanks to them."
-
-#: Game/scripts/Ui/Menu.cs
-msgid "Emblèmes, logo et jeu : Sandbox Ship."
-msgstr "Emblems, logo and game: Sandbox Ship."
-
-#: Game/scripts/Ui/Menu.cs
-msgid "Fait avec Godot Engine. Logo Godot : Andrea Calabró, CC BY 4.0 ; son texte est éclairci pour le fond sombre."
-msgstr "Made with Godot Engine. Godot logo: Andrea Calabró, CC BY 4.0; its text is lightened for the dark background."
 
 #: Game/scripts/Ui/Menu.cs
 msgid "Sandbox Ship"
@@ -5445,7 +5429,6 @@ msgstr "Samples"
 msgid "Camps"
 msgstr "Sides"
 
-
 #: Game/scripts/Battle/Selection.cs, Sim/Commands.cs
 msgid "Choisis un allié"
 msgstr "Pick an ally"
@@ -5542,9 +5525,6 @@ msgstr "Patrolling"
 msgid "En escorte"
 msgstr "Escorting"
 
-
-
-
 #: Game/scripts/Ui/Tutorial.cs
 msgid "Posture suivante"
 msgstr "Next stance"
@@ -5617,8 +5597,6 @@ msgstr "Training"
 msgid "Une bataille guidée, une chose à la fois : sélectionner, produire, attaquer."
 msgstr "A guided battle, one thing at a time: select, build, attack."
 
-
-
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Crédits de départ"
 msgstr "Starting credits"
@@ -5650,9 +5628,6 @@ msgstr "Statistics and achievements"
 #: Sim/Scenario.cs
 msgid "La force des vagues va de {0} à {1} %"
 msgstr "The waves' strength goes from {0} to {1} %"
-
-
-
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "vagues à {0} %"
@@ -6980,10 +6955,6 @@ msgstr "no opening peace"
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "{0} min de paix"
 msgstr "{0} min of peace"
-
-#: Game/scripts/Ui/Menu.cs
-msgid "Vaisseaux des Errants, Rempart, Transporteur, Titan, Léviathan, Colosse, Artillerie, Corvette, Brouilleur, Croiseur furtif et Éperonneur : dessinés par le jeu dans la manière de ces packs."
-msgstr "The Errants' ships, Bulwark, Carrier, Titan, Leviathan, Colossus, Artillery, Corvette, Jammer, Stealth cruiser and Rammer: drawn by the game in the manner of these packs."
 
 #: Game/scripts/Ui/Tutorial.cs
 msgid "La réserve"
@@ -9235,10 +9206,6 @@ msgstr "Kenney"
 msgid "Interface Sounds, Sci-Fi Sounds"
 msgstr "Interface Sounds, Sci-Fi Sounds"
 
-#: Game/scripts/Ui/Menu.cs
-msgid "Bruitages : packs Interface Sounds et Sci-Fi Sounds de Kenney, en CC0, et des sons que le jeu synthétise. Merci à Kenney."
-msgstr "Sound effects: the Interface Sounds and Sci-Fi Sounds packs by Kenney, under CC0, and sounds the game synthesizes. Our thanks to Kenney."
-
 #: Game/scripts/Net/Master.cs
 msgid "Serveur en ligne injoignable ({0})."
 msgstr "Online server unreachable ({0})."
@@ -9657,7 +9624,6 @@ msgstr "Nomad camp"
 #: Game/scripts/Galaxy/GalaxyHud.cs
 msgid "Quelques vaisseaux des Errants, qui ne quittent jamais le camp : ni station, ni construction, et ils ne comptent pas pour la victoire. Les vaincre est facultatif : le camp et sa mine reviennent au vainqueur, et chaque vaisseau abattu rapporte sa prime."
 msgstr "A few Errant ships, which never leave the camp: no station, no building, and they do not count for victory. Beating them is optional: the camp and its mine go to the victor, and every ship shot down pays its bounty."
-
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Oui"
@@ -11330,10 +11296,6 @@ msgstr "Show"
 #: Game/scripts/Ui/Hud.Modes.cs
 msgid "Objectif : le lire ou le replier"
 msgstr "Goal: read it or fold it"
-
-#: Game/scripts/Ui/Menu.cs
-msgid "Polices de l'interface en jeu : Rajdhani (Indian Type Foundry) et Share Tech Mono (Carrois Type Design), sous licence SIL OFL 1.1."
-msgstr "In-game interface fonts: Rajdhani (Indian Type Foundry) and Share Tech Mono (Carrois Type Design), under the SIL OFL 1.1."
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Tu contrôles la galaxie : garde {0} planètes pendant {1} et tu gagnes la campagne"
@@ -13658,6 +13620,70 @@ msgstr "Interceptor Wing"
 #: Sim/Data/Abilities.cs
 msgid "Lâche 12 intercepteurs d'élite qui foncent sur l'ennemi pendant 30 s."
 msgstr "Launches 12 elite interceptors that rush the enemy for 30 s."
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Portraits"
+msgstr "Portraits"
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Data Collection AB, Joel Palmius, Jonas Hauquier"
+msgstr "Data Collection AB, Joel Palmius, Jonas Hauquier"
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Un jeu de"
+msgstr "A game by"
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Emblèmes, logo et jeu"
+msgstr "Emblems, logo and game"
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Moteur"
+msgstr "Engine"
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Logo Godot : Andrea Calabró, CC BY 4.0"
+msgstr "Godot logo: Andrea Calabró, CC BY 4.0"
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Polices"
+msgstr "Fonts"
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Rajdhani"
+msgstr "Rajdhani"
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Indian Type Foundry, licence SIL OFL 1.1"
+msgstr "Indian Type Foundry, SIL OFL 1.1 license"
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Share Tech Mono"
+msgstr "Share Tech Mono"
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Carrois Type Design, licence SIL OFL 1.1"
+msgstr "Carrois Type Design, SIL OFL 1.1 license"
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Les packs de Foozle, zintoki et Kenney et le maillage de MakeHuman sont offerts en CC0 : merci à eux."
+msgstr "The packs by Foozle, zintoki and Kenney and the MakeHuman mesh are given away under CC0: our thanks to them."
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Vaisseaux des Errants, Rempart, Transporteur, Titan, Léviathan, Colosse, Artillerie, Corvette, Brouilleur, Croiseur furtif et Éperonneur : dessinés par le jeu dans la manière de ces packs. Une partie des sons est synthétisée par le jeu."
+msgstr "The Errants' ships, Bulwark, Carrier, Titan, Leviathan, Colossus, Artillery, Corvette, Jammer, Stealth cruiser and Rammer: drawn by the game in the manner of these packs. Some of the sounds are synthesized by the game."
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Le texte du logo Godot est éclairci pour le fond sombre."
+msgstr "The text of the Godot logo is lightened for the dark background."
+
+#: Game/scripts/Ui/Intro.cs
+msgid "Appuie sur une touche"
+msgstr "Press any key"
+
+#: Game/scripts/Ui/Wordmark.cs
+msgid "SANDBOX SHIP"
+msgstr "SANDBOX SHIP"
 
 #: Game/scripts/Battle/Selection.cs
 msgid "{0} : en préparation, placement dès que c'est prêt"

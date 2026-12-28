@@ -63,6 +63,7 @@ public partial class Menu : Node
     BattleScreen? demo;
     ColorRect curtain = null!;
     HBoxContainer caption = null!;
+    Wordmark? logo;
     bool nextRound;
     /// <summary>The scenes behind the choice of a mode: over the fight on that screen alone.</summary>
     ModeStage stage = null!;
@@ -401,6 +402,25 @@ public partial class Menu : Node
         if (i == 0) appearing.Kill();
     }
 
+    public Wordmark? Arrive(double delay)
+    {
+        Settle(first, 0);
+        if (screen != Screen.Home || logo is null) return null;
+        sliding?.Kill();
+        shift = glow = 0;
+        SetWidth(WidthOf(screen));
+        appearing?.Kill();
+        appearing = CreateTween().SetParallel().SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Sine);
+        var plate = logo.GetParent();
+        var i = 0;
+        foreach (var part in Parts(body, 0).Concat(Parts(footer, 2)).Append(caption))
+        {
+            part.Modulate = part.Modulate with { A = part == plate ? 1 : 0 };
+            if (part != plate) appearing.TweenProperty(part, "modulate:a", 1.0, 0.45).SetDelay(delay + i++ * 0.07);
+        }
+        return logo;
+    }
+
     /// <summary>The children of a container, those of its columns, grids and panes taken one by one, two levels down.</summary>
     static IEnumerable<Control> Parts(Control container, int depth)
     {
@@ -433,6 +453,7 @@ public partial class Menu : Node
         options = null;
         (mapPlate, seatList, ruleList, chatRoom) = (null, null, null, null);
         homeHint = null;
+        logo = null;
         // The home screen spaces its parts its own way; every screen starts from here.
         Dress(screen == Screen.Lobby);
         switch (screen)
@@ -453,7 +474,7 @@ public partial class Menu : Node
                 break;
             case Screen.Credits:
                 Titled("Crédits");
-                foreach (var text in Credits) body.AddChild(Measure(Paragraph(text)));
+                body.AddChild(CreditsPage());
                 Footer(("Échap", "retour"));
                 break;
         }
@@ -461,15 +482,36 @@ public partial class Menu : Node
         rule.GetParent<Control>().Visible = screen == Screen.Lobby;
     }
 
-    static readonly string[] Credits =
-    [
-        "Sprites : packs Void (flottes, environnement, vaisseau principal) de Foozle, et Space Breaker de zintoki, tous en CC0. Merci à eux.",
-        "Bruitages : packs Interface Sounds et Sci-Fi Sounds de Kenney, en CC0, et des sons que le jeu synthétise. Merci à Kenney.",
-        "Vaisseaux des Errants, Rempart, Transporteur, Titan, Léviathan, Colosse, Artillerie, Corvette, Brouilleur, Croiseur furtif et Éperonneur : dessinés par le jeu dans la manière de ces packs.",
-        "Polices de l'interface en jeu : Rajdhani (Indian Type Foundry) et Share Tech Mono (Carrois Type Design), sous licence SIL OFL 1.1.",
-        "Emblèmes, logo et jeu : Sandbox Ship.",
-        "Fait avec Godot Engine. Logo Godot : Andrea Calabró, CC BY 4.0 ; son texte est éclairci pour le fond sombre.",
-    ];
+    Control CreditsPage()
+    {
+        var page = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        page.AddThemeConstantOverride("separation", 26);
+        var grid = new GridContainer { Columns = WidthOf(Screen.Credits) >= 900 ? 2 : 1, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        grid.AddThemeConstantOverride("h_separation", 40);
+        grid.AddThemeConstantOverride("v_separation", 22);
+        foreach (var line in Credits.All)
+        {
+            var block = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            block.AddThemeConstantOverride("separation", 0);
+            var role = Faced(UiTheme.Text(line.Role, Palette.Accent), 15, UiTheme.HeaderFace);
+            role.Uppercase = true;
+            block.AddChild(role);
+            if (line.Page is { } address)
+            {
+                var name = Faced(Link(line.Name, () => OS.ShellOpen(address)), 32, UiTheme.TitleFace);
+                name.AddThemeColorOverride("font_color", Palette.Text);
+                name.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+                name.TooltipText = address;
+                block.AddChild(name);
+            }
+            else block.AddChild(Faced(UiTheme.Text(line.Name, Palette.Text), 32, UiTheme.TitleFace));
+            block.AddChild(Faced(Small(line.Work), 17));
+            grid.AddChild(block);
+        }
+        page.AddChild(grid);
+        foreach (var text in Credits.Notes) page.AddChild(Faced(Measure(Paragraph(text, Palette.Muted)), 17));
+        return page;
+    }
 
     /// <summary>A paragraph held to a reading width, about 64 letters a line.</summary>
     static Label Measure(Label l)
@@ -615,12 +657,14 @@ public partial class Menu : Node
         var column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", 0);
         body.AddChild(column);
-        var logo = Picture(Logos.Logo(5), new Vector2(345, 45));
-        logo.AccessibilityName = "Sandbox Ship";
-        column.AddChild(logo);
-        var tagline = Note("Stratégie spatiale en temps réel");
+        logo = new Wordmark().Sized(362);
+        logo.Position = new Vector2(-logo.InkLeft(362), 0);
+        var plate = new Control { CustomMinimumSize = new Vector2(345, logo.Size.Y), MouseFilter = Control.MouseFilterEnum.Ignore };
+        plate.AddChild(logo);
+        column.AddChild(plate);
+        var tagline = Faced(Note("Stratégie spatiale en temps réel"), 18);
         tagline.CustomMinimumSize = new Vector2(0, 0);
-        column.AddChild(Spaced(tagline, 12, tight ? 24 : 34));
+        column.AddChild(Spaced(tagline, 0, tight ? 24 : 34));
 
         var nav = new VBoxContainer();
         nav.AddThemeConstantOverride("separation", 14);
@@ -660,15 +704,15 @@ public partial class Menu : Node
                 foreach (var entry in group.GetChildren().OfType<Button>()) entry.CustomMinimumSize = new Vector2(300, 38);
         }
         column.AddChild(nav);
-        homeHint = UiTheme.Text("", Palette.Muted, 13);
-        homeHint.CustomMinimumSize = new Vector2(0, 20);
+        homeHint = Faced(UiTheme.Text("", Palette.Muted), 17);
+        homeHint.CustomMinimumSize = new Vector2(0, 22);
         column.AddChild(Spaced(homeHint, 18, 0, 17));
         body.AddChild(Spacer(0.9f));
 
         footer.AddThemeConstantOverride("separation", 20);
-        footer.AddChild(UiTheme.Text($"Version {Version}", Palette.Muted, 13));
-        footer.AddChild(Link("Crédits", () => Open(Screen.Credits, "credits"), "credits"));
-        if (Updates.Page is not null) footer.AddChild(NewerLink());
+        footer.AddChild(Faced(UiTheme.Text($"Version {Version}", Palette.Muted), 16));
+        footer.AddChild(Faced(Link("Crédits", () => Open(Screen.Credits, "credits"), "credits"), 16));
+        if (Updates.Page is not null) footer.AddChild(Faced(NewerLink(), 16));
 
         static VBoxContainer Group(VBoxContainer nav)
         {
@@ -708,11 +752,9 @@ public partial class Menu : Node
         {
             text = (MarginContainer)col.GetParent();
             col.AddThemeConstantOverride("separation", 2);
-            var title = UiTheme.Text(cta, Palette.Accent, 18);
-            title.AddThemeFontOverride("font", Bold);
-            col.AddChild(title);
-            col.AddChild(Small(what, Palette.Text));
-            col.AddChild(Small(when));
+            col.AddChild(Faced(UiTheme.Text(cta, Palette.Accent), 23, UiTheme.TitleFace));
+            col.AddChild(Faced(Small(what, Palette.Text), 16));
+            col.AddChild(Faced(Small(when), 16));
         }, padX: Pad);
         entry.CustomMinimumSize = new Vector2(300, 0);
         entry.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
@@ -1481,9 +1523,9 @@ public partial class Menu : Node
             var color = nav == NavLead ? accent : Palette.Text;
             Styles(t, nav, navOff, navOn, navOn, navOff, color, color, muted);
             t.SetStylebox("focus", nav, Flat(raised with { A = 0.75f }, accent, 14, 0, 3, 0, 0, 0));
-            t.SetFontSize("font_size", nav, 18);
+            t.SetFontSize("font_size", nav, 23);
+            t.SetFont("font", nav, nav == NavLead ? UiTheme.TitleFace : UiTheme.TextFace);
         }
-        t.SetFont("font", NavLead, Bold);
 
         // A list's entries (the modes, the options' pages) and rows (the saves, the games): lit with a bar on the left.
         t.SetTypeVariation(Item, "Button");
@@ -1665,6 +1707,13 @@ public partial class Menu : Node
         var l = UiTheme.Text(text, color, size);
         l.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         return l;
+    }
+
+    static T Faced<T>(T c, int size, Font? face = null) where T : Control
+    {
+        c.AddThemeFontOverride("font", face ?? UiTheme.TextFace);
+        c.AddThemeFontSizeOverride("font_size", size);
+        return c;
     }
 
     static Label Note(string text) => Paragraph(text, Palette.Muted, 14);

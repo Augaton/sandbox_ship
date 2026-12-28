@@ -1,7 +1,6 @@
 // The loading screen: over everything while the game loads, then for a moment between two
-// screens while the next one is built. At the start the opening (Intro) plays over it, and lifts
-// off its logo as the title; the boot splash is only the background's color. A tip of the game
-// waits at the bottom.
+// screens while the next one is built. At the start the opening (Intro) plays over it; the boot
+// splash is only the background's color. A tip of the game waits at the bottom.
 using Godot;
 using SandboxShip.Core;
 
@@ -9,7 +8,7 @@ namespace SandboxShip.Ui;
 
 public partial class Loading : CanvasLayer
 {
-    /// <summary>Logo scale: boot.png is drawn at this scale, and the boot splash shows it unscaled.</summary>
+    /// <summary>The scale boot.png is drawn at (--dump).</summary>
     public const int LogoScale = 8;
     const double FadeIn = 0.15, FadeOut = 0.3;
 
@@ -53,7 +52,7 @@ public partial class Loading : CanvasLayer
         var bg = new ColorRect { Color = Palette.Bg, MouseFilter = Control.MouseFilterEnum.Ignore };
         bg.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         root.AddChild(bg);
-        var logo = new TextureRect { Texture = Logos.Logo(LogoScale), MouseFilter = Control.MouseFilterEnum.Ignore };
+        var logo = new Wordmark();
         root.AddChild(logo);
         bar = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, CustomMinimumSize = new Vector2(280, 3) };
         bar.Draw += DrawBar;
@@ -65,14 +64,12 @@ public partial class Loading : CanvasLayer
         tip.HorizontalAlignment = HorizontalAlignment.Center;
         tip.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         root.AddChild(tip);
-        // Placed by hand: the logo must land on the boot splash's pixels, which Godot centers and floors.
         void Place()
         {
             var size = root.Size;
-            var l = logo.Texture.GetSize();
+            var l = logo.Sized(Math.Min(620, size.X * 0.7f)).Size;
             var at = ((size - l) / 2).Floor();
             logo.Position = at;
-            logo.Size = l;
             bar.Position = new Vector2(Mathf.Floor((size.X - 280) / 2), at.Y + l.Y + 36);
             bar.Size = new Vector2(280, 3);
             status.Position = new Vector2(0, bar.Position.Y + 14);
@@ -133,9 +130,14 @@ public partial class Loading : CanvasLayer
     }
 
     /// <summary>Fades the screen out over the new one.</summary>
-    public void Reveal()
+    public void Reveal(bool atOnce = false)
     {
         fade?.Kill();
+        if (atOnce)
+        {
+            Visible = false;
+            return;
+        }
         fade = CreateTween();
         fade.TweenProperty(root, "modulate:a", 0.0, FadeOut);
         fade.TweenCallback(Callable.From(() => Visible = false));

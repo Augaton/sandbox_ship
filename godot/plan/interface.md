@@ -718,3 +718,12 @@ HUD, menus, écrans, codex, didacticiels, ergonomie, réglages graphiques, fonds
   - Panneau replié : bouclier et coque sur une ligne, en pourcentage ; l'état n'est dit que pour un repli. L'automatique des capacités est la tuile « Auto » au bout des capacités.
   - Mercenaires à droite des onglets ; héros dans la même grille que les vaisseaux.
   - Seul l'onglet ouvert est recalculé (10 fois par seconde) ; fermé, seules les files le sont.
+- Ouverture refaite (2026-12-28, demande « un truc plus de AAA ») : une seule scène continue au lieu de trois cartes sur fond noir.
+  - `Vista` : planète de nuit, villes allumées, soleil qui se lève. Un seul shader plein écran sur deux images précalculées, ciel 4096 × 2304 et sol 8192 × 2048, importées en BC7. Pour les refaire, depuis `godot/tools/opening` (`numba`, `numpy`, `scipy`, `pillow`) : `python3 sky.py ../../Game/assets/opening/sky.webp 4096 2 80` et `python3 ground.py ../../Game/assets/opening/planet.webp 8192`.
+  - Pas de vaisseaux sur l'écran titre (choix d'Augaton).
+  - Passage au menu : le menu est construit derrière le titre, puis caché et en pause, avant « Appuie sur une touche ». La touche fait glisser le titre jusqu'à sa place dans l'accueil pendant que la planète descend et que les entrées apparaissent une à une (`Intro.Lift`, `Menu.Arrive`).
+  - `Wordmark` : titre en métal, lettres tracées puis converties en champ de distance, net à toute taille. Il remplace le logo en pixels dans l'ouverture, l'écran de chargement et l'accueil. `boot.png` garde l'ancien.
+  - `Credits` : une seule liste de noms pour l'ouverture et la page Crédits, dont les noms ouvrent leur page web.
+  - Une touche pendant les noms mène au menu dès que le jeu est chargé ; sans touche, le titre attend « Appuie sur une touche ». `--intro` passe seul au menu.
+  - Mouvement réduit : fondus seuls, sans dérive ni glissement du titre.
+  - Mesurer en rendu logiciel avec `compress/mode=0` sur ces deux images : le BC7 y est décodé par le processeur. Pas vérifié : une vraie carte graphique.

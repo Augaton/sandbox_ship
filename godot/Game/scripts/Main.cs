@@ -14,6 +14,7 @@ public partial class Main : Node
 
     Node? screen;
     Ui.Loading loading = null!;
+    Ui.Intro? intro;
     /// <summary>The screen to show once the loading screen covers the one shown; the latest asked wins.</summary>
     Node? pending;
     bool swapping;
@@ -68,13 +69,14 @@ public partial class Main : Node
         loading.Begin("Forge de la flotte", () => Assets.Progress);
         // The opening plays over it while the game loads; a launch with options (a capture, a
         // start straight into a screen, a network test) goes without, unless it asks for it.
-        var intro = Dev.Intro || OS.GetCmdlineUserArgs().Length == 0 ? new Ui.Intro() : null;
+        intro = Dev.Intro || OS.GetCmdlineUserArgs().Length == 0 ? new Ui.Intro() : null;
         if (intro is not null) AddChild(intro);
         Sfx.Attach(this);
         Music.Attach(this);
         // The menu's theme already under the opening.
         if (intro is not null) Music.Play(MusicTheme.Menu);
         await Assets.Load();
+        intro?.Loaded();
         // The simulation's code compiled out of sight, so that no first decision stalls a frame: once
         // the sprites are forged, as it would take cores from the forge, and well before a first real
         // battle (the opening or the menu come first).
@@ -92,7 +94,7 @@ public partial class Main : Node
                 GD.PushWarning($"Préchauffage interrompu : {e.Message}");
             }
         });
-        if (intro is not null) await intro.Done;
+        if (intro is not null) await intro.Still;
         if (Dev.Dump is string dir) Ui.Logos.LogoImage(Ui.Loading.LogoScale).SavePng($"{dir}/boot.png");
         switch (Dev.Start)
         {
@@ -122,6 +124,34 @@ public partial class Main : Node
                 break;
             default: ShowMenu(); break;
         }
+        if (intro is null) return;
+        while (swapping || screen is null) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        var shown = screen;
+        shown.ProcessMode = ProcessModeEnum.Disabled;
+        for (var i = 0; i < 3; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        var veiled = Veil(shown);
+        intro.Prepared();
+        await intro.Done;
+        foreach (var part in veiled) part.Set("visible", true);
+        shown.ProcessMode = ProcessModeEnum.Inherit;
+        started = true;
+        intro.Lift(shown as Ui.Menu);
+        intro = null;
+    }
+
+    static List<Node> Veil(Node of)
+    {
+        List<Node> veiled = [];
+        foreach (var child in of.GetChildren())
+        {
+            if (child is CanvasItem { Visible: true } or CanvasLayer { Visible: true })
+            {
+                child.Set("visible", false);
+                veiled.Add(child);
+            }
+            else if (child is not (CanvasItem or CanvasLayer)) veiled.AddRange(Veil(child));
+        }
+        return veiled;
     }
 
     /// <summary>The campaign of --start=campaign: the player against one AI, or with --seats against more, as a lobby seats them.</summary>
@@ -260,8 +290,8 @@ public partial class Main : Node
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
         swapping = false;
-        started = true;
-        loading.Reveal();
+        started = intro is null;
+        loading.Reveal(atOnce: intro is not null);
     }
 
     /// <summary>
