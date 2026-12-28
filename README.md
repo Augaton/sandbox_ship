@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.png" alt="Sandbox Ship" width="100%">
+  <img src="docs/images/banner.webp" alt="Sandbox Ship" width="100%">
 </p>
 
 <p align="center"><a href="README.en.md">English</a> · Français</p>
@@ -174,8 +174,8 @@ onglet Variables) et que la clé de butler est dans le secret `BUTLER_API_KEY` (
 
 ```bash
 git push . dev:main
-git tag v2.13.0 main
-git push origin main dev v2.13.0
+git tag v2.14.0 main
+git push origin main dev v2.14.0
 ```
 
 ## Le dépôt
