@@ -74,7 +74,8 @@ public partial class Hud : CanvasLayer
     PanelContainer? buildPanel;
     Control? buildSpacer;
     /// <summary>Whether the production shows its buttons, and on which tab; it starts folded, out of the battle's way.</summary>
-    bool buildOpen;
+    bool buildOpen, stationOpened;
+    CheckBox? hireCheck;
     Tab tab = Tab.Ships;
     PanelContainer selectionPanel = null!;
     readonly List<ScrollContainer> buildScrolls = [];
@@ -250,7 +251,6 @@ public partial class Hud : CanvasLayer
         radar = Plate(10, 8);
         radar.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
         var radarBox = Column(6);
-        radarBox.AddChild(Header("Radar"));
         minimap = new Minimap(scene);
         radarBox.AddChild(minimap);
         quickbar = Flow(4);
@@ -297,6 +297,18 @@ public partial class Hud : CanvasLayer
         ShowTab();
     }
 
+    bool OwnStationSelected() => scene.Selected.Count == 1 && World.Entities.Get(scene.Selected.First()) is { Type: "station" } e && e.Side == Player;
+
+    void FollowStation()
+    {
+        if (buildPanel is null) return;
+        var on = OwnStationSelected();
+        if (on == stationOpened || on && buildOpen) return;
+        stationOpened = on;
+        buildOpen = on;
+        ShowTab();
+    }
+
     void BuildProduction(HBoxContainer bar)
     {
         buildPanel = Plate();
@@ -340,8 +352,6 @@ public partial class Hud : CanvasLayer
 
         var ships = AddTab(Tab.Ships, "Vaisseaux");
         var shipList = Scrolled(ships);
-        shipList.AddChild(HudKit.Check("Mercenaires", false, on => { hiring = on; Refresh(); },
-            $"Engager au lieu de construire : le vaisseau arrive tout de suite en réserve, pour {Structures.MercenaryPremium:0.#} fois le prix. Ni file, ni chantier naval."));
         var shipRow = Grid(shipList);
         foreach (var cls in ShipyardClasses)
         {
@@ -361,7 +371,6 @@ public partial class Hud : CanvasLayer
             shipRow.AddChild(b);
             shipButtons[cls] = b;
         }
-        var heroRow = Grid(shipList);
         foreach (var h in Heroes.Of(Race))
         {
             var id = h.Id;
@@ -369,7 +378,7 @@ public partial class Hud : CanvasLayer
             var power = Abilities.Defs[h.Ability];
             b.TooltipText = $"{h.Description} {power.Name} : {power.Description}";
             b.Pressed += () => Report(scene.Sink.Send(new Command.EnqueueHero(id)));
-            heroRow.AddChild(b);
+            shipRow.AddChild(b);
             heroButtons[id] = b;
         }
         unitsQueue = Queue(ships);
@@ -429,6 +438,9 @@ public partial class Hud : CanvasLayer
             techButtons[tech] = b;
         }
         researchStatus = Queue(research);
+        tabRow.AddChild(Ignore(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill }));
+        hireCheck = tabRow.Add(HudKit.Check("Mercenaires", false, on => { hiring = on; Refresh(); },
+            $"Engager au lieu de construire : le vaisseau arrive tout de suite en réserve, pour {Structures.MercenaryPremium:0.#} fois le prix. Ni file, ni chantier naval."));
     }
 
     /// <summary>The upgrade button's tooltip: what the station's next level brings, made again only when that changes.</summary>
@@ -474,6 +486,7 @@ public partial class Hud : CanvasLayer
     void PressTab(Tab id)
     {
         buildOpen = !(buildOpen && tab == id);
+        stationOpened &= buildOpen;
         tab = id;
         ShowTab();
     }
@@ -491,6 +504,7 @@ public partial class Hud : CanvasLayer
     {
         if (buildPanel is null) return;
         buildOpen = !buildOpen;
+        stationOpened = false;
         ShowTab();
     }
 
@@ -509,6 +523,8 @@ public partial class Hud : CanvasLayer
         foreach (var s in buildScrolls) s.Visible = buildOpen;
         buildPanel.SizeFlagsHorizontal = buildOpen ? Control.SizeFlags.ExpandFill : Control.SizeFlags.ShrinkBegin;
         buildSpacer!.Visible = !buildOpen;
+        hireCheck!.Visible = buildOpen && tab == Tab.Ships;
+        timer = 0;
     }
 
     /// <summary>How many a tab has under way, in its button: a change refolds the panel around its queue.</summary>
@@ -705,6 +721,7 @@ public partial class Hud : CanvasLayer
         {
             selectionSig = sig;
             timer = 0;
+            FollowStation();
         }
         if (timer > 0) return;
         timer = RefreshMs;
@@ -727,8 +744,9 @@ public partial class Hud : CanvasLayer
         Fit(selectionScroll, Math.Min(h * 0.56, h - under - ceiling));
         // As tall as the radar at least, so that the two plates stand on one line.
         var tall = radar.GetCombinedMinimumSize().Y;
+        if (scene.Selected.Count == 0) tall = 0;
         if (selectionPanel.CustomMinimumSize.Y != tall) selectionPanel.CustomMinimumSize = new Vector2(0, tall);
-        foreach (var s in buildScrolls) Fit(s, Math.Max(104, h * 0.4 - 112));
+        foreach (var s in buildScrolls) Fit(s, Math.Max(104, h * 0.4 - (tabs[tab].Queued > 0 ? 112 : 64)));
         foreach (var (g, column) in grids)
         {
             var width = g.GetParentControl().Size.X;
@@ -1141,7 +1159,7 @@ public partial class Hud : CanvasLayer
         var w = World;
         // Without a station (an invasion force), what a level 1 station would allow.
         var level = station?.Level ?? 1;
-        foreach (var (cls, b) in shipButtons)
+        if (buildOpen && tab == Tab.Ships) foreach (var (cls, b) in shipButtons)
         {
             Unlocked(b, hiring || Ships.Builds(f.Race, cls) ? level : -1, Ships.Defs[cls].MinStationLevel);
             if (hiring)
@@ -1162,10 +1180,12 @@ public partial class Hud : CanvasLayer
                 after: ShipTip(cls));
             Outline(b, loop ? Palette.Ok : null, false);
         }
-        foreach (var (type, b) in structureButtons)
+        if (buildOpen && tab == Tab.Buildings) foreach (var (type, b) in structureButtons)
         {
             var def = Buildables.Defs[type];
             Unlocked(b, level, def.MinStationLevel);
+            var pair = b.GetParent<Control>();
+            if (pair.Visible != b.Visible) pair.Visible = b.Visible;
             // Without a station (an invasion force), what a level 1 station would allow.
             var cost = Structures.BuildCost(w, Player, type);
             var r = (station?.Level ?? 1) < def.MinStationLevel ? Result.Fail(Locked[def.MinStationLevel])
@@ -1203,7 +1223,7 @@ public partial class Hud : CanvasLayer
                 Toast("Station niveau 3 : choisis sa doctrine, dans Bâtiments");
             }
         }
-        foreach (var (tech, b) in techButtons)
+        if (buildOpen && tab == Tab.Research) foreach (var (tech, b) in techButtons)
         {
             // Levels already queued count: the button offers the one after them.
             var def = Techs.Defs[tech];
@@ -1216,7 +1236,7 @@ public partial class Hud : CanvasLayer
             if (!details.TryGetValue((5, (int)tech, 0), out var effect)) details[(5, (int)tech, 0)] = effect = def.Effect + ". ";
             SetButton(b, Structures.CanResearch(w, Player, tech), detail, before: effect);
         }
-        foreach (var (id, b) in heroButtons)
+        if (buildOpen && tab == Tab.Ships) foreach (var (id, b) in heroButtons)
         {
             Unlocked(b, level, Heroes.Defs[id].MinStationLevel);
             SetButton(b, Structures.CanBuildHero(w, Player, id), Detail(4, (int)id.Faction * 16 + (int)id.Role, 0, Heroes.Defs[id].Cost, Heroes.Defs[id].BuildTime));
@@ -1225,8 +1245,7 @@ public partial class Hud : CanvasLayer
         RenderList(unitsQueue!, f.Queue.Select((q, i) => new QueueEntry(
             q.Kind == QueueKind.Ship ? Ships.OrderName(q.Cls) : q.Kind == QueueKind.Hero ? Heroes.Defs[q.Hero].Name : "",
             $"index:{i}", i == 0 ? 1 - q.Remaining / q.Total : 0,
-            () => scene.Sink.Send(new Command.CancelQueued(i, QueueSide.Units)), i == 0 ? q.Remaining : null)).ToList(),
-            "File vide : choisis un vaisseau ci-dessus.");
+            () => scene.Sink.Send(new Command.CancelQueued(i, QueueSide.Units)), i == 0 ? q.Remaining : null)).ToList());
         string WorkName(QueueItem q)
         {
             if (q.Kind != QueueKind.Tier) return "Amélioration de la station";
@@ -1239,14 +1258,13 @@ public partial class Hud : CanvasLayer
             .. f.BuildQueue.Select((q, i) => new QueueEntry(WorkName(q), $"index:{i}", 1 - q.Remaining / q.Total,
                 () => scene.Sink.Send(new Command.CancelQueued(i, QueueSide.Buildings)), q.Remaining)),
             .. sites.Select(e => new QueueEntry(Names.EntityName(e), $"site:{e.Id}", e.Build, () => scene.Sink.Send(new Command.CancelConstruction(e.Id)))),
-        ], "Rien en construction.");
+        ]);
         // Each queued level is named by the level it reaches.
         var reached = f.Research.Clone();
         var jobs = ResearchQueue.Jobs(f).ToList();
         RenderList(researchStatus!, jobs.Select((job, i) => new QueueEntry(
             $"{Techs.Defs[job.Tech].Name} {++reached[job.Tech]}", $"research:{i}", i == 0 ? 1 - job.Remaining / job.Total : 0,
-            () => scene.Sink.Send(new Command.CancelResearch(i)), i == 0 ? job.Remaining : null)).ToList(),
-            "Aucune recherche en file. Chaque niveau demande une station du même niveau (niveau 4 pour les derniers).");
+            () => scene.Sink.Send(new Command.CancelResearch(i)), i == 0 ? job.Remaining : null)).ToList());
         SetQueued(Tab.Ships, f.Queue.Count);
         SetQueued(Tab.Buildings, f.BuildQueue.Count + sites.Count);
         SetQueued(Tab.Research, jobs.Count);
@@ -1256,7 +1274,7 @@ public partial class Hud : CanvasLayer
     /// Re-renders a queue only when its items change, so that its buttons stay clickable.
     /// Queue buttons cancel on a right click only: a stray left click does not throw away an order.
     /// </summary>
-    void RenderList(HFlowContainer target, List<QueueEntry> items, string empty)
+    void RenderList(HFlowContainer target, List<QueueEntry> items)
     {
         var sig = string.Join("|", items.Select(i => i.Key + i.Label));
         if (lists.GetValueOrDefault(target) != sig)
@@ -1267,14 +1285,8 @@ public partial class Hud : CanvasLayer
                 target.RemoveChild(c);
                 c.QueueFree();
             }
-            if (items.Count == 0)
-            {
-                var l = Text(empty, Palette.Muted, wrap: true);
-                l.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-                l.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-                target.AddChild(l);
-            }
-            else
+            target.Visible = items.Count > 0;
+            if (items.Count > 0)
             {
                 var l = Text("File (clic droit : annuler)", Palette.Muted);
                 l.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
