@@ -16,7 +16,8 @@ public class FixtureTests
     static readonly HashSet<ShipClass> NewShips =
         [ShipClass.Bulwark, ShipClass.Carrier, ShipClass.Leviathan, ShipClass.Colossus, ShipClass.Artillery, ShipClass.Corvette, ShipClass.Jammer, ShipClass.Stealth,
         ShipClass.EscapePod, ShipClass.Sentinel, ShipClass.Rammer];
-    static readonly HashSet<AbilityId> NewAbilities = [AbilityId.Taunt, AbilityId.Launch, AbilityId.StarLance, AbilityId.Jam, AbilityId.SiegeShield];
+    static readonly HashSet<AbilityId> NewAbilities = [AbilityId.Taunt, AbilityId.Launch, AbilityId.StarLance, AbilityId.Jam, AbilityId.SiegeShield,
+        AbilityId.Flares, AbilityId.Saturation, AbilityId.Charge];
     static IEnumerable<ShipClass> WebShips => Ships.All.Where(c => !NewShips.Contains(c));
     static IEnumerable<AbilityId> WebAbilities => Enum.GetValues<AbilityId>().Where(a => !NewAbilities.Contains(a));
     /// <summary>Warships of the web version made dearer and slower to build here: small craft stay worth it longer.</summary>

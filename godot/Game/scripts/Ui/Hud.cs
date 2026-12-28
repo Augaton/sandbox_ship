@@ -66,7 +66,7 @@ public partial class Hud : CanvasLayer
     /// <summary>Whether a ship come into the reserve was announced already.</summary>
     bool reserveTold;
     ScrollContainer selectionScroll = null!;
-    VBoxContainer selection = null!;
+    VBoxContainer selection = null!, detail = null!, commands = null!;
     /// <summary>A production tab: its button and its name, what it shows, how many it has under way.</summary>
     sealed record TabParts(Button Button, string Label, Control Body, int Queued = 0);
 
@@ -273,6 +273,10 @@ public partial class Hud : CanvasLayer
         selection = Column(0);
         selectionScroll = Scroll(selection);
         inside.AddChild(selectionScroll);
+        detail = Column(2);
+        inside.AddChild(detail);
+        commands = Column(5);
+        inside.AddChild(commands);
         groupbar = Flow(4);
         inside.AddChild(groupbar);
         selectionPanel.AddChild(inside);
@@ -709,8 +713,10 @@ public partial class Hud : CanvasLayer
         // The selection opens upwards over the reserve: as tall as what it shows, 56 % of the screen at most (a veteran's
         // rank with an ability, the stances and the orders, in 1280 × 800), and never up into the tutorial's card. Under
         // the scrolled area: the groups, the plate's margins (10 each), the reserve and the column's gap (6).
-        var under = (groupbar.Visible ? groupbar.Size.Y + 6 : 0) + 20 + (reservePanel.Visible ? reservePanel.Size.Y + 6 : 0) + 8;
-        Fit(selectionScroll, Math.Min(h * 0.56, h - under - top));
+        var under = (detail.Visible ? detail.GetCombinedMinimumSize().Y + 6 : 0) + (commands.Visible ? commands.GetCombinedMinimumSize().Y + 6 : 0) + (groupbar.Visible ? groupbar.Size.Y + 6 : 0) + 20 + (reservePanel.Visible ? reservePanel.Size.Y + 6 : 0) + 8;
+        var ceiling = top;
+        if (objective is { Visible: true } goal && goal.GetGlobalRect() is var box && box.Position.X < selectionPanel.GetGlobalRect().End.X) ceiling = Math.Max(ceiling, box.End.Y + 8);
+        Fit(selectionScroll, Math.Min(h * 0.56, h - under - ceiling));
         // As tall as the radar at least, so that the two plates stand on one line.
         var tall = radar.GetCombinedMinimumSize().Y;
         if (selectionPanel.CustomMinimumSize.Y != tall) selectionPanel.CustomMinimumSize = new Vector2(0, tall);
@@ -982,6 +988,8 @@ public partial class Hud : CanvasLayer
         if (!World.Factions.TryGetValue(Player, out var f)) return;
         // The setting may change here or in the options dialog.
         if (f.AutoAbilities != Settings.Current.AutoAbilities) scene.Sink.Send(new Command.SetAutoAbilities(Settings.Current.AutoAbilities));
+        var manual = Settings.Current.ManualAbilities & Abilities.AllMask;
+        if (f.ManualAbilities != manual) scene.Sink.Send(new Command.SetManualAbilities(manual));
         var station = Worlds.StationOf(World, Player);
         RefreshTip();
         RefreshQuickbar();

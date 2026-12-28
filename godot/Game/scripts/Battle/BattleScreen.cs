@@ -121,6 +121,7 @@ public partial class BattleScreen : Node
         // The player's ships use their abilities by themselves if the player wants so.
         var own = o.Demo || o.Replay is not null ? null : World.Factions.GetValueOrDefault(o.Player);
         if (own is not null) Sink.Send(new Command.SetAutoAbilities(Settings.Current.AutoAbilities));
+        if (own is not null && (Settings.Current.ManualAbilities & Abilities.AllMask) is not 0 and var manual) Sink.Send(new Command.SetManualAbilities(manual));
         if (Dev.Skip > 0 && own is not null && o.Campaign is null && o.Resume is null)
         {
             // Checking a screen: both sides play ahead on the AI.
@@ -331,7 +332,9 @@ public partial class BattleScreen : Node
         if (ships.Count == 0 && Worlds.StationOf(World, Opts.Player) is { } station)
         {
             var toward = Math.Atan2(World.Height / 2 - station.Y, World.Width / 2 - station.X);
-            ShipClass[] fleet = [ShipClass.Frigate, ShipClass.Battlecruiser, ShipClass.Frigate, ShipClass.Bulwark, ShipClass.Support];
+            ShipClass[] fleet = which == "fleet"
+                ? [ShipClass.Frigate, ShipClass.Battlecruiser, ShipClass.Titan, ShipClass.Support, ShipClass.Corvette, ShipClass.Corvette, ShipClass.Artillery, ShipClass.Artillery, ShipClass.Rammer]
+                : [ShipClass.Frigate, ShipClass.Battlecruiser, ShipClass.Frigate, ShipClass.Bulwark, ShipClass.Support];
             var offsets = Movement.FormationOffsets(fleet.Length, 150);
             for (var i = 0; i < fleet.Length; i++)
             {
@@ -1061,6 +1064,7 @@ public partial class BattleScreen : Node
                         if (CanSee(e))
                         {
                             AbilityShown(e, a.Id);
+                            if (a.Id == AbilityId.Saturation) SaturationCast(a);
                             Play(Sound.Ability, e.X, e.Y);
                         }
                     }

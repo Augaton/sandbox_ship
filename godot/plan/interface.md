@@ -699,3 +699,11 @@ HUD, menus, écrans, codex, didacticiels, ergonomie, réglages graphiques, fonds
   - Équilibrage : plus larges, ils prenaient plus de tirs. Coque et bouclier dans la table : Titan 6 000, 3 500 → 6 600, 3 850 ; Léviathan 12 000, 7 000 → 13 800, 8 000 ; Colosse 30 000, 16 000 → 33 000, 17 500.
   - Protocole réseau 47 (46 pris par la PR 8) : le jeu de chaque joueur place lui-même les tourelles, une version précédente les dessinerait mal.
   - Optimisation : les flammes des moteurs étaient rangées par images de la taille du vaisseau, presque vides. `Assets.Pack` ne garde que la partie dessinée (`InkOf`) : 14,3 → 5,4 Mpx, page de 4096×4030 → 4096×1434, vaisseaux agrandis compris.
+- Panneau de sélection en bataille (2026-12-27, demande « améliorer les compétences et les menus en jeu »).
+  - Compétences en tuiles à icône (`Glyphs`, `HudTile`) : recharge en secondes et en balayage, nombre de vaisseaux prêts, mention « manuel ». Alt + 1 à 9 les lance ; clic droit : automatique ou à la main ; survol : description au-dessus des tuiles et portée sur le champ de bataille (12 cercles au plus).
+  - Compétences, postures et ordres restent en bas du panneau, hors du défilement. Boutons Attaque et Stop ajoutés aux ordres. Jauges de coque et de bouclier, pour un vaisseau comme pour toute la sélection. Vaisseaux de la sélection en icônes.
+  - Le détail a son conteneur à part : `Sync` recrée tout ce qui suit une partie changée, donc le mettre avec les tuiles les recréerait à chaque survol.
+  - Le panneau s'arrête sous l'encart d'objectif quand les deux se croisent (1280 × 720).
+  - Vu à l'écran en 1280 × 720, 1280 × 800 (anglais) et 1600 × 900. Pas vérifié : fluidité sur une vraie carte graphique.
+- Panneau de sélection replié (2026-12-28, demande « avoir surtout quelque chose de pratique pour le joueur ») : pour ses propres vaisseaux, seulement le nom ou les classes, les jauges, l'état, les compétences et les ordres. « Plus de détails » montre le reste (rang, pièces, doctrine) ; le choix est gardé (`Settings.SelectionDetails`). Une doctrine à choisir garde son bouton.
+  - Une compétence visée part sous le curseur à la deuxième pression de sa touche (Alt + chiffre, ou E) ; un deuxième clic sur sa tuile annule la visée.

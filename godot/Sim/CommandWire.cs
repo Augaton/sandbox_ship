@@ -14,7 +14,7 @@ public static partial class Commands
     /// 6: UpgradeStructures (a selection's levels at once) and ChooseStationDoctrine. 7: Bombard (artillery shelling a spot). 8: Surrender (a side gives up). 9: Hire (a galaxy command, tag 23). 10: EnqueueMany (a build on several planets at once, galaxy tag 24). 11: HireShip (tag 36, galaxy tag 25). 12: Train and StopTraining (a fleet's formation at an academy, galaxy tags 26 and 27). 13: Mission and Sweep (a ghost's mission, a planet's sweep, galaxy tags 28 and 29). 14: ProbeRuins, DigRuins, StopDigging, StudyAncient and FireAncient (the ancient researches, galaxy tags 30 to 34). 15: AskSupport, ReturnService, HoldThreat, SetGoal and CounterOffer (the diplomacy of acts, goals and contacts, galaxy tags 35 to 39). 16: SetGoal for a planet to defend or a fleet to destroy (galaxy tag 40; the planet to take keeps tag 38). 17: no new command; a fleet a raid holds refuses SendFleet, Train and DigRuins (the host answers them, an older one did not).
     /// 18: no more terms in ProposeAccord (the bundle is gone).
     /// </summary>
-    public const int WireVersion = 19;
+    public const int WireVersion = 21;
 
     /// <summary>Most ids a list may carry: a whole battle's.</summary>
     const int MaxList = 1 << 16;
@@ -75,6 +75,7 @@ public static partial class Commands
             case Command.Bombard b: Tag(w, 34); WriteIds(w, b.Ships); w.Write(b.X); w.Write(b.Y); w.Write(b.Queued); break;
             case Command.Surrender: Tag(w, 35); break;
             case Command.HireShip h: Tag(w, 36); w.Write((byte)h.Cls); break;
+            case Command.SetManualAbilities m: Tag(w, 37); w.Write(m.Mask); break;
             default: throw new ArgumentException($"Commande sans format : {c.GetType().Name}");
         }
     }
@@ -117,6 +118,7 @@ public static partial class Commands
         34 => new Command.Bombard(ReadIds(r), r.ReadDouble(), r.ReadDouble(), r.ReadBoolean()),
         35 => new Command.Surrender(),
         36 => new Command.HireShip(r.ReadEnum<ShipClass>()),
+        37 => new Command.SetManualAbilities(r.ReadUInt32()),
         var tag => throw new InvalidDataException($"Commande inconnue : {tag}"),
     };
 

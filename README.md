@@ -99,7 +99,9 @@ Les commandes principales en bataille ; toutes sont dans le jeu, Options, onglet
 | Clic droit | Déplacer, ou attaquer la cible visée (Maj : en file) |
 | Clic droit sur la minicarte | Envoyer la sélection là, ou y poser le ralliement de la station |
 | F puis clic | Attaque-mouvement : engage tout ce qui croise la route |
-| E | Capacité des vaisseaux sélectionnés |
+| E | Capacités des vaisseaux sélectionnés |
+| Alt + 1 à 9 | Une seule capacité, par son numéro dans le panneau (Maj : tous les vaisseaux ensemble) ; une deuxième fois, tirer sous le curseur |
+| Clic droit sur une capacité | La garder à la main, ou la laisser automatique |
 | P | Piloter le vaisseau sélectionné |
 | B | Ouvrir ou replier la production |
 | Ctrl + 1 à 9, puis 1 à 9 | Créer un groupe, puis le rappeler |

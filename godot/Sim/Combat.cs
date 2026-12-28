@@ -424,18 +424,45 @@ public static class Combat
     /// A shell at a spot on the ground (the Bombard order), at no entity: it flies straight at its
     /// gun's speed to where it lands (Impact) and bursts there (Burst). Point defense may shoot it down.
     /// </summary>
-    static void Shell(World world, Entity e, WeaponDef w, double x, double y)
+    static void Shell(World world, Entity e, WeaponDef w, double x, double y) =>
+        Shell(world, e, w, Impact(world, e.X, e.Y, x, y), w.ProjectileSpeed, 1);
+
+    internal static void Saturate(World world, Entity e, double x, double y, double radius)
     {
-        var at = Impact(world, e.X, e.Y, x, y);
+        if (e.Weapons.Find(s => s.Def.AreaRange > 0)?.Def is not { } gun) return;
+        for (var i = 0; i < Abilities.SaturationShells; i++)
+        {
+            var r = radius * Math.Sqrt(Rand(world));
+            var a = Rand(world) * Math.Tau;
+            Shell(world, e, gun, new Point(x + Math.Cos(a) * r, y + Math.Sin(a) * r), gun.ProjectileSpeed * (1 - 0.08 * i), Abilities.SaturationShare);
+        }
+    }
+
+    internal static int Decoy(World world, Entity e, double radius, bool fire)
+    {
+        var n = 0;
+        foreach (var p in world.Projectiles)
+        {
+            if (p.Hp <= 0 || p.Ttl <= 0 || Hypot(p.X - e.X, p.Y - e.Y) > radius || !Foes(world, p.Side, e.Side)) continue;
+            n++;
+            if (!fire) continue;
+            p.Ttl = 0;
+            world.Events.Add(new Intercepted(p.X, p.Y, e.Side));
+        }
+        return n;
+    }
+
+    static void Shell(World world, Entity e, WeaponDef w, Point at, double speed, double share)
+    {
         var (ax, ay) = (at.X - e.X, at.Y - e.Y);
         var len = Hypot(ax, ay);
         world.Projectiles.Add(new Projectile
         {
             Id = world.NextId++, Side = e.Side, Kind = w.Kind, From = e.Id, X = e.X, Y = e.Y,
-            Vx = len > 0 ? ax / len * w.ProjectileSpeed : 0, Vy = len > 0 ? ay / len * w.ProjectileSpeed : 0,
-            Speed = w.ProjectileSpeed, Damage = w.Damage * DamageMult(world, e), Mult = w.Multipliers,
+            Vx = len > 0 ? ax / len * speed : 0, Vy = len > 0 ? ay / len * speed : 0,
+            Speed = speed, Damage = w.Damage * share * DamageMult(world, e), Mult = w.Multipliers,
             // Never none: a shell landing at the gun's foot still flies a step, and bursts.
-            Ttl = Math.Max(1e-6, len / w.ProjectileSpeed),
+            Ttl = Math.Max(1e-6, len / speed),
             Hp = Toughness(w), Blast = ShellBlast, Gx = at.X, Gy = at.Y,
         });
     }

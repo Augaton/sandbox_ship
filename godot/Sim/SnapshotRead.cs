@@ -247,6 +247,7 @@ public static partial class Snapshot
         f.Credits = r.ReadDouble();
         f.Bounties = r.ReadDouble();
         f.AutoAbilities = r.ReadBoolean();
+        f.ManualAbilities = r.ReadUInt32();
         f.RallyX = r.ReadSingle();
         f.RallyY = r.ReadSingle();
         f.Queue = ReadQueue(r);

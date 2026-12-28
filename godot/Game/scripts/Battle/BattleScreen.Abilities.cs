@@ -508,6 +508,8 @@ public partial class BattleScreen
 
     // Events.
 
+    const int FlareSparks = 18;
+
     /// <summary>An ability used: what shows of it at once (Repair, EMP), or what it starts (a mark).</summary>
     void AbilityFx(AbilityUsed a, Entity e)
     {
@@ -518,6 +520,20 @@ public partial class BattleScreen
         }
         if (Zoom < LodSimple || !OnScreen(e.X, e.Y)) return;
         if (a.Id == AbilityId.Repair) RepairShown(e);
+        else if (a.Id == AbilityId.Flares)
+        {
+            Fling(new Speck { Kind = SpeckKind.Flash, X = e.X, Y = e.Y, R = 16, C = C8(255, 226, 170), Life = 0.16 });
+            for (var i = 0; i < FlareSparks; i++)
+            {
+                var angle = Math.Tau * i / FlareSparks + Between(-0.15, 0.15);
+                var far = Between(50, 190);
+                Fling(new Speck
+                {
+                    Kind = SpeckKind.Pop, X = e.X + Math.Cos(angle) * far, Y = e.Y + Math.Sin(angle) * far,
+                    T0 = Seconds + far / 900, C = C8(255, 206, 120), Life = Between(0.4, 0.9), G = 0.9,
+                });
+            }
+        }
         else if (a.Id == AbilityId.Emp)
         {
             Fling(new Speck { Kind = SpeckKind.Flash, X = e.X, Y = e.Y, R = 24, C = C8(200, 230, 255), Life = 0.16 });
@@ -1288,6 +1304,14 @@ public partial class BattleScreen
                             var on = 0.5 + 0.5 * Math.Cos(t * TauntFrequency * 0.5 % 1 * Math.Tau);
                             Strobe(g, at, C8(255, 60, 44), amp * (0.3 + 0.7 * on * on), TauntSize * 0.28, TauntSize * (2 + 3.5 * on), z);
                         }
+                    }
+                    break;
+                case AbilityId.Charge:
+                    var breath = 0.8 + 0.2 * Math.Sin(t * 14);
+                    for (var i = 0; i < 3; i++)
+                    {
+                        var at = p.At(geo.Tips[i]);
+                        Draw.Glow(g, at.X, at.Y, Math.Max(e.Radius * (i == 2 ? 0.9 : 0.5), 8 / z), C8(255, 120, 40, amp * breath * (i == 2 ? 0.75 : 0.45)), z);
                     }
                     break;
                 case AbilityId.Launch:

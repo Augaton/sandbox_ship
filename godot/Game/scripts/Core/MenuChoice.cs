@@ -237,7 +237,7 @@ public static class Dev
                 case "--host": Host = true; break;
                 case "--intro": Intro = true; break;
                 case "--no-hud": NoHud = true; break;
-                case "--veterans": Veterans = value is "one" or "1" or "2" or "3" or "rescue" ? value : "all"; break;
+                case "--veterans": Veterans = value is "one" or "1" or "2" or "3" or "rescue" or "fleet" ? value : "all"; break;
                 case "--bombard": Bombard = value == "aim" ? value : "fire"; break;
                 case "--lang": Lang = value; break;
                 case "--lang-report": LangReport = value; break;
