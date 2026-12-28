@@ -89,7 +89,7 @@ public class QolTests
         Assert.Equal(3, k.Stats.Built);
         Expect.Greater(k.Stats.Earned, 0);
         // A fight far from the station's guns.
-        SpawnShip(w, Faction.Klaed, ShipClass.Scout, 4000, 2000);
+        SpawnShip(w, Faction.Klaed, ShipClass.Scout, 4000, 2000).Stance = Stance.Hold;
         SpawnShip(w, Faction.Nairan, ShipClass.Frigate, 4150, 2000);
         for (var i = 0; i < 60 * 60 && k.Stats.Lost == 0; i++) StepWorld(w);
         Expect.Greater(k.Stats.Lost, 0);

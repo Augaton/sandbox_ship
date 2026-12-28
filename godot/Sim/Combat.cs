@@ -77,6 +77,8 @@ public static class Combat
         .Select(c => Enum.GetValues<SizeClass>().Select(s => c.Def.Prow > 0 ? RamEffect(s) : Effect(c.Guns, s)).ToArray())
         .ToArray();
 
+    public static double EffectOf(ShipClass cls, SizeClass size) => ClassEffects[(int)cls][(int)size];
+
     /// <summary>What a ship made to ram goes for: the heavier the hull, the harder the blow; it never catches craft.</summary>
     public static double RamEffect(SizeClass size) => size switch { SizeClass.Small => 0, SizeClass.Medium => 1, SizeClass.Large => 1.4, _ => 0.8 };
 
@@ -192,11 +194,21 @@ public static class Combat
         {
             var others = p.Targeted.GetValueOrDefault((e.Side.Id, owner.Id)) - (current == owner ? 1 : 0);
             s *= 1 + 0.3 * Math.Min(others, 3);
+            if (owner.Kind == EntityKind.Ship) s *= RoleWorth(e.Cls, owner.Cls);
             if (world.Entities.Get(owner.TargetId) is { } aimed && OwnerOf(world, aimed) == e) s *= 1.25;
         }
         if (e.TargetId == t.Id) s *= 1.15;
         return s;
     }
+
+    const double RoleEdge = 1.5;
+
+    static double RoleWorth(ShipClass cls, ShipClass target) => (cls, target) switch
+    {
+        (ShipClass.Fighter, ShipClass.Bomber) => RoleEdge,
+        (ShipClass.Scout, ShipClass.Support or ShipClass.Torpedo or ShipClass.Artillery or ShipClass.Jammer) => RoleEdge,
+        _ => 1,
+    };
 
     /// <summary>What a hard AI's aim adds to a target: a big ship's gun, its engine.</summary>
     const double GunEdge = 1.5, EngineEdge = 1.25;
@@ -232,7 +244,8 @@ public static class Combat
             for (var size = 0; size < 4; size++) effect[size] = all > 0 ? effect[size] / all : 1;
         }
         var sharp = world.Factions.TryGetValue(e.Side, out var f) && f.AI is { } ai && Difficulties[ai.Difficulty].Sharp;
-        var edge = (e.Kind == EntityKind.Ship ? ShipEdge : OtherEdge) * (sharp ? SharpEdge : 1);
+        var edge = (e.Kind == EntityKind.Ship ? ShipEdge : OtherEdge) * (sharp ? SharpEdge : 1)
+            * (e.Kind == EntityKind.Ship && e.Cls is (ShipClass.Fighter or ShipClass.Scout) ? RoleEdge : 1);
         Entity? best = null;
         var bestScore = 0.0;
         Pressure? p = null;
@@ -303,13 +316,14 @@ public static class Combat
             e.Retarget -= dt;
             if (e.Retarget > 0) continue;
             e.Retarget = RetargetInterval;
+            if (Movement.KeepsTarget(world, e)) continue;
             // A passive ship and its turrets pick nothing: they only fire at what they are ordered to attack.
             // Nor does one shelling a spot: its guns are on it (Shell).
             var owner = OwnerOf(world, e);
             e.TargetId = owner.Stance == Stance.Passive || owner.Order?.Type == OrderType.Bombard ? null
                 : BestHostile(world, e, AggroRange(e), near ??= world.Grid.Bound())?.Id;
             // Craft fly for their carrier: they go for what it fights (not in the web version).
-            if (Movement.CarrierOf(world, e) is { } carrier && Movement.FocusOf(world, carrier) is { } focus) e.TargetId = focus.Id;
+            if (Movement.CarrierOf(world, e) is { } carrier && Movement.QuarryOf(world, e, carrier) is { } focus) e.TargetId = focus.Id;
             // Taunted: only the bulwark that did it, while it can be seen (not in the web version).
             // The guns on a taunted ship turn with it, those that can reach; a structure's stay on their own.
             var fx = e.Kind == EntityKind.Hardpoint && OwnerOf(world, e) is { Kind: EntityKind.Ship } ship ? ship.Effects : e.Effects;

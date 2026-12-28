@@ -26,9 +26,9 @@ public class PowerTests
     [Theory]
     [InlineData(ShipClass.Battlecruiser, 1100, 600, 1.15)]
     [InlineData(ShipClass.Dreadnought, 2800, 1500, 1.2)]
-    [InlineData(ShipClass.Titan, 6000, 3500, 2.6)]
-    [InlineData(ShipClass.Leviathan, 12000, 7000, 1.95)]
-    [InlineData(ShipClass.Colossus, 30000, 16000, 1.0)]
+    [InlineData(ShipClass.Titan, 6600, 3850, 2.6)]
+    [InlineData(ShipClass.Leviathan, 13800, 8000, 1.95)]
+    [InlineData(ShipClass.Colossus, 33000, 17500, 1.0)]
     [InlineData(ShipClass.Frigate, 600, 250, 1.0)]
     public void A_capital_class_is_its_table_times_its_power(ShipClass cls, double hull, double shield, double power)
     {
@@ -65,7 +65,7 @@ public class PowerTests
     public void Only_the_carriers_own_hangars_are_slower()
     {
         HangarDef[] Hangars(ShipClass cls) => [.. Ships.Defs[cls].Hardpoints!.Where(h => h.Hangar is not null).Select(h => h.Hangar!)];
-        Assert.All(Hangars(ShipClass.Carrier), h => { Assert.Equal(8, h.Cap); Assert.Equal(17.5, h.Interval); });
+        Assert.All(Hangars(ShipClass.Carrier), h => { Assert.Equal(7, h.Cap); Assert.Equal(26, h.Interval); });
         Assert.All(Hangars(ShipClass.Leviathan), h => { Assert.Equal(10, h.Cap); Assert.Equal(16, h.Interval); });
         Assert.All(Hangars(ShipClass.Colossus), h => { Assert.Equal(12, h.Cap); Assert.Equal(18, h.Interval); });
     }

@@ -15,7 +15,7 @@ public sealed class Motion
     public SizeClass Size;
 }
 
-public static class Movement
+public static partial class Movement
 {
     /// <summary>Idle ships chase targets only this far from their guard position.</summary>
     const double Leash = 700;
@@ -94,7 +94,7 @@ public static class Movement
     }
 
     /// <summary>Room a big hull leaves between itself and another it goes around, and how many seconds ahead it looks for one.</summary>
-    const double SkirtRoom = 20, Lookout = 5;
+    const double SkirtRoom = 20, Lookout = 5, WideRoom = 0.75;
 
     /// <summary>
     /// Where a big ship heading for `way` steers instead to go around the first big hull across its
@@ -111,6 +111,7 @@ public static class Movement
         var speed = Math.Max(e.Speed, 10);
         var firstAt = len;
         var (bow, girth) = (e.Bow, e.Girth);
+        var skirt = Math.Max(SkirtRoom, e.Beam * WideRoom);
         foreach (var (ox, oy, reach, o) in BigHulls)
         {
             var (rx, ry) = (ox - e.X, oy - e.Y);
@@ -118,13 +119,13 @@ public static class Movement
             if (along <= 0 || along >= firstAt || o == e || along + reach > len) continue;
             // How far off the path it lies, to starboard above 0. Too far whichever way it lies or goes: most of them, at a glance.
             var side = ry * ux - rx * uy;
-            if (Math.Abs(side) >= reach + girth + SkirtRoom || along - bow - reach > (speed + Math.Abs(o.Speed)) * Lookout) continue;
+            if (Math.Abs(side) >= reach + girth + skirt || along - bow - reach > (speed + Math.Abs(o.Speed)) * Lookout) continue;
             var (c, s) = (Math.Cos(o.Angle), Math.Sin(o.Angle));
             // Closing in on it, and soon there.
             var gain = speed - o.Speed * (c * ux + s * uy);
             if (gain <= 0 || along - bow - reach > gain * Lookout) continue;
             // How much of the path it takes, by the way it lies across.
-            var room = o.Girth + (o.Beam > 0 ? (reach - o.Beam) * Math.Abs(s * ux - c * uy) : 0) + girth + SkirtRoom;
+            var room = o.Girth + (o.Beam > 0 ? (reach - o.Beam) * Math.Abs(s * ux - c * uy) : 0) + girth + skirt;
             if (Math.Abs(side) >= room) continue;
             if (o.Order?.Group is { } fleet && fleet == e.Order?.Group) continue;
             if (e.Ramming && Foes(world, e.Side, o.Side)) continue;
@@ -147,10 +148,7 @@ public static class Movement
     {
         if (def.Size == SizeClass.Small)
         {
-            // Small craft strafe: they keep circling the target instead of parking next to it.
-            var orbit = t.Radius + e.Range * 0.6;
-            var a = world.Time * (def.Speed * 0.8 / orbit) + e.Id;
-            SteerTo(world, e, def, t.X + Math.Cos(a) * orbit, t.Y + Math.Sin(a) * orbit, dt, 0);
+            EngageCraft(world, e, def, t, dt);
             return;
         }
         // A ship that outranges its target and can outrun it keeps out of its reach while still
@@ -540,7 +538,7 @@ public static class Movement
             var t = world.Entities.Get(o.TargetId);
             if (t is not null && Vision.IsVisible(world, e.Side, t))
             {
-                Engage(world, e, Pace(world, e, def, o), t, dt);
+                Engage(world, e, InFight(world, e) ? def : Pace(world, e, def, o), t, dt);
                 return;
             }
             if (Done(e, e.X, e.Y)) return;
@@ -671,7 +669,7 @@ public static class Movement
         var t = e.Effects.Taunted > 0 ? HostileTarget(world, e) : null;
         if (e.Stance is not (Stance.Hold or Stance.Passive))
         {
-            t ??= FocusOf(world, carrier);
+            t ??= QuarryOf(world, e, carrier);
             if (t is null && HostileTarget(world, e) is { } hostile && Dist(hostile, carrier) < Leash) t = hostile;
         }
         if (t is not null)

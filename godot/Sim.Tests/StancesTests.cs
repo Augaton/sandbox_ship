@@ -204,7 +204,7 @@ public class StancesTests
         ward.Stance = Stance.Passive;
         var guard = SpawnShip(w, Klaed, ShipClass.Frigate, 700, 1000);
         IssueGuard(w, [guard.Id], ward.Id);
-        var raider = SpawnShip(w, Nairan, ShipClass.Scout, 1400, 1000);
+        var raider = SpawnShip(w, Nairan, ShipClass.Support, 1400, 1000);
         IssueAttack(w, [raider.Id], ward.Id);
         Run(w, 40);
         Assert.False(w.Entities.Has(raider.Id));
