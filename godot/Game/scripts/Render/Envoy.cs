@@ -130,8 +130,7 @@ public static partial class Envoy
                 c.rgb *= mix(vec3(1.0), r * r, war);
             }
             c.rgb += tint * texture(light, q + vec2(0.0, 0.5)).r * 0.22 * c.a;
-            vec2 o = min(p, vec2(WHOLE.x - p.x, p.y));
-            c.a *= smoothstep(0.0, 6.0, min(o.x, o.y));
+            c.a *= smoothstep(0.0, 6.0, min(p.x, p.y)) * smoothstep(0.0, 70.0, WHOLE.x - p.x);
             COLOR = c;
         }
         """;
@@ -227,7 +226,7 @@ public static partial class Envoy
         {
             var tall = Size.Y * 1.3f;
             figure.Size = new Vector2(tall * 1.125f, tall);
-            figure.Position = new Vector2(Math.Max(-0.12f * figure.Size.X, Size.X * 0.2f - figure.Size.X * 0.5f), -0.05f * tall);
+            figure.Position = new Vector2(Math.Clamp(Size.X * 0.2f - figure.Size.X * 0.5f, -0.12f * figure.Size.X, 0), -0.05f * tall);
         }
 
         public void Speak(Label label, bool aloud)
