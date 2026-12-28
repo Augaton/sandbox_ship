@@ -188,7 +188,7 @@ public static class Logos
         ],
     };
 
-    /// <summary>5x7 pixel font, only the letters of the title and of the signature.</summary>
+    /// <summary>5x7 pixel font, only the letters of the title.</summary>
     public static readonly IReadOnlyDictionary<char, string[]> Glyphs = new Dictionary<char, string[]>
     {
         ['S'] = [".###.", "#...#", "#....", ".###.", "....#", "#...#", ".###."],
@@ -201,9 +201,6 @@ public static class Logos
         ['H'] = ["#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
         ['I'] = ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "#####"],
         ['P'] = ["####.", "#...#", "#...#", "####.", "#....", "#....", "#...."],
-        ['U'] = ["#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
-        ['G'] = [".###.", "#...#", "#....", "#.###", "#...#", "#...#", ".###."],
-        ['T'] = ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
     };
 
     static readonly Color Outline = Palette.Bg;
@@ -272,9 +269,4 @@ public static class Logos
     /// <summary>A race's emblem, 16 pixels a side times `scale`, in `color` (a side's) or the race's own.</summary>
     public static Texture2D Emblem(Faction faction, int scale = 4, uint? color = null) =>
         Cached($"{faction}:{scale}:{color}", () => EmblemImage(faction, scale, color));
-
-    public static Texture2D Logo(int scale = 4) => Cached($"logo:{scale}", () => LogoImage(scale));
-
-    /// <summary>The author's name, in the title's letters, for the opening.</summary>
-    public static Texture2D Signature(int scale = 4) => Cached($"signature:{scale}", () => WordsImage(["AUGATON"], scale));
 }

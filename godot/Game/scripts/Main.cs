@@ -75,6 +75,7 @@ public partial class Main : Node
         // The menu's theme already under the opening.
         if (intro is not null) Music.Play(MusicTheme.Menu);
         await Assets.Load();
+        intro?.Loaded();
         // The simulation's code compiled out of sight, so that no first decision stalls a frame: once
         // the sprites are forged, as it would take cores from the forge, and well before a first real
         // battle (the opening or the menu come first).
@@ -122,6 +123,9 @@ public partial class Main : Node
                 break;
             default: ShowMenu(); break;
         }
+        if (intro is null) return;
+        while (!started) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        intro.Lift();
     }
 
     /// <summary>The campaign of --start=campaign: the player against one AI, or with --seats against more, as a lobby seats them.</summary>

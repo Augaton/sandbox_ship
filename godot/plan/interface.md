@@ -707,3 +707,10 @@ HUD, menus, écrans, codex, didacticiels, ergonomie, réglages graphiques, fonds
   - Vu à l'écran en 1280 × 720, 1280 × 800 (anglais) et 1600 × 900. Pas vérifié : fluidité sur une vraie carte graphique.
 - Panneau de sélection replié (2026-12-28, demande « avoir surtout quelque chose de pratique pour le joueur ») : pour ses propres vaisseaux, seulement le nom ou les classes, les jauges, l'état, les compétences et les ordres. « Plus de détails » montre le reste (rang, pièces, doctrine) ; le choix est gardé (`Settings.SelectionDetails`). Une doctrine à choisir garde son bouton.
   - Une compétence visée part sous le curseur à la deuxième pression de sa touche (Alt + chiffre, ou E) ; un deuxième clic sur sa tuile annule la visée.
+- Ouverture refaite (2026-12-28, demande « un truc plus de AAA ») : une seule scène continue au lieu de trois cartes sur fond noir.
+  - `Vista` : planète de nuit, villes allumées, soleil qui se lève et flotte nairane. Un seul shader plein écran ; sol, nébuleuse et étoiles sont calculés une fois dans des textures.
+  - `Wordmark` : titre en métal, lettres tracées puis converties en champ de distance, net à toute taille. Il remplace le logo en pixels dans l'ouverture, l'écran de chargement et l'accueil. `boot.png` garde l'ancien.
+  - `Credits` : une seule liste de noms pour l'ouverture et la page Crédits, dont les noms ouvrent leur page web.
+  - Une touche pendant les noms mène au menu dès que le jeu est chargé ; sans touche, le titre attend « Appuie sur une touche ». `--intro` passe seul au menu.
+  - Mouvement réduit : fondus seuls, ni dérive ni flotte.
+  - Rendu logiciel en 1280 × 720 : environ 50 images/s dans l'ouverture, 12 à 16 dans le menu et son combat. Pas vérifié : une vraie carte graphique.
