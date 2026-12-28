@@ -400,7 +400,7 @@ public static partial class Galaxies
 
     static bool SaneLine(Galaxy g, Side with, TalkLine l) =>
         l.Text is { Length: <= TalkTextMax } && (l.Speaker is null || l.Speaker == with || l.Speaker == g.Player)
-        && (l.Offer is not { } o || o.From == with && o.To == g.Player && double.IsFinite(o.Amount) && o.Amount is >= 0 and <= MaxTribute
+        && (l.Offer is not { } o || o.Terms is null && o.From == with && o.To == g.Player && double.IsFinite(o.Amount) && o.Amount is >= 0 and <= MaxTribute
             && (o.Planet is not int p || (uint)p < (uint)g.Planets.Count) && (o.Target is not Side t || g.Factions.ContainsKey(t)));
 
     /// <summary>An AI speaks to a player; to another AI, it keeps its words.</summary>

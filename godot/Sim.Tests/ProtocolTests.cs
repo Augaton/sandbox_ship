@@ -86,6 +86,8 @@ public class ProtocolTests
         yield return new GalaxyCommand.ProposeAccord(Faction.Nautolan, DealKind.Ultimatum, Planet: 4);
         yield return new GalaxyCommand.ProposeAccord(Faction.Nairan, DealKind.Tribute, 90, true);
         yield return new GalaxyCommand.ProposeBargain(Faction.Nairan, new Bargain(250, [3, 5], [TechId.Repair, TechId.Weapons], [DealKind.Peace, DealKind.JointWar], Faction.Nautolan));
+        yield return new GalaxyCommand.AnswerBargain(Faction.Nairan, 12, false);
+        yield return new GalaxyCommand.WithdrawBargain(Faction.Nairan);
         yield return new GalaxyCommand.Hire(6);
         yield return new GalaxyCommand.EnqueueMany(GalaxyBuild.Ship(ShipClass.Bomber), [3, 9, 4]);
         yield return new GalaxyCommand.EnqueueMany(GalaxyBuild.Of(GalaxyBuildKind.Mine), [0]);

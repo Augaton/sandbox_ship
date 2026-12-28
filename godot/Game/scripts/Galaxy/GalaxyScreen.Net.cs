@@ -189,7 +189,8 @@ public partial class GalaxyScreen
             devTruce = true;
             foreach (var rival in g.Humans.Keys.Where(s => s != Player && !Galaxies.Allies(g, s, Player)).Take(1))
             {
-                var r = Sink.Send(new GalaxyCommand.OfferTruce(rival));
+                var bargain = new Bargain(200, [], [], [DealKind.Peace, DealKind.Trade]);
+                var r = Sink.Send(Dev.DealsView == "player" ? new GalaxyCommand.ProposeBargain(rival, bargain) : new GalaxyCommand.OfferTruce(rival));
                 GD.Print($"[réseau] Trêve proposée à {Who(rival)} : {(r.Ok ? "envoyée" : r.Reason)}");
             }
         }
@@ -203,7 +204,8 @@ public partial class GalaxyScreen
         {
             devOffer = null;
             Hud.CloseDialog();
-            Sink.Send(new GalaxyCommand.AnswerDeal(d.From, d.Kind, Dev.Answer == "yes"));
+            Sink.Send(Galaxies.BargainOf(g, d.From, Player) is { } bargain ? new GalaxyCommand.AnswerBargain(d.From, bargain.Id, Dev.Answer == "yes")
+                : new GalaxyCommand.AnswerDeal(d.From, d.Kind, Dev.Answer == "yes"));
             GD.Print($"[réseau] Offre ({d.Kind}) de {Who(d.From)} : {(Dev.Answer == "yes" ? "acceptée" : "refusée")}");
             Main.Instance.Snap("treve-repondue", 60);
         }

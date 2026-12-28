@@ -13,9 +13,10 @@ public class GalaxyStateCoverageTests
     /// What a save leaves out, on purpose. Battles: a fleet is saved out of its battle (Serialize clears
     /// its BattleId), so none is saved. Events: what happened since the screens last looked (a capture,
     /// a battle begun), read once and never kept. DiploChanges: a counter after which an AI works its
-    /// answers out again ("Not saved" where it is declared). Tutorial: the tutorial's galaxy is never saved.
+    /// answers out again ("Not saved" where it is declared). LastBargain: bargains are numbered again as they are read (Galaxies.SaneBargains).
+    /// Tutorial: the tutorial's galaxy is never saved.
     /// </summary>
-    static readonly string[] NotSaved = ["Battles", "DiploChanges", "Events", "Tutorial"];
+    static readonly string[] NotSaved = ["Battles", "DiploChanges", "Events", "LastBargain", "Tutorial"];
 
     [Fact]
     public void Every_field_of_a_galaxy_is_saved_or_known_not_to_be()
