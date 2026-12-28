@@ -81,12 +81,14 @@ public static partial class GalaxySnapshot
         replica.Offers = [];
         for (var n = Count(r); n > 0; n--)
         {
-            replica.Offers.Add(new DealOffer
+            var o = new DealOffer
             {
                 From = SideOf(r), To = SideOf(r), Kind = Valid<DealKind>(r.ReadByte()), Amount = Price(r.ReadSingle()), PerMinute = r.ReadBoolean(), Remaining = Amount(r),
                 Target = OptionalSide(r), Planet = OptionalPlanet(r, replica),
                 Tech = r.ReadByte() is var tech and > 0 ? Valid<TechId>((byte)(tech - 1)) : null, Counter = r.ReadBoolean(), Note = Valid<NoticeKind>(r.ReadByte()),
-            });
+            };
+            if (o.Kind == DealKind.Bargain) (o.Terms, o.Id, o.Flow) = (TermsOf(r, replica), r.ReadVarint(), r.ReadVarint());
+            replica.Offers.Add(o);
         }
         replica.Chronicle = [];
         for (var n = Count(r); n > 0; n--)
@@ -206,6 +208,16 @@ public static partial class GalaxySnapshot
         for (var n = Count(r); n > 0; n--) p.JointWar[SideOf(r)] = Valid<DealWhy>(r.ReadByte());
         (p.DemandLimit, p.YieldLimit, p.Cedes) = (Amount(r), Amount(r), r.ReadBoolean());
         return p;
+    }
+
+    static Bargain TermsOf(BinaryReader r, Galaxy g) =>
+        Commands.BargainOf(r) is var b && Galaxies.SaneBargain(g, b) ? b : throw new InvalidDataException("Marché illisible");
+
+    static DealOffered ReadOffered(BinaryReader r, Galaxy g)
+    {
+        var o = new DealOffered(SideOf(r), SideOf(r), Valid<DealKind>(r.ReadByte()), Price(r.ReadDouble()), r.ReadBoolean(), OptionalSide(r), OptionalPlanet(r, g),
+            r.ReadByte() is var tech and > 0 ? Valid<TechId>((byte)(tech - 1)) : null, r.ReadBoolean(), Valid<NoticeKind>(r.ReadByte()));
+        return o.Kind == DealKind.Bargain ? o with { Terms = TermsOf(r, g) } : o;
     }
 
     /// <summary>A deal concluded: a planet of the galaxy for a planet deal, a known tech for a tech deal, nothing else for a peace.</summary>
@@ -542,8 +554,8 @@ public static partial class GalaxySnapshot
         Tag.BountyPaid => new BountyPaid(PlanetOf(r, g), SideOf(r), r.ReadDouble(), OptionalTech(r), ReadLane(r, g)),
         Tag.ControlChanged => new ControlChanged(SideOf(r), r.ReadBoolean()),
         Tag.GalaxyVictory => new GalaxyVictory(SideOf(r), r.ReadVarint()),
-        Tag.DealOffered => new DealOffered(SideOf(r), SideOf(r), Valid<DealKind>(r.ReadByte()), Price(r.ReadDouble()), r.ReadBoolean(), OptionalSide(r), OptionalPlanet(r, g),
-            r.ReadByte() is var tech and > 0 ? Valid<TechId>((byte)(tech - 1)) : null, r.ReadBoolean(), Valid<NoticeKind>(r.ReadByte())),
+        Tag.DealOffered => ReadOffered(r, g),
+        Tag.BargainClosed => new BargainClosed(SideOf(r), SideOf(r), r.ReadBoolean()),
         Tag.UltimatumEnded => new UltimatumEnded(SideOf(r), SideOf(r), r.ReadBoolean()),
         Tag.PlanetCeded => new PlanetCeded(PlanetOf(r, g), SideOf(r), SideOf(r)),
         Tag.HelpAnswered => new HelpAnswered(SideOf(r), SideOf(r), OtherOf(r, g), r.ReadBoolean()),

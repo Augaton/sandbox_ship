@@ -69,10 +69,9 @@ public partial class GalaxyHud
     void RefreshTable(Side r)
     {
         var them = G.Factions[r];
-        if (them.AI is null || them.Eliminated || G.Tutorial)
+        if (them.Eliminated || G.Tutorial)
         {
-            Sync(tableHead, [TextPart(them.Eliminated ? "Ce camp a été éliminé." : them.AI is null ? "Avec un joueur, passe par l'audience : il répond lui-même à chaque offre."
-                : "La table de négociation s'ouvre dans une vraie campagne.", Palette.Muted)]);
+            Sync(tableHead, [TextPart(them.Eliminated ? "Ce camp a été éliminé." : "La table de négociation s'ouvre dans une vraie campagne.", Palette.Muted)]);
             foreach (var box in new[] { tableGive, tableShare, tableTake, tableVerdict }) Sync(box, []);
             return;
         }
@@ -88,6 +87,15 @@ public partial class GalaxyHud
         laidAccords.RemoveWhere(k => k != DealKind.JointWar && !Galaxies.CanPropose(G, Player, r, k, settled: true).Ok);
         if (laidTarget is Side aim && !targets.Contains(aim)) Aim(null);
         laidCredits = Math.Min(laidCredits, Math.Floor(me.Credits));
+        if (them.AI is null)
+        {
+            Sync(tableHead, [TableHeadPart(r, FeelingOf(r))]);
+            Sync(tableGive, [CreditsPart(1), .. ItemParts(r, "Tes planètes", mine, "Tes connaissances", [.. techs.Where(t => me.Research[t] > them.Research[t])], [])]);
+            Sync(tableTake, [CreditsPart(-1), .. ItemParts(r, "Ses planètes", theirs, "Ses connaissances", [.. techs.Where(t => me.Research[t] < them.Research[t])], [])]);
+            Sync(tableShare, AccordParts(r, targets, []));
+            Sync(tableVerdict, [PlayerVerdictPart(r)]);
+            return;
+        }
         var (values, view, can) = Judge(r, mine, theirs, techs, targets);
         Sync(tableHead, [TableHeadPart(r, view is null ? FeelingOf(r) : FeelingOf(view.Why))]);
         Sync(tableGive, [CreditsPart(1), .. ItemParts(r, "Tes planètes", mine, "Tes connaissances", [.. techs.Where(t => me.Research[t] > them.Research[t])], values)]);
@@ -133,7 +141,8 @@ public partial class GalaxyHud
     {
         Envoy.Show(c.GetChild<Control>(0), feeling);
         c.GetChild(1).GetChild<Label>(1).Text = Galaxies.AtWar(G, Player, r) && !Laid().BringsPeace
-            ? "Vous êtes en guerre : le marché doit comprendre une trêve, une paix ou une alliance." : "Tout passe d'un bloc, ou rien. Chaque chiffre est ce que le terme vaut à ses yeux.";
+            ? "Vous êtes en guerre : le marché doit comprendre une trêve, une paix ou une alliance."
+            : G.Factions[r].AI is null ? "Tout passe d'un bloc, ou rien. Un joueur juge lui-même : il accepte, refuse ou propose autre chose." : "Tout passe d'un bloc, ou rien. Chaque chiffre est ce que le terme vaut à ses yeux.";
     });
 
     Part CreditsPart(int sign) => new($"credits:{sign}", () =>
@@ -167,6 +176,7 @@ public partial class GalaxyHud
 
     List<Part> ItemParts(Side r, string planetsTitle, List<int> planets, string techsTitle, List<TechId> techs, Dictionary<string, BargainTerm> values)
     {
+        var person = G.Factions[r].AI is null;
         var parts = new List<Part> { SectionPart(planetsTitle) };
         if (planets.Count == 0) parts.Add(TextPart("Aucune : une capitale ne se cède pas.", Palette.Muted, 13));
         foreach (var id in planets)
@@ -174,7 +184,7 @@ public partial class GalaxyHud
             parts.Add(LaidPart($"planet:{id}", PlanetName(id), $"Revenu {N(G.Planets[id].Income)}/s", laidPlanets.Contains(id), values.GetValueOrDefault($"{DealKind.Planet}:{id}"), () =>
             {
                 if (!laidPlanets.Remove(id) && laidPlanets.Count < Bargain.MaxPlanets) laidPlanets.Add(id);
-            }));
+            }, worth: person ? Galaxies.PlanetValue(G, G.Planets[id]) : null));
         }
         parts.Add(SectionPart(techsTitle));
         if (techs.Count == 0) parts.Add(TextPart("Aucune avance à transmettre.", Palette.Muted, 13));
@@ -184,13 +194,14 @@ public partial class GalaxyHud
             parts.Add(LaidPart($"tech:{t}:{level}", $"{Techs.Defs[t].Name} {level}", "", laidTechs.Contains(t), values.GetValueOrDefault($"{DealKind.Tech}:{(int)t}"), () =>
             {
                 if (!laidTechs.Remove(t)) laidTechs.Add(t);
-            }));
+            }, worth: person ? Galaxies.TechValue(level - 1, t) : null));
         }
         return parts;
     }
 
     List<Part> AccordParts(Side r, List<Side> targets, Dictionary<string, BargainTerm> values)
     {
+        var person = G.Factions[r].AI is null;
         var parts = new List<Part>();
         foreach (var kind in TableKinds)
         {
@@ -203,11 +214,11 @@ public partial class GalaxyHud
                 DealKind.Trade => "Accord commercial",
                 _ => "Vision partagée",
             };
-            parts.Add(LaidPart($"accord:{kind}", name, can.Ok ? "" : can.Reason, laidAccords.Contains(kind), values.GetValueOrDefault($"{kind}:-1"), () => Lay(kind), !can.Ok));
+            parts.Add(LaidPart($"accord:{kind}", name, can.Ok ? "" : can.Reason, laidAccords.Contains(kind), values.GetValueOrDefault($"{kind}:-1"), () => Lay(kind), !can.Ok, person ? 0 : null));
         }
         foreach (var t in targets)
         {
-            parts.Add(LaidPart($"war:{t}", $"Guerre commune contre {NameOf(t)}", "", laidTarget == t, values.GetValueOrDefault($"{DealKind.JointWar}:{t.Id}"), () => Aim(laidTarget == t ? null : t)));
+            parts.Add(LaidPart($"war:{t}", $"Guerre commune contre {NameOf(t)}", "", laidTarget == t, values.GetValueOrDefault($"{DealKind.JointWar}:{t.Id}"), () => Aim(laidTarget == t ? null : t), worth: person ? 0 : null));
         }
         return parts;
     }
@@ -228,7 +239,7 @@ public partial class GalaxyHud
         else laidAccords.Add(DealKind.JointWar);
     }
 
-    Part LaidPart(string key, string name, string note, bool on, BargainTerm term, Action toggle, bool off = false)
+    Part LaidPart(string key, string name, string note, bool on, BargainTerm term, Action toggle, bool off = false, double? worth = null)
     {
         var refused = term.Why != DealWhy.Yes;
         return new Part($"laid:{key}:{on}:{off}:{refused}:{note.Length > 0}", () =>
@@ -249,9 +260,9 @@ public partial class GalaxyHud
         }, c =>
         {
             var b = (LabelButton)c;
-            b.Line(0).Text = on ? $"✓ {name}" : name;
+            b.Line(0).Text = on ? $"✓ {Lang.T(name)}" : name;
             b.TooltipText = refused ? GalaxyAi.Reason(term.Why) : note;
-            var (text, color) = off ? ("", Palette.Muted) : refused ? ("refus", Palette.Danger)
+            var (text, color) = worth is double about ? (about > 0 ? $"vaut {N(Js.Round(about))}" : "", Palette.Muted) : off ? ("", Palette.Muted) : refused ? ("refus", Palette.Danger)
                 : term.Value == 0 ? ("d'accord", Palette.Ok) : (Signed(term.Value), term.Value > 0 ? Palette.Ok : Palette.Danger);
             b.Line(1).Text = text;
             b.SetColor(1, color);
@@ -317,9 +328,11 @@ public partial class GalaxyHud
             return;
         }
         Talk(r, new TalkLine(Player, Terms(r, laid)));
-        awaiting.Add(r);
+        var person = G.Factions[r].AI is null;
+        if (!person) awaiting.Add(r);
         var result = scene.Sink.Send(new GalaxyCommand.ProposeBargain(r, laid));
         if (result.Ok) ClearTable();
+        if (result.Ok && person) Notify($"Offre faite à {NameOf(r)} : réponse sous {Left(Galaxies.BargainTime)}");
         ShowTab(DiploTab.Talk);
         RefreshSoon();
     }
@@ -330,12 +343,153 @@ public partial class GalaxyHud
         if (b.Credits != 0) (b.Credits > 0 ? give : take).Add(Credits(Math.Abs(b.Credits), false));
         foreach (var p in b.Planets) (G.Planets[p].Owner == Player ? give : take).Add(PlanetName(p));
         foreach (var t in b.Techs) (G.Factions[Player].Research[t] > G.Factions[r].Research[t] ? give : take).Add(Techs.Defs[t].Name);
-        foreach (var a in b.Accords) share.Add(Noun(a));
+        foreach (var a in b.Accords) share.Add(AccordName(b, a));
         var said = new List<string>();
         if (give.Count > 0) said.Add($"Je donne : {string.Join(", ", give)}");
         if (take.Count > 0) said.Add($"Je demande : {string.Join(", ", take)}");
         if (share.Count > 0) said.Add($"Entre nous : {string.Join(", ", share)}");
         return string.Join(". ", said.Select(Lang.T)) + ".";
+    }
+
+    string AccordName(Bargain b, DealKind kind) => kind == DealKind.JointWar && b.Target is Side t ? $"la guerre commune contre {NameOf(t)}" : Noun(kind);
+
+    string Heard(Side from, Bargain b, DealOffer? live = null)
+    {
+        bool Theirs(int p) => live is null ? G.Planets[p].Owner == from : Galaxies.Gives(live, p);
+        bool Teaches(TechId t) => live is null ? G.Factions[from].Research[t] > G.Factions[Player].Research[t] : Galaxies.Gives(live, t);
+        var (get, give) = (new List<string>(), new List<string>());
+        if (b.Credits != 0) (b.Credits > 0 ? get : give).Add(Credits(Math.Abs(b.Credits), false));
+        foreach (var p in b.Planets) (Theirs(p) ? get : give).Add(PlanetName(p));
+        foreach (var t in b.Techs) (Teaches(t) ? get : give).Add(Techs.Defs[t].Name);
+        var said = new List<string>();
+        if (get.Count > 0) said.Add($"Tu reçois : {string.Join(", ", get)}");
+        if (give.Count > 0) said.Add($"Tu donnes : {string.Join(", ", give)}");
+        if (b.Accords.Length > 0) said.Add($"Entre vous : {string.Join(", ", b.Accords.Select(a => AccordName(b, a)))}");
+        return string.Join("\n", said.Select(Lang.T));
+    }
+
+    string Closed(BargainClosed b) => b.From == Player
+        ? b.Withdrawn ? "Tu retires ton marché" : $"{NameOf(b.To)} n'a pas répondu : ton marché ne tient plus"
+        : b.Withdrawn ? $"{NameOf(b.From)} retire son marché" : $"Le marché de {NameOf(b.From)} ne tient plus";
+
+    void ShowBargain(Side from, Bargain terms)
+    {
+        var (p, box) = Dialog();
+        box.AddChild(Heading($"{NameOf(from)} propose un marché", from, 22));
+        var heard = Heard(from, terms);
+        box.AddChild(Own(HudKit.Para(heard), heard));
+        box.AddChild(HudKit.Para($"L'offre tient {Left(Galaxies.BargainTime)} ; l'écran Diplomatie ({Bindings.Label(Bindings.Diplomacy)}) la garde jusque-là.", Palette.Muted));
+        box.AddChild(Actions(Btn("Examiner", () =>
+        {
+            CloseModal();
+            OpenDiplomacy(from);
+        }, primary: true), Btn("Plus tard", CloseModal)));
+        OpenModal(p);
+    }
+
+    void BargainLine(VBoxContainer col, TalkLine line, DealOffered o, DealOffer? live)
+    {
+        col.AddChild(Text(o.Counter ? $"{NameOf(o.From)} propose autre chose" : OfferTitle(o), Palette.Text, 14, bold: true, wrap: true));
+        col.AddChild(Own(Text("", Palette.Muted, 13, wrap: true), live?.Terms is { } terms ? Heard(o.From, terms, live) : line.Text));
+        if (live is null) return;
+        var answers = Row(8);
+        var yes = Small("Accepter", () => AnswerBargain(live, true), primary: true);
+        yes.Name = "yes";
+        answers.AddChild(yes);
+        answers.AddChild(Small("Refuser", () => AnswerBargain(live, false)));
+        answers.AddChild(Small("Modifier", () => Reshape(live), "Reprend ses termes sur la table, pour lui proposer autre chose"));
+        var left = Text("", Palette.Muted, 13);
+        left.Name = "left";
+        answers.AddChild(left);
+        col.AddChild(answers);
+    }
+
+    void RefreshBargainLine(Control c, DealOffer live)
+    {
+        if (Galaxies.BargainOf(G, live.From, Player) is not { } now || now.Id != live.Id) return;
+        ((Label)c.FindChild("left", true, false)).Text = $"encore {Left(now.Remaining)}";
+        var can = Galaxies.CanTake(G, now);
+        var yes = (Button)c.FindChild("yes", true, false);
+        yes.Disabled = !can.Ok;
+        yes.TooltipText = can.Reason;
+    }
+
+    void AnswerBargain(DealOffer live, bool yes)
+    {
+        var r = scene.Sink.Send(new GalaxyCommand.AnswerBargain(live.From, live.Id, yes));
+        if (r.Ok) Talk(live.From, new TalkLine(Player, yes ? "J'accepte le marché." : "Je refuse le marché."));
+        else Notify(r.Reason);
+        RefreshSoon();
+    }
+
+    void Reshape(DealOffer live)
+    {
+        ClearTable();
+        var b = live.Terms!;
+        laidCredits = -b.Credits;
+        laidPlanets.UnionWith(b.Planets);
+        laidTechs.UnionWith(b.Techs);
+        laidAccords.UnionWith(b.Accords);
+        laidTarget = b.Target;
+        ShowTable();
+    }
+
+    void Withdraw(Side r)
+    {
+        var result = scene.Sink.Send(new GalaxyCommand.WithdrawBargain(r));
+        if (!result.Ok) Notify(result.Reason);
+        RefreshSoon();
+    }
+
+    Part WithdrawPart(Side r) => new($"withdraw:{r}", () =>
+    {
+        var b = Small("Retirer ton marché", () => Withdraw(r));
+        b.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+        return b;
+    });
+
+    Part PlayerVerdictPart(Side r)
+    {
+        var waiting = Galaxies.BargainOf(G, Player, r) is not null;
+        var asked = Galaxies.BargainOf(G, r, Player) is not null;
+        return new Part($"playerverdict:{r}:{waiting}:{asked}", () =>
+        {
+            var plate = Plate(14, 10);
+            var row = Row(14);
+            plate.AddChild(row);
+            var words = Text("", size: 15, bold: true, wrap: true);
+            words.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            row.AddChild(words);
+            if (waiting)
+            {
+                row.AddChild(Small("Retirer", () => Withdraw(r), primary: true));
+                return plate;
+            }
+            row.AddChild(Small("Vider", () =>
+            {
+                ClearTable();
+                RefreshDiplomacy();
+            }));
+            row.AddChild(Small("Proposer", () => Offer(r), primary: true));
+            return plate;
+        }, c =>
+        {
+            var row = c.GetChild(0);
+            var words = row.GetChild<Label>(0);
+            if (Galaxies.BargainOf(G, Player, r) is { } mine)
+            {
+                words.Text = $"{NameOf(r)} examine ton marché : encore {Left(mine.Remaining)}";
+                Paint(words, Palette.Accent);
+                return;
+            }
+            var laid = Laid();
+            var can = Galaxies.CanBargain(G, Player, r, laid);
+            words.Text = laid.Empty ? "Pose des termes de chaque côté de la table." : !can.Ok ? can.Reason
+                : asked ? $"Prêt : ton marché remplacera celui de {NameOf(r)}." : $"Prêt : {NameOf(r)} aura {Left(Galaxies.BargainTime)} pour répondre.";
+            Paint(words, can.Ok ? Palette.Ok : Palette.Muted);
+            row.GetChild<Button>(1).Disabled = laid.Empty;
+            row.GetChild<Button>(2).Disabled = !can.Ok;
+        });
     }
 
     string Bargained(Side from, Side to, double amount, int tech)
@@ -349,16 +503,27 @@ public partial class GalaxyHud
         return from == Player ? $"Marché conclu : tu verses {Credits(amount, false)} à {NameOf(to)}" : $"Marché conclu : {NameOf(from)} te verse {Credits(amount, false)}";
     }
 
+    internal void DevPlayer(Side r, string view)
+    {
+        G.Factions[r].AI = null;
+        G.Truces.Add(new Truce { A = Player, B = r, Remaining = Galaxies.TruceTime });
+        DevGoods(r);
+        var goods = G.Planets.Where(p => (p.Owner == Player || p.Owner == r) && Galaxies.CanLay(G, Player, r, p.Id).Ok).ToList();
+        int[] planets = [goods.First(p => p.Owner == Player).Id, goods.First(p => p.Owner == r).Id];
+        var techs = Techs.All.Where(t => Galaxies.CanLay(G, Player, r, t).Ok).Take(2).ToArray();
+        Galaxies.ProposeBargain(G, r, Player, new Bargain(600, planets, techs, [DealKind.Peace, DealKind.Trade]));
+        if (view == "offer")
+        {
+            CloseDiplomacy();
+            return;
+        }
+        OpenDiplomacy(r);
+        if (view == "reshape") Reshape(Galaxies.BargainOf(G, r, Player)!);
+    }
+
     internal void DevTable(Side r)
     {
-        G.Offers.Clear();
-        (G.Factions[Player].Credits, G.Factions[r].Credits) = (9000, 4000);
-        foreach (var (planet, k) in G.Planets.Where(p => p.Owner is null || p.Owner == Galaxies.Independent).Take(6).ToList().Select((p, k) => (p, k)))
-        {
-            foreach (var f in Galaxies.FleetsAt(G, planet.Id).ToList()) G.Fleets.Remove(f.Id);
-            planet.Owner = k % 2 == 0 ? Player : r;
-        }
-        foreach (var (t, k) in Techs.All.Take(5).Select((t, k) => (t, k))) G.Factions[k % 2 == 0 ? Player : r].Research[t]++;
+        DevGoods(r);
         OpenDiplomacy(r);
         ShowTable();
         foreach (var kind in new[] { DealKind.Truce, DealKind.Trade }) laidAccords.Add(kind);
@@ -370,5 +535,17 @@ public partial class GalaxyHud
             Even(r);
             Offer(r);
         }
+    }
+
+    void DevGoods(Side r)
+    {
+        G.Offers.Clear();
+        (G.Factions[Player].Credits, G.Factions[r].Credits) = (9000, 4000);
+        foreach (var (planet, k) in G.Planets.Where(p => p.Owner is null || p.Owner == Galaxies.Independent).Take(6).ToList().Select((p, k) => (p, k)))
+        {
+            foreach (var f in Galaxies.FleetsAt(G, planet.Id).ToList()) G.Fleets.Remove(f.Id);
+            planet.Owner = k % 2 == 0 ? Player : r;
+        }
+        foreach (var (t, k) in Techs.All.Take(5).Select((t, k) => (t, k))) G.Factions[k % 2 == 0 ? Player : r].Research[t]++;
     }
 }

@@ -64,6 +64,7 @@ public partial class GalaxyHud
             _ => $"{NameOf(from)} salue tes victoires",
         },
         DealKind.Peace => $"{NameOf(from)} propose une paix durable",
+        DealKind.Bargain => $"{NameOf(from)} propose un marché",
         DealKind.Planet when planet is int p => G.Planets[p].Owner == from
             ? $"{NameOf(from)} propose de te céder {PlanetName(p)}{For(amount)}" : $"{NameOf(from)} demande {PlanetName(p)}{For(amount, true)}",
         DealKind.Tech when tech is TechId t => G.Factions[Player].Research[t] < G.Factions[from].Research[t]
@@ -190,6 +191,11 @@ public partial class GalaxyHud
     /// <summary>A rival offers the player a deal: answer now, or later from the diplomacy screen. An ultimatum waits for its answer.</summary>
     void ShowOffer(DealOffered o)
     {
+        if (o.Terms is { } terms)
+        {
+            ShowBargain(o.From, terms);
+            return;
+        }
         var (p, box) = Dialog();
         var ultimatum = o.Kind == DealKind.Ultimatum;
         box.AddChild(Heading(OfferTitle(o), o.From, 22));
@@ -254,8 +260,13 @@ public partial class GalaxyHud
             case DealOffered o when o.To == player:
                 Sfx.Play(Sound.Alert);
                 Notify(OfferTitle(o));
-                if (!DialogOpen) ShowOffer(o);
+                if (!DialogOpen && !(DiplomacyOpen && o.Kind == DealKind.Bargain)) ShowOffer(o);
                 else toasts.Add(OfferTitle(o), () => OpenDiplomacy(o.From), Palette.Danger, null, 8000);
+                break;
+            case BargainClosed b when b.From != player && b.To != player || b.From == player && b.Withdrawn || Showing(b.From == player ? b.To : b.From):
+                break;
+            case BargainClosed b:
+                Notify(Closed(b));
                 break;
             case DiploNews n when n.A == player:
                 OnNews(n);

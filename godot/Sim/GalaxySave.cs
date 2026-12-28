@@ -266,6 +266,7 @@ public static class GalaxySave
             g.Factions[f.Id] = f;
         }
         Galaxies.SaneTalks(g);
+        Galaxies.SaneBargains(g);
         // A forged list of threats or goals is bounded and kept to what exists, as the lists of promises and offers are.
         g.Threats.RemoveAll(t => !Galaxies.SaneThreat(g, t));
         g.Goals.RemoveAll(x => !Galaxies.SaneGoal(g, x));

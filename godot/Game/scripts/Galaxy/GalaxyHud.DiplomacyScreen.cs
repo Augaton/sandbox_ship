@@ -50,11 +50,6 @@ public partial class GalaxyHud
     ScrollContainer diploScroll = null!, threadScroll = null!;
     /// <summary>The thread's lines as last shown, and refreshes left to keep it scrolled to the newest.</summary>
     int threadSeen = -1, threadDown;
-    /// <summary>The exchange being put together: open or not, a planet or a tech, and its price in credits.</summary>
-    bool swapOpen;
-    int? swapPlanet;
-    TechId? swapTech;
-    double swapPrice;
     /// <summary>The screen stopped time, and gives it back when it closes.</summary>
     bool heldByDiplomacy;
     /// <summary>The matrix as last drawn: rebuilt when a relation changes.</summary>
@@ -212,7 +207,6 @@ public partial class GalaxyHud
         diploIntent = Intent.None;
         goalOpen = false;
         ClearTable();
-        (swapOpen, swapPlanet, swapTech) = (false, null, null);
         threadSeen = -1;
         diploScroll?.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, 0);
     }
@@ -471,7 +465,6 @@ public partial class GalaxyHud
         foreach (var i in (ReadOnlySpan<Intent>)[Intent.Peace, Intent.Trade, Intent.Ally, Intent.Demand])
         {
             parts.Add(IntentPart(r, i));
-            if (i == Intent.Trade && diploIntent == Intent.Trade && swapOpen && !Galaxies.AtWar(G, Player, r)) parts.Add(ExchangePart(r));
         }
         // The requests and goals are with an AI, and not in the tutorial.
         var plays = G.Factions[r].AI is not null && !G.Tutorial;
@@ -577,14 +570,13 @@ public partial class GalaxyHud
         // During the opening peace, making peace is signing the peace that follows it: the row says
         // what it brings, the answer to expect shows on the lasting peace, and a truce adds nothing.
         var opening = i == Intent.Peace && Galaxies.TruceOf(G, Player, r) is { Opening: true };
-        var key = $"intent:{r}:{i}:{open}:{(open && swapOpen)}:{opening}:{string.Join("|", forms.Select(f => f.Label))}";
+        var key = $"intent:{r}:{i}:{open}:{opening}:{string.Join("|", forms.Select(f => f.Label))}";
         return new Part(key, () =>
         {
             var col = Column(6);
             var b = Option(IntentName(i), () =>
             {
                 diploIntent = open ? Intent.None : i;
-                swapOpen = false;
                 RefreshDiplomacy();
             });
             Outline(b, open ? Palette.Accent : null, false);
@@ -596,23 +588,7 @@ public partial class GalaxyHud
             indent.AddChild(box);
             foreach (var f in forms) box.AddChild(Option(f.Label, () => Propose(r, f.Kind, f.Amount, f.PerMinute, f.Target, f.Planet), f.Tip));
             if (i == Intent.Trade && !G.Tutorial)
-            {
-                var ai = G.Factions[r].AI is not null;
-                var swap = Small(ai ? "Ouvrir la table de négociation" : "Échanger une planète ou une technologie", () =>
-                {
-                    if (ai)
-                    {
-                        ShowTable();
-                        return;
-                    }
-                    swapOpen = !swapOpen;
-                    (swapPlanet, swapTech) = (null, null);
-                    RefreshDiplomacy();
-                }, ai ? "Planètes, technologies, crédits et accords dans un même marché" : "Une planète ou un niveau de technologie contre des crédits, ou en cadeau");
-                swap.Name = "swap";
-                Outline(swap, swapOpen ? Palette.Accent : null);
-                box.AddChild(swap);
-            }
+                box.AddChild(Small("Ouvrir la table de négociation", ShowTable, "Planètes, technologies, crédits et accords dans un même marché"));
             col.AddChild(indent);
             return col;
         }, c =>
@@ -634,7 +610,6 @@ public partial class GalaxyHud
                 var (t, tc) = !cans[k].Ok ? (Reason(k), Palette.Muted) : LeaningWord(LeaningOf(r, forms[k]), threat);
                 Hint(line, t, tc);
             }
-            if (box.FindChild("swap", false, false) is Button swap && G.Factions[r].AI is null) swap.Disabled = Galaxies.AtWar(G, Player, r);
         });
     }
 
@@ -740,88 +715,6 @@ public partial class GalaxyHud
         });
     }
 
-    /// <summary>
-    /// Exchanges with a faction at peace: one of its planets or one of the player's (never a
-    /// capital), or a level of a tech where one is ahead, for a price to pick around what it is
-    /// worth (nothing: a gift). An AI answers at once, or names its price.
-    /// </summary>
-    Part ExchangePart(Side r)
-    {
-        var g = G;
-        var (me, them) = (g.Factions[Player], g.Factions[r]);
-        bool Tradable(Planet p) => p.Home != p.Owner && g.Planets.Count(o => o.Owner == p.Owner) > 1;
-        List<int> Best(Side owner) => g.Planets.Where(p => p.Owner == owner && Tradable(p)).OrderByDescending(p => Galaxies.PlanetValue(g, p)).Take(6).Select(p => p.Id).ToList();
-        var (mine, theirs) = (Best(Player), Best(r));
-        var techs = Techs.All.Where(t => me.Research[t] != them.Research[t]).ToList();
-        if (swapPlanet is int sp && !mine.Contains(sp) && !theirs.Contains(sp) || swapTech is TechId st && !techs.Contains(st)) (swapPlanet, swapTech) = (null, null);
-        var key = $"exchange:{r}:{swapPlanet}:{swapTech}:{swapPrice}:{string.Join(",", mine)}:{string.Join(",", theirs)}:"
-            + string.Join(",", techs.Select(t => $"{t}{me.Research[t]}{them.Research[t]}"));
-        // What the chosen item is worth, and whether the player pays for it.
-        var (worth, pays) = swapPlanet is int planet ? (Galaxies.PlanetValue(g, g.Planets[planet]), g.Planets[planet].Owner == r)
-            : swapTech is TechId tech ? (Galaxies.TechValue(Math.Min(me.Research[tech], them.Research[tech]), tech), them.Research[tech] > me.Research[tech])
-            : (0, false);
-        var kind = swapPlanet is not null ? DealKind.Planet : DealKind.Tech;
-        return new Part(key, () =>
-        {
-            var indent = Ignore(new MarginContainer());
-            indent.AddThemeConstantOverride("margin_left", 16);
-            var col = Column(8);
-            indent.AddChild(col);
-            var items = Flow(6);
-            void Pick(string label, int? p, TechId? t, string tip)
-            {
-                var b = Small(label, () =>
-                {
-                    (swapPlanet, swapTech) = (p, t);
-                    swapPrice = -1;
-                    RefreshDiplomacy();
-                }, tip);
-                Outline(b, swapPlanet == p && swapTech == t ? Palette.Accent : null);
-                items.AddChild(b);
-            }
-            foreach (var id in theirs) Pick($"Obtenir {PlanetName(id)}", id, null, $"Valeur estimée : {Credits(Galaxies.PlanetValue(g, g.Planets[id]), false)}");
-            foreach (var id in mine) Pick($"Céder {PlanetName(id)}", id, null, $"Valeur estimée : {Credits(Galaxies.PlanetValue(g, g.Planets[id]), false)}");
-            foreach (var t in techs)
-            {
-                var level = Math.Min(me.Research[t], them.Research[t]) + 1;
-                Pick($"{(me.Research[t] > them.Research[t] ? "Transmettre" : "Recevoir")} {Techs.Defs[t].Name} {level}", null, t,
-                    $"Valeur : {Credits(Galaxies.TechValue(level - 1, t), false)}");
-            }
-            if (items.GetChildCount() == 0) col.AddChild(Text("Rien à échanger pour l'instant. Une capitale ne se cède pas.", Palette.Muted, 13, wrap: true));
-            col.AddChild(items);
-            if (swapPlanet is null && swapTech is null) return indent;
-            if (swapPrice < 0) swapPrice = Math.Round(worth / 50) * 50;
-            var prices = Flow(6);
-            foreach (var share in new[] { 0, 0.5, 1, 1.5, 2 })
-            {
-                var amount = Math.Round(worth * share / 50) * 50;
-                var b = Small(amount <= 0 ? "Cadeau" : Credits(amount, false), () =>
-                {
-                    swapPrice = amount;
-                    RefreshDiplomacy();
-                }, share == 1 ? "Ce que ça vaut, à peu près" : amount <= 0 ? "Un cadeau réchauffe une IA" : "");
-                Outline(b, amount == swapPrice ? Palette.Accent : null);
-                prices.AddChild(b);
-            }
-            col.AddChild(prices);
-            var send = Small(pays ? "Proposer d'acheter" : "Proposer de céder", () =>
-            {
-                Propose(r, kind, swapPrice, planet: swapPlanet, tech: swapTech);
-                (swapPlanet, swapTech) = (null, null);
-            }, "", primary: true);
-            send.Name = "send";
-            send.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
-            col.AddChild(send);
-            return indent;
-        }, c =>
-        {
-            if (c.FindChild("send", true, false) is not Button send) return;
-            var can = Galaxies.CanPropose(G, Player, r, kind, swapPrice, planet: swapPlanet, tech: swapTech);
-            send.Disabled = !can.Ok;
-            send.TooltipText = can.Reason;
-        });
-    }
-
     // ── What was said ────────────────────────────────────────────────────────────────
 
     /// <summary>
@@ -843,14 +736,15 @@ public partial class GalaxyHud
                 live = still;
                 pending.Remove(still);
             }
-            parts.Add(LinePart($"line:{r}:{k}:{live is not null}", lines[k], live));
+            parts.Add(LinePart($"line:{r}:{k}:{live is not null}:{live?.Id}", lines[k], live));
         }
         foreach (var o in pending)
         {
-            parts.Add(LinePart($"offer:{r}:{o.Kind}", new TalkLine(r, "", Offered(o)), o));
+            parts.Add(LinePart($"offer:{r}:{o.Kind}:{o.Id}", new TalkLine(r, "", Offered(o)), o));
         }
         foreach (var o in G.Offers.Where(o => o.From == Player && o.To == r))
             parts.Add(TextPart($"Ton offre ({Noun(o.Kind)}) attend sa réponse : encore {Left(o.Remaining)}", Palette.Muted, 13));
+        if (Galaxies.BargainOf(G, Player, r) is not null) parts.Add(WithdrawPart(r));
         if (ThreatPart(r) is { } threat) parts.Add(threat);
         if (parts.Count == 0) parts.Add(TextPart("Rien de neuf entre vous. Choisis une intention : sa réponse viendra ici.", Palette.Muted, 14));
         return parts;
@@ -878,6 +772,11 @@ public partial class GalaxyHud
             return row;
         }
         var ultimatum = o.Kind == DealKind.Ultimatum;
+        if (o.Kind == DealKind.Bargain)
+        {
+            BargainLine(col, line, o, live);
+            return row;
+        }
         if (o.Counter) col.AddChild(Own(Text("", Palette.Text, 14, wrap: true), Quote(CounterText(o))));
         else
         {
@@ -904,6 +803,11 @@ public partial class GalaxyHud
         return row;
     }, live is null ? null : c =>
     {
+        if (live.Kind == DealKind.Bargain)
+        {
+            RefreshBargainLine(c, live);
+            return;
+        }
         if (G.Offers.Find(x => x.From == live.From && x.To == Player && x.Kind == live.Kind) is not { } now) return;
         ((Label)c.FindChild("left", true, false)).Text = now.Kind == DealKind.Ultimatum ? $"encore {Left(now.Remaining)}, sinon la guerre" : $"encore {Left(now.Remaining)}";
         // A counter-offer's price is paid at once.
@@ -952,6 +856,7 @@ public partial class GalaxyHud
             DealKind.Planet when o.Planet is int p => G.Planets[p].Owner == o.From ? $"{PlanetName(p)}, oui, pour {price}." : $"Pour {PlanetName(p)}, nous t'en donnons {price}.",
             DealKind.Tech when o.Tech is TechId t => G.Factions[o.From].Research[t] > G.Factions[Player].Research[t]
                 ? $"{Techs.Defs[t].Name}, oui, pour {price}." : $"Pour {Techs.Defs[t].Name}, nous t'en donnons {price}.",
+            DealKind.Bargain => "Voici plutôt ce que je propose.",
             _ => $"Oui, contre {price}.",
         };
     }
@@ -973,12 +878,15 @@ public partial class GalaxyHud
             case DealOffered o:
                 if (o.To != me) return;
                 awaiting.Remove(o.From);
-                Talk(o.From, new TalkLine(o.From, "", o));
+                Talk(o.From, o.Terms is { } terms ? new TalkLine(o.From, Heard(o.From, terms), o with { Terms = null }) : new TalkLine(o.From, "", o));
                 return;
             case DealRefused r:
                 if (r.From != me) return;
                 awaiting.Remove(r.To);
                 Talk(r.To, new TalkLine(r.To, r.Reason.Length > 0 ? $"Non. {r.Reason}." : "Non."));
+                return;
+            case BargainClosed b when b.From == me || b.To == me:
+                Talk(b.From == me ? b.To : b.From, new TalkLine(null, Closed(b)));
                 return;
             case AiSaid s:
                 if (s.To == me) Talk(s.From, new TalkLine(s.From, RemarkText(s.From, s.What)));
