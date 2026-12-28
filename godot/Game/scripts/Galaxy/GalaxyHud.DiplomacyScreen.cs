@@ -727,8 +727,8 @@ public partial class GalaxyHud
             if (Galaxies.PactOf(G, DealKind.Trade, Player, r) is { } pact)
             {
                 var age = G.Time - pact.Since;
-                Set("trade", $"Commerce : +{N(Math.Round(Galaxies.TradeRate(G, Player, r), 1))}/s chacun"
-                    + (age < Galaxies.TradeMaturity ? $", il grandit encore {Left(Galaxies.TradeMaturity - age)}" : ", à son plein"));
+                var gain = N(Math.Round(Galaxies.TradeRate(G, Player, r), 1));
+                Set("trade", age < Galaxies.TradeMaturity ? $"Commerce : +{gain}/s chacun, il grandit encore {Left(Galaxies.TradeMaturity - age)}" : $"Commerce : +{gain}/s chacun, à son plein");
             }
             if (Galaxies.TributeOf(G, Player, r) is { } tr)
             {

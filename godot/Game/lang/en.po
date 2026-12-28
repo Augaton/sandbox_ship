@@ -6788,12 +6788,12 @@ msgid "Paix durable : sans fin ; la dénoncer laisse {0} avant la guerre"
 msgstr "Lasting peace: without end; renouncing it leaves {0} before war"
 
 #: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
-msgid ", il grandit encore {0}"
-msgstr ", still growing for {0}"
+msgid "Commerce : +{0}/s chacun, il grandit encore {1}"
+msgstr "Trade: +{0}/s each, still growing for {1}"
 
 #: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
-msgid ", à son plein"
-msgstr ", at its fullest"
+msgid "Commerce : +{0}/s chacun, à son plein"
+msgstr "Trade: +{0}/s each, at its peak"
 
 #: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
 msgid "Paix durable"

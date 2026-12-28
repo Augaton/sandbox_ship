@@ -3,7 +3,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter as blur,distance_transform_edt as near,median_filter as median,binary_dilation as grow
 from bake import W,H,CW,UH,LH,O,path
 from cast import UPPER,LOWER,GAZE
-GLINT={'klaed':161,'orghast':161}
+GLINT={'klaed':161,'orghast':168}
 SPAN=96; SET=128
 SIZE=(W*2,H+UH+LH*2)
 def places():
