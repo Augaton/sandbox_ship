@@ -105,6 +105,7 @@ public static class Plating
             float turns_at = 1.0;
             vec3 facing = vec3(0.0, 0.0, 1.0), c;
             float lit = 0.0;
+            c = vec3(0.0);
             if (!smooth_hulls) {
                 vec4 r = texture(relief, over);
                 vec2 slope = r.rg * 2.0 - 1.0;
@@ -116,22 +117,26 @@ public static class Plating
                 px = floor(px);
             } else if (over.y < 1.0) {
                 vec4 near = texture(fine, over), wide_ = texture(fine, over, 1.6);
-                COLOR = tint * vec4(max(vec3(0.0), near.rgb + (near.rgb - wide_.rgb) * 0.55 * smoothstep(0.93, 1.0, wide_.a)), near.a);
-                vec2 slope = texture(fine_facing, over).rg * 2.0 - 1.0;
-                facing.xy = slope;
-                facing.z = sqrt(max(0.0, 1.0 - dot(slope, slope)));
-                float shown = dot(facing, sun);
-                float shine = smoothstep(0.62, 0.86, max(near.r, max(near.g, near.b)));
-                vec3 plate = texture(plates, px / {{Num(Plates.Side / Plates.PerPixel)}}).rgb * 2.0 - 1.0;
-                plate *= plated * (1.0 - shine);
-                facing = normalize(facing + vec3(plate.rg * 0.42, 0.0));
-                COLOR.rgb *= 1.0 + 0.42 * plate.b;
-                float way = dot(facing, light);
-                lit = way - shown;
-                c = COLOR.rgb * (sunlit(way) / sunlit(shown)) + tint.rgb * (0.3 * pow(max(0.0, dot(facing, glint)), 48.0) + 0.09 * pow(max(0.0, dot(facing, glint)), 9.0));
-                c *= mix(mix(vec3(0.8, 0.92, 1.2), vec3(1.07, 1.01, 0.93), smoothstep(0.45, 1.2, sunlit(way))), vec3(1.0), shine);
-                c += tint.rgb * vec3(0.2, 0.32, 0.5) * 0.55 * pow(1.0 - facing.z, 2.0) * max(0.0, -dot(facing.xy, normalize(light.xy))) * (1.0 - shine);
-                if (burn > 0.0 || blaze > 0.0 || built < 1.0) turns_at = texture(turns, over).a;
+                if (near.a <= 0.0 && wide_.a <= 0.0) {
+                    COLOR = vec4(0.0);
+                } else {
+                    COLOR = tint * vec4(max(vec3(0.0), near.rgb + (near.rgb - wide_.rgb) * 0.55 * smoothstep(0.93, 1.0, wide_.a)), near.a);
+                    vec2 slope = texture(fine_facing, over).rg * 2.0 - 1.0;
+                    facing.xy = slope;
+                    facing.z = sqrt(max(0.0, 1.0 - dot(slope, slope)));
+                    float shown = dot(facing, sun);
+                    float shine = smoothstep(0.62, 0.86, max(near.r, max(near.g, near.b)));
+                    vec3 plate = texture(plates, px / {{Num(Plates.Side / Plates.PerPixel)}}).rgb * 2.0 - 1.0;
+                    plate *= plated * (1.0 - shine);
+                    facing = normalize(facing + vec3(plate.rg * 0.42, 0.0));
+                    COLOR.rgb *= 1.0 + 0.42 * plate.b;
+                    float way = dot(facing, light);
+                    lit = way - shown;
+                    c = COLOR.rgb * (sunlit(way) / sunlit(shown)) + tint.rgb * (0.3 * pow(max(0.0, dot(facing, glint)), 48.0) + 0.09 * pow(max(0.0, dot(facing, glint)), 9.0));
+                    c *= mix(mix(vec3(0.8, 0.92, 1.2), vec3(1.07, 1.01, 0.93), smoothstep(0.45, 1.2, sunlit(way))), vec3(1.0), shine);
+                    c += tint.rgb * vec3(0.2, 0.32, 0.5) * 0.55 * pow(1.0 - facing.z, 2.0) * max(0.0, -dot(facing.xy, normalize(light.xy))) * (1.0 - shine);
+                    if (burn > 0.0 || blaze > 0.0 || built < 1.0) turns_at = texture(turns, over).a;
+                }
             } else {
                 COLOR = tint * curve(px, TEXTURE_PIXEL_SIZE);
                 c = COLOR.rgb;
@@ -175,11 +180,27 @@ public static class Plating
         }
         """;
 
+    const string ShadowCode = """
+        shader_type canvas_item;
+        uniform float span = 1.0;
+        uniform bool smooth_hulls = false;
+        uniform sampler2D fine : filter_linear_mipmap, repeat_disable;
+        varying flat float dim;
+        void vertex() { dim = COLOR.a; }
+        void fragment() {
+            vec2 over = vec2(UV.x, UV.y * span);
+            COLOR = vec4(0.0, 0.0, 0.0, smooth_hulls && over.y < 1.0 ? dim * texture(fine, over).a : COLOR.a);
+        }
+        """;
+
     static readonly StringName ReliefParam = "relief", SpanParam = "span", PageParam = "page", SmoothParam = "smooth_hulls", FineParam = "fine", FineFacingParam = "fine_facing", TurnsParam = "turns", RollParam = "roll", BurnParam = "burn", SeedParam = "seed", BuiltParam = "built", BlazesParam = "blazes";
     static Shader? shader;
-    static readonly Dictionary<Texture2D, ShaderMaterial> materials = [], stills = [];
-    static Shader? stillShader;
+    static readonly Dictionary<Texture2D, ShaderMaterial> materials = [], stills = [], parts = [], shadows = [];
+    static Shader? stillShader, shadowShader;
     static ImageTexture? plates;
+    public static readonly bool Scarce = RenderingServer.GetCurrentRenderingMethod() == "gl_compatibility";
+    const int Leases = 160;
+    static readonly HashSet<ulong> leased = [];
     static readonly StringName PlatesParam = "plates", PlatedParam = "plated";
     /// <summary>When each pixel of a hull's sprite burns (Relief's alpha), row by row, and the sprite's width.</summary>
     static readonly Dictionary<string, (byte[] Burn, int W)> burns = [];
@@ -194,6 +215,11 @@ public static class Plating
         materials[page] = Dressed(shader ??= new Shader { Code = Code }, page, relief, raised, fine, facing);
         stills[page] = Dressed(stillShader ??= new Shader { Code = Code.Replace("instance uniform", "const") }, page, relief, raised, fine, facing);
         stills[page].SetShaderParameter(PlatedParam, 0f);
+        parts[page] = Dressed(stillShader, page, relief, raised, fine, facing);
+        var shadow = shadows[page] = new ShaderMaterial { Shader = shadowShader ??= new Shader { Code = ShadowCode } };
+        shadow.SetShaderParameter(SpanParam, page.GetHeight() / (float)relief.GetHeight());
+        if (fine is not null) shadow.SetShaderParameter(FineParam, fine);
+        shadow.SetShaderParameter(SmoothParam, Assets.SmoothNow);
     }
 
     static ImageTexture MakePlates()
@@ -223,19 +249,35 @@ public static class Plating
     /// <summary>Settings.SmoothHulls changed.</summary>
     public static void Smooth()
     {
-        foreach (var m in materials.Values.Concat(stills.Values)) m.SetShaderParameter(SmoothParam, Assets.SmoothNow);
+        foreach (var m in Lit().Concat(shadows.Values)) m.SetShaderParameter(SmoothParam, Assets.SmoothNow);
     }
 
     /// <summary>The blasts of now: x, y, reach, brightness.</summary>
     public static void Light(Vector4[] blazes)
     {
-        foreach (var m in materials.Values.Concat(stills.Values)) m.SetShaderParameter(BlazesParam, blazes);
+        foreach (var m in Lit()) m.SetShaderParameter(BlazesParam, blazes);
     }
 
     /// <summary>The material of the sprites of a texture page; none for a texture that is not one.</summary>
     public static Material? Of(Texture2D page) => materials.GetValueOrDefault(page);
 
     public static Material? Still(Texture2D page) => stills.GetValueOrDefault(page);
+
+    public static Material? Part(Texture2D page) => parts.GetValueOrDefault(page);
+
+    static IEnumerable<ShaderMaterial> Lit() => materials.Values.Concat(stills.Values).Concat(parts.Values);
+
+    public static bool Lease(CanvasItem hull)
+    {
+        var id = hull.GetInstanceId();
+        if (!Scarce || leased.Contains(id)) return true;
+        if (leased.Count >= Leases) return false;
+        leased.Add(id);
+        hull.TreeExited += () => leased.Remove(id);
+        return true;
+    }
+
+    public static Material? Shadow(Texture2D page) => shadows.GetValueOrDefault(page);
 
     public static void KeepBurn(string key, byte[] relief, int w)
     {

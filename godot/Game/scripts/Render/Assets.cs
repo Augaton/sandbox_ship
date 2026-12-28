@@ -3,6 +3,7 @@
 // those sprites, draws the classes the packs lack (ShipForge) and, for every race, its stations,
 // their parts and its buildings (ShipForge.Structures, in place of the web version's Space
 // Breaker parts recolored), and makes the effect textures (render/placeholders.ts).
+using System.Collections.Concurrent;
 using System.Text.Json;
 using Godot;
 using SandboxShip.Sim;
@@ -138,6 +139,7 @@ public static class Assets
 
     sealed class Batch
     {
+        const long Crowded = 800L << 20;
         public readonly Faction[] Races;
         public readonly (Faction F, ShipClass C)[] Jobs, Hulls;
         public readonly List<Work> Works;
@@ -155,28 +157,30 @@ public static class Assets
             this.tree = tree;
             Races = [.. races];
             Jobs = [.. Races.SelectMany(f => ShipForge.Classes(f).Where(c => !Laying(f, c)).Select(c => (f, c)))];
-            Hulls = [.. Races.SelectMany(f => Ships.All.Where(c => Laying(f, c)).Select(c => (f, c)))];
+            Hulls = [.. Races.SelectMany(f => Ships.All.Where(c => Laying(f, c)).Select(c => (f, c))).OrderByDescending(h => Ships.Defs[h.c].Radius)];
             Works = StructureWorks(Races);
             Forged = new ShipForge.Sprites?[Jobs.Length];
             Laid = new (Warship, byte[])[Hulls.Length];
             Built = new ShipForge.Built?[Works.Count];
             total = Jobs.Length + Works.Count + Hulls.Length;
-            Work = Task.Run(() => Parallel.For(0, total, (i, loop) =>
+            var order = Partitioner.Create(Enumerable.Range(0, total), EnumerablePartitionerOptions.NoBuffering);
+            Work = Task.Run(() => Parallel.ForEach(order, (i, loop) =>
             {
                 if (Volatile.Read(ref quitting))
                 {
                     loop.Stop();
                     return;
                 }
-                if (i < Jobs.Length) Forged[i] = ShipForge.Forge(Jobs[i].C, Jobs[i].F);
-                else if (i < Jobs.Length + Works.Count) Built[i - Jobs.Length] = Works[i - Jobs.Length].Make();
-                else
+                if (i < Hulls.Length)
                 {
-                    var (f, c) = Hulls[i - Jobs.Length - Works.Count];
+                    var (f, c) = Hulls[i];
                     var ship = Warships.Build(f, c);
-                    Laid[i - Jobs.Length - Works.Count] = (ship, Warships.Flames(ship, f, JetFrames));
+                    Laid[i] = (ship, Warships.Flames(ship, f, JetFrames));
                 }
+                else if ((i -= Hulls.Length) < Jobs.Length) Forged[i] = ShipForge.Forge(Jobs[i].C, Jobs[i].F);
+                else Built[i - Jobs.Length] = Works[i - Jobs.Length].Make();
                 Interlocked.Increment(ref done);
+                if (GC.GetTotalMemory(false) > Crowded) GC.Collect();
             }));
             tree.Root.TreeExiting += Stop;
         }
@@ -220,6 +224,7 @@ public static class Assets
     {
         await batch.Work;
         batch.Release();
+        if (first) GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
         var (jobs, hulls, works, forged, laid, built) = (batch.Jobs, batch.Hulls, batch.Works, batch.Forged, batch.Laid, batch.Built);
         // Textures are made here, on the main thread; they replace the packs' looks of those classes.
         for (var i = 0; i < jobs.Length; i++) Forged(jobs[i].F, jobs[i].C, forged[i]);
@@ -719,6 +724,10 @@ public static class Assets
     public static Material? Plate(string key) => strips.TryGetValue(key, out var s) ? Plating.Of(s.Texture) : null;
 
     public static Material? StillPlate(string key) => strips.TryGetValue(key, out var s) ? Plating.Still(s.Texture) : null;
+
+    public static Material? PartPlate(string key) => strips.TryGetValue(key, out var s) ? Plating.Part(s.Texture) : null;
+
+    public static Material? ShadowPlate(string key) => strips.TryGetValue(key, out var s) ? Plating.Shadow(s.Texture) : null;
 
     /// <summary>The texture a sprite's first frame is in (Frame), and its corner there, in pixels.</summary>
     public static (Texture2D Page, Vector2 Corner)? PageOf(string key) =>
