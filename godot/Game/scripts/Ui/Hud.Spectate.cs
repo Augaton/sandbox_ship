@@ -32,14 +32,14 @@ public partial class SpectatorBar(World world) : CanvasLayer
         var root = new Control { Theme = UiTheme.Hud(), MouseFilter = Control.MouseFilterEnum.Ignore };
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(root);
-        var bar = HudKit.Row(6);
-        bar.AddChild(HudKit.Text("Spectateur, vue :", Palette.Muted, 14));
+        var bar = HudKit.Row(4);
+        bar.AddChild(HudKit.Text("Spectateur", Palette.Muted, 13));
         Choice(bar, -1, "Tout voir");
         foreach (var f in world.Factions.Values.Where(f => f.Race != Faction.Errant).OrderBy(f => f.Id.Id))
         {
             Choice(bar, f.Id.Id, Factions.Defs[f.Race].Name);
         }
-        var panel = HudKit.Plate(10, 6);
+        var panel = HudKit.Plate(8, 4);
         panel.AddChild(bar);
         root.AddChild(panel);
         void Place() => panel.Position = new Vector2(Mathf.Floor((root.Size.X - panel.Size.X) / 2), 8);
@@ -50,7 +50,8 @@ public partial class SpectatorBar(World world) : CanvasLayer
 
     void Choice(HBoxContainer bar, int side, string name)
     {
-        var b = HudKit.Button(name, () => Session.Current?.Spectate(side), side < 0 ? "Toute la bataille, sans brouillard" : $"La bataille comme les {name} la voient", 32);
+        var b = HudKit.Button(name, () => Session.Current?.Spectate(side), side < 0 ? "Toute la bataille, sans brouillard" : $"La bataille comme les {name} la voient", 26);
+        b.AddThemeFontSizeOverride("font_size", 14);
         buttons[side] = b;
         bar.AddChild(b);
     }

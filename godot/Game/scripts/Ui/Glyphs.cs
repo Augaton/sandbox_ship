@@ -4,7 +4,7 @@ using SandboxShip.Sim.Data;
 
 namespace SandboxShip.Ui;
 
-public enum OrderGlyph { Attack, Patrol, Guard, Bombard, Pilot, Stop, Auto, More, Aggressive, Defensive, Hold, Passive, Pause, Goal, Menu, Ships, Buildings, Research, Hire }
+public enum OrderGlyph { Attack, Patrol, Guard, Bombard, Pilot, Stop, Auto, More, Aggressive, Defensive, Hold, Passive, Pause, Goal, Menu, Ships, Buildings, Research, Hire, Play, Again, Close }
 
 public static class Glyphs
 {
@@ -81,6 +81,9 @@ public static class Glyphs
         [OrderGlyph.Buildings] = "M3 21 L21 21 M5 21 L5 11 L11 7 L11 21 M11 11 L19 11 L19 21 M15 11 L15 4 M12.5 4 L17.5 4 M14 15 L16 15",
         [OrderGlyph.Research] = "M9 3 L15 3 M10 3 L10 9 L4.5 18.5 L6 21 L18 21 L19.5 18.5 L14 9 L14 3 M7.5 15 L16.5 15",
         [OrderGlyph.Hire] = "C12 12 9 C12 12 6 M12 8.5 L12 15.5",
+        [OrderGlyph.Play] = "M7 4 L20 12 L7 20 Z",
+        [OrderGlyph.Again] = "A12 12 8 -60 220 M16 1.5 L16 5.5 L20 5.5",
+        [OrderGlyph.Close] = "M6 6 L18 18 M18 6 L6 18",
         [OrderGlyph.Menu] = "M4 6 L20 6 M4 12 L20 12 M4 18 L20 18",
         [OrderGlyph.Auto] = "A12 12 8 -60 100 A12 12 8 120 280 M13.5 2 L16.5 5 L13 8 M10.5 16 L7.5 19 L11 22",
         [OrderGlyph.Stop] = "M6 6 L18 6 L18 18 L6 18 Z",

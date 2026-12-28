@@ -41,6 +41,10 @@ public partial class Hud : CanvasLayer
 
     Control root = null!;
     Label credits = null!, level = null!;
+    HBoxContainer purse = null!;
+    TextureRect emblem = null!;
+    Side emblemSide;
+    bool findViewed;
     Label? creditsValue, income;
     HudTile pauseButton = null!, objectiveButton = null!;
     Button? speedButton;
@@ -122,6 +126,7 @@ public partial class Hud : CanvasLayer
     /// </summary>
     bool SandboxTools => World.SandboxTools && scene.Opts.Replay is null;
     Side Player => scene.Opts.Player;
+    bool Spectating => scene.Opts.Net is { Watching: true };
     /// <summary>The player's race: its ships, prices and heroes.</summary>
     Faction Race => Worlds.RaceOf(World, Player);
     Vector2 Screen => scene.ScreenSize;
@@ -154,14 +159,15 @@ public partial class Hud : CanvasLayer
 
     void BuildTopbar()
     {
-        var f = Factions.Defs[Race];
         var row = Row(8);
+        purse = row;
         row.Position = new Vector2(10, 6);
         row.CustomMinimumSize = new Vector2(0, 28);
         root.AddChild(row);
-        var emblem = row.Add(Emblem(Player));
+        emblem = row.Add(Emblem(Player));
+        emblemSide = Player;
         emblem.MouseFilter = Control.MouseFilterEnum.Stop;
-        emblem.TooltipText = $"{Lang.T(f.Name)}\n{Lang.T(f.Trait.Name)} : {Lang.T(f.Trait.Description)}";
+        emblem.TooltipText = AboutRace();
         credits = row.Add(Text(campaign ?? "", size: 14));
         credits.Visible = campaign is not null;
         if (campaign is null)
@@ -184,7 +190,7 @@ public partial class Hud : CanvasLayer
         root.AddChild(tools);
         if (campaign is not null && scene.Opts.Campaign is { NoRetreat: false } && scene.Opts.Campaign.Attacker == Player && scene.Opts.Net is not { Watching: true })
         {
-            tools.AddChild(Button("Retraite", scene.Retreat, "Les survivants regagnent la planète d'où ils venaient", 28));
+            tools.Add(Button("Retraite", scene.Retreat, "Les survivants regagnent la planète d'où ils venaient", 28)).AddThemeFontSizeOverride("font_size", 14);
         }
         HudTile Tool(OrderGlyph glyph, Action act) => tools.Add(new HudTile(Glyphs.Of(glyph), Palette.Text, act).Sized(28, 28));
         objectiveButton = Tool(OrderGlyph.Goal, ToggleObjective);
@@ -210,6 +216,29 @@ public partial class Hud : CanvasLayer
     {
         var i = Array.IndexOf(Speeds, scene.Speed);
         scene.SetSpeed(Speeds[(i + step + Speeds.Length) % Speeds.Length]);
+    }
+
+    string AboutRace()
+    {
+        var f = Factions.Defs[Race];
+        return $"{Lang.T(f.Name)}\n{Lang.T(f.Trait.Name)} : {Lang.T(f.Trait.Description)}";
+    }
+
+    void ShowViewed()
+    {
+        if (!Spectating) return;
+        purse.Visible = scene.Opts.Net!.Session.Viewing >= 0;
+        if (findViewed && Worlds.StationOf(World, Player) is { } home)
+        {
+            findViewed = false;
+            var view = scene.ViewRect();
+            if (!World.Entities.Any(e => e.Side == Player && view.HasPoint(new Vector2((float)e.X, (float)e.Y)))) scene.CenterOn(home.X, home.Y);
+        }
+        if (emblemSide == Player) return;
+        emblemSide = Player;
+        findViewed = purse.Visible;
+        emblem.Texture = Logos.Emblem(Race, 2, Palette.Rgb(World, Player));
+        emblem.TooltipText = AboutRace();
     }
 
     /// <summary>The player's star lance in the top bar: building, charging, or ready to fire.</summary>
@@ -289,7 +318,7 @@ public partial class Hud : CanvasLayer
         // Room left to the battle when the production is folded, which then keeps the right; the open production takes it.
         buildSpacer = bar.Add(Ignore(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill }));
         // Nothing to build in a campaign battle, nor in attrition, which has no income.
-        if (campaign is null && Modes.HasEconomy(World.Mode.Kind)) BuildProduction(bar);
+        if (campaign is null && !Spectating && Modes.HasEconomy(World.Mode.Kind)) BuildProduction(bar);
         ShowTab();
     }
 
@@ -867,7 +896,7 @@ public partial class Hud : CanvasLayer
         groupbar.Visible = groups.Count > 0;
         var calls = new List<Part>();
         var idle = c.IdleShips().Count;
-        if (idle > 0) calls.Add(QuickButton("idle", "Inactifs", idle.ToString(), $"Vaisseaux inactifs ({Bindings.Label(Bindings.Idle)} : le suivant, Maj + {Bindings.Label(Bindings.Idle)} : tous)", false, () => c.SelectIdle(Input.IsKeyPressed(Key.Shift))));
+        if (idle > 0 && !Spectating) calls.Add(QuickButton("idle", "Inactifs", idle.ToString(), $"Vaisseaux inactifs ({Bindings.Label(Bindings.Idle)} : le suivant, Maj + {Bindings.Label(Bindings.Idle)} : tous)", false, () => c.SelectIdle(Input.IsKeyPressed(Key.Shift))));
         if (scene.Alerts.Count > 0) calls.Add(QuickButton("alert", "Alerte", null, $"Aller à la dernière alerte ({Bindings.Label(Bindings.LastAlert)})", false, scene.JumpToAlert));
         Sync(quickbar, calls);
         quickbar.Visible = calls.Count > 0;
@@ -882,14 +911,14 @@ public partial class Hud : CanvasLayer
     void RefreshReserve(FactionState f)
     {
         // Every ship comes to the reserve: the first is announced, then the large hulls and the heroes.
-        if (f.Reserve.Count > reserveSeen && (!reserveTold || f.Reserve[^1].Hero is not null || Ships.Defs[f.Reserve[^1].Cls].Size == SizeClass.Large))
+        if (!Spectating && f.Reserve.Count > reserveSeen && (!reserveTold || f.Reserve[^1].Hero is not null || Ships.Defs[f.Reserve[^1].Cls].Size == SizeClass.Large))
         {
             Toast($"{ReserveName(f.Reserve[^1])} en réserve : glisse-le sur la carte");
             reserveTold = true;
         }
         reserveSeen = f.Reserve.Count;
-        reservePanel.Visible = f.Reserve.Count > 0;
-        if (f.Reserve.Count == 0) return;
+        reservePanel.Visible = f.Reserve.Count > 0 && !Spectating;
+        if (!reservePanel.Visible) return;
         var c = scene.Controls;
         var armed = c.Mode is DeployMode dm ? dm.Ship : (ReserveShip?)null;
         // Counted in one pass: a reserve holds few kinds.
@@ -1025,6 +1054,7 @@ public partial class Hud : CanvasLayer
             minimap.QueueRedraw();
             return;
         }
+        ShowViewed();
         creditsValue!.Text = N(Math.Floor(f.Credits));
         // The simulation's own rate: the mining research counted, nothing where the mode has no economy (attrition).
         income!.Text = $"+{N(Structures.IncomeRate(World, Player))}/s";
