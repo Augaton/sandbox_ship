@@ -14,6 +14,7 @@ public enum AbilityId
     // Not in the web version: the star lance's blow, the jammer's, the citadel's.
     StarLance, Jam, SiegeShield,
     Flares, Saturation, Charge,
+    AnvilGun, IonSpear, SiphonDart, RockThrower, Harpoon, Prism, Broodcast, Resonator,
 }
 
 /// <summary>What the player picks to use it: nothing, a spot on the map, or an enemy.</summary>
@@ -99,9 +100,25 @@ public static class Abilities
             "Six obus à 40 % de puissance s'abattent l'un après l'autre dans la zone visée. La défense antimissile peut les arrêter.", 40, 0, AbilityTarget.Point, Red, Range: 950, Radius: 200),
         [AbilityId.Charge] = new(AbilityId.Charge, "Charge blindée",
             "Pendant 6 s, il encaisse 30 % de dégâts en moins et ses chocs font 25 % de dégâts en plus.", 35, 6, AbilityTarget.Self, Red),
+        [AbilityId.AnvilGun] = new(AbilityId.AnvilGun, "Canon Enclume",
+            "Après 2,5 s de charge, un obus énorme frappe une seule cible : 3 600 dégâts.", 60, 0, AbilityTarget.Enemy, Red, Range: 1000),
+        [AbilityId.IonSpear] = new(AbilityId.IonSpear, "Lance ionique",
+            "Après 2,5 s de charge, un trait de 1 200 de long vide jusqu'à 4 500 de bouclier à tous les ennemis de la ligne et les paralyse 3 s.", 60, 0, AbilityTarget.Point, Blue, Range: 1200),
+        [AbilityId.SiphonDart] = new(AbilityId.SiphonDart, "Dard siphon",
+            "Traverse les boucliers d'un vaisseau : 2 000 dégâts à la coque, dont la moitié répare le tireur.", 60, 0, AbilityTarget.Enemy, Green, Range: 850),
+        [AbilityId.RockThrower] = new(AbilityId.RockThrower, "Catapulte à astéroïdes",
+            "Un rocher s'écrase après 2,8 s : 2 600 dégâts à tous les ennemis de la zone, 60 % de plus aux bâtiments.", 60, 0, AbilityTarget.Point, Gold, Range: 1300, Radius: 240),
+        [AbilityId.Harpoon] = new(AbilityId.Harpoon, "Harpon",
+            "2 800 dégâts à un vaisseau, puis le câble le tire vers le tireur pendant 6 s.", 60, 0, AbilityTarget.Enemy, Gold, Range: 950),
+        [AbilityId.Prism] = new(AbilityId.Prism, "Prisme",
+            "Un rayon de 1 400 dégâts rebondit sur trois autres ennemis proches, 30 % plus faible à chaque fois.", 60, 0, AbilityTarget.Enemy, Blue, Range: 950),
+        [AbilityId.Broodcast] = new(AbilityId.Broodcast, "Ruche de flanc",
+            "Lâche 24 missiles vivants de 145 dégâts sur la cible et ses voisins. La défense antimissile peut les arrêter.", 60, 0, AbilityTarget.Enemy, Green, Range: 950),
+        [AbilityId.Resonator] = new(AbilityId.Resonator, "Canon à résonance",
+            "Trois ondes frappent la même zone : 800, 1 200 puis 1 800 dégâts. S'en éloigner à temps évite les dernières.", 60, 0, AbilityTarget.Point, Blue, Range: 1050, Radius: 190),
     };
 
-    public const uint AllMask = (1u << 24) - 1;
+    public const ulong AllMask = (1ul << 32) - 1;
 
-    public static uint Bit(AbilityId id) => 1u << (int)id;
+    public static ulong Bit(AbilityId id) => 1ul << (int)id;
 }

@@ -387,6 +387,8 @@ public partial class Hud
             var status = new List<string> { $"Tourelles {turrets} / {maxTurrets}" };
             if (e.MaxEngines > 0) status.Add($"réacteurs {e.Engines} / {e.MaxEngines}");
             lines.Add(TextPart(string.Join(", ", status)));
+            if (Arms.AbilityOf(e.Race, e.Cls) is AbilityId arm)
+                lines.Add(TextPart(parts.Any(p => p.Type == Arms.Part) ? $"Arme spéciale : {Abilities.Defs[arm].Name}" : "Arme spéciale détruite", parts.Any(p => p.Type == Arms.Part) ? null : Palette.Danger));
             if (e.ShieldGens == 0) lines.Add(TextPart("Générateur de bouclier détruit"));
         }
         var fx = e.Effects;
@@ -395,6 +397,7 @@ public partial class Hud
         if (fx.Stunned > 0) states.Add($"paralysé {N(Math.Ceiling(fx.Stunned))} s");
         if (fx.Corroded > 0) states.Add($"rongé {N(Math.Ceiling(fx.Corroded))} s");
         if (fx.Taunted > 0) states.Add($"provoqué {N(Math.Ceiling(fx.Taunted))} s");
+        if (fx.Towed > 0) states.Add($"remorqué {N(Math.Ceiling(fx.Towed))} s");
         if (e.ShieldDown > 0) states.Add($"bouclier rompu {N(Math.Ceiling(e.ShieldDown))} s");
         if (e.Expires is double expires) states.Add($"disparaît dans {N(Math.Ceiling(expires))} s");
         if (states.Count > 0) lines.Add(TextPart(string.Join(", ", states), Palette.Danger));
@@ -597,6 +600,7 @@ public partial class Hud
             if (e.Side != Player || e.Build < 1) continue;
             foreach (var ab in e.Abilities)
             {
+                if (!ArmSystem.Usable(World, e, ab.Id)) continue;
                 var i = groups.FindIndex(s => s.Id == ab.Id);
                 var a = i >= 0 ? groups[i] : new AbilityGroup(ab.Id, 0, 0, 0, double.PositiveInfinity);
                 a = a with

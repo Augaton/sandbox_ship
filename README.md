@@ -43,6 +43,9 @@ seul contre l'IA ou jusqu'à six joueurs en réseau, par équipes.
     Intercepteur ; Aelith (portée +15 %, dégâts +5 %) : le bâtiment Aiguille de cristal ; Xyrr (vaisseaux
     plus vite construits et moins chers) : Couveuse ; Mékhane (capacités rechargées plus vite,
     boucliers +30 %) : le bâtiment Relais.
+  - Titan, Léviathan et Colosse portent sur le flanc l'arme spéciale de leur race, puissante, lente à
+    recharger et destructible : canon géant, lance ionique, dard siphon, catapulte à astéroïdes, harpon,
+    prisme, ruche de missiles ou canon à résonance.
 
   Les vaisseaux exclusifs se louent en mercenaires, pas les bâtiments. Les Errants, neutres, gardent
   les sites de raid.

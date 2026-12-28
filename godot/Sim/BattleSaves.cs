@@ -217,7 +217,7 @@ public static class BattleSaves
         // Seconds left of abilities and effects: the view draws their look from them.
         static bool Timers(Entity e) =>
             e.Abilities.TrueForAll(a => a.Cooldown >= 0 && a.Active >= 0 && Finite(a.Cooldown + a.Active))
-            && e.Effects is var fx && fx.Marked >= 0 && fx.Stunned >= 0 && fx.Corroded >= 0 && fx.Taunted >= 0 && fx.Jammed >= 0 && Finite(fx.Marked + fx.Stunned + fx.Corroded + fx.Taunted + fx.Jammed);
+            && e.Effects is var fx && fx.Marked >= 0 && fx.Stunned >= 0 && fx.Corroded >= 0 && fx.Taunted >= 0 && fx.Jammed >= 0 && fx.Towed >= 0 && Finite(fx.Towed + fx.Marked + fx.Stunned + fx.Corroded + fx.Taunted + fx.Jammed);
         bool Queues(FactionState f) =>
             f.Queue.TrueForAll(q => Time(q.Remaining, q.Total, q.Cost)) && f.BuildQueue.TrueForAll(q => Time(q.Remaining, q.Total, q.Cost))
             && (f.Researching is not { } job || Time(job.Remaining, job.Total, job.Cost)) && f.ResearchQueue.TrueForAll(j => Time(j.Remaining, j.Total, j.Cost))
@@ -234,7 +234,7 @@ public static class BattleSaves
                 && OnMap(e.X, e.Y) && e.Radius is > 0 and <= 2000 && Finite(e.Angle) && Finite(e.Speed) && Finite(e.Hull) && Finite(e.MaxHull) && Finite(e.Shield) && Timers(e)
                 && (e.Order is null || Spot(e.Order)) && (e.Queue is null || e.Queue.TrueForAll(Spot)))
             && w.Projectiles.TrueForAll(p => OnMap(p.X, p.Y) && Finite(p.Vx) && Finite(p.Vy) && Finite(p.Speed) && (p.Blast == 0 || p.Blast is > 0 and <= 5000 && OnMap(p.Gx, p.Gy)))
-            && w.Strikes.TrueForAll(s => s.Heading is not double aim || Finite(aim))
+            && w.Strikes.TrueForAll(s => (s.Heading is not double aim || Finite(aim)) && (s.Kind != StrikeKind.Arm || Data.Arms.Is(s.Arm) && (s.Echo == 0 || s.Arm == Data.AbilityId.Resonator && s.Echo <= Data.Arms.Echoes) && s.Target is null != (Data.Arms.Of(s.Arm).Aim == Data.ArmTarget.Single)))
             && w.Jumps.TrueForAll(j => OnMap(j.X, j.Y) && w.Factions.ContainsKey(j.Side))
             && w.Fields.TrueForAll(f => OnMap(f.X, f.Y) && f.Radius is > 0 and <= 5000)
             && w.Terrain.Count <= Terrains.MaxPieces && w.Terrain.TrueForAll(t => OnMap(t.X, t.Y) && OnMap(t.X2, t.Y2) && t.Radius is > 0 and <= 5000);

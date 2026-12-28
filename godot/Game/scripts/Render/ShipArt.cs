@@ -28,7 +28,8 @@ public static class ShipArt
             g.DrawTexture(tex, -tex.GetSize() / 2, tint with { A = alpha });
         }
         foreach (var l in look.Layers) Sprite(l.Key, def.Radius, l.Size, -l.Y * def.Radius, l.X * def.Radius, look.Tint ? Palette.Of(race) : Colors.White);
-        foreach (var slot in parts ? def.Hardpoints ?? [] : [])
+        IEnumerable<HardpointSlot> slots = parts ? [.. def.Hardpoints ?? [], .. Arms.SlotOf(race, cls) is { } arm ? [arm] : Array.Empty<HardpointSlot>()] : [];
+        foreach (var slot in slots)
         {
             var weapon = (slot.Weapons ?? Hardpoints.Defs[slot.Role].Weapons).FirstOrDefault();
             if (Assets.PartLook(race, slot.Role, weapon) is not { } part) continue;

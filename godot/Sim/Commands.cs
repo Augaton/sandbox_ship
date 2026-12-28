@@ -58,7 +58,7 @@ public abstract record Command
     public sealed record SetLoop(ShipClass Cls, bool On) : Command;
     /// <summary>The issuer's ships use their abilities by themselves.</summary>
     public sealed record SetAutoAbilities(bool On) : Command;
-    public sealed record SetManualAbilities(uint Mask) : Command;
+    public sealed record SetManualAbilities(ulong Mask) : Command;
     /// <summary>Takes the controls of a ship: it forgets its order and flies by hand.</summary>
     public sealed record StartPilot(int Ship) : Command;
     /// <summary>Gives the controls back: the ship holds where it is.</summary>

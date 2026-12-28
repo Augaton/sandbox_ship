@@ -286,9 +286,9 @@ public static partial class Movement
     {
         foreach (var s in world.Strikes)
         {
-            if (s.Delay <= 0 || Allies(world, s.Side, e.Side)) continue;
+            if (s.Delay <= 0 || s.Aimed || Allies(world, s.Side, e.Side)) continue;
             var clear = s.Radius + e.Radius + DodgeRoom;
-            if (s.Kind == StrikeKind.Beam)
+            if (s.Line)
             {
                 // The nearest point of the beam, then away from it, square to it.
                 var (bx, by) = (s.X2 - s.X, s.Y2 - s.Y);
@@ -300,10 +300,10 @@ public static partial class Movement
                 var (ux, uy) = d > 0 ? ((e.X - nx) / d, (e.Y - ny) / d) : (-by / Math.Sqrt(len2), bx / Math.Sqrt(len2));
                 return new Point(nx + ux * (clear + DodgeRoom), ny + uy * (clear + DodgeRoom));
             }
-            var r = Hypot(e.X - s.X, e.Y - s.Y);
+            var r = Hypot(e.X - s.X2, e.Y - s.Y2);
             if (r >= clear) continue;
-            var (dx, dy) = r > 0 ? ((e.X - s.X) / r, (e.Y - s.Y) / r) : (Math.Cos(e.Angle), Math.Sin(e.Angle));
-            return new Point(s.X + dx * (clear + DodgeRoom), s.Y + dy * (clear + DodgeRoom));
+            var (dx, dy) = r > 0 ? ((e.X - s.X2) / r, (e.Y - s.Y2) / r) : (Math.Cos(e.Angle), Math.Sin(e.Angle));
+            return new Point(s.X2 + dx * (clear + DodgeRoom), s.Y2 + dy * (clear + DodgeRoom));
         }
         return null;
     }
