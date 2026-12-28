@@ -734,6 +734,10 @@ HUD, menus, écrans, codex, didacticiels, ergonomie, réglages graphiques, fonds
   - Menu de construction ouvert un peu agrandi (« peut être agrandir un peu le menu de construction ? (Pour avoir les infos) ») : 510 px, chaque bouton montre son nom, son prix et sa durée, ou pourquoi il est refusé, sans survol.
   - Minicarte 150 × 100 et translucide, deux messages au plus, objectif 6 s.
   - Surface couverte en 1280 × 720 : 2,8 % sans sélection, 5 % avec sept classes, 14 % station ouverte.
+- Interface vérifiée en campagne, spectateur et rediffusion (2026-12-28).
+  - Campagne : rien de mal placé, seul « Retraite » est réduit à la taille des autres boutons.
+  - Spectateur : production, réserve et « Inactifs » retirés, ils ne servaient à rien. Corrigé : la vue d'un camp montrait la carte vide et les crédits du premier camp, parce que l'écran restait sur les yeux de celui-ci (`Session.Spectate` appelle `BattleScreen.ViewAs`). Si rien du camp choisi n'est à l'écran, la vue va à sa station. « Tout voir » n'affiche plus de crédits.
+  - Rediffusion : barre centrée de 524 px au lieu de toute la largeur, une seule rangée d'icônes, le titre de la bataille dans l'infobulle du temps.
 - Ouverture refaite (2026-12-28, demande « un truc plus de AAA ») : une seule scène continue au lieu de trois cartes sur fond noir.
   - `Vista` : planète de nuit, villes allumées, soleil qui se lève. Un seul shader plein écran sur deux images précalculées, ciel 4096 × 2304 et sol 8192 × 2048, importées en BC7. Pour les refaire, depuis `godot/tools/opening` (`numba`, `numpy`, `scipy`, `pillow`) : `python3 sky.py ../../Game/assets/opening/sky.webp 4096 2 80` et `python3 ground.py ../../Game/assets/opening/planet.webp 8192`.
   - Pas de vaisseaux sur l'écran titre (choix d'Augaton).

@@ -1735,10 +1735,6 @@ msgid "clique pour viser, Échap pour annuler"
 msgstr "click to aim, Esc to cancel"
 
 #: Game/scripts/Ui/Hud.Spectate.cs
-msgid "Spectateur, vue :"
-msgstr "Spectator, view:"
-
-#: Game/scripts/Ui/Hud.Spectate.cs
 msgid "Tout voir"
 msgstr "See everything"
 
@@ -3764,10 +3760,6 @@ msgstr "English"
 msgid "Affichage"
 msgstr "Display"
 
-#: Game/scripts/Ui/ReplayBar.cs
-msgid "Lecture"
-msgstr "Play"
-
 #: Game/scripts/Ui/Tutorial.cs
 msgid "Produire"
 msgstr "Produce"
@@ -4272,10 +4264,6 @@ msgstr "{0} hangars"
 msgid "Vue {0}"
 msgstr "{0} view"
 
-#: Game/scripts/Ui/ReplayBar.cs
-msgid "Rediffusion, {0} / {1}{2}"
-msgstr "Replay, {0} / {1}{2}"
-
 #: Sim/Data/Structures.cs
 msgid "Avant-poste"
 msgstr "Outpost"
@@ -4355,10 +4343,6 @@ msgstr "defender"
 #: Game/scripts/Ui/Menu.Network.cs
 msgid " ou "
 msgstr " or"
-
-#: Game/scripts/Ui/ReplayBar.cs
-msgid ", en avance rapide…"
-msgstr ", fast-forwarding…"
 
 #: Game/scripts/Ui/ReplayBar.cs
 msgid ", en pause"
@@ -13708,6 +13692,10 @@ msgstr "{0} changes the stance of the selected ships: aggressive, defensive, hol
 #: Game/scripts/Ui/Tutorial.cs
 msgid "Chaque vaisseau a une capacité, une icône en bas de l'écran : sélectionne une frégate et appuie sur {0}. Tes vaisseaux s'en servent aussi seuls (bouton « Auto », au survol de la sélection) : elle est peut-être déjà en recharge."
 msgstr "Every ship has an ability, an icon at the bottom of the screen: select a frigate and press {0}. Your ships also use theirs on their own (\"Auto\" button, shown when the mouse is over the selection): it may already be recharging."
+
+#: Game/scripts/Ui/Hud.Spectate.cs
+msgid "Spectateur"
+msgstr "Spectator"
 
 #: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
 msgid "Tout passe d'un bloc, ou rien. Un joueur juge lui-même : il accepte, refuse ou propose autre chose."
