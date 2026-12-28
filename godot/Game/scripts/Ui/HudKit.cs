@@ -455,35 +455,6 @@ public partial class LabelButton : Button
         Fit();
     }
 
-    public bool Compact { get; private set; }
-    Label? badge;
-
-    public void SetTop(Control picture)
-    {
-        Compact = true;
-        Line(0).Visible = false;
-        picture.MouseFilter = MouseFilterEnum.Ignore;
-        picture.SetAnchorsPreset(LayoutPreset.TopWide);
-        picture.OffsetTop = picture is GlyphIcon ? 11 : 1;
-        picture.OffsetBottom = Render.Assets.IconSize + 1;
-        AddChild(picture);
-        box.OffsetTop = Render.Assets.IconSize;
-        box.OffsetBottom = -1;
-        badge = HudKit.Text("", Palette.Text, 11);
-        badge.HorizontalAlignment = HorizontalAlignment.Right;
-        badge.SetAnchorsPreset(LayoutPreset.TopWide);
-        badge.OffsetRight = -4;
-        badge.AddThemeConstantOverride("outline_size", 4);
-        badge.AddThemeColorOverride("font_outline_color", UiTheme.Ink);
-        AddChild(badge);
-        Fit();
-    }
-
-    public void SetBadge(string text)
-    {
-        if (badge is not null && badge.Text != text) badge.Text = text;
-    }
-
     public Control? Face { get; private set; }
 
     public void SetFace(Control face, int side)
@@ -532,11 +503,6 @@ public partial class LabelButton : Button
     {
         var m = box.GetCombinedMinimumSize();
         if (icon is not null) m = new Vector2(m.X + IconRoom, Math.Max(m.Y, Render.Assets.IconSize));
-        if (Compact)
-        {
-            if (CustomMinimumSize != MinSize) CustomMinimumSize = MinSize;
-            return;
-        }
         var size = new Vector2(Math.Max(MinSize.X, m.X + 2 * padX), Math.Max(MinSize.Y, m.Y + 2 * padY));
         if (CustomMinimumSize != size) CustomMinimumSize = size;
     }

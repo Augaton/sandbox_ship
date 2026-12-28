@@ -731,6 +731,7 @@ HUD, menus, écrans, codex, didacticiels, ergonomie, réglages graphiques, fonds
   - Sélection, réserve, crédits et production fermée sans cadre : seules les tuiles (32 px) restent, le vide entre elles laisse cliquer la carte.
   - Ordres, posture et « Auto » n'apparaissent qu'au survol de la sélection, au-dessus, pour que rien ne bouge sous le pointeur. La doctrine à choisir allume « … ».
   - Sa station sélectionnée : son nom et deux fines jauges, le reste dans « … ».
+  - Menu de construction ouvert un peu agrandi (« peut être agrandir un peu le menu de construction ? (Pour avoir les infos) ») : 510 px, chaque bouton montre son nom, son prix et sa durée, ou pourquoi il est refusé, sans survol.
   - Minicarte 150 × 100 et translucide, deux messages au plus, objectif 6 s.
   - Surface couverte en 1280 × 720 : 2,8 % sans sélection, 5 % avec sept classes, 8 % station ouverte.
 - Ouverture refaite (2026-12-28, demande « un truc plus de AAA ») : une seule scène continue au lieu de trois cartes sur fond noir.

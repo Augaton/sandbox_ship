@@ -31,8 +31,8 @@ public partial class Hud : CanvasLayer
             ShipClass.Frigate, ShipClass.Rammer, ShipClass.Jammer, ShipClass.Stealth, ShipClass.Artillery, ShipClass.Brood,
         }.Concat(Ships.All).Distinct().Where(c => !Ships.Defs[c].FromHangar && !Ships.Defs[c].Antique),
     ];
-    const int ColumnWidth = 176, ColumnGap = 4, TileWidth = 46, TileHeight = 50, TierWidth = 40;
-    const int SideWidth = 350, DetailWidth = 360, BuildWidth = 420;
+    const int ColumnWidth = 152, WideColumn = 240, ColumnGap = 4, TileWidth = 46, TileHeight = 42, TierWidth = 66;
+    const int SideWidth = 350, DetailWidth = 360, BuildWidth = 510;
 
     readonly BattleScreen scene;
     readonly bool sandbox;
@@ -68,8 +68,6 @@ public partial class Hud : CanvasLayer
     /// <summary>Whether the production shows its buttons, and on which tab; it starts folded, out of the battle's way.</summary>
     bool buildOpen, stationOpened;
     HudTile? hireCheck;
-    Label? pointedLine;
-    LabelButton? pointed;
     Tab tab = Tab.Ships;
     PanelContainer selectionPanel = null!;
     readonly List<ScrollContainer> buildScrolls = [];
@@ -350,10 +348,10 @@ public partial class Hud : CanvasLayer
 
         var ships = AddTab(Tab.Ships, "Vaisseaux", OrderGlyph.Ships);
         var shipList = Scrolled(ships);
-        var shipRow = shipList.Add(Flow(ColumnGap));
+        var shipRow = Grid(shipList);
         foreach (var cls in ShipyardClasses)
         {
-            var b = BuildTile(Ships.OrderName(cls), Assets.ShipIcon(Race, cls));
+            var b = BuildButton(Ships.OrderName(cls), Assets.ShipIcon(Race, cls));
             // Shift: five at once, as many as the queue and the credits allow.
             b.Pressed += () => Report(scene.Sink.Send(hiring ? new Command.HireShip(cls) : new Command.EnqueueShip(cls, Input.IsKeyPressed(Key.Shift) ? 5 : 1)));
             // Right click: keep this class in production.
@@ -372,8 +370,7 @@ public partial class Hud : CanvasLayer
         foreach (var h in Heroes.Of(Race))
         {
             var id = h.Id;
-            var b = BuildTile($"{h.Name}, {h.Title.ToLowerInvariant()}", Assets.ShipIcon(Race, h.Base));
-            b.SetBadge("★");
+            var b = BuildButton($"{h.Name}, {h.Title.ToLowerInvariant()}", Assets.ShipIcon(Race, h.Base));
             var power = Abilities.Defs[h.Ability];
             b.TooltipText = $"{h.Description} {power.Name} : {power.Description}";
             b.Pressed += () => Report(scene.Sink.Send(new Command.EnqueueHero(id)));
@@ -403,11 +400,12 @@ public partial class Hud : CanvasLayer
             doctrineButtons[d] = b;
         }
         // Each kind of building: the button that places one and, once some stand, the one that takes them up a level.
-        var structureRow = buildingList.Add(Flow(ColumnGap));
+        var structureRow = Grid(buildingList, WideColumn);
         foreach (var type in Buildables.All.Where(t => Buildables.Builds(Race, t)))
         {
             var pair = structureRow.Add(Row(2));
-            var b = pair.Add(BuildTile(Buildables.Defs[type].Name, Assets.BuildingIcon(Race, type)));
+            pair.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            var b = pair.Add(BuildButton(Buildables.Defs[type].Name, Assets.BuildingIcon(Race, type)));
             b.Pressed += () => scene.Controls.SetMode(new PlaceMode(type));
             structureButtons[type] = b;
             if (Buildables.Defs[type].Tiers is null) continue;
@@ -425,20 +423,18 @@ public partial class Hud : CanvasLayer
         buildingsQueue = Queue(buildings);
 
         var research = AddTab(Tab.Research, "Recherche", OrderGlyph.Research);
-        var techRow = Scrolled(research).Add(Flow(ColumnGap));
+        var techRow = Grid(Scrolled(research));
         foreach (var tech in Techs.All)
         {
             var t = tech;
-            var b = BuildTile("", new GlyphIcon(Glyphs.Of(t), Palette.Text, 24));
+            var b = BuildButton("");
+            b.SetFace(new GlyphIcon(Glyphs.Of(t), Palette.Text, 24), 24);
             b.Pressed += () => Report(scene.Sink.Send(new Command.StartResearch(t)));
             techRow.AddChild(b);
             techButtons[tech] = b;
         }
         researchStatus = Queue(research);
-        pointedLine = tabRow.Add(Text("", Palette.Text, 13));
-        pointedLine.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        pointedLine.HorizontalAlignment = HorizontalAlignment.Center;
-        pointedLine.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        tabRow.AddChild(Ignore(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill }));
         hireCheck = tabRow.Add(new HudTile(Glyphs.Of(OrderGlyph.Hire), Palette.Text, () => { hiring = !hiring; Refresh(); }));
         hireCheck.TooltipText = $"{Lang.T("Mercenaires")}\n{Lang.T($"Engager au lieu de construire : le vaisseau arrive tout de suite en réserve, pour {Structures.MercenaryPremium:0.#} fois le prix. Ni file, ni chantier naval.")}";
     }
@@ -468,55 +464,23 @@ public partial class Hud : CanvasLayer
 
     static string PartName((string Name, int Count) part) => part.Count > 1 ? $"{Lang.T(part.Name)} ×{part.Count}" : Lang.T(part.Name);
 
-    LabelButton BuildTile(string name, Texture2D? icon) => BuildTile(name, new TextureRect
+    static LabelButton TierButton()
     {
-        Texture = icon,
-        StretchMode = TextureRect.StretchModeEnum.KeepCentered,
-        TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
-    });
-
-    LabelButton BuildTile(string name, Control picture)
-    {
-        var b = new LabelButton(true, 2, 1) { MinSize = new Vector2(TileWidth, TileHeight) };
-        b.Add(name, Palette.Text, 13);
-        b.Add("", Palette.Accent, 12).HorizontalAlignment = HorizontalAlignment.Center;
-        b.SetTop(picture);
-        Follow(b);
-        return b;
-    }
-
-    LabelButton TierButton()
-    {
-        var b = new LabelButton(true, 2, 1) { MinSize = new Vector2(TierWidth, TileHeight) };
-        b.Add("", Palette.Text, 12).HorizontalAlignment = HorizontalAlignment.Center;
+        var b = new LabelButton(true, 4, 1) { MinSize = new Vector2(TierWidth, TileHeight) };
+        b.Add("", Palette.Text, 13).HorizontalAlignment = HorizontalAlignment.Center;
         b.Add("", Palette.Accent, 12).HorizontalAlignment = HorizontalAlignment.Center;
         return b;
-    }
-
-    void Follow(LabelButton b)
-    {
-        b.MouseEntered += () => { pointed = b; RefreshPointed(); };
-        b.MouseExited += () => { if (pointed == b) pointed = null; RefreshPointed(); };
-    }
-
-    void RefreshPointed()
-    {
-        if (pointedLine is null) return;
-        var text = "";
-        if (pointed is { } b && b.IsVisibleInTree() && shown.TryGetValue(b, out var s))
-            text = $"{Lang.T(b.Line(0).Text)} · {Lang.T(s.Ok || b.Poor ? s.Detail : HudKit.ShortReason(s.Reason))}";
-        if (pointedLine.Text != text) pointedLine.Text = text;
     }
 
     /// <summary>A production button: what it makes, pictured, then the name, and under it the price or why it cannot be built.</summary>
     static LabelButton BuildButton(string name, Texture2D? icon = null)
     {
-        var b = new LabelButton(true, 8, 4)
+        var b = new LabelButton(true, 5, 2)
         {
-            MinSize = new Vector2(ColumnWidth, 44),
+            MinSize = new Vector2(ColumnWidth, TileHeight),
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
         };
-        b.Add(name, Palette.Text, 14, wrap: true);
+        b.Add(name, Palette.Text, 13, wrap: true);
         b.Add("", Palette.Accent, 12, wrap: true);
         b.SetIcon(icon);
         return b;
@@ -560,7 +524,6 @@ public partial class Hud : CanvasLayer
         buildPanel.AddThemeStyleboxOverride("panel", buildOpen ? UiTheme.Cut(UiTheme.Ink, UiTheme.Steel, UiTheme.PlateCut, 8, 8) : new StyleBoxEmpty());
         buildPanel.MouseFilter = buildOpen ? Control.MouseFilterEnum.Stop : Control.MouseFilterEnum.Ignore;
         buildPanel.CustomMinimumSize = new Vector2(buildOpen ? BuildWidth : 0, 0);
-        pointedLine!.Visible = buildOpen;
         hireCheck!.Visible = buildOpen && tab == Tab.Ships;
         timer = 0;
     }
@@ -1091,15 +1054,11 @@ public partial class Hud : CanvasLayer
         if (shown.TryGetValue(b, out var was) && was == state) return;
         shown[b] = state;
         b.Disabled = !r.Ok;
-        var price = b.PriceLine(r, detail);
-        b.Line(1).Text = b.Compact ? Short(detail) : price;
-        if (pointed == b) RefreshPointed();
+        b.Line(1).Text = b.PriceLine(r, detail);
         var line = r.Ok ? detail : r.Reason;
         b.TooltipText = string.Concat(before, Lang.T(line), after);
         b.Paint();
     }
-
-    static string Short(string detail) => detail.IndexOf(" cr") is > 0 and var i ? detail[..i] : detail == "Terminé" ? "max" : detail;
 
     readonly Dictionary<(ShipClass, string), string> shipTips = [];
 
@@ -1158,7 +1117,8 @@ public partial class Hud : CanvasLayer
     void RefreshTier(BuildableType type)
     {
         var own = OwnKind(type);
-        structureButtons[type].SetBadge(own.Count > 0 ? $"×{own.Count}" : "");
+        var name = own.Count > 1 ? $"{Lang.T(Buildables.Defs[type].Name)} ×{own.Count}" : Buildables.Defs[type].Name;
+        if (structureButtons[type].Line(0).Text != name) structureButtons[type].Line(0).Text = name;
         if (!tierButtons.TryGetValue(type, out var b)) return;
         var checks = own.Where(e => e.Level <= Buildables.Defs[type].Tiers!.Count).Select(e => (E: e, R: Structures.CanUpgradeStructure(World, Player, e.Id))).ToList();
         var pick = checks.OrderBy(c => c.R.Ok ? 0 : 1).FirstOrDefault(c => c.R.Ok || c.R.Reason == "Crédits insuffisants");
@@ -1169,7 +1129,7 @@ public partial class Hud : CanvasLayer
         var level = $"Niv. {preview.Level}";
         if (b.Line(0).Text != level) b.Line(0).Text = level;
         var help = Lang.T("Maj + clic : tous ceux que tes crédits permettent. Clic droit : les montrer sur la carte.");
-        SetButton(b, pick.R, N(preview.Cost));
+        SetButton(b, pick.R, $"{N(preview.Cost)} cr");
         var tip = $"{(pick.R.Ok ? "" : Lang.T(pick.R.Reason) + "\n")}{PreviewText(Lang.T($"Niveau {preview.Level}"), preview)}\n{help}";
         if (b.TooltipText != tip) b.TooltipText = tip;
     }
@@ -1270,7 +1230,6 @@ public partial class Hud : CanvasLayer
             if (!details.TryGetValue((3, (int)tech, f.Research[tech] * 100 + queued), out var name))
                 details[(3, (int)tech, f.Research[tech] * 100 + queued)] = name = $"{def.Name} {f.Research[tech]}/{def.MaxLevel}{(queued > 0 ? $" (+{queued})" : "")}";
             b.Line(0).Text = name;
-            b.SetBadge($"{f.Research[tech]}/{def.MaxLevel}");
             var detail = planned < def.MaxLevel ? Detail(2, (int)tech, planned, def.Costs[planned], def.Times[planned]) : "Terminé";
             SetButton(b, Structures.CanResearch(w, Player, tech), detail, before: Lang.T(def.Effect) + "\n");
         }
