@@ -19,13 +19,13 @@ public static partial class ShipForge
         switch (f)
         {
             case Faction.Klaed: Anvil(y, r, cy, top); break;
-            case Faction.Nairan: Spear(y, r, cy, top); break;
+            case Faction.Nairan: Projector(y, r, cy, top); break;
             case Faction.Nautolan: Dart(y, r, cy, top); break;
             case Faction.Orghast: Thrower(y, r, cy, top); break;
             case Faction.Vahri: Hook(y, r, cy, top); break;
             case Faction.Aelith: Facets(y, r, cy, top); break;
             case Faction.Xyrr: Comb(y, r, cy, top); break;
-            case Faction.Mekhane: Rings(y, r, cy, top); break;
+            case Faction.Mekhane: Bay(y, r, cy, top); break;
         }
         return y.Paint();
     }
@@ -46,18 +46,20 @@ public static partial class ShipForge
         y.Lamp(r * 0.62, cy + r * 0.75, M.Light, true);
     }
 
-    static void Spear(Yard y, double r, double cy, double top)
+    static void Projector(Yard y, double r, double cy, double top)
     {
         var c = y.C;
-        c.Raise(c.Body((r * 0.35, cy - r * 0.6), (r * 0.7, cy - r * 0.1), (r * 0.7, cy + r * 0.7), (r * 0.4, cy + r)), M.Hull, 8, 3);
-        c.Raise(c.Pair((r * 0.2, top + r * 0.1), (r * 0.36, top + r * 0.45), (r * 0.46, cy - r * 0.2), (r * 0.2, cy - r * 0.2)), M.Trim, 11, 1.5f);
-        c.Glow(c.Rect(-r * 0.12, top + r * 0.3, r * 0.12, cy - r * 0.2), M.Glass, 1);
-        c.Glow(c.Rect(-r * 0.05, top + r * 0.2, r * 0.05, cy - r * 0.2), M.Glass, 2);
-        for (var b = top + r * 0.6; b < cy - r * 0.3; b += r * 0.36) c.Raise(c.Rect(-r * 0.58, b, r * 0.58, b + r * 0.12), M.Plate, 12, 1);
-        c.Raise(c.Oval(0, cy + r * 0.35, r * 0.4, r * 0.4), M.Plate, 11, 1.5f);
-        c.Glow(c.Oval(0, cy + r * 0.35, r * 0.28, r * 0.28), M.Glass, 1);
-        c.Glow(c.Oval(0, cy + r * 0.35, r * 0.13, r * 0.13), M.Glass, 2);
-        y.Lamp(r * 0.55, cy + r * 0.6, M.Light);
+        var eye = cy - r * 0.35;
+        c.Raise(c.Rect(-r * 0.5, eye, r * 0.5, cy + r), M.Hull, 8, 2.5f);
+        c.Raise(c.Pair((r * 0.62, eye - r * 0.75), (r * 1.05, eye - r * 1.15), (r * 1.12, eye - r * 0.2), (r * 0.85, eye + r * 0.45)), M.Trim, 10, 2);
+        c.Raise(c.Oval(0, eye, r * 1.0, r * 1.0), M.Hull, 11, 3);
+        c.Carve(c.Oval(0, eye, r * 0.78, r * 0.78), 3);
+        c.Glow(c.Oval(0, eye, r * 0.72, r * 0.72), M.Glass, 0);
+        c.Raise(c.Oval(0, eye, r * 0.52, r * 0.52), M.Plate, 12, 2);
+        c.Glow(c.Oval(0, eye, r * 0.4, r * 0.4), M.Glass, 1);
+        c.Glow(c.Oval(0, eye, r * 0.2, r * 0.2), M.Glass, 2);
+        y.LampRing(eye, r * 0.89, 12, 0, M.Glass);
+        y.Lamp(r * 0.3, cy + r * 0.75, M.Light);
     }
 
     static void Dart(Yard y, double r, double cy, double top)
@@ -133,22 +135,18 @@ public static partial class ShipForge
         y.Lamp(r * 0.72, cy + r * 0.2, M.Accent);
     }
 
-    static void Rings(Yard y, double r, double cy, double top)
+    static void Bay(Yard y, double r, double cy, double top)
     {
         var c = y.C;
-        c.Raise(c.Rect(-r * 0.16, top + r * 0.4, r * 0.16, cy + r * 0.3), M.Plate, 8, 1.5f);
-        for (var i = 0; i < 3; i++)
-        {
-            var (at, half) = (top + r * (0.42 + i * 0.6), r * (0.42 + i * 0.16));
-            var ring = c.Oval(0, at, half, half * 0.62);
-            c.Raise(ring, i == 1 ? M.Hull : M.Trim, 10 + i, 1.5f);
-            c.Carve(c.Oval(0, at, half * 0.68, half * 0.4), 3);
-            c.Glow(c.Oval(0, at, half * 0.56, half * 0.3), M.Accent, 1);
-            c.Glow(c.Oval(0, at, half * 0.24, half * 0.14), M.Accent, 2);
-            y.Lamp(half * 0.84, at, M.Light, true);
-        }
-        c.Raise(c.Rect(-r * 0.7, cy + r * 0.3, r * 0.7, cy + r * 0.95), M.Hull, 10, 1.5f);
-        c.Inset(c.Rect(-r * 0.7, cy + r * 0.3, r * 0.7, cy + r * 0.95), 1.5f, 0.9f);
-        c.Glow(c.Rect(-r * 0.45, cy + r * 0.58, r * 0.45, cy + r * 0.66), M.Accent, 1);
+        var bow = top + r * 0.35;
+        c.Raise(c.Rect(-r * 1.05, bow, r * 1.05, cy + r), M.Hull, 10, 3);
+        c.Raise(c.Rect(r * 0.86, bow - r * 0.22, r * 1.08, cy + r * 0.6), M.Plate, 12, 1.5f);
+        c.Raise(c.Rect(-r * 0.08, bow - r * 0.1, r * 0.08, cy + r * 0.3), M.Trim, 13, 1);
+        c.Carve(c.Rect(r * 0.16, bow, r * 0.78, cy + r * 0.2), 5);
+        c.Glow(c.Rect(r * 0.18, bow, r * 0.76, bow + r * 0.12), M.Accent, 1);
+        for (var b = bow + r * 0.3; b < cy; b += r * 0.38) c.Glow(c.Rect(r * 0.44, b, r * 0.5, b + r * 0.2), M.Accent, 2);
+        c.Inset(c.Rect(-r * 0.8, cy + r * 0.38, r * 0.8, cy + r * 0.85), 1.5f, 0.9f);
+        c.Glow(c.Rect(-r * 0.5, cy + r * 0.58, r * 0.5, cy + r * 0.66), M.Accent, 1);
+        for (var b = bow; b < cy + r * 0.5; b += r * 0.5) y.Lamp(r * 0.97, b, M.Light, true);
     }
 }

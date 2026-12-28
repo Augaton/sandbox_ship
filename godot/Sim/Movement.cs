@@ -288,7 +288,7 @@ public static partial class Movement
         {
             if (s.Delay <= 0 || s.Aimed || Allies(world, s.Side, e.Side)) continue;
             var clear = s.Radius + e.Radius + DodgeRoom;
-            if (s.Line)
+            if (s.Kind == StrikeKind.Beam)
             {
                 // The nearest point of the beam, then away from it, square to it.
                 var (bx, by) = (s.X2 - s.X, s.Y2 - s.Y);

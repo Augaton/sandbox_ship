@@ -1,30 +1,31 @@
 namespace SandboxShip.Sim.Data;
 
-public enum ArmTarget { Single, Line, Area }
+public enum ArmTarget { Single, Area, Self }
 
-public sealed record ArmDef(AbilityId Id, ArmTarget Aim, double Damage, double Charge, double Flight = 0, double Shield = 1, double Hull = 1, double Structure = 1, double Width = 0);
+public sealed record ArmDef(AbilityId Id, ArmTarget Aim, double Damage, double Charge, double Flight = 0, double Structure = 1);
 
 public static class Arms
 {
     public const string Part = "arm";
-    public const double LineWidth = 55, Lost = 8, Reach = 1.25;
-    public const double SiphonShare = 0.5, IonStun = 3;
+    public const double Lost = 8, Reach = 1.25;
+    public const double SiphonShare = 0.5;
     public const double TowTime = 6, TowGap = 60;
-    public const int Refractions = 3, Echoes = 2, BroodSize = 24;
+    public const int Refractions = 3, WingSize = 12;
     public const double RefractionReach = 380, RefractionShare = 0.7;
-    public const double EchoDelay = 1.1, EchoGrowth = 1.5;
-    public const double BroodSpeed = 340, BroodReach = 320;
+    public const double AegisTaken = 0.25;
+    public const double SwarmTime = 14, SwarmSpeed = 420, SwarmReach = 700, SwarmBite = 60;
+    public const double WingLife = 30, WingForce = 3, WingReach = 1200;
 
     static readonly ArmDef[] All =
     [
         new(AbilityId.AnvilGun, ArmTarget.Single, 3600, 2.5),
-        new(AbilityId.IonSpear, ArmTarget.Line, 4500, 2.5, Hull: 0.1, Width: LineWidth),
-        new(AbilityId.SiphonDart, ArmTarget.Single, 2000, 2),
-        new(AbilityId.RockThrower, ArmTarget.Area, 2600, 2.8, Flight: 1.3, Structure: 1.6),
-        new(AbilityId.Harpoon, ArmTarget.Single, 2800, 1.5),
-        new(AbilityId.Prism, ArmTarget.Single, 1400, 2.2),
-        new(AbilityId.Broodcast, ArmTarget.Single, 145, 1.5),
-        new(AbilityId.Resonator, ArmTarget.Area, 800, 2),
+        new(AbilityId.Aegis, ArmTarget.Self, 0, 0),
+        new(AbilityId.SiphonDart, ArmTarget.Single, 2600, 2),
+        new(AbilityId.RockThrower, ArmTarget.Area, 2300, 2.8, Flight: 1.3, Structure: 1.6),
+        new(AbilityId.Harpoon, ArmTarget.Single, 3200, 1.5),
+        new(AbilityId.Prism, ArmTarget.Single, 1200, 2.2),
+        new(AbilityId.Mosquitoes, ArmTarget.Single, 220, 1.5),
+        new(AbilityId.Wing, ArmTarget.Self, 0, 0),
     ];
 
     static readonly Dictionary<AbilityId, ArmDef> Defs = All.ToDictionary(a => a.Id);
@@ -36,13 +37,13 @@ public static class Arms
     public static AbilityId? For(Faction race) => race switch
     {
         Faction.Klaed => AbilityId.AnvilGun,
-        Faction.Nairan => AbilityId.IonSpear,
+        Faction.Nairan => AbilityId.Aegis,
         Faction.Nautolan => AbilityId.SiphonDart,
         Faction.Orghast => AbilityId.RockThrower,
         Faction.Vahri => AbilityId.Harpoon,
         Faction.Aelith => AbilityId.Prism,
-        Faction.Xyrr => AbilityId.Broodcast,
-        Faction.Mekhane => AbilityId.Resonator,
+        Faction.Xyrr => AbilityId.Mosquitoes,
+        Faction.Mekhane => AbilityId.Wing,
         _ => null,
     };
 

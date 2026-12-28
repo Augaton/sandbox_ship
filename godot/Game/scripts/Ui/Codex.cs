@@ -447,7 +447,7 @@ public partial class Codex : VBoxContainer
             ("Vitesse", N(Js.Round(def.Speed * trait.Speed))), ("Portée", N(Js.Round(Sim.Counters.RangeOf(c) * trait.Range))));
         Section("Armes", Para(Names.Armament(c)));
         var arm = Arms.AbilityOf(race, c);
-        if (arm is AbilityId special) Section("Arme spéciale", AbilityLine(special), Para(ArmNote(c), Palette.Muted));
+        if (arm is AbilityId special) Section("Atout de race", AbilityLine(special), Para(ArmNote(c), Palette.Muted));
         var abilities = Arms.Abilities(race, c).Where(a => a != arm).ToList();
         if (abilities.Count > 0) Section(abilities.Count > 1 ? "Capacités" : "Capacité", [.. abilities.Select(AbilityLine)]);
         if (def.AreaRange > 0) Section("Ordre", BombardLine(def));
@@ -458,8 +458,8 @@ public partial class Codex : VBoxContainer
 
     static string ArmNote(ShipClass c)
     {
-        var note = "Montée sur le flanc : l'ennemi peut la détruire, et elle ne tire plus.";
-        return Arms.Power(c) is > 1 and var power ? $"{Lang.T(note)} {Lang.T($"Sur ce vaisseau, dégâts ×{N(power)}.")}" : note;
+        var note = "Monté sur le flanc : l'ennemi peut le détruire.";
+        return Arms.Power(c) is > 1 and var power ? $"{Lang.T(note)} {Lang.T($"Sur ce vaisseau, effet ×{N(power)}.")}" : note;
     }
 
     void HeroDetail(HeroDef h)

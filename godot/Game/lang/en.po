@@ -13216,32 +13216,28 @@ msgid "Recharge des capacités"
 msgstr "Ability recharge"
 
 #: Game/scripts/Ui/Codex.cs
-msgid "Arme spéciale"
-msgstr "Special weapon"
+msgid "Atout de race"
+msgstr "Racial asset"
 
 #: Game/scripts/Ui/Codex.cs
-msgid "Montée sur le flanc : l'ennemi peut la détruire, et elle ne tire plus."
-msgstr "Mounted on the flank: the enemy can destroy it, and then it no longer fires."
+msgid "Monté sur le flanc : l'ennemi peut le détruire."
+msgstr "Mounted on the flank: the enemy can destroy it."
 
 #: Game/scripts/Ui/Codex.cs
-msgid "Sur ce vaisseau, dégâts ×{0}."
-msgstr "On this ship, damage ×{0}."
+msgid "Sur ce vaisseau, effet ×{0}."
+msgstr "On this ship, effect ×{0}."
 
 #: Game/scripts/Ui/Hud.Selection.cs
-msgid "Arme spéciale : {0}"
-msgstr "Special weapon: {0}"
+msgid "Atout : {0}"
+msgstr "Asset: {0}"
 
 #: Game/scripts/Ui/Hud.Selection.cs
-msgid "Arme spéciale détruite"
-msgstr "Special weapon destroyed"
+msgid "Atout détruit"
+msgstr "Asset destroyed"
 
 #: Game/scripts/Ui/Hud.Selection.cs
 msgid "remorqué {0} s"
 msgstr "towed {0} s"
-
-#: Sim/ArmSystem.cs
-msgid "Arme détruite"
-msgstr "Weapon destroyed"
 
 #: Sim/ArmSystem.cs
 msgid "Seulement sur un vaisseau"
@@ -13256,53 +13252,53 @@ msgid "Après 2,5 s de charge, un obus énorme frappe une seule cible : 3 600 d�
 msgstr "After charging for 2.5 s, a huge shell hits a single target: 3,600 damage."
 
 #: Sim/Data/Abilities.cs
-msgid "Lance ionique"
-msgstr "Ion Spear"
+msgid "Égide"
+msgstr "Aegis"
 
 #: Sim/Data/Abilities.cs
-msgid "Après 2,5 s de charge, un trait de 1 200 de long vide jusqu'à 4 500 de bouclier à tous les ennemis de la ligne et les paralyse 3 s."
-msgstr "After charging for 2.5 s, a beam 1,200 long drains up to 4,500 shields from every enemy in the line and stuns them for 3 s."
+msgid "Un bouclier géant couvre la flotte pendant 10 s : 75 % de dégâts en moins pour tous les alliés dessous."
+msgstr "A giant shield covers the fleet for 10 s: every ally under it takes 75% less damage."
 
 #: Sim/Data/Abilities.cs
 msgid "Dard siphon"
 msgstr "Siphon Stinger"
 
 #: Sim/Data/Abilities.cs
-msgid "Traverse les boucliers d'un vaisseau : 2 000 dégâts à la coque, dont la moitié répare le tireur."
-msgstr "Pierces a ship's shields: 2,000 hull damage, half of which repairs the shooter."
+msgid "Traverse les boucliers d'un vaisseau : 2 600 dégâts à la coque, dont la moitié répare le tireur."
+msgstr "Pierces a ship's shields: 2,600 hull damage, half of which repairs the shooter."
 
 #: Sim/Data/Abilities.cs
 msgid "Catapulte à astéroïdes"
 msgstr "Asteroid Catapult"
 
 #: Sim/Data/Abilities.cs
-msgid "Un rocher s'écrase après 2,8 s : 2 600 dégâts à tous les ennemis de la zone, 60 % de plus aux bâtiments."
-msgstr "A boulder lands after 2.8 s: 2,600 damage to every enemy in the area, 60% more to buildings."
+msgid "Un rocher s'écrase après 2,8 s : 2 300 dégâts à tous les ennemis de la zone, 60 % de plus aux bâtiments."
+msgstr "A boulder lands after 2.8 s: 2,300 damage to every enemy in the area, 60% more to buildings."
 
 #: Sim/Data/Abilities.cs
 msgid "Harpon"
 msgstr "Harpoon"
 
 #: Sim/Data/Abilities.cs
-msgid "2 800 dégâts à un vaisseau, puis le câble le tire vers le tireur pendant 6 s."
-msgstr "2,800 damage to a ship, then the cable pulls it towards the shooter for 6 s."
+msgid "3 200 dégâts à un vaisseau, puis le câble le tire vers le tireur pendant 6 s."
+msgstr "3,200 damage to a ship, then the cable pulls it towards the shooter for 6 s."
 
 #: Sim/Data/Abilities.cs
-msgid "Un rayon de 1 400 dégâts rebondit sur trois autres ennemis proches, 30 % plus faible à chaque fois."
-msgstr "A 1,400-damage beam bounces to three other enemies nearby, 30% weaker each time."
+msgid "Un rayon de 1 200 dégâts rebondit sur trois autres ennemis proches, 30 % plus faible à chaque fois."
+msgstr "A 1,200-damage beam bounces to three other enemies nearby, 30% weaker each time."
 
 #: Sim/Data/Abilities.cs
-msgid "Ruche de flanc"
-msgstr "Flank Hive"
+msgid "Nuée de moustiques"
+msgstr "Mosquito Swarm"
 
 #: Sim/Data/Abilities.cs
-msgid "Lâche 24 missiles vivants de 145 dégâts sur la cible et ses voisins. La défense antimissile peut les arrêter."
-msgstr "Releases 24 living missiles of 145 damage at the target and its neighbours. Missile defence can stop them."
+msgid "Une nuée s'acharne 14 s sur sa proie, 220 dégâts par seconde, puis passe à la suivante. Elle meurt avec sa ruche."
+msgstr "A swarm harries its prey for 14 s, 220 damage per second, then moves on to the next. It dies with its hive."
 
 #: Sim/Data/Abilities.cs
-msgid "Canon à résonance"
-msgstr "Resonance Cannon"
+msgid "Escadre d'intercepteurs"
+msgstr "Interceptor Wing"
 
 #: Sim/Data/Abilities.cs
-msgid "Trois ondes frappent la même zone : 800, 1 200 puis 1 800 dégâts. S'en éloigner à temps évite les dernières."
-msgstr "Three waves hit the same area: 800, 1,200 then 1,800 damage. Leaving it in time avoids the last ones."
+msgid "Lâche 12 intercepteurs d'élite qui foncent sur l'ennemi pendant 30 s."
+msgstr "Launches 12 elite interceptors that rush the enemy for 30 s."

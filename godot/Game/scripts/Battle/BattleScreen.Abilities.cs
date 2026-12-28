@@ -262,7 +262,7 @@ public partial class BattleScreen
         foreach (var a in e.Abilities)
         {
             if (a.Id != id || a.Active <= 0) continue;
-            var total = Abilities.Defs[id].Duration + (id == AbilityId.Taunt && e.Doctrine == EliteDoctrine.Bastion ? EliteDoctrines.BastionTaunt : 0);
+            var total = Abilities.Defs[id].Duration * (Arms.Is(id) ? Arms.Power(e.Cls) : 1) + (id == AbilityId.Taunt && e.Doctrine == EliteDoctrine.Bastion ? EliteDoctrines.BastionTaunt : 0);
             var since = Math.Max(0, total - a.Active);
             return (Smooth(0, 0.3, since) * Smooth(0, 0.45, a.Active), since);
         }
@@ -1146,7 +1146,7 @@ public partial class BattleScreen
             var (amp, id) = (0.0, AbilityId.ShieldDome);
             foreach (var a in e.Abilities)
             {
-                if (a.Active <= 0 || a.Id is not (AbilityId.ShieldDome or AbilityId.SiegeShield)) continue;
+                if (a.Active <= 0 || a.Id is not (AbilityId.ShieldDome or AbilityId.SiegeShield or AbilityId.Aegis)) continue;
                 (amp, id) = (Running(e, a.Id).Amp, a.Id);
             }
             var r = amp > 0 ? Abilities.Defs[id].Radius!.Value : 0;
@@ -1478,7 +1478,7 @@ public partial class BattleScreen
                 domeHits.RemoveAt(i);
                 continue;
             }
-            var r = Abilities.Defs[e.Abilities.Exists(a => a.Id == AbilityId.SiegeShield) ? AbilityId.SiegeShield : AbilityId.ShieldDome].Radius!.Value;
+            var r = Abilities.Defs[e.Abilities.Exists(a => a.Id == AbilityId.SiegeShield) ? AbilityId.SiegeShield : e.Abilities.Exists(a => a.Id == AbilityId.Aegis && a.Active > 0) ? AbilityId.Aegis : AbilityId.ShieldDome].Radius!.Value;
             var (x, y, f) = (e.X + Math.Cos(angle) * r, e.Y + Math.Sin(angle) * r, (1 - k) * (1 - k));
             Draw.Glow(g, x, y, 36 + 30 * k, Alpha(col, 0.35 * f * DomeHits), z);
             var spread = 0.06 + 0.08 * k;

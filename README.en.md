@@ -38,9 +38,9 @@ The screenshots show the game in French; it plays in English too (Options, Langu
   - Orghast (hulls +27%, slower): the Rampart wall, a building; Vahri (faster, bounties +90%):
     Interceptor; Aelith (range +15%, damage +5%): the Crystal spire, a building; Xyrr (ships built
     faster and cheaper): Broodship; Mekhane (abilities recharge faster, shields +30%): the Relay, a building;
-  - Titan, Leviathan and Colossus carry their race's special weapon on the flank, powerful, slow to
-    recharge and destructible: giant cannon, ion spear, siphon stinger, asteroid catapult, harpoon,
-    prism, missile hive or resonance cannon.
+  - Titan, Leviathan and Colossus carry their race's asset on the flank, powerful, slow to recharge and
+    destructible: giant cannon, fleet shield, siphon stinger, asteroid catapult, harpoon, prism, mosquito
+    swarm or interceptor wing.
 
   Exclusive ships can be hired as mercenaries, buildings cannot. The Errants, neutral, guard the raid sites.
 - **Twenty ship classes**, from the scout to the Colossus. The big ones have destructible

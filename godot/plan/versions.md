@@ -240,6 +240,6 @@ Numéros de version, vérifications à l'écran, lots qui touchent à plusieurs 
   - Les coques des Aelith et des Xyrr sont en cristal et en chitine, pas en métal nu : le test qui limite la part de couleur leur en laisse plus (0,7 contre 0,25).
   - Mesuré avant et après, sans carte graphique : démarrage 32,7 et 33,8 s, mémoire au menu 1 013 à 1 020 et 1 032 Mo, scène de mesure 1,6 et 1,6 ms par pas ; trois parties de 25 min entre races d'origine finissent exactement dans le même état. Deux nouvelles races à dessiner avant une bataille : 18 s sur cette machine lente en Debug.
   - Pas vérifié : vraie carte graphique, partie en réseau à deux machines, avatars de diplomatie (PR 8) pour ces races.
-- Armes spéciales par race (2026-12-28) : voir `combat.md`, `equilibrage.md` et `reseau.md`.
-  - Durée d'un pas de simulation avant et après, six scènes de `PerfTests` : 1,02 → 1,00 ms, 0,87 → 0,88, 0,88 → 0,97, 2,19 → 2,27, 0,13 → 0,13, 1,69 → 1,64 ; allocations égales à 4 % près.
-  - Vu en capture (rendu logiciel) : les huit armes sur un Titan, trois sur un Colosse, la fiche du codex. Pas vérifié : vraie carte graphique, partie en réseau à deux machines.
+- Atouts de race (2026-12-28) : voir `combat.md`, `equilibrage.md` et `reseau.md`.
+  - Durée d'un pas de simulation avant et après, six scènes de `PerfTests` : 1,02 → 1,07 ms, 0,87 → 0,91, 0,88 → 0,95, 2,19 → 2,25, 0,13 → 0,13, 1,69 → 1,67. Allocations par pas : de −2 à +24 % (5,7 → 7,1 Kio dans la plus grosse bataille).
+  - Vu en capture (rendu logiciel) : les huit atouts sur un Titan, le module de quatre races sur un Colosse, la fiche du codex. Pas vérifié : vraie carte graphique, partie en réseau à deux machines.

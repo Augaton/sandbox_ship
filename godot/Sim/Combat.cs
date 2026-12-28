@@ -347,6 +347,7 @@ public static class Combat
         // Stations and platforms, and the guns on them, hit harder with fortifications research.
         if (owner.Kind == EntityKind.Structure) m *= 1 + Techs.FortificationBonus * ResearchLevel(world, e.Side, TechId.Fortification);
         if (InCommandAura(world, owner)) m *= 1.15;
+        if (ArmSystem.OfWing(owner)) m *= Arms.WingForce;
         // A veteran, and the guns on it, hit harder (Veterans.cs).
         if (owner.Rank > 0) m *= Veterans.DamageMult(owner);
         // A survival boss keeps the strength its class had before Ships.PowerOf (Survival.Ease).

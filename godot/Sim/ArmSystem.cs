@@ -19,7 +19,7 @@ public static class ArmSystem
 
     internal static string? Refusal(World world, Entity e, AbilityId id, Entity? target)
     {
-        if (Mount(world, e) is null) return "Arme détruite";
+        if (Mount(world, e) is null) return "Atout détruit";
         return id is AbilityId.Harpoon or AbilityId.SiphonDart && target is { Kind: not EntityKind.Ship } ? "Seulement sur un vaisseau" : null;
     }
 
@@ -27,22 +27,51 @@ public static class ArmSystem
     {
         var arm = Arms.Of(def.Id);
         var mount = Mount(world, e)!;
-        if (arm.Aim == ArmTarget.Line)
-        {
-            var a = Math.Atan2(p.Y - mount.Y, p.X - mount.X);
-            p = new Point(mount.X + Math.Cos(a) * def.Range!.Value, mount.Y + Math.Sin(a) * def.Range!.Value);
-        }
+        if (def.Id == AbilityId.Wing) Scramble(world, e, mount);
+        if (arm.Aim == ArmTarget.Self) return;
         world.Strikes.Add(new Strike
         {
             Kind = StrikeKind.Arm, Arm = def.Id, Side = e.Side, By = e.Id, Mount = mount.Id, Target = target?.Id,
             X = mount.X, Y = mount.Y, X2 = p.X, Y2 = p.Y,
-            Radius = arm.Aim switch { ArmTarget.Line => arm.Width, ArmTarget.Area => def.Radius!.Value, _ => target!.Girth },
+            Radius = arm.Aim == ArmTarget.Area ? def.Radius!.Value : target!.Girth,
             Damage = arm.Damage * Arms.Power(e.Cls), Mult = new SizeMult(Structure: arm.Structure), Delay = arm.Charge, Total = arm.Charge,
         });
     }
 
-    internal static bool Holds(World world, Strike s)
+    public static bool OfWing(Entity e) => e is { Kind: EntityKind.Ship, Launched: true, Expires: not null, Cls: ShipClass.Interceptor };
+
+    static Entity? Prey(World world, Entity e)
     {
+        if (world.Entities.Get(e.TargetId) is { Hull: > 0 } target) return AbilitySystem.OwnerOf(world, target);
+        Entity? best = null;
+        foreach (var t in world.Grid.Near(e.X, e.Y, Arms.WingReach))
+        {
+            if (t.Kind == EntityKind.Hardpoint || t.Hull <= 0 || !AbilitySystem.Hostile(world, e.Side, t)) continue;
+            if (best is null || Dist(t, e) < Dist(best, e) || (Dist(t, e) == Dist(best, e) && t.Id < best.Id)) best = t;
+        }
+        return best;
+    }
+
+    static void Scramble(World world, Entity e, Entity mount)
+    {
+        var n = (int)(Arms.WingSize * Arms.Power(e.Cls));
+        var wing = new int[n];
+        var prey = Prey(world, e);
+        for (var i = 0; i < n; i++)
+        {
+            var a = i * Math.PI * 2 / n;
+            var ship = SpawnShip(world, e.Side, ShipClass.Interceptor, mount.X + Math.Cos(a) * (mount.Radius + 15), mount.Y + Math.Sin(a) * (mount.Radius + 15), e.Angle);
+            if (prey is null) Movement.Assign(ship, e, ship.X, ship.Y);
+            (ship.Launched, ship.Expires) = (true, Arms.WingLife);
+            ship.Hull = ship.MaxHull *= Arms.WingForce;
+            wing[i] = ship.Id;
+        }
+        if (prey is not null) Movement.IssueMove(world, wing, prey.X, prey.Y, true, false);
+    }
+
+    internal static bool Holds(World world, Strike s, double dt)
+    {
+        if (s.Arm == AbilityId.Mosquitoes && s.Echo > 0) return Swarm(world, s, dt);
         if (s.Echo > 0 || s.Delay < Arms.Of(s.Arm).Flight) return true;
         if (world.Entities.Get(s.By) is not { Hull: > 0 } ship || world.Entities.Get(s.Mount) is not { Hull: > 0 } mount) return false;
         (s.X, s.Y) = (mount.X, mount.Y);
@@ -59,7 +88,6 @@ public static class ArmSystem
 
     internal static Strike? Land(World world, Strike s)
     {
-        var arm = Arms.Of(s.Arm);
         var by = world.Entities.Get(s.By);
         var t = world.Entities.Get(s.Target);
         switch (s.Arm)
@@ -81,24 +109,39 @@ public static class ArmSystem
             case AbilityId.Prism:
                 Refract(world, s, t!, by);
                 return null;
-            case AbilityId.Broodcast:
-                Brood(world, s, t!, by);
-                break;
-            case AbilityId.IonSpear:
-                foreach (var hit in AbilitySystem.Blow(world, s, arm.Shield, arm.Hull))
-                    if (hit.Kind == EntityKind.Ship) hit.Effects.Stunned = Math.Max(hit.Effects.Stunned, Arms.IonStun);
-                break;
+            case AbilityId.Mosquitoes when s.Echo > 0:
+                return null;
+            case AbilityId.Mosquitoes:
+                world.Events.Add(new StrikeLanded(s));
+                return new Strike
+                {
+                    Kind = s.Kind, Arm = s.Arm, Side = s.Side, By = s.By, Mount = s.Mount, Target = s.Target, X = s.X, Y = s.Y, X2 = s.X, Y2 = s.Y,
+                    Radius = s.Radius, Damage = s.Damage, Delay = Arms.SwarmTime, Total = Arms.SwarmTime, Echo = 1,
+                };
             default:
-                AbilitySystem.Blow(world, s, arm.Shield, arm.Hull);
-                break;
+                AbilitySystem.Land(world, s);
+                return null;
         }
         world.Events.Add(new StrikeLanded(s));
-        if (s.Arm != AbilityId.Resonator || s.Echo >= Arms.Echoes) return null;
-        return new Strike
+        return null;
+    }
+
+    static bool Swarm(World world, Strike s, double dt)
+    {
+        if (world.Entities.Get(s.By) is not { Hull: > 0 } ship || world.Entities.Get(s.Mount) is not { Hull: > 0 } hive) return false;
+        (s.X, s.Y) = (hive.X, hive.Y);
+        var t = world.Entities.Get(s.Target);
+        if (t is not { Hull: > 0 })
         {
-            Kind = s.Kind, Arm = s.Arm, Side = s.Side, By = s.By, Mount = s.Mount, X = s.X, Y = s.Y, X2 = s.X2, Y2 = s.Y2,
-            Radius = s.Radius, Damage = s.Damage * Arms.EchoGrowth, Mult = s.Mult, Delay = Arms.EchoDelay, Total = Arms.EchoDelay, Echo = s.Echo + 1,
-        };
+            t = Nearest(world, s, s.X2, s.Y2, Arms.SwarmReach, []);
+            if (t is null) return false;
+            (s.Target, s.Radius) = (t.Id, t.Girth);
+        }
+        var d = Hypot(t.X - s.X2, t.Y - s.Y2);
+        var step = Math.Min(d, Arms.SwarmSpeed * dt);
+        if (d > 0) (s.X2, s.Y2) = (s.X2 + (t.X - s.X2) / d * step, s.Y2 + (t.Y - s.Y2) / d * step);
+        if (d <= Arms.SwarmBite) AbilitySystem.Hurt(world, t, s.Damage * dt, s.Side, by: ship);
+        return true;
     }
 
     static Entity? Nearest(World world, Strike s, double x, double y, double reach, List<Entity> except)
@@ -133,26 +176,6 @@ public static class ArmSystem
         }
     }
 
-    static void Brood(World world, Strike s, Entity first, Entity? by)
-    {
-        var prey = new List<Entity> { first };
-        while (prey.Count < 5 && Nearest(world, s, first.X, first.Y, Arms.BroodReach, prey) is { } next) prey.Add(next);
-        var heading = Math.Atan2(s.Y2 - s.Y, s.X2 - s.X);
-        for (var i = 0; i < Arms.BroodSize; i++)
-        {
-            var t = i % 2 == 0 ? first : prey[i / 2 % prey.Count];
-            var a = heading + (i - (Arms.BroodSize - 1) / 2.0) * 0.11;
-            var out_ = 20 + 14 * (i % 4);
-            world.Projectiles.Add(new Projectile
-            {
-                Id = world.NextId++, Side = s.Side, Kind = WeaponKind.Missile, From = by?.Id ?? 0,
-                X = s.X + Math.Cos(a) * out_, Y = s.Y + Math.Sin(a) * out_, Vx = Math.Cos(a) * Arms.BroodSpeed, Vy = Math.Sin(a) * Arms.BroodSpeed,
-                Speed = Arms.BroodSpeed * (0.85 + 0.05 * (i % 7)), Damage = s.Damage, Mult = SizeMult.None, TargetId = t.Id, Homing = true,
-                Ttl = 7, Hp = 8,
-            });
-        }
-    }
-
     internal static void Tow(World world, Entity e, double dt)
     {
         var fx = e.Effects;
@@ -169,10 +192,20 @@ public static class ArmSystem
         (e.KnockX, e.KnockY) = ((ship!.X - e.X) / d * pull, (ship.Y - e.Y) / d * pull);
     }
 
+    static bool UnderFire(World world, Entity e, double radius)
+    {
+        var struck = 0.0;
+        foreach (var t in world.Grid.Near(e.X, e.Y, radius))
+            if (t.Kind == EntityKind.Ship && !t.Launched && world.Time - t.HitAt < 1.5 && Allies(world, t.Side, e.Side) && Gap(t, e.X, e.Y) <= radius) struck += AbilitySystem.Worth(t);
+        return struck >= 4000;
+    }
+
     internal static Aim? AutoAim(World world, Entity e, AbilityDef def)
     {
         if (Mount(world, e) is null) return null;
         var arm = Arms.Of(def.Id);
+        if (def.Id == AbilityId.Aegis) return UnderFire(world, e, def.Radius!.Value) ? new Aim(e.X, e.Y) : null;
+        if (def.Id == AbilityId.Wing) return e.TargetId is null ? null : new Aim(e.X, e.Y);
         if (arm.Aim == ArmTarget.Area) return AbilitySystem.RichestTarget(world, e, def, 1500);
         var shipsOnly = def.Id is AbilityId.Harpoon or AbilityId.SiphonDart;
         var range = def.Range!.Value;
@@ -181,7 +214,6 @@ public static class ArmSystem
         foreach (var t in world.Grid.Near(e.X, e.Y, range))
         {
             if (t.Kind == EntityKind.Hardpoint || t.Size == SizeClass.Small || (shipsOnly && t.Kind != EntityKind.Ship) || !AbilitySystem.Hostile(world, e.Side, t)) continue;
-            if (def.Id == AbilityId.IonSpear && t.Shield < t.MaxShield * 0.3) continue;
             var worth = AbilitySystem.Worth(t);
             if (worth < most || (best is not null && worth == most && t.Id > best.Id) || Gap(t, e.X, e.Y) > range) continue;
             (most, best) = (worth, t);

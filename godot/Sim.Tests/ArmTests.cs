@@ -11,6 +11,7 @@ public class ArmTests
     static readonly Side Mine = new(0), Foe = new(1);
 
     public static TheoryData<Faction> Races => [.. Factions.All];
+    public static TheoryData<Faction> Strikers => [.. Factions.All.Where(f => Arms.Of(Arms.For(f)!.Value).Aim != ArmTarget.Self)];
 
     static World NewWorld(Faction race)
     {
@@ -69,7 +70,7 @@ public class ArmTests
         Assert.Null(ArmSystem.Mount(w, SpawnShip(w, Faction.Errant, ShipClass.Colossus, 1000, 1000)));
     }
 
-    [Theory, MemberData(nameof(Races))]
+    [Theory, MemberData(nameof(Strikers))]
     public void Every_arm_hurts_what_it_is_aimed_at(Faction race)
     {
         var w = NewWorld(race);
@@ -80,11 +81,11 @@ public class ArmTests
         Run(w, 1);
         Assert.Equal(before, Life(t));
         Run(w, 8);
-        Expect.Greater(before - Life(t), 1300);
+        Expect.Greater(before - Life(t), 1100);
         Expect.Greater(State(titan, arm).Cooldown, 30);
     }
 
-    [Theory, MemberData(nameof(Races))]
+    [Theory, MemberData(nameof(Strikers))]
     public void An_arm_shot_off_fires_no_more(Faction race)
     {
         var w = NewWorld(race);
@@ -116,20 +117,59 @@ public class ArmTests
     }
 
     [Fact]
-    public void The_ion_spear_strips_shields_and_stuns_along_its_line()
+    public void The_aegis_covers_the_fleet_until_its_projector_is_lost()
     {
         var w = NewWorld(Faction.Nairan);
         var (titan, arm) = Titan(w, Faction.Nairan);
-        var near = Target(w, ShipClass.Battlecruiser, 1500, 2060);
-        var far = Target(w, ShipClass.Battlecruiser, 1900, 2060);
-        var aside = Target(w, ShipClass.Battlecruiser, 1600, 2600);
-        Assert.True(UseAbility(w, titan, arm, new Aim(1400, 2074)).Ok);
-        for (var i = 0; i < 300 && w.Strikes.Count > 0; i++) Run(w, Step);
-        Assert.Equal((0, 0), (near.Shield, far.Shield));
-        Expect.Greater(near.Effects.Stunned, 0);
-        Assert.Equal(aside.MaxShield, aside.Shield);
-        Assert.Equal(0, aside.Effects.Stunned);
-        Expect.Greater(near.Hull, near.MaxHull * 0.5);
+        var near = SpawnShip(w, Mine, ShipClass.Frigate, 1200, 2000);
+        var far = SpawnShip(w, Mine, ShipClass.Frigate, 2500, 2000);
+        Assert.True(UseAbility(w, titan, arm, null).Ok);
+        Run(w, 0.5);
+        Assert.Equal((Arms.AegisTaken, Arms.AegisTaken, 1), (DamageTaken(w, titan), DamageTaken(w, near), DamageTaken(w, far)));
+        ArmSystem.Mount(w, titan)!.Hull = 0;
+        Run(w, 0.5);
+        Assert.Equal(1, DamageTaken(w, near));
+        State(titan, arm).Cooldown = 0;
+        Assert.False(UseAbility(w, titan, arm, null).Ok);
+    }
+
+    [Fact]
+    public void An_automatic_aegis_waits_for_the_fleet_to_be_struck()
+    {
+        var w = NewWorld(Faction.Nairan);
+        var (titan, arm) = Titan(w, Faction.Nairan);
+        w.Factions[Mine].AutoAbilities = true;
+        Run(w, 2);
+        Assert.Equal(0, State(titan, arm).Cooldown);
+        Hurt(w, titan, 10, Foe);
+        Run(w, 1);
+        Expect.Greater(State(titan, arm).Active, 0);
+    }
+
+    [Theory, InlineData(ShipClass.Titan, 12), InlineData(ShipClass.Colossus, 24)]
+    public void The_wing_flies_for_a_while_then_is_gone(ShipClass cls, int size)
+    {
+        var w = NewWorld(Faction.Mekhane);
+        var ship = SpawnShip(w, Mine, cls, 1000, 2000);
+        Quiet(w, ship);
+        int Wing() => w.Entities.Count(e => e.Kind == EntityKind.Ship && e.Cls == ShipClass.Interceptor && e.Launched);
+        Assert.True(UseAbility(w, ship, AbilityId.Wing, null).Ok);
+        Run(w, 1);
+        Assert.Equal(size, Wing());
+        Run(w, Arms.WingLife);
+        Assert.Equal(0, Wing());
+    }
+
+    [Fact]
+    public void The_wing_goes_for_the_enemy()
+    {
+        var w = NewWorld(Faction.Mekhane);
+        var (titan, arm) = Titan(w, Faction.Mekhane);
+        var t = Target(w, ShipClass.Dreadnought, 1600, 2000);
+        var before = Life(t);
+        Assert.True(UseAbility(w, titan, arm, null).Ok);
+        Run(w, 12);
+        Expect.Less(Life(t), before);
     }
 
     [Fact]
@@ -143,7 +183,7 @@ public class ArmTests
         Assert.True(UseAbility(w, titan, arm, new Aim(t.X, t.Y, t.Id)).Ok);
         Run(w, 3);
         Assert.Equal(t.MaxShield, t.Shield);
-        Expect.Close(2000, t.MaxHull - t.Hull);
+        Expect.Close(2600, t.MaxHull - t.Hull);
         Expect.Greater(titan.Hull - hull, 1000 - 1);
     }
 
@@ -180,42 +220,28 @@ public class ArmTests
     }
 
     [Fact]
-    public void The_resonator_strikes_three_times_harder_and_harder()
+    public void The_mosquitoes_go_from_a_dead_prey_to_the_next()
     {
-        var w = NewWorld(Faction.Mekhane);
-        var (titan, arm) = Titan(w, Faction.Mekhane);
-        var station = SpawnStation(w, Foe, 1800, 2000);
-        station.Shield = station.MaxShield = 50000;
-        Assert.True(UseAbility(w, titan, arm, new Aim(1800, 2000)).Ok);
-        var blows = new List<double>();
-        for (var i = 0; i < 400; i++)
-        {
-            Run(w, Step);
-            blows.AddRange(w.Events.OfType<StrikeLanded>().Select(s => s.Strike.Damage));
-            w.Events.Clear();
-        }
-        Assert.Equal([800, 1200, 1800], blows);
+        var w = NewWorld(Faction.Xyrr);
+        var (titan, arm) = Titan(w, Faction.Xyrr);
+        var first = Target(w, ShipClass.Battlecruiser, 1500, 2000);
+        var next = Target(w, ShipClass.Dreadnought, 1900, 2000);
+        Assert.True(UseAbility(w, titan, arm, new Aim(first.X, first.Y, first.Id)).Ok);
+        Run(w, 4);
+        Expect.Less(Life(first), first.MaxHull + first.MaxShield);
+        var before = Life(next);
+        first.Hull = 0;
+        Run(w, 4);
+        Expect.Less(Life(next), before);
+        ArmSystem.Mount(w, titan)!.Hull = 0;
+        Run(w, 0.5);
         Assert.Empty(w.Strikes);
+        var left = Life(next);
+        Run(w, 2);
+        Assert.Equal(left, Life(next));
     }
 
-    [Fact]
-    public void Point_defense_thins_the_brood()
-    {
-        double Lost(bool guarded)
-        {
-            var w = NewWorld(Faction.Xyrr);
-            var (titan, arm) = Titan(w, Faction.Xyrr);
-            var t = Target(w, ShipClass.Dreadnought, 1850, 2000);
-            t.Hull = t.MaxHull = 50000;
-            for (var i = 0; guarded && i < 6; i++) SpawnShip(w, Foe, ShipClass.Corvette, 1800, 1850 + 60 * i).Stance = Stance.Hold;
-            Assert.True(UseAbility(w, titan, arm, new Aim(t.X, t.Y, t.Id)).Ok);
-            Run(w, 8);
-            return t.MaxHull + t.MaxShield - Life(t);
-        }
-        Expect.Less(Lost(true), Lost(false));
-    }
-
-    [Theory, MemberData(nameof(Races))]
+    [Theory, MemberData(nameof(Strikers))]
     public void An_automatic_titan_fires_its_arm_by_itself(Faction race)
     {
         var w = NewWorld(race);
@@ -227,7 +253,7 @@ public class ArmTests
         Expect.Greater(State(titan, arm).Cooldown, 0);
     }
 
-    [Theory, MemberData(nameof(Races))]
+    [Theory, MemberData(nameof(Strikers))]
     public void A_charging_arm_crosses_the_network_and_a_save(Faction race)
     {
         var w = NewWorld(race);

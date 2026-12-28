@@ -756,7 +756,7 @@ public static partial class Snapshot
         s.Echo = r.ReadByte();
         s.Mount = Optional(r);
         s.Target = Optional(r);
-        return Arms.Is(s.Arm) && s.Echo <= Math.Max(Arms.Echoes, Arms.Refractions) ? s : throw new InvalidDataException($"Arme {s.Arm} {s.Echo}");
+        return Arms.Is(s.Arm) && s.Echo <= Arms.Refractions ? s : throw new InvalidDataException($"Arme {s.Arm} {s.Echo}");
     }
 
     static string ReadType(BinaryReader r)

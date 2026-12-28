@@ -9,20 +9,22 @@ namespace SandboxShip.Battle;
 public partial class BattleScreen
 {
     const double ArmHold = 1.2, ArmTurn = 5, CableIn = 0.25;
-    const int MaxJags = 14;
+    const int Flies = 64;
 
     readonly Dictionary<int, (double Angle, double Until)> armAims = [];
     readonly Dictionary<int, double> hooked = [];
 
+    readonly Dictionary<int, Vector2> swarms = [];
+
     static Color ArmColor(AbilityId arm) => arm switch
     {
         AbilityId.AnvilGun => Palette.Hex(0xffa04a),
-        AbilityId.IonSpear => Palette.Hex(0x7cc8ff),
+        AbilityId.Aegis => Palette.Hex(0x7cc8ff),
         AbilityId.SiphonDart => Palette.Hex(0x8dff72),
         AbilityId.RockThrower => Palette.Hex(0xffd9a0),
         AbilityId.Harpoon => Palette.Hex(0x59f2ea),
         AbilityId.Prism => Palette.Hex(0xff8cd8),
-        AbilityId.Broodcast => Palette.Hex(0xd6ff52),
+        AbilityId.Mosquitoes => Palette.Hex(0xd6ff52),
         _ => Palette.Hex(0xb58cff),
     };
 
@@ -30,6 +32,7 @@ public partial class BattleScreen
 
     void AimArms()
     {
+        if (World.Strikes.Count == 0) swarms.Clear();
         foreach (var s in World.Strikes)
             if (s.Kind == StrikeKind.Arm && s.Mount is int mount && !Loosed(s)) armAims[mount] = (Math.Atan2(s.Y2 - s.Y, s.X2 - s.X), Seconds + ArmHold);
     }
@@ -65,6 +68,11 @@ public partial class BattleScreen
             if (s.Kind != StrikeKind.Arm || !Crosses(s.X, s.Y, s.X2, s.Y2, s.Radius + 60)) continue;
             var color = ArmColor(s.Arm);
             var def = Arms.Of(s.Arm);
+            if (s.Arm == AbilityId.Mosquitoes && s.Echo > 0)
+            {
+                Cloud(g, s, color, z);
+                continue;
+            }
             var k = s.Total > 0 ? Math.Clamp(1 - s.Delay / s.Total, 0, 1) : 1;
             if (def.Aim == ArmTarget.Area)
             {
@@ -78,12 +86,7 @@ public partial class BattleScreen
                 continue;
             }
             var m = MuzzleOf(s);
-            if (def.Aim == ArmTarget.Line)
-            {
-                Draw.Band(g, m.X, m.Y, s.X2, s.Y2, color with { A = (float)(0.05 + 0.1 * k) }, s.Radius);
-                Draw.Line(g, m.X, m.Y, s.X2, s.Y2, color with { A = (float)(0.25 + 0.45 * k) }, 1.5 / z);
-            }
-            else if (def.Aim == ArmTarget.Single)
+            if (def.Aim == ArmTarget.Single)
             {
                 Draw.Line(g, m.X, m.Y, s.X2, s.Y2, color with { A = (float)(0.1 + 0.4 * k) }, 1.2 / z);
                 Draw.Ring(g, s.X2, s.Y2, s.Radius * (1.7 - 0.7 * k), color with { A = (float)(0.3 + 0.5 * k) }, 1.8 / z, z);
@@ -102,6 +105,18 @@ public partial class BattleScreen
             }
         }
         Cables(g, z);
+        foreach (var e in World.Entities)
+        {
+            if (e.Kind != EntityKind.Ship || !Arms.Slots.ContainsKey(e.Cls) || Running(e, AbilityId.Aegis).Amp is not (> 0 and var amp) || !CanSee(e)) continue;
+            var r = Abilities.Defs[AbilityId.Aegis].Radius!.Value;
+            if (!Crosses(e.X - r, e.Y - r, e.X + r, e.Y + r, 0)) continue;
+            var blue = ArmColor(AbilityId.Aegis);
+            Draw.Disc(g, e.X, e.Y, r * amp, blue with { A = (float)(0.07 * amp) }, z);
+            Draw.Ring(g, e.X, e.Y, r * amp, blue with { A = (float)(0.75 * amp) }, 5, z);
+            Draw.Ring(g, e.X, e.Y, r * amp - 9, blue with { A = (float)(0.25 * amp) }, 9, z);
+            if (ArmSystem.Mount(World, e) is not { } eye) continue;
+            Draw.Glow(g, eye.X, eye.Y, eye.Radius * (2.2 + 0.3 * Math.Sin(Seconds * 5)), blue with { A = (float)(0.6 * amp) }, z);
+        }
     }
 
     void Cables(CanvasItem g, double z)
@@ -131,6 +146,29 @@ public partial class BattleScreen
         if (!towing && hooked.Count > 0) hooked.Clear();
     }
 
+    void Cloud(CanvasItem g, Strike s, Color color, double z)
+    {
+        var key = s.Mount ?? s.By ?? 0;
+        var goal = new Vector2((float)s.X2, (float)s.Y2);
+        var at = swarms.TryGetValue(key, out var was) && was.DistanceTo(goal) < 400 ? was.Lerp(goal, 0.25f) : goal;
+        swarms[key] = at;
+        var spread = Math.Clamp(s.Radius * 1.5, 60, 170);
+        var fade = (float)Math.Min(1, Math.Min(s.Delay, s.Total - s.Delay + 0.3) * 1.5);
+        Draw.Disc(g, at.X, at.Y, spread * 1.05, color with { A = 0.09f * fade }, z);
+        for (var i = 0; i < Flies; i++)
+        {
+            var pace = 1.7 + i * 0.37 % 1.6;
+            var turn = Seconds * pace * (i % 2 == 0 ? 1 : -1) + i * 2.399;
+            var far = spread * (0.35 + 0.65 * Math.Abs(Math.Sin(Seconds * 0.9 * pace + i * 1.3)));
+            var (x, y) = (at.X + Math.Cos(turn) * far, at.Y + Math.Sin(turn * 1.23 + i) * far);
+            var beat = 0.55f + 0.45f * (float)Math.Sin(Seconds * 38 + i);
+            var (dx, dy) = (-Math.Sin(turn) * 8, Math.Cos(turn * 1.23 + i) * 8);
+            Draw.Line(g, x - dy, y + dx, x + dy, y - dx, new Color(0.92f, 1, 0.8f, 0.6f * beat * fade), 3);
+            Draw.Line(g, x - dx, y - dy, x + dx, y + dy, Palette.Hex(0x2a2c10, 0.95f * fade), 5);
+            Draw.Bit(g, x + dx, y + dy, 5, color with { A = fade });
+        }
+    }
+
     static void Rock(CanvasItem g, Strike s, double k, double z)
     {
         k = Math.Clamp(k, 0, 1);
@@ -158,30 +196,13 @@ public partial class BattleScreen
         });
     }
 
-    void Jagged(double x, double y, double x2, double y2, double spread, Color color, double ms)
-    {
-        var n = MaxJags;
-        var pts = new Vector2[n + 1];
-        var (dx, dy) = (x2 - x, y2 - y);
-        var len = Math.Max(1, Worlds.Hypot(dx, dy));
-        for (var i = 0; i <= n; i++)
-        {
-            var off = i is 0 || i == n ? 0 : Between(-spread, spread);
-            pts[i] = new Vector2((float)(x + dx * i / n - dy / len * off), (float)(y + dy * i / n + dx / len * off));
-        }
-        Add(fxList, ms, (g, k) =>
-        {
-            for (var i = 0; i < n; i++) Draw.Line(g, pts[i].X, pts[i].Y, pts[i + 1].X, pts[i + 1].Y, color with { A = (float)(1 - k) }, 3 * (1 - 0.6 * k));
-        });
-    }
-
     void ArmShown(Strike s)
     {
         if (!Crosses(s.X, s.Y, s.X2, s.Y2, s.Radius + 60)) return;
         var color = ArmColor(s.Arm);
         var m = s.Echo > 0 ? new Vector2((float)s.X, (float)s.Y) : MuzzleOf(s);
         var struck = World.Entities.Get(s.Target);
-        if (s.Echo == 0 && s.Arm != AbilityId.RockThrower)
+        if (s.Echo == 0 && s.Arm is not (AbilityId.RockThrower or AbilityId.Mosquitoes))
         {
             Fling(new Speck { Kind = SpeckKind.Flash, X = m.X, Y = m.Y, R = 34, C = color, Life = 0.22 });
             var back = new Vector2((float)(s.X - s.X2), (float)(s.Y - s.Y2)).Normalized();
@@ -195,11 +216,6 @@ public partial class BattleScreen
                 Ripple(s.X2, s.Y2, Math.Min(260, s.Radius * 2.4), color);
                 if (struck is not null) HitHull(struck, 18);
                 Shake(350, 0.006, true);
-                break;
-            case AbilityId.IonSpear:
-                Lance(m.X, m.Y, s.X2, s.Y2, color, s.Radius, 700);
-                for (var i = 0; i < 4; i++) Jagged(m.X, m.Y, s.X2, s.Y2, s.Radius, i % 2 == 0 ? color : Colors.White, 500 + i * 120);
-                Shake(250, 0.004, true);
                 break;
             case AbilityId.SiphonDart:
                 Lance(m.X, m.Y, s.X2, s.Y2, color, 9, 300);
@@ -228,17 +244,6 @@ public partial class BattleScreen
                 Lance(m.X, m.Y, s.X2, s.Y2, color, Math.Max(5, 18 - 3 * s.Echo), 650);
                 Fling(new Speck { Kind = SpeckKind.Flash, X = s.X2, Y = s.Y2, R = 26 - 3 * s.Echo, C = color, Life = 0.3 });
                 Ripple(s.X2, s.Y2, Math.Min(140, s.Radius * 1.4), color);
-                break;
-            case AbilityId.Resonator:
-                if (s.Echo == 0) Lance(m.X, m.Y, s.X2, s.Y2, color, 10, 350);
-                var (radius, power) = (s.Radius, 1 + s.Echo * 0.5);
-                Add(fxList, 750, (g, k) =>
-                {
-                    var a = (float)(1 - k);
-                    Draw.Disc(g, s.X2, s.Y2, radius * Math.Min(1, k * 2), color with { A = 0.22f * a * (float)power }, Zoom);
-                    for (var i = 0; i < 3; i++) Draw.Ring(g, s.X2, s.Y2, radius * Math.Clamp(k * 1.5 - i * 0.16, 0.02, 1.05), color with { A = a }, (7 - 2 * i) * power, Zoom);
-                });
-                Shake(200, 0.002 * power, true);
                 break;
         }
     }

@@ -78,7 +78,7 @@ public static class Hardpoints
         [HardpointRole.Market] = new(HardpointRole.Market, "Docks marchands", 600, 20, []),
         // Each engine lost slows its ship down.
         [HardpointRole.Engine] = new(HardpointRole.Engine, "Réacteur", 300, 9, []),
-        [HardpointRole.Arm] = new(HardpointRole.Arm, "Arme spéciale", 2000, 34, []),
+        [HardpointRole.Arm] = new(HardpointRole.Arm, "Atout de race", 2000, 34, []),
     };
 }
 

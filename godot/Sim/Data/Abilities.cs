@@ -14,7 +14,7 @@ public enum AbilityId
     // Not in the web version: the star lance's blow, the jammer's, the citadel's.
     StarLance, Jam, SiegeShield,
     Flares, Saturation, Charge,
-    AnvilGun, IonSpear, SiphonDart, RockThrower, Harpoon, Prism, Broodcast, Resonator,
+    AnvilGun, Aegis, SiphonDart, RockThrower, Harpoon, Prism, Mosquitoes, Wing,
 }
 
 /// <summary>What the player picks to use it: nothing, a spot on the map, or an enemy.</summary>
@@ -102,20 +102,20 @@ public static class Abilities
             "Pendant 6 s, il encaisse 30 % de dégâts en moins et ses chocs font 25 % de dégâts en plus.", 35, 6, AbilityTarget.Self, Red),
         [AbilityId.AnvilGun] = new(AbilityId.AnvilGun, "Canon Enclume",
             "Après 2,5 s de charge, un obus énorme frappe une seule cible : 3 600 dégâts.", 60, 0, AbilityTarget.Enemy, Red, Range: 1000),
-        [AbilityId.IonSpear] = new(AbilityId.IonSpear, "Lance ionique",
-            "Après 2,5 s de charge, un trait de 1 200 de long vide jusqu'à 4 500 de bouclier à tous les ennemis de la ligne et les paralyse 3 s.", 60, 0, AbilityTarget.Point, Blue, Range: 1200),
+        [AbilityId.Aegis] = new(AbilityId.Aegis, "Égide",
+            "Un bouclier géant couvre la flotte pendant 10 s : 75 % de dégâts en moins pour tous les alliés dessous.", 60, 10, AbilityTarget.Self, Blue, Radius: 420),
         [AbilityId.SiphonDart] = new(AbilityId.SiphonDart, "Dard siphon",
-            "Traverse les boucliers d'un vaisseau : 2 000 dégâts à la coque, dont la moitié répare le tireur.", 60, 0, AbilityTarget.Enemy, Green, Range: 850),
+            "Traverse les boucliers d'un vaisseau : 2 600 dégâts à la coque, dont la moitié répare le tireur.", 60, 0, AbilityTarget.Enemy, Green, Range: 850),
         [AbilityId.RockThrower] = new(AbilityId.RockThrower, "Catapulte à astéroïdes",
-            "Un rocher s'écrase après 2,8 s : 2 600 dégâts à tous les ennemis de la zone, 60 % de plus aux bâtiments.", 60, 0, AbilityTarget.Point, Gold, Range: 1300, Radius: 240),
+            "Un rocher s'écrase après 2,8 s : 2 300 dégâts à tous les ennemis de la zone, 60 % de plus aux bâtiments.", 60, 0, AbilityTarget.Point, Gold, Range: 1300, Radius: 240),
         [AbilityId.Harpoon] = new(AbilityId.Harpoon, "Harpon",
-            "2 800 dégâts à un vaisseau, puis le câble le tire vers le tireur pendant 6 s.", 60, 0, AbilityTarget.Enemy, Gold, Range: 950),
+            "3 200 dégâts à un vaisseau, puis le câble le tire vers le tireur pendant 6 s.", 60, 0, AbilityTarget.Enemy, Gold, Range: 950),
         [AbilityId.Prism] = new(AbilityId.Prism, "Prisme",
-            "Un rayon de 1 400 dégâts rebondit sur trois autres ennemis proches, 30 % plus faible à chaque fois.", 60, 0, AbilityTarget.Enemy, Blue, Range: 950),
-        [AbilityId.Broodcast] = new(AbilityId.Broodcast, "Ruche de flanc",
-            "Lâche 24 missiles vivants de 145 dégâts sur la cible et ses voisins. La défense antimissile peut les arrêter.", 60, 0, AbilityTarget.Enemy, Green, Range: 950),
-        [AbilityId.Resonator] = new(AbilityId.Resonator, "Canon à résonance",
-            "Trois ondes frappent la même zone : 800, 1 200 puis 1 800 dégâts. S'en éloigner à temps évite les dernières.", 60, 0, AbilityTarget.Point, Blue, Range: 1050, Radius: 190),
+            "Un rayon de 1 200 dégâts rebondit sur trois autres ennemis proches, 30 % plus faible à chaque fois.", 60, 0, AbilityTarget.Enemy, Blue, Range: 950),
+        [AbilityId.Mosquitoes] = new(AbilityId.Mosquitoes, "Nuée de moustiques",
+            "Une nuée s'acharne 14 s sur sa proie, 220 dégâts par seconde, puis passe à la suivante. Elle meurt avec sa ruche.", 60, 0, AbilityTarget.Enemy, Green, Range: 950),
+        [AbilityId.Wing] = new(AbilityId.Wing, "Escadre d'intercepteurs",
+            "Lâche 12 intercepteurs d'élite qui foncent sur l'ennemi pendant 30 s.", 60, 0, AbilityTarget.Self, Blue),
     };
 
     public const ulong AllMask = (1ul << 32) - 1;

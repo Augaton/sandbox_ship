@@ -523,6 +523,8 @@ public partial class BattleScreen : Node
             Worlds.SpawnShip(World, foe, ShipClass.Frigate, x + 1000, y + 130, Math.PI);
             foreach (var e in World.Entities) if (e.Kind != EntityKind.Structure && World.Entities.Get(e.ParentId)?.Kind != EntityKind.Structure) (e.Weapons, e.Hangar, e.Stance) = ([], null, Stance.Hold);
             AbilitySystem.UseAbility(World, ship, Arms.For(race)!.Value, new Aim(target.X, target.Y, target.Id));
+            foreach (var e in World.Entities) if (ArmSystem.OfWing(e)) (e.Race, e.CarrierId) = (race, null);
+            Movement.IssueMove(World, World.Entities.Where(ArmSystem.OfWing).Select(e => e.Id).ToArray(), target.X, target.Y, true);
         }
         CenterOn(1350, 880);
     }

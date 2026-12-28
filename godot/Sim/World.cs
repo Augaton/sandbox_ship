@@ -129,7 +129,7 @@ public sealed class Effects
 }
 
 // Siege: the citadel's siege shield, which only the base takes (structures and their parts).
-public enum ZoneKind { Command, Dome, Graft, Siege, Relay }
+public enum ZoneKind { Command, Dome, Graft, Siege, Relay, Aegis }
 
 /// <summary>Areas that help the units of a side and its allies inside them, rebuilt every step.</summary>
 public sealed record Zone(ZoneKind Kind, Side Side, double X, double Y, double R) : IPoint;
@@ -167,8 +167,6 @@ public sealed class Strike
     public AbilityId Arm;
     public int? Mount, Target;
     public int Echo;
-
-    public bool Line => Kind == StrikeKind.Beam || (Kind == StrikeKind.Arm && Arm == AbilityId.IonSpear);
 
     public bool Aimed => Kind == StrikeKind.Arm && Target is not null;
 }
