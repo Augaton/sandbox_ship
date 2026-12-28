@@ -200,20 +200,21 @@ public sealed partial class ModeStage : Control
     void Piece(ScenePiece p, float k, double t, int i)
     {
         if (!Assets.Has(p.Key)) return;
-        var tex = Assets.Frame(p.Key);
-        var size = tex.GetSize();
-        // A ship turns about the middle of its hull, not of the empty room around it.
-        var middle = p.Kind is PieceKind.Still || Assets.OpaqueBox(p.Key) is not { } box ? size / 2 : box.Position + (Vector2)box.Size / 2;
         // Whole pixels, or the sprite would shimmer.
         var lift = p.Kind == PieceKind.Ship ? (float)Math.Round(-2 + 2 * Math.Cos((t / 6 + i % 3 / 3.0) * Math.Tau)) : 0;
-        var color = p.Kind switch
+        if (p.Hull is var (race, cls))
         {
-            PieceKind.Wreck => new Color(0.3f, 0.3f, 0.32f),
-            PieceKind.Ghost => new Color(1, 1, 1, 0.5f),
-            _ => Colors.White,
-        };
-        picture.DrawSetTransform(At(p.X, p.Y) + new Vector2(0, lift), Mathf.DegToRad(p.Turn), new Vector2(p.Scale * k, p.Scale * k));
-        picture.DrawTextureRect(tex, new Rect2(-middle, size), false, color);
+            var unit = ModeScenes.Length(cls) * p.Scale * k / (2 * Ships.Defs[cls].Radius * Assets.ShipLook(race, cls).Layers[0].Size);
+            ShipArt.Draw(picture, race, cls, At(p.X, p.Y) + new Vector2(0, lift), unit, Mathf.DegToRad(p.Turn - 90), p.Kind != PieceKind.Wreck, p.Kind == PieceKind.Ghost ? 0.5f : 1, p.Kind == PieceKind.Wreck ? 0.32f : 1);
+            return;
+        }
+        var tex = Assets.Frame(p.Key);
+        var size = tex.GetSize();
+        picture.DrawSetTransform(At(p.X, p.Y), Mathf.DegToRad(p.Turn), new Vector2(p.Scale * k, p.Scale * k));
+        picture.DrawTextureRect(tex, new Rect2(-size / 2, size), false);
+        if (p.Station is not var (side, level) || Assets.StationLook(side, level) is not { } look) return;
+        var world = Assets.OpaqueSize(p.Key) * p.Scale * k / (2 * Station.Radius * look.Layers[0].Size);
+        ShipArt.Parts(picture, side, Station.Levels.Take(level).SelectMany(l => l.Hardpoints), At(p.X, p.Y), world, outward: true);
     }
 
     /// <summary>What lies under the ships.</summary>

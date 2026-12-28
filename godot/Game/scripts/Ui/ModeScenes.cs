@@ -16,7 +16,7 @@ public enum SceneInk { You, Foe, Wild, Order, Lane }
 public enum PieceKind { Ship, Still, Planet, Wreck, Ghost }
 
 /// <summary>A sprite of a scene: its middle, its turn in degrees clockwise from up, the size of its pixels; `Tint` picks a planet's color.</summary>
-public sealed record ScenePiece(string Key, float X, float Y, float Turn, float Scale, PieceKind Kind, int Tint = 0);
+public sealed record ScenePiece(string Key, float X, float Y, float Turn, float Scale, PieceKind Kind, int Tint = 0, (Faction Race, ShipClass Cls)? Hull = null, (Faction Race, int Level)? Station = null);
 
 /// <summary>
 /// What a mark draws from (X, Y): to (A, B) a lane, a dashed route with its arrow head, a dashed trail without,
@@ -114,8 +114,8 @@ public static class ModeScenes
     static ModeScene Siege() => new(
         [
             Base(You, 4, 170, 340, 1.5f), .. Platform(You, 430, 140, 90), .. Platform(You, 500, 340, 90), .. Platform(You, 430, 540, 90),
-            Ship(You, Frigate, 410, 250, 90), Ship(You, Frigate, 410, 440, 90), Ship(Foe, Dreadnought, 990, 250, 268),
-            Ship(Foe, Dreadnought, 990, 440, 272), Ship(Foe, Battlecruiser, 860, 345, 270), Ship(Foe, Artillery, 1190, 170, 262),
+            Ship(You, Frigate, 410, 250, 90), Ship(You, Frigate, 410, 440, 90), Ship(Foe, Dreadnought, 990, 225, 268),
+            Ship(Foe, Dreadnought, 990, 465, 272), Ship(Foe, Battlecruiser, 860, 345, 270), Ship(Foe, Artillery, 1190, 170, 262),
             Ship(Foe, Artillery, 1190, 530, 278), Ship(Foe, Frigate, 800, 190, 262), Ship(Foe, Frigate, 800, 500, 278),
             Ship(Foe, Fighter, 690, 270, 268), Ship(Foe, Fighter, 660, 330, 268), Ship(Foe, Fighter, 690, 420, 272),
             Ship(Foe, Carrier, 1200, 350, 270),
@@ -129,7 +129,7 @@ public static class ModeScenes
 
     static ModeScene Flagships() => new(
         [
-            Ship(You, Dreadnought, 400, 410, 72, 3), Ship(Foe, Dreadnought, 1010, 260, 252, 3), Ship(You, Frigate, 300, 240, 75),
+            Ship(You, Dreadnought, 400, 410, 72, 2.4f), Ship(Foe, Dreadnought, 1010, 260, 252, 2.4f), Ship(You, Frigate, 300, 240, 75),
             Ship(You, Frigate, 470, 600, 68), Ship(You, Bulwark, 590, 440, 72), Ship(You, Bulwark, 560, 250, 72), Ship(You, Fighter, 690, 360, 72),
             Ship(You, Fighter, 670, 500, 72), Ship(You, Support, 230, 470, 72), Ship(Foe, Frigate, 1205, 400, 255), Ship(Foe, Frigate, 930, 80, 248),
             Ship(Foe, Bulwark, 820, 240, 252), Ship(Foe, Bulwark, 850, 430, 252), Ship(Foe, Fighter, 740, 200, 252),
@@ -142,7 +142,7 @@ public static class ModeScenes
 
     static ModeScene Hunt() => new(
         [
-            Ship(Wild, Colossus, 700, 335, 80), Ship(You, Battlecruiser, 360, 612, 42), Ship(You, Frigate, 505, 612, 30),
+            Ship(Wild, Colossus, 700, 335, 80, 1.75f), Ship(You, Battlecruiser, 360, 612, 42), Ship(You, Frigate, 505, 612, 30),
             Ship(You, Frigate, 185, 560, 55), Ship(You, Bomber, 590, 570, 18), Ship(You, Bomber, 655, 612, 12), Ship(You, Fighter, 735, 565, 5),
             Ship(You, Fighter, 780, 600, 0), Ship(Foe, Battlecruiser, 1080, 90, 225), Ship(Foe, Frigate, 940, 70, 205),
             Ship(Foe, Frigate, 1180, 190, 240), Ship(Foe, Bomber, 850, 130, 195), Ship(Foe, Bomber, 990, 150, 212), Ship(Foe, Fighter, 770, 90, 185),
@@ -186,10 +186,10 @@ public static class ModeScenes
 
     static ModeScene Sandbox() => new(
         [
-            Ship(You, Titan, 150, 360, 0, 1.5f), Ship(You, Dreadnought, 330, 440, 0), Ship(You, Battlecruiser, 480, 460, 0),
+            Ship(You, Titan, 125, 350, 0, 1.4f), Ship(You, Dreadnought, 325, 460, 0), Ship(You, Battlecruiser, 480, 460, 0),
             Ship(You, Carrier, 630, 458, 0), Ship(You, Frigate, 745, 500, 0), Ship(You, Bomber, 820, 510, 0), Ship(You, Fighter, 885, 512, 0),
             Ship(Foe, Frigate, 745, 360, 180), Ship(Foe, Bomber, 820, 350, 180), Ship(Foe, Fighter, 885, 348, 180),
-            Ship(Foe, Battlecruiser, 480, 240, 180), Ship(Foe, Dreadnought, 330, 215, 180), Ship(Foe, Carrier, 630, 222, 180),
+            Ship(Foe, Battlecruiser, 480, 240, 180), Ship(Foe, Dreadnought, 325, 200, 180), Ship(Foe, Carrier, 630, 222, 180),
             Ghost(Wild, Dreadnought, 1130, 340, 0), Rock(1000, 130, 20, 2), Rock(1290, 590, 100, 2), Rock(1050, 620, 60, 1.5f),
         ],
         [
@@ -224,14 +224,16 @@ public static class ModeScenes
     static Faction Race(SceneInk side) => side switch { SceneInk.You => Faction.Nairan, SceneInk.Foe => Faction.Klaed, _ => Faction.Errant };
 
     static ScenePiece Ship(SceneInk side, ShipClass c, float x, float y, float turn, float scale = 2, PieceKind kind = PieceKind.Ship) =>
-        new(Assets.ShipLook(Race(side), c).Layers[0].Key, x, y, turn, scale, kind);
+        new(Assets.ShipLook(Race(side), c).Layers[0].Key, x, y, turn, scale, kind, Hull: (Race(side), c));
+
+    public static double Length(ShipClass c) => 1.5 * Ships.Defs[c].Radius + 12;
 
     static ScenePiece Wreck(SceneInk side, ShipClass c, float x, float y, float turn) => Ship(side, c, x, y, turn, kind: PieceKind.Wreck);
 
     static ScenePiece Ghost(SceneInk side, ShipClass c, float x, float y, float turn) => Ship(side, c, x, y, turn, kind: PieceKind.Ghost);
 
     static ScenePiece Base(SceneInk side, int level, float x, float y, float scale) =>
-        new(Assets.StationLook(Race(side), level)?.Layers[0].Key ?? "", x, y, 0, scale, PieceKind.Still);
+        new(Assets.StationLook(Race(side), level)?.Layers[0].Key ?? "", x, y, 0, scale, PieceKind.Still, Station: (Race(side), level));
 
     /// <summary>A platform at its top tier, its gun over it.</summary>
     static IEnumerable<ScenePiece> Platform(SceneInk side, float x, float y, float turn)
