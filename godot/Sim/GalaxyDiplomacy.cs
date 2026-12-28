@@ -92,11 +92,13 @@ public sealed class DealOffer
     public bool Counter;
     /// <summary>What a notice is about (Kind Notice).</summary>
     public NoticeKind Note;
+    public Bargain? Terms;
+    public int Id, Flow;
 }
 
 /// <summary>`From` offers `To` a deal; `Counter`, an AI's counter-offer to the one `To` proposed it; `Note`, what a notice is about.</summary>
 public sealed record DealOffered(Side From, Side To, DealKind Kind, double Amount, bool PerMinute, Side? Target = null, int? Planet = null,
-    TechId? Tech = null, bool Counter = false, NoticeKind Note = NoticeKind.Praise) : GalaxyEvent;
+    TechId? Tech = null, bool Counter = false, NoticeKind Note = NoticeKind.Praise, Bargain? Terms = null) : GalaxyEvent;
 /// <summary>`To` turned down what `From` offered: an AI says why, a player does not.</summary>
 public sealed record DealRefused(Side From, Side To, DealKind Kind, string Reason) : GalaxyEvent;
 public sealed record TruceSigned(Side A, Side B) : GalaxyEvent;
@@ -122,6 +124,7 @@ public sealed partial class Galaxy
 {
     public List<Truce> Truces = [];
     public List<DealOffer> Offers = [];
+    public int LastBargain;
     public List<Pact> Pacts = [];
     public List<Tribute> Tributes = [];
 }
@@ -318,7 +321,7 @@ public static partial class Galaxies
 
     /// <summary>Whether `from` may offer `to` this deal now, and if not, why.</summary>
     public static Result CanPropose(Galaxy g, Side from, Side to, DealKind kind, double amount = 0, bool perMinute = false,
-        Side? target = null, int? planet = null, TechId? tech = null, bool settled = false)
+        Side? target = null, int? planet = null, TechId? tech = null, bool settled = false, bool taking = false)
     {
         if (!Enum.IsDefined(kind) || Teammates(g, from, to) || !g.Factions.TryGetValue(from, out var a) || !g.Factions.TryGetValue(to, out var b))
             return Result.Fail("Aucun accord possible");
@@ -326,7 +329,7 @@ public static partial class Galaxies
         // Whatever its kind, an offer's sum is sent to its target as a price (GalaxySnapshotRead.Price), and a sum outside this makes the
         // target's replica unreadable: the player is dropped from the game until the offer lapses. A deal with no sum (a truce) carries 0.
         if (!double.IsFinite(amount) || amount < 0 || amount > MaxTribute) return Result.Fail("Montant invalide");
-        if (g.Offers.Exists(o => o.From == from && o.To == to && o.Kind == kind)) return Result.Fail("Offre déjà faite");
+        if (!taking && g.Offers.Exists(o => o.From == from && o.To == to && o.Kind == kind)) return Result.Fail("Offre déjà faite");
         switch (kind)
         {
             case DealKind.Truce:
@@ -448,7 +451,7 @@ public static partial class Galaxies
     public static Result AcceptDeal(Galaxy g, Side side, Side from, DealKind kind)
     {
         var offer = g.Offers.Find(o => o.From == from && o.To == side && o.Kind == kind);
-        if (offer is null) return Result.Fail("Aucune offre");
+        if (offer is null || kind == DealKind.Bargain) return Result.Fail("Aucune offre");
         // A warning answered without the credits to reassure stays open: the player may still find them in time.
         if (kind == DealKind.Notice && offer.Note == NoticeKind.Alarm && g.Factions[side].Credits < ReassureCost) return Result.Fail("Crédits insuffisants");
         g.Offers.Remove(offer);
@@ -469,6 +472,7 @@ public static partial class Galaxies
     /// <summary>`side` turns down the deal of this kind `from` offered it.</summary>
     public static void RefuseDeal(Galaxy g, Side side, Side from, DealKind kind)
     {
+        if (kind == DealKind.Bargain) return;
         if (g.Offers.Find(o => o.From == from && o.To == side && o.Kind == kind) is not { } offer) return;
         g.Offers.Remove(offer);
         Note(g, new DealRefused(from, side, kind, ""));
@@ -479,6 +483,7 @@ public static partial class Galaxies
     static void Turned(Galaxy g, DealOffer o)
     {
         if (o.Kind == DealKind.Ultimatum) Defied(g, o.From, o.To);
+        else if (o.Kind == DealKind.Bargain) Note(g, new BargainClosed(o.From, o.To, false));
         else if (o.Kind == DealKind.Help)
         {
             Trusts(g, o.From, o.To, -8, cause: TrustCause.Help);

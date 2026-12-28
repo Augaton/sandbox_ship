@@ -66,7 +66,7 @@ public static partial class GalaxySnapshot
     /// 17: no more terms in an offer nor in DealOffered (the bundle is gone), one weapon's charge in the viewer's ancient state;
     /// victory by control: whether it counts (the chart), who holds the galaxy and since when, the ControlChanged event.
     /// </summary>
-    public const ushort Version = 17;
+    public const ushort Version = 18;
     const uint Magic = 0x504E5347, ChartMagic = 0x54484347;
 
     /// <summary>What never changes in a campaign (see the layout above): sent once to each player, before its first snapshot.</summary>
@@ -107,7 +107,7 @@ public static partial class GalaxySnapshot
         TruceEnded, IncidentStarted, IncidentEnded, RuinsExplored, LanceFired, DealRefused, PactSigned, PactEnded, TributeSigned, TributeEnded,
         OccupationBegun, RallyCancelled, UltimatumEnded, PlanetCeded, HelpAnswered, AiSaid, PeaceOver, Concluded, PeaceDenounced, CourtshipBegun, Joined,
         GhostSpotted, GhostMissionDone, PlanetSabotaged, GhostRecalled, GhostSwept,
-        RuinsProbed, RuinsDug, DigLost, DigBeaten, StudyDone, AncientFired, DiploNews, FleetHeld, ControlChanged,
+        RuinsProbed, RuinsDug, DigLost, DigBeaten, StudyDone, AncientFired, DiploNews, FleetHeld, ControlChanged, BargainClosed,
     }
 
     /// <summary>
@@ -194,6 +194,10 @@ public static partial class GalaxySnapshot
             w.Write((byte)(o.Tech is TechId t ? (int)t + 1 : 0));
             w.Write(o.Counter);
             w.Write((byte)o.Note);
+            if (o.Terms is not { } terms) continue;
+            Commands.WriteBargain(w, terms);
+            w.Write7BitEncodedInt(o.Id);
+            w.Write7BitEncodedInt(o.Flow);
         }
         // The chronicle the viewer may read: what concerns it, and what all know of the others'
         // truces, alliances and joint wars. The latest ChronicleSent lines, counted from the end.
@@ -663,6 +667,7 @@ public static partial class GalaxySnapshot
         DiploNews n => n.A == viewer || n.B == viewer,
         FleetHeld h => Allies(g, h.Side, viewer) || Known(g, viewer, g.Planets[h.PlanetId], seen),
         DealOffered o => o.From == viewer || o.To == viewer,
+        BargainClosed c => c.From == viewer || c.To == viewer,
         UltimatumEnded u => u.From == viewer || u.To == viewer,
         HelpAnswered h => h.Asker == viewer || h.Helper == viewer,
         AiSaid s => s.To == viewer,
@@ -833,6 +838,13 @@ public static partial class GalaxySnapshot
                 w.Write((byte)(o.Tech is TechId tech ? (int)tech + 1 : 0));
                 w.Write(o.Counter);
                 w.Write((byte)o.Note);
+                if (o.Terms is { } terms) Commands.WriteBargain(w, terms);
+                break;
+            case BargainClosed c:
+                w.Write((byte)Tag.BargainClosed);
+                w.Write7BitEncodedInt(c.From.Id);
+                w.Write7BitEncodedInt(c.To.Id);
+                w.Write(c.Withdrawn);
                 break;
             case UltimatumEnded u:
                 w.Write((byte)Tag.UltimatumEnded);

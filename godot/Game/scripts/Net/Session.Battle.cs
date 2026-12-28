@@ -173,6 +173,7 @@ public sealed partial class Session
     {
         if (!watching || link is null) return;
         Viewing = side;
+        link.Screen?.ViewAs(side < 0 ? link.Side : new Side(side));
         Send(new Message.Spectate(side));
     }
 
