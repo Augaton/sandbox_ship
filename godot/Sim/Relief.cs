@@ -123,6 +123,39 @@ public static class Noise
         return top * (1 - fy) + bottom * fy;
     }
 
+    public struct Walk
+    {
+        int ix, iy, seed;
+        double a, b, c, d;
+        bool set;
+
+        public double At(double x, double y, int seed)
+        {
+            var (nx, ny) = ((int)Math.Floor(x), (int)Math.Floor(y));
+            if (!set || nx != ix || ny != iy || seed != this.seed)
+            {
+                (ix, iy, this.seed, set) = (nx, ny, seed, true);
+                (a, b, c, d) = (Cell(ix, iy, seed), Cell(ix + 1, iy, seed), Cell(ix, iy + 1, seed), Cell(ix + 1, iy + 1, seed));
+            }
+            var (fx, fy) = (x - ix, y - iy);
+            (fx, fy) = (fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy));
+            var top = a * (1 - fx) + b * fx;
+            var bottom = c * (1 - fx) + d * fx;
+            return top * (1 - fy) + bottom * fy;
+        }
+    }
+
+    public static double Fbm(double x, double y, int seed, Walk[] walks)
+    {
+        double v = 0, a = 0.5;
+        for (var i = 0; i < 4; i++)
+        {
+            v += a * walks[i].At(x, y, seed + i * 101);
+            (x, y, a) = (x * 2.03 + 17, y * 2.03 + 17, a * 0.5);
+        }
+        return v / 0.9375;
+    }
+
     /// <summary>Four octaves of it.</summary>
     public static double Fbm(double x, double y, int seed)
     {

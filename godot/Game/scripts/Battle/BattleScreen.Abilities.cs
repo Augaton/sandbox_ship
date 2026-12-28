@@ -835,7 +835,7 @@ public partial class BattleScreen
             for (var i = 0; i < v.Hull.Count; i++)
             {
                 var key = v.Look.Layers[i].Key;
-                v.Hull[i].Material = on ? fx.Cloak : Assets.Plate(key);
+                v.Hull[i].Material = on ? fx.Cloak : Coat(v.Hull[i], key, Steady(e));
                 // The ripple reads the texture as it is; the page's material finds the smooth drawing by itself.
                 if (v.Hull[i] is Sprite2D s) (s.Texture, s.TextureFilter) = on ? (Assets.Frame(key), Assets.Filter(key)) : (Assets.Plated(key), CanvasItem.TextureFilterEnum.ParentNode);
             }
