@@ -15,27 +15,29 @@ public partial class Vista : Control
         uniform float dawn = 0.0;
         uniform float drift = 0.0;
         uniform float bright = 1.0;
+        uniform float leave = 0.0;
         const float R = 2.5;
-        const vec2 MIDDLE = vec2(-0.1, 2.76);
+        const vec2 CENTRE = vec2(-0.1, 2.76);
         const vec2 WAY = vec2(0.196, -0.9806);
         float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
         void fragment() {
             vec2 p = (UV - 0.5) * vec2(aspect, 1.0);
-            vec2 q = p - MIDDLE;
+            vec2 middle = CENTRE + vec2(0.0, 0.42 * leave);
+            vec2 q = p - middle;
             float r = length(q);
             vec2 out_ = q / r;
             float along = dot(out_, WAY);
             float wide = 1.0 - along;
             float px = fwidth(p.y);
             float rise = mix(-0.09, 0.022, dawn);
-            vec2 sun = MIDDLE + WAY * (R + rise);
+            vec2 sun = middle + WAY * (R + rise);
             vec2 s = p - sun;
             float far = length(s);
             float clear_ = smoothstep(-0.012, 0.03, rise);
             float power = smoothstep(0.0, 1.0, dawn);
 
             float cover = max(aspect, 1.778);
-            vec2 sky = 0.5 + p / vec2(cover, cover / 1.778) * 0.95 + vec2(sin(drift * 0.025) * 0.022, cos(drift * 0.019) * 0.012 - 0.012);
+            vec2 sky = 0.5 + p / vec2(cover, cover / 1.778) * (0.95 - 0.07 * leave) + vec2(sin(drift * 0.025) * 0.022, cos(drift * 0.019) * 0.012 - 0.012 - 0.035 * leave);
             vec3 c = texture(nebula, sky).rgb;
             c = c * c * (0.62 + 0.2 * power) + c * 0.06;
             c *= 1.0 - 0.5 * power * exp(-far * 2.2);
@@ -89,7 +91,7 @@ public partial class Vista : Control
             c *= 1.0 - 0.3 * smoothstep(0.45, 1.15, length(p * vec2(0.85, 1.0)));
             c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14) * 1.12;
             c += (hash(UV * 971.0 + fract(TIME)) - 0.5) * 0.005;
-            COLOR = vec4(clamp(c * bright, 0.0, 1.0), 1.0);
+            COLOR = vec4(clamp(c * bright, 0.0, 1.0), COLOR.a);
         }
         """;
 
@@ -98,6 +100,7 @@ public partial class Vista : Control
     double drift;
 
     public float Dawn { set => look.SetShaderParameter("dawn", value); }
+    public float Leave { set => look.SetShaderParameter("leave", value); }
     public float Bright { set => look.SetShaderParameter("bright", value); }
 
     public override void _Ready()

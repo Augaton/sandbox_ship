@@ -5,12 +5,12 @@ namespace SandboxShip.Ui;
 
 public partial class Intro : CanvasLayer
 {
-    const double Dark = 0.7, In = 0.8, Out = 0.5, Gap = 0.3, Reveal = 1.6, Rest = 1.2, Leave = 0.9;
+    const double Dark = 0.7, In = 0.8, Out = 0.5, Gap = 0.3, Reveal = 1.6, Rest = 1.2, Leave = 1.8, Hold = 1.0;
     const float Wide = 2.39f, Title = 0.52f;
 
-    readonly TaskCompletionSource done = new();
+    readonly TaskCompletionSource done = new(), still = new();
     readonly List<Control> cards = [];
-    Control root = null!, title = null!;
+    Control root = null!, title = null!, night = null!;
     Vista vista = null!;
     Wordmark mark = null!;
     Label prompt = null!, status = null!, tagline = null!;
@@ -18,9 +18,10 @@ public partial class Intro : CanvasLayer
     ColorRect top = null!, bottom = null!;
     Tween? film, pulse;
     float unit = 1, matte;
-    bool loaded, passed, titled, named, over;
+    bool loaded, ready, passed, titled, named, over, open;
 
     public Task Done => done.Task;
+    public Task Still => still.Task;
 
     static bool Calm => Settings.Current.ReduceMotion;
 
@@ -31,7 +32,8 @@ public partial class Intro : CanvasLayer
         unit = Math.Max(0.6f, Math.Min(size.X / 1280, size.Y / 720));
         root = Full(new Control { Theme = UiTheme.Get(), MouseFilter = Control.MouseFilterEnum.Stop });
         AddChild(root);
-        root.AddChild(Full(new ColorRect { Color = Colors.Black, MouseFilter = Control.MouseFilterEnum.Ignore }));
+        night = Full(new ColorRect { Color = Colors.Black, MouseFilter = Control.MouseFilterEnum.Ignore });
+        root.AddChild(night);
         vista = Full(new Vista { Dawn = 0, Bright = 0 });
         root.AddChild(vista);
         top = new ColorRect { Color = Colors.Black, MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -255,6 +257,7 @@ public partial class Intro : CanvasLayer
         {
             named = true;
             Invite();
+            Pause();
         }));
         film.TweenInterval(Rest / 2);
         film.TweenCallback(Callable.From(() => Main.Instance.Snap("intro-titre", 1)));
@@ -277,7 +280,7 @@ public partial class Intro : CanvasLayer
         if (!named || over) return;
         pulse?.Kill();
         pulse = CreateTween();
-        if (!loaded)
+        if (!ready)
         {
             pulse.TweenProperty(status, "modulate:a", 1.0, 0.5);
             pulse.Parallel().TweenProperty(bar, "modulate:a", 1.0, 0.5);
@@ -298,18 +301,29 @@ public partial class Intro : CanvasLayer
     public void Loaded()
     {
         loaded = true;
+        Pause();
+    }
+
+    void Pause()
+    {
+        if (loaded && (named || passed)) still.TrySetResult();
+    }
+
+    public void Prepared()
+    {
+        ready = true;
         Invite();
         Settle();
     }
 
     public override void _Process(double delta)
     {
-        if (named && !loaded) bar.QueueRedraw();
+        if (named && !ready) bar.QueueRedraw();
     }
 
     public override void _Input(InputEvent e)
     {
-        if (over || e is not (InputEventKey { Pressed: true, Echo: false } or InputEventMouseButton { Pressed: true } or InputEventJoypadButton { Pressed: true })) return;
+        if (open || e is not (InputEventKey { Pressed: true, Echo: false } or InputEventMouseButton { Pressed: true } or InputEventJoypadButton { Pressed: true })) return;
         GetViewport().SetInputAsHandled();
         if (passed) return;
         passed = true;
@@ -321,25 +335,73 @@ public partial class Intro : CanvasLayer
             if (!loaded) ShowTitle(0.62f);
         }
         else Sfx.Play(Sound.Confirm);
+        Pause();
         Settle();
     }
 
     void Settle()
     {
-        if (over || !loaded || !passed) return;
+        if (over || !ready || !passed) return;
         over = true;
         pulse?.Kill();
         foreach (var part in new CanvasItem[] { prompt, status, bar }) CreateTween().TweenProperty(part, "modulate:a", 0.0, 0.2);
         done.TrySetResult();
     }
 
-    public void Lift()
+    public void Lift(Menu? menu)
     {
-        root.MouseFilter = Control.MouseFilterEnum.Ignore;
         film?.Kill();
         film = CreateTween();
-        film.TweenProperty(root, "modulate:a", 0.0, Leave).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
-        if (!Calm) film.Parallel().TweenProperty(mark, "scale", Vector2.One * 1.08f, Leave).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.In);
-        film.TweenCallback(Callable.From(QueueFree));
+        var goal = menu?.Arrive(Calm ? 0 : Hold);
+        if (Calm || goal is null)
+        {
+            Release();
+            film.TweenProperty(root, "modulate:a", 0.0, Hold).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+            film.TweenCallback(Callable.From(QueueFree));
+            return;
+        }
+        root.Resized -= Place;
+        var glides = titled;
+        var (shown, halo, strip) = (mark.Shown, mark.Halo, matte);
+        var from = new Rect2(mark.Position + mark.PivotOffset * (Vector2.One - mark.Scale), mark.Size * mark.Scale);
+        mark.Scale = Vector2.One;
+        mark.Shine = -1;
+        if (glides) goal.Visible = false;
+        film.SetParallel();
+        film.TweenCallback(Callable.From(Release)).SetDelay(Hold);
+        film.TweenProperty(tagline, "modulate:a", 0.0, 0.35);
+        film.TweenMethod(Callable.From<float>(Travel), 0f, 1f, Leave);
+        film.Chain().TweenCallback(Callable.From(() =>
+        {
+            if (IsInstanceValid(goal)) goal.Visible = true;
+            QueueFree();
+        }));
+
+        void Travel(float t)
+        {
+            if (strip > 0) Open(strip * (1 - Ease(t / 0.6f)));
+            vista.Leave = Ease(t);
+            night.Visible = false;
+            vista.Modulate = Colors.White with { A = 1 - Ease((t - 0.12f) / 0.7f) };
+            if (!glides || !IsInstanceValid(goal)) return;
+            var way = Ease(t / 0.8f);
+            var to = goal.GetGlobalRect();
+            mark.Sized(Mathf.Lerp(from.Size.X, to.Size.X, way));
+            mark.Position = from.Position.Lerp(to.Position, way);
+            mark.Shown = Mathf.Lerp(shown, 1, Ease(t * 3));
+            mark.Halo = halo * (1 - way);
+        }
+
+        static float Ease(float t)
+        {
+            t = Math.Clamp(t, 0, 1);
+            return t * t * t * (t * (t * 6 - 15) + 10);
+        }
+    }
+
+    void Release()
+    {
+        open = true;
+        root.MouseFilter = Control.MouseFilterEnum.Ignore;
     }
 }

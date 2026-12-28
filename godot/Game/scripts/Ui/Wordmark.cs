@@ -164,7 +164,23 @@ public partial class Wordmark : TextureRect
         return this;
     }
 
-    public float Shown { set => look.SetShaderParameter("shown", value); }
+    public float Shown
+    {
+        get;
+        set
+        {
+            field = value;
+            look.SetShaderParameter("shown", value);
+        }
+    } = 1;
     public float Shine { set => look.SetShaderParameter("shine", value); }
-    public float Halo { set => look.SetShaderParameter("halo", value); }
+    public float Halo
+    {
+        get;
+        set
+        {
+            field = value;
+            look.SetShaderParameter("halo", value);
+        }
+    }
 }

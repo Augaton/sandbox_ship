@@ -63,6 +63,7 @@ public partial class Menu : Node
     BattleScreen? demo;
     ColorRect curtain = null!;
     HBoxContainer caption = null!;
+    Wordmark? logo;
     bool nextRound;
     /// <summary>The scenes behind the choice of a mode: over the fight on that screen alone.</summary>
     ModeStage stage = null!;
@@ -401,6 +402,25 @@ public partial class Menu : Node
         if (i == 0) appearing.Kill();
     }
 
+    public Wordmark? Arrive(double delay)
+    {
+        Settle(first, 0);
+        if (screen != Screen.Home || logo is null) return null;
+        sliding?.Kill();
+        shift = glow = 0;
+        SetWidth(WidthOf(screen));
+        appearing?.Kill();
+        appearing = CreateTween().SetParallel().SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Sine);
+        var plate = logo.GetParent();
+        var i = 0;
+        foreach (var part in Parts(body, 0).Concat(Parts(footer, 2)).Append(caption))
+        {
+            part.Modulate = part.Modulate with { A = part == plate ? 1 : 0 };
+            if (part != plate) appearing.TweenProperty(part, "modulate:a", 1.0, 0.45).SetDelay(delay + i++ * 0.07);
+        }
+        return logo;
+    }
+
     /// <summary>The children of a container, those of its columns, grids and panes taken one by one, two levels down.</summary>
     static IEnumerable<Control> Parts(Control container, int depth)
     {
@@ -433,6 +453,7 @@ public partial class Menu : Node
         options = null;
         (mapPlate, seatList, ruleList, chatRoom) = (null, null, null, null);
         homeHint = null;
+        logo = null;
         // The home screen spaces its parts its own way; every screen starts from here.
         Dress(screen == Screen.Lobby);
         switch (screen)
@@ -636,7 +657,7 @@ public partial class Menu : Node
         var column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", 0);
         body.AddChild(column);
-        var logo = new Wordmark().Sized(362);
+        logo = new Wordmark().Sized(362);
         logo.Position = new Vector2(-logo.InkLeft(362), 0);
         var plate = new Control { CustomMinimumSize = new Vector2(345, logo.Size.Y), MouseFilter = Control.MouseFilterEnum.Ignore };
         plate.AddChild(logo);

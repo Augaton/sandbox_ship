@@ -130,9 +130,14 @@ public partial class Loading : CanvasLayer
     }
 
     /// <summary>Fades the screen out over the new one.</summary>
-    public void Reveal()
+    public void Reveal(bool atOnce = false)
     {
         fade?.Kill();
+        if (atOnce)
+        {
+            Visible = false;
+            return;
+        }
         fade = CreateTween();
         fade.TweenProperty(root, "modulate:a", 0.0, FadeOut);
         fade.TweenCallback(Callable.From(() => Visible = false));
