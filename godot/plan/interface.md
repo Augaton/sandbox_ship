@@ -707,6 +707,11 @@ HUD, menus, écrans, codex, didacticiels, ergonomie, réglages graphiques, fonds
   - Vu à l'écran en 1280 × 720, 1280 × 800 (anglais) et 1600 × 900. Pas vérifié : fluidité sur une vraie carte graphique.
 - Panneau de sélection replié (2026-12-28, demande « avoir surtout quelque chose de pratique pour le joueur ») : pour ses propres vaisseaux, seulement le nom ou les classes, les jauges, l'état, les compétences et les ordres. « Plus de détails » montre le reste (rang, pièces, doctrine) ; le choix est gardé (`Settings.SelectionDetails`). Une doctrine à choisir garde son bouton.
   - Une compétence visée part sous le curseur à la deuxième pression de sa touche (Alt + chiffre, ou E) ; un deuxième clic sur sa tuile annule la visée.
+- Scènes du choix du mode (2026-12-28, capture d'Augaton, « ils sont tous un peu uncanny »). Dessin seulement.
+  - Cause : `ModeStage` posait la coque seule, sans tourelles ni hangar, et la dimensionnait en pixels de son image ; les coques militaires en ont environ deux fois plus que les anciennes, d'où des vaisseaux trop gros, empilés et troués.
+  - `ShipArt` dessine maintenant ces vaisseaux avec leurs pièces, et les stations avec les leurs. Leur longueur vient du rayon de la classe (`ModeScenes.Length`), plus de l'image.
+  - Peaufinage : flammes et lueurs des moteurs, ombres portées, tirs avec éclair au départ et à l'impact, braises sur les épaves, léger balancement (immobile avec « Réduire les animations »), vaisseaux replacés pour ne plus se toucher. Environ 0,8 ms de processeur par dessin, 20 fois par seconde.
+  - Sur la coque, un emplacement vide est un capot blindé et un hangar des portes fermées (`Yard.Socket`) : plus de trou noir vu de loin, dans les icônes ou une fois la pièce détruite.
 - Interface de bataille allégée (2026-12-28, demande « rend le menu en jeu simple, efficace »).
   - Rien de sélectionné : pas de cadre (il ne reste que les groupes, s'il y en a). Files de production vides : rien n'est affiché. Titres « Radar » et « Capacités » retirés.
   - Un clic sur sa station ouvre la production, et la referme quand on la quitte (`Hud.FollowStation`) , même après un changement d'onglet. Ouverte à la main, elle reste ouverte.

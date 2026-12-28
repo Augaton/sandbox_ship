@@ -144,12 +144,21 @@ public static partial class Warships
             {
                 var pad = S.Rise(S.Box(x, y - r * 1.25, y + r * 1.25, r * 1.15, r * 0.25), top + r * 0.12, r * 0.15, Metal.Steel, 1.05);
                 S.Rim(pad, U, 0.8 * U, 0.5 * U);
-                S.Sink(S.Box(x, y - r, y + r, r * 0.85), r * 0.5, Metal.Void);
+                S.Sink(S.Box(x, y - r, y + r, r * 0.85), r * 0.3, Metal.Dark);
+                foreach (var side in new[] { -1.0, 1.0 })
+                {
+                    var door = S.Rise(S.Box(x, y + side * r * 0.47 - r * 0.42, y + side * r * 0.47 + r * 0.42, r * 0.74, r * 0.06), top, r * 0.08, Metal.Steel, 0.8);
+                    S.Rim(door, U, 0.7 * U, 0.5 * U);
+                    foreach (var k in new[] { -0.18, 0.12 }) S.Sink(S.Box(x, y + r * (side * 0.47 + k), y + r * (side * 0.47 + k) + 0.9 * U, r * 0.56), 0.8 * U);
+                    foreach (var dx in new[] { -0.62, 0.62 }) S.Light(S.Disc(x + dx * r, y + side * r * 0.78, 0.8 * U), Metal.Lamp, 1.1);
+                }
                 return;
             }
-            var ring = S.Rise(S.Disc(x, y, r * 1.22), top + r * 0.14, r * 0.18, Metal.Steel, 0.95);
-            S.Rim(ring, r * 0.2, 0.8 * U, 0.5 * U);
-            S.Sink(S.Disc(x, y, r * 0.86), r * 0.25, Metal.Dark);
+            var ring = S.Rise(S.Disc(x, y, r * 1.1), top + r * 0.1, r * 0.14, Metal.Steel, 0.92);
+            S.Rim(ring, r * 0.12, 0.7 * U, 0.4 * U);
+            var cover = S.Rise(S.Box(x, y - r * 0.66, y + r * 0.66, r * 0.6, r * 0.22), top + r * 0.22, r * 0.1, Metal.Steel, 0.98);
+            S.Rim(cover, 1.2 * U, 0.6 * U, 0.4 * U);
+            foreach (var k in new[] { -0.3, 0.0, 0.3 }) S.Sink(S.Box(x, y + r * k - 0.4 * U, y + r * k + 0.4 * U, r * 0.42), 0.6 * U);
         }
 
         public virtual void Sponson(double x, double y, double r, double h)
