@@ -21,7 +21,7 @@ public static class Cosmos
         [BackdropPalette.Aubergine] = new(new("#090512"), new("#241234"), new("#6a2458"), new("#ff86a0"), new("#33307c"), new("#ffb0d0")),
     };
 
-    public const string Noise = """
+    const string Noise = """
         uniform int seed = 1;
         float cell(ivec2 p, int per, int s) {
             p = ((p % per) + per) % per;
@@ -259,7 +259,7 @@ public static class Cosmos
 
     public static CanvasItem.TextureFilterEnum Filter => Assets.SmoothNow ? CanvasItem.TextureFilterEnum.Linear : CanvasItem.TextureFilterEnum.Nearest;
 
-    public static SubViewport Baked(ShaderMaterial m, int side = Tile)
+    static SubViewport Baked(ShaderMaterial m, int side = Tile)
     {
         var view = new SubViewport { Size = new Vector2I(side, side), Disable3D = true, TransparentBg = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Once };
         view.AddChild(new ColorRect { Size = new Vector2(side, side), Material = m });

@@ -5,7 +5,7 @@ namespace SandboxShip.Ui;
 
 public partial class Intro : CanvasLayer
 {
-    const double Dark = 0.7, In = 0.8, Out = 0.5, Gap = 0.3, Reveal = 1.6, Rest = 1.2, Leave = 0.9, Lead = 0.6;
+    const double Dark = 0.7, In = 0.8, Out = 0.5, Gap = 0.3, Reveal = 1.6, Rest = 1.2, Leave = 0.9;
     const float Wide = 2.39f, Title = 0.52f;
 
     readonly TaskCompletionSource done = new();
@@ -98,10 +98,6 @@ public partial class Intro : CanvasLayer
         }
         film.Parallel().TweenMethod(Callable.From<float>(v => vista.Dawn = v), 0f, 0.62f, at).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.In);
         film.TweenCallback(Callable.From(() => ShowTitle(0.62f)));
-        GetTree().CreateTimer(at - Lead).Timeout += () =>
-        {
-            if (!over && IsInsideTree()) vista.Launch();
-        };
     }
 
     readonly List<double> holds = [];

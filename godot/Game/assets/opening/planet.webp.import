@@ -2,21 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://din582xr3xc2q"
-path="res://.godot/imported/fighter-light.webp-dbd388193430b382fada1c379f341388.ctex"
+uid="uid://v20gxsm8hxqk"
+path.bptc="res://.godot/imported/planet.webp-821d2678913cb1fbd705eb8801c15f25.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
-source_file="res://assets/fleet/fighter-light.webp"
-dest_files=["res://.godot/imported/fighter-light.webp-dbd388193430b382fada1c379f341388.ctex"]
+source_file="res://assets/opening/planet.webp"
+dest_files=["res://.godot/imported/planet.webp-821d2678913cb1fbd705eb8801c15f25.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
@@ -31,10 +32,10 @@ process/channel_remap/red=0
 process/channel_remap/green=1
 process/channel_remap/blue=2
 process/channel_remap/alpha=3
-process/fix_alpha_border=true
+process/fix_alpha_border=false
 process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
