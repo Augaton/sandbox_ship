@@ -127,7 +127,7 @@ public sealed class Effects
 }
 
 // Siege: the citadel's siege shield, which only the base takes (structures and their parts).
-public enum ZoneKind { Command, Dome, Graft, Siege }
+public enum ZoneKind { Command, Dome, Graft, Siege, Relay }
 
 /// <summary>Areas that help the units of a side and its allies inside them, rebuilt every step.</summary>
 public sealed record Zone(ZoneKind Kind, Side Side, double X, double Y, double R) : IPoint;

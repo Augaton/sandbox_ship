@@ -25,6 +25,7 @@ public sealed record PlanetDefense
     public int Mines { get; set; }
     public int RepairDock { get; set; }
     public int IonCannon { get; set; }
+    public int Landmark { get; set; }
     /// <summary>Level of the platforms, 1 to 3.</summary>
     public int PlatformTier { get; set; } = 1;
 
@@ -150,6 +151,7 @@ public static class Battle
         }
         if (defense.RepairDock > 0) SpawnStructure(w, defender.Side, BuildableType.RepairDock, home.X - 260, home.Y + 260);
         if (defense.IonCannon > 0) SpawnStructure(w, defender.Side, BuildableType.IonCannon, home.X - 260, home.Y - 260);
+        if (defense.Landmark > 0 && Factions.Trait(RaceOf(w, defender.Side)).Building is BuildableType own) SpawnStructure(w, defender.Side, own, home.X + (own == BuildableType.Wall ? 540 : 240), home.Y + (own == BuildableType.Wall ? 0 : -260));
         PlaceShips(w, defender, home.X + 550, home.Y, 0);
         PlaceShips(w, attacker, Width - 500, home.Y, Math.PI);
         if (nebula) Terrains.PlanetNebula(w, home, new Point(Width - 500, home.Y));
@@ -245,6 +247,7 @@ public static class Battle
             if (e.Type == "mine") left.Mines++;
             if (e.Type == "repairDock") left.RepairDock++;
             if (e.Type == "ionCannon") left.IonCannon++;
+            if (e.Type is "wall" or "spire" or "relay") left.Landmark = 1;
         }
         return left;
     }

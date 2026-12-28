@@ -163,7 +163,7 @@ public static partial class Movement
         var stop = Combat.StopRange(e, t);
         if (kites) stop = Math.Max(stop, safe + KiteRoom - t.Radius);
         // A carrier fights with its craft, not its flak: it keeps back while they fight for it.
-        if (e.Cls == ShipClass.Carrier) stop = Math.Max(stop, CarrierStandoff);
+        if (e.Cls is ShipClass.Carrier or ShipClass.Brood) stop = Math.Max(stop, CarrierStandoff);
         if (kites && dist < safe && dist > 0)
         {
             var away = (safe + hit) / 2;

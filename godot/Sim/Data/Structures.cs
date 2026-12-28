@@ -9,6 +9,7 @@ public enum BuildableType
     Platform, Mine, Outpost, RepairDock, IonCannon,
     // Not in the web version: research needs one; the endgame weapon.
     Lab, StarLance,
+    Wall, Spire, Relay,
 }
 
 public sealed record Squadron(ShipClass Cls, int Size);
@@ -58,7 +59,8 @@ public sealed record BuildableDef(
     // Levels 2 and 3, bought one after the other.
     IReadOnlyList<TierDef>? Tiers = null,
     // An ability of its own, charging from the moment it is built.
-    AbilityId? Ability = null);
+    AbilityId? Ability = null,
+    Faction? Race = null);
 
 public static class Hardpoints
 {
@@ -142,6 +144,7 @@ public static class Buildables
     /// <summary>...and no enemy ship or gun this close.</summary>
     public const double DangerRange = 600;
     public const int MaxQueue = 8;
+    public const double RelayRadius = 600, RelayPace = 1.5;
     /// <summary>A station's lost parts come back on their own: seconds to rebuild one, once left alone this long.</summary>
     public const double RebuildTime = 90;
     public const double RebuildQuiet = 20;
@@ -155,6 +158,17 @@ public static class Buildables
     public const double OutpostSpacing = 1500;
 
     public static readonly IReadOnlyList<BuildableType> All = Enum.GetValues<BuildableType>();
+
+    public static double Reach(Faction race, BuildableType type)
+    {
+        var def = Defs[type];
+        if (type == BuildableType.Relay) return RelayRadius;
+        if (def.Zone is double zone) return zone;
+        if (def.Repair is { } repair) return repair.Range;
+        return Weapons.MaxRange(def.Weapons) * Factions.Trait(race).Range;
+    }
+
+    public static bool Builds(Faction race, BuildableType type) => Defs[type].Race is not Faction only || only == race;
 
     /// <summary>The ion cannon's bolt: it tears down shields, three times its damage.</summary>
     static readonly WeaponDef IonBolt = new(WeaponKind.Ray, 900, 90, 5, 1200, Mult: new SizeMult(Small: 0.1, Medium: 0.8), ShieldMult: 3);
@@ -220,5 +234,13 @@ public static class Buildables
         // striking anywhere on the map every four minutes. Bring it down to stop it.
         [BuildableType.StarLance] = new(BuildableType.StarLance, "Lance stellaire", Hull: 8000, Shield: 3000, ShieldRegen: 15, Radius: 52,
             Cost: 50000, BuildTime: 300, MinStationLevel: Station.SiegeLevel, Weapons: [], Ability: AbilityId.StarLance),
+        [BuildableType.Wall] = new(BuildableType.Wall, "Mur-rempart", Hull: 2600, Shield: 600, ShieldRegen: 8, Radius: 34,
+            Cost: 750, BuildTime: 28, MinStationLevel: 1, Weapons: [], NearMines: true,
+            Tiers: [new(1500, 45, 4800, 1000, MinStationLevel: 2)], Ability: AbilityId.Taunt, Race: Faction.Orghast),
+        [BuildableType.Spire] = new(BuildableType.Spire, "Aiguille de cristal", Hull: 1100, Shield: 500, ShieldRegen: 6, Radius: 26,
+            Cost: 1300, BuildTime: 32, MinStationLevel: 2, Weapons: [Weapons.Beam with { Range = 700, Damage = 26 }],
+            Tiers: [new(2400, 55, 1600, 750, [Weapons.Beam with { Range = 800, Damage = 40 }], MinStationLevel: 3)], Race: Faction.Aelith),
+        [BuildableType.Relay] = new(BuildableType.Relay, "Relais", Hull: 1200, Shield: 500, ShieldRegen: 6, Radius: 28,
+            Cost: 900, BuildTime: 28, MinStationLevel: 1, Weapons: [Weapons.Flak], NearMines: true, Race: Faction.Mekhane),
     };
 }

@@ -58,7 +58,7 @@ public class LobbyTests
         var lobby = Full(LobbyMode.Skirmish);
         Assert.Equal(lobby.Seats.Count, lobby.Seats.Select(s => s.Color).Distinct().Count());
         // Two of each race: the first of each wears its race's color.
-        Assert.Equal(Factions.All.Select(f => Factions.Defs[f].Color), lobby.Seats.Take(3).Select(s => s.Color));
+        Assert.Equal(Factions.All.Take(3).Select(f => Factions.Defs[f].Color), lobby.Seats.Take(3).Select(s => s.Color));
         Assert.False(lobby.SetColor(lobby.Seats[1], lobby.Seats[0].Color));
         Assert.False(lobby.SetColor(lobby.Seats[1], Factions.Defs[Faction.Errant].Color));
         // The Nairan seat turns Nautolan: green is taken, it keeps blue; once green is free, a seat that turns Nautolan in blue takes it.
@@ -69,6 +69,7 @@ public class LobbyTests
         lobby.SetRace(lobby.Seats[1], Faction.Nautolan);
         Assert.Equal(Factions.Defs[Faction.Nautolan].Color, lobby.Seats[1].Color);
         // A seat in a player color keeps it whatever its race.
+        Assert.True(lobby.SetColor(lobby.Seats[3], Factions.PlayerColors[^1]));
         var violet = lobby.Seats[3].Color;
         lobby.SetRace(lobby.Seats[3], Faction.Nairan);
         Assert.Equal(violet, lobby.Seats[3].Color);

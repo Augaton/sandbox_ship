@@ -1209,6 +1209,7 @@ public partial class BattleScreen
         {
             var e = World.Entities.Get(id);
             if (e?.Hero is HeroId h && h.Role == HeroRole.Admiral) Draw.Ring(g, e.X, e.Y, Abilities.CommandRadius, amber with { A = 0.3f }, 1.5 / z, z);
+            if (e is { Type: "relay", Build: >= 1 }) Draw.Ring(g, e.X, e.Y, Buildables.RelayRadius, amber with { A = 0.3f }, 1.5 / z, z);
         }
         var station = Worlds.StationOf(World, player);
         var ghost = ctl.PlacementGhost();

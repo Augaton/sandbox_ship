@@ -45,7 +45,7 @@ public class AiLevelsBalanceTests(ITestOutputHelper output)
         var pairings = new[] { (Difficulty.Hard, Difficulty.Normal), (Difficulty.Normal, Difficulty.Easy), (Difficulty.Hard, Difficulty.Easy) }
             .Where(p => Environment.GetEnvironmentVariable("PAIRING") is not { } only || only == $"{p.Item1}-{p.Item2}").ToArray();
         var (one, two) = (Lobby.SideOf(0), Lobby.SideOf(1));
-        var games = (from p in pairings from race in Factions.All from g in Enumerable.Range(0, Seeds * 2) select (p.Item1, p.Item2, race, g)).AsParallel().AsOrdered().Select(x =>
+        var games = (from p in pairings from race in Factions.Founders from g in Enumerable.Range(0, Seeds * 2) select (p.Item1, p.Item2, race, g)).AsParallel().AsOrdered().Select(x =>
         {
             var (high, low, race, g) = x;
             var (first, second) = g % 2 == 0 ? (high, low) : (low, high);
@@ -56,7 +56,7 @@ public class AiLevelsBalanceTests(ITestOutputHelper output)
         foreach (var (high, low) in pairings)
         {
             var mine = games.Where(g => g.High == high && g.Low == low).ToList();
-            var byRace = string.Join(", ", Factions.All.Select(r => $"{r} {mine.Count(g => g.Race == r && g.Won == high)} / {mine.Count(g => g.Race == r)}"));
+            var byRace = string.Join(", ", Factions.Founders.Select(r => $"{r} {mine.Count(g => g.Race == r && g.Won == high)} / {mine.Count(g => g.Race == r)}"));
             var lengths = mine.Select(g => g.Minutes).Order().ToList();
             output.WriteLine($"{high} contre {low} : {mine.Count(g => g.Won == high)} / {mine.Count} ({Js.Round(100.0 * mine.Count(g => g.Won == high) / mine.Count)} %), {mine.Count(g => g.Won is null)} nuls ; {byRace} ; durée médiane {Js.Round(lengths[lengths.Count / 2])} min");
         }

@@ -73,6 +73,8 @@ public static class Assets
     public static string Planet { get; private set; } = "";
 
     static bool loaded;
+    static readonly HashSet<Faction> wanted = [], made = [];
+    static Task forge = Task.CompletedTask;
 
     /// <summary>Share of the loading done, 0 to 1, for the loading screen.</summary>
     public static double Progress { get; private set; }
@@ -87,46 +89,10 @@ public static class Assets
         loaded = true;
         var tree = (SceneTree)Engine.GetMainLoop();
         async Task NextFrame() => await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-        // The neutral Errants too, every class of theirs: they have no pack.
-        var jobs = Enum.GetValues<Faction>().SelectMany(f => ShipForge.Classes(f).Select(c => (F: f, C: c))).ToArray();
-        if (Military) jobs = [.. jobs.Where(j => !Warships.Has(j.F, j.C))];
-        var hulls = Military ? Factions.All.SelectMany(f => Warships.Classes(f).Select(c => (F: f, C: c))).ToArray() : [];
-        var laid = new (Warship Ship, byte[] Flames)[hulls.Length];
-        var forged = new ShipForge.Sprites?[jobs.Length];
-        // Stations, parts and buildings too, in the same batch.
-        var works = StructureWorks();
+        var batch = new Batch(tree, Factions.Founders.Append(Faction.Errant));
         // The battle's fire and smoke too (Sim/FxFrames.cs).
         var fire = Task.Run(() => FxFrames.Sheet(Smooth));
         var globe = Task.Run(() => Smooth ? Globe.Map() : []);
-        var built = new ShipForge.Built?[works.Count];
-        var total = jobs.Length + works.Count + hulls.Length;
-        var done = 0;
-        var quitting = false;
-        var forging = Task.Run(() => Parallel.For(0, total, (i, loop) =>
-        {
-            if (Volatile.Read(ref quitting))
-            {
-                loop.Stop();
-                return;
-            }
-            if (i < jobs.Length) forged[i] = ShipForge.Forge(jobs[i].C, jobs[i].F);
-            else if (i < jobs.Length + works.Count) built[i - jobs.Length] = works[i - jobs.Length].Make();
-            else
-            {
-                var (f, c) = hulls[i - jobs.Length - works.Count];
-                var ship = Warships.Build(f, c);
-                laid[i - jobs.Length - works.Count] = (ship, Warships.Flames(ship, f, JetFrames));
-            }
-            Interlocked.Increment(ref done);
-        }));
-        // Quitting while it forges: it makes engine images, so it ends before the engine does, or
-        // those made too late are reported leaked.
-        void StopForge()
-        {
-            Volatile.Write(ref quitting, true);
-            forging.Wait();
-        }
-        tree.Root.TreeExiting += StopForge;
         var root = JsonDocument.Parse(Godot.FileAccess.GetFileAsString("res://assets/looks.json")).RootElement;
         var sprites = root.GetProperty("sprites").EnumerateObject().ToList();
         for (var i = 0; i < sprites.Count; i++)
@@ -140,7 +106,7 @@ public static class Assets
             strips[s.Name] = new Strip(tex, s.Value.GetProperty("frameW").GetInt32(), s.Value.GetProperty("frameH").GetInt32(), s.Value.GetProperty("frames").GetInt32());
             pixels[s.Name] = img;
             if (i % 16 != 15) continue;
-            Progress = 0.3 * i / sprites.Count + 0.6 * done / total;
+            Progress = 0.3 * i / sprites.Count + 0.6 * batch.Share;
             await NextFrame();
         }
         foreach (var f in root.GetProperty("ships").EnumerateObject())
@@ -159,19 +125,106 @@ public static class Assets
         Asteroids = root.GetProperty("asteroids").EnumerateArray().Select(a => a.GetString()!).ToList();
         Planet = root.GetProperty("planet").GetString()!;
         MakeEffects();
-        while (!forging.IsCompleted)
+        while (!batch.Work.IsCompleted)
         {
-            Progress = 0.3 + 0.6 * done / total;
+            Progress = 0.3 + 0.6 * batch.Share;
             await NextFrame();
         }
-        await forging;
-        tree.Root.TreeExiting -= StopForge;
         SpriteBatch.Load(await fire);
         if (Smooth) PlanetView.Load(await globe);
+        await Register(batch, NextFrame, first: true);
+        Progress = 1;
+    }
+
+    sealed class Batch
+    {
+        public readonly Faction[] Races;
+        public readonly (Faction F, ShipClass C)[] Jobs, Hulls;
+        public readonly List<Work> Works;
+        public readonly ShipForge.Sprites?[] Forged;
+        public readonly (Warship Ship, byte[] Flames)[] Laid;
+        public readonly ShipForge.Built?[] Built;
+        public readonly Task Work;
+        readonly SceneTree tree;
+        readonly int total;
+        int done;
+        bool quitting;
+
+        public Batch(SceneTree tree, IEnumerable<Faction> races)
+        {
+            this.tree = tree;
+            Races = [.. races];
+            Jobs = [.. Races.SelectMany(f => ShipForge.Classes(f).Where(c => !Laying(f, c)).Select(c => (f, c)))];
+            Hulls = [.. Races.SelectMany(f => Ships.All.Where(c => Laying(f, c)).Select(c => (f, c)))];
+            Works = StructureWorks(Races);
+            Forged = new ShipForge.Sprites?[Jobs.Length];
+            Laid = new (Warship, byte[])[Hulls.Length];
+            Built = new ShipForge.Built?[Works.Count];
+            total = Jobs.Length + Works.Count + Hulls.Length;
+            Work = Task.Run(() => Parallel.For(0, total, (i, loop) =>
+            {
+                if (Volatile.Read(ref quitting))
+                {
+                    loop.Stop();
+                    return;
+                }
+                if (i < Jobs.Length) Forged[i] = ShipForge.Forge(Jobs[i].C, Jobs[i].F);
+                else if (i < Jobs.Length + Works.Count) Built[i - Jobs.Length] = Works[i - Jobs.Length].Make();
+                else
+                {
+                    var (f, c) = Hulls[i - Jobs.Length - Works.Count];
+                    var ship = Warships.Build(f, c);
+                    Laid[i - Jobs.Length - Works.Count] = (ship, Warships.Flames(ship, f, JetFrames));
+                }
+                Interlocked.Increment(ref done);
+            }));
+            tree.Root.TreeExiting += Stop;
+        }
+
+        public double Share => (double)done / total;
+
+        void Stop()
+        {
+            Volatile.Write(ref quitting, true);
+            Work.Wait();
+        }
+
+        public void Release() => tree.Root.TreeExiting -= Stop;
+    }
+
+    static bool Laying(Faction f, ShipClass c) => (Military || f > Faction.Errant) && Warships.Has(f, c);
+
+    public static bool Ready(Faction race) => made.Contains(race);
+
+    public static Task Need(IEnumerable<Faction> races)
+    {
+        var missing = races.Where(f => Factions.Defs.ContainsKey(f) && wanted.Add(f)).ToArray();
+        if (missing.Length > 0) forge = More(forge, missing);
+        return forge;
+    }
+
+    static async Task More(Task before, Faction[] races)
+    {
+        var tree = (SceneTree)Engine.GetMainLoop();
+        async Task NextFrame() => await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        await before;
+        while (!loaded || Progress < 1) await NextFrame();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var batch = new Batch(tree, races);
+        while (!batch.Work.IsCompleted) await NextFrame();
+        await Register(batch, NextFrame, first: false);
+        if (Core.Dev.Measure || Core.Dev.Start == "stress") GD.Print($"races: {string.Join(", ", races)} in {clock.ElapsedMilliseconds} ms");
+    }
+
+    static async Task Register(Batch batch, Func<Task> nextFrame, bool first)
+    {
+        await batch.Work;
+        batch.Release();
+        var (jobs, hulls, works, forged, laid, built) = (batch.Jobs, batch.Hulls, batch.Works, batch.Forged, batch.Laid, batch.Built);
         // Textures are made here, on the main thread; they replace the packs' looks of those classes.
         for (var i = 0; i < jobs.Length; i++) Forged(jobs[i].F, jobs[i].C, forged[i]);
         for (var i = 0; i < hulls.Length; i++) Launched(hulls[i].F, hulls[i].C, laid[i].Ship, laid[i].Flames);
-        foreach (var f in Enum.GetValues<Faction>())
+        foreach (var f in batch.Races)
         {
             var key = $"gen-{f.ToString().ToLowerInvariant()}-starlance";
             var img = ShipForge.ForgeLance(f);
@@ -186,33 +239,51 @@ public static class Assets
         }
         foreach (var key in strips.Keys) OpaqueSize(key);
         StructureLooks(works, built);
-        await HullFields(NextFrame);
+        await HullFields(nextFrame);
         Flames();
-        await Reliefs(NextFrame);
+        await Reliefs(nextFrame);
         foreach (var ((f, _), look) in ships) if (f != Faction.Errant) Icon(look, f);
         // Drawn in each race's own colors: none of these takes a side's.
         foreach (var look in stations.Values.Concat(buildings.Values).Concat(lances.Values)) Icon(look, Faction.Errant);
-        if (Smooth) SoftShots();
+        if (Smooth && first) SoftShots();
         Pack();
+        if (first)
+        {
+            rock = structures["mine"].Layers[0].Key;
+            pixels.Remove(rock, out rockImage);
+            rockFine = fines.GetValueOrDefault(rock).Color;
+        }
         reliefs.Clear();
         fines.Clear();
         drawn.Clear();
         // The pixels and the reliefs are of no more use: .NET would keep their room reserved (as Music does after its render).
-        GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+        if (first) GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
         foreach (var img in pixels.Values) img.Dispose();
         pixels.Clear();
-        Progress = 1;
+        foreach (var f in batch.Races)
+        {
+            wanted.Add(f);
+            made.Add(f);
+        }
     }
+
+    static string? rock;
+    static Image? rockImage;
+    static byte[]? rockFine;
+
+    static Image? PixelsOf(string key) => pixels.GetValueOrDefault(key) ?? (key == rock ? rockImage : null);
+
+    static byte[]? FineOf(string key) => fines.TryGetValue(key, out var f) ? f.Color : key == rock ? rockFine : null;
 
     static T Parse<T>(string s) where T : struct, Enum => Enum.Parse<T>(s, true);
 
     /// <summary>A drawing to make while the game loads: its key, how to make it, and what its look is built from.</summary>
     sealed record Work(string Key, Func<ShipForge.Built?> Make, Faction F, string Kind, int Level = 0, HardpointRole Role = default, ShipForge.Gun Gun = default, BuildableType Type = default);
 
-    static List<Work> StructureWorks()
+    static List<Work> StructureWorks(IEnumerable<Faction> races)
     {
         var works = new List<Work>();
-        foreach (var f in Enum.GetValues<Faction>())
+        foreach (var f in races)
         {
             var race = f.ToString().ToLowerInvariant();
             for (var level = 1; level <= Station.Levels.Count; level++)
@@ -231,7 +302,7 @@ public static class Assets
             }
             foreach (var type in Buildables.All)
             {
-                if (type == BuildableType.StarLance) continue;
+                if (type == BuildableType.StarLance || Buildables.Defs[type].Race is Faction only && only != f) continue;
                 for (var level = 1; level <= 1 + (Buildables.Defs[type].Tiers?.Count ?? 0); level++)
                 {
                     var (t, l) = (type, level);
@@ -304,13 +375,13 @@ public static class Assets
 
     public static Look LookFor(World world, Entity e) => e.Kind switch
     {
-        EntityKind.Ship => ships[(e.Race, e.Cls)],
+        EntityKind.Ship => ShipLook(e.Race, e.Cls),
         EntityKind.Hardpoint when Enum.TryParse<HardpointRole>(e.Type, true, out var role)
             && parts.TryGetValue((e.Race, role, ShipForge.GunOf(SlotWeapon(world, e, role), role)), out var part) => part,
         EntityKind.Hardpoint => hardpoints[e.Type],
-        _ when e.Type == "station" && stations.TryGetValue((e.Race, Math.Clamp(e.Level, 1, Station.Levels.Count)), out var station) => station,
-        _ when Ids.IsBuildable(e.Type, out var type) && buildings.TryGetValue((e.Race, type, Math.Max(1, e.Level)), out var building) => building,
-        _ when e.Type == "starLance" && lances.TryGetValue(e.Race, out var lance) => lance,
+        _ when e.Type == "station" && (stations.TryGetValue((e.Race, Math.Clamp(e.Level, 1, Station.Levels.Count)), out var station) || stations.TryGetValue((Faction.Klaed, Math.Clamp(e.Level, 1, Station.Levels.Count)), out station)) => station,
+        _ when Ids.IsBuildable(e.Type, out var type) && (buildings.TryGetValue((e.Race, type, Math.Max(1, e.Level)), out var building) || buildings.TryGetValue((Faction.Klaed, Buildables.Defs[type].Race is null ? type : BuildableType.Platform, 1), out building)) => building,
+        _ when e.Type == "starLance" && (lances.TryGetValue(e.Race, out var lance) || lances.TryGetValue(Faction.Klaed, out lance)) => lance,
         _ => structures[e.Type],
     };
 
@@ -355,19 +426,19 @@ public static class Assets
         List<Layer> layers = [.. look.Layers];
         if (look.Rig is { } rig) layers.Add(rig);
         if (look.Gun is { } gun) layers.Add(gun);
-        if (layers.Any(l => !pixels.ContainsKey(l.Key))) return;
+        if (layers.Any(l => PixelsOf(l.Key) is null)) return;
         // Each layer's texture pixels against the main one's, as LayerScale sizes them in battle.
         var unit = main.Size / OpaqueSize(main.Key);
         var placed = new List<(Image Image, int X, int Y)>();
-        var smoothed = layers.All(l => fines.ContainsKey(l.Key));
+        var smoothed = layers.All(l => FineOf(l.Key) is not null);
         // The images' pixels per pixel of the sprites.
         var density = smoothed ? Refine.Fineness : 1;
         foreach (var l in layers)
         {
             var s = strips[l.Key];
-            using var whole = smoothed ? Image.CreateFromData(pixels[l.Key].GetWidth() * density, pixels[l.Key].GetHeight() * density, false, Image.Format.Rgba8, fines[l.Key].Color) : null;
+            using var whole = smoothed ? Image.CreateFromData(PixelsOf(l.Key)!.GetWidth() * density, PixelsOf(l.Key)!.GetHeight() * density, false, Image.Format.Rgba8, FineOf(l.Key)!) : null;
             var (fw, fh) = (s.FrameW * density, s.FrameH * density);
-            var img = (whole ?? pixels[l.Key]).GetRegion(new Rect2I(0, 0, fw, fh));
+            var img = (whole ?? PixelsOf(l.Key)!).GetRegion(new Rect2I(0, 0, fw, fh));
             var k = l.Size / OpaqueSize(l.Key) / unit;
             if (Math.Abs(k - 1) > 0.01) img.Resize(Math.Max(1, (int)Math.Round(fw * k)), Math.Max(1, (int)Math.Round(fh * k)), smoothed ? Image.Interpolation.Bilinear : Image.Interpolation.Nearest);
             // Offsets are in radii; a main texture pixel is 2 * main.Size / OpaqueSize radii.
@@ -457,7 +528,7 @@ public static class Assets
 
     /// <summary>The pack sprite of a ship class, for pictures outside the battle (the menu); null for a placeholder.</summary>
     /// <summary>How a class of a race looks: a jump's hologram shows it before the ship is there.</summary>
-    public static Look ShipLook(Faction f, ShipClass c) => ships[(f, c)];
+    public static Look ShipLook(Faction f, ShipClass c) => ships.TryGetValue((f, c), out var look) ? look : ships.TryGetValue((Faction.Klaed, c), out look) ? look : ships[(Faction.Errant, c)];
 
     /// <summary>How a race's station, or one of its buildings, looks at a level; null where none was drawn.</summary>
     public static Look? StationLook(Faction f, int level) => stations.GetValueOrDefault((f, level));
@@ -466,7 +537,7 @@ public static class Assets
     /// <summary>How a ship's part looks outside the battle (the codex): its race's, by its role and its first weapon; null if none was drawn.</summary>
     public static Look? PartLook(Faction f, HardpointRole role, WeaponDef? weapon) => parts.GetValueOrDefault((f, role, ShipForge.GunOf(weapon, role)));
 
-    public static string? ShipSprite(Faction f, ShipClass c) => ships[(f, c)].Tint ? null : ships[(f, c)].Layers[0].Key;
+    public static string? ShipSprite(Faction f, ShipClass c) => ships.TryGetValue((f, c), out var look) && !look.Tint ? look.Layers[0].Key : null;
 
     public static bool Has(string key) => strips.ContainsKey(key);
 

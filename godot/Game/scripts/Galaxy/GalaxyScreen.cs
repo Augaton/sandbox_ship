@@ -76,8 +76,19 @@ public partial class GalaxyScreen : Node
 
     public static GalaxyScreen Create(MenuChoice opts) => new() { Opts = opts };
 
+    bool prepared;
+
+    public void Prepare()
+    {
+        if (prepared) return;
+        prepared = true;
+        if (Opts.Net is { } net) Galaxy = net.Galaxy;
+        else Begin(Opts);
+    }
+
     public override void _Ready()
     {
+        Prepare();
         var opts = Opts;
         if (opts.Net is { } net)
         {
@@ -89,7 +100,6 @@ public partial class GalaxyScreen : Node
         }
         else
         {
-            Begin(opts);
             // Alone, the galaxy waits for the player's first orders.
             Paused = !Dev.RunsClock;
             if (Dev.Speed > 0) Speed = Dev.Speed;

@@ -54,8 +54,8 @@ public static class LevelPreviews
         var unlocks = new List<string>();
         unlocks.AddRange(Ships.All.Where(c => Ships.Defs[c].MinStationLevel == to && !Ships.Defs[c].FromHangar && Ships.Builds(race, c)).Select(c => Ships.Defs[c].Name));
         unlocks.AddRange(Heroes.Of(race).Where(h => h.MinStationLevel == to).Select(h => h.Name));
-        unlocks.AddRange(Buildables.All.Where(b => Buildables.Defs[b].MinStationLevel == to).Select(b => Buildables.Defs[b].Name));
-        foreach (var b in Buildables.All)
+        unlocks.AddRange(Buildables.All.Where(b => Buildables.Defs[b].MinStationLevel == to && Buildables.Builds(race, b)).Select(b => Buildables.Defs[b].Name));
+        foreach (var b in Buildables.All.Where(b => Buildables.Builds(race, b)))
         {
             var tiers = Buildables.Defs[b].Tiers ?? [];
             for (var i = 0; i < tiers.Count; i++)

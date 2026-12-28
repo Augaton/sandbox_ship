@@ -11,7 +11,7 @@ public class NewAbilitiesTests
     static World NewWorld()
     {
         var w = CreateWorld(6000, 4000);
-        foreach (var f in Factions.All) AddFaction(w, f, 100000);
+        foreach (var f in Factions.Founders) AddFaction(w, f, 100000);
         return w;
     }
 

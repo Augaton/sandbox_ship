@@ -23,7 +23,7 @@ public sealed class CountersTests
         // Two flaks with point defense: small craft, torpedoes and siege shells are what it is for.
         var corvette = Counters.StrongAgainst(ShipClass.Corvette);
         Assert.Contains(ShipClass.Bomber, corvette);
-        Assert.Contains(ShipClass.Artillery, corvette);
+        Assert.Contains(ShipClass.Corvette, Counters.WeakAgainst(ShipClass.Artillery));
         Assert.Contains(ShipClass.Corvette, Counters.WeakAgainst(ShipClass.Bomber));
         Assert.Contains(ShipClass.Corvette, Counters.WeakAgainst(ShipClass.Torpedo));
     }

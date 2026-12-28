@@ -18,7 +18,7 @@ public class FixtureTests
         ShipClass.EscapePod, ShipClass.Sentinel, ShipClass.Rammer];
     static readonly HashSet<AbilityId> NewAbilities = [AbilityId.Taunt, AbilityId.Launch, AbilityId.StarLance, AbilityId.Jam, AbilityId.SiegeShield,
         AbilityId.Flares, AbilityId.Saturation, AbilityId.Charge];
-    static IEnumerable<ShipClass> WebShips => Ships.All.Where(c => !NewShips.Contains(c));
+    static IEnumerable<ShipClass> WebShips => Ships.All.Where(c => !NewShips.Contains(c) && c is not (ShipClass.Interceptor or ShipClass.Brood));
     static IEnumerable<AbilityId> WebAbilities => Enum.GetValues<AbilityId>().Where(a => !NewAbilities.Contains(a));
     /// <summary>Warships of the web version made dearer and slower to build here: small craft stay worth it longer.</summary>
     static readonly HashSet<ShipClass> Dearer = [ShipClass.Battlecruiser, ShipClass.Dreadnought, ShipClass.Titan];
@@ -46,7 +46,7 @@ public class FixtureTests
     static readonly HashSet<string> RetunedHeroes = ["nairan-admiral", "nautolan-admiral"];
     /// <summary>Techs of this version only; the web's go further here, their first three levels unchanged.</summary>
     static readonly HashSet<TechId> NewTechs = [TechId.Logistics, TechId.Repair, TechId.Fortification, TechId.Energy];
-    static IEnumerable<BuildableType> WebBuildables => Buildables.All.Where(b => b is not (BuildableType.Lab or BuildableType.StarLance));
+    static IEnumerable<BuildableType> WebBuildables => Buildables.All.Where(b => b is not (BuildableType.Lab or BuildableType.StarLance) && Buildables.Defs[b].Race is null);
 
     static JsonElement Load(string name) =>
         JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", $"{name}.json"))).RootElement;
@@ -153,7 +153,7 @@ public class FixtureTests
     public void Factions_match()
     {
         var factions = Load("data").GetProperty("factions");
-        foreach (var f in Factions.All)
+        foreach (var f in Factions.Founders)
         {
             var j = factions.GetProperty(f.ToString().ToLowerInvariant());
             var d = Factions.Defs[f];
@@ -225,7 +225,7 @@ public class FixtureTests
             if (cls == ShipClass.Fighter || Dearer.Contains(cls) || Repriced.Contains(cls)) continue;
             Assert.Equal(e.GetProperty("unitValue").GetDouble(), Ships.UnitValue(cls));
             Assert.Equal(e.GetProperty("orderName").GetString(), Ships.OrderName(cls));
-            foreach (var f in Factions.All) Assert.Equal(e.GetProperty("cost").GetProperty(f.ToString().ToLowerInvariant()).GetDouble(), Ships.Cost(cls, f));
+            foreach (var f in Factions.Founders) Assert.Equal(e.GetProperty("cost").GetProperty(f.ToString().ToLowerInvariant()).GetDouble(), Ships.Cost(cls, f));
         }
     }
 
@@ -335,8 +335,8 @@ public class FixtureTests
             Assert.Equal(Optional(j, "radius"), d.Radius);
         }
         var heroes = data.GetProperty("heroes");
-        Assert.Equal(heroes.EnumerateObject().Select(p => p.Name), Heroes.All.Select(h => h.Id.ToString()));
-        foreach (var h in Heroes.All)
+        Assert.Equal(heroes.EnumerateObject().Select(p => p.Name), Heroes.All.Where(h => h.Id.Faction < Faction.Errant).Select(h => h.Id.ToString()));
+        foreach (var h in Heroes.All.Where(h => h.Id.Faction < Faction.Errant))
         {
             var j = heroes.GetProperty(h.Id.ToString());
             Assert.Equal(j.GetProperty("name").GetString(), h.Name);

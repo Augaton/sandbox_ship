@@ -300,6 +300,7 @@ public static partial class GalaxySnapshot
         // Out of sight, nothing is known of what guards it.
         (p.Station, p.Mines, p.Platforms, p.PlatformTier, p.Lab, p.RepairDock, p.IonCannon, p.StarLance, p.LanceCharge, p.Academy) = (0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
         p.Institute = 0;
+        p.Landmark = 0;
         p.Occupation = null;
         if ((flags & Seen) != 0)
         {
@@ -307,13 +308,12 @@ public static partial class GalaxySnapshot
             p.Mines = Level(r);
             p.Platforms = Level(r);
             p.PlatformTier = Level(r);
-            p.Lab = Level(r);
-            p.RepairDock = Level(r);
-            p.IonCannon = Level(r);
-            p.StarLance = Level(r);
+            var single = r.ReadByte();
+            int Has(int bit) => (single & bit) != 0 ? 1 : 0;
+            (p.Lab, p.RepairDock, p.IonCannon) = (Has(HasLab), Has(HasDock), Has(HasCannon));
+            (p.Landmark, p.StarLance, p.Institute) = (Has(HasLandmark), Has(HasLance), Has(HasInstitute));
             if (p.StarLance > 0) p.LanceCharge = r.ReadSingle();
             p.Academy = Math.Min(Level(r), Galaxies.AcademyLevels);
-            p.Institute = Math.Min(Level(r), 1);
             if ((flags & Occupied) != 0) p.Occupation = new Occupation { Side = SideOf(r), Remaining = r.ReadSingle() };
         }
         p.Site = null;
@@ -510,7 +510,7 @@ public static partial class GalaxySnapshot
     static PlanetDefense ReadDefense(BinaryReader r) => new()
     {
         Station = Level(r), Platforms = Level(r), Mines = Level(r),
-        RepairDock = Level(r), IonCannon = Level(r), PlatformTier = Level(r),
+        RepairDock = Level(r), IonCannon = Level(r), PlatformTier = Level(r), Landmark = Math.Min(Level(r), 1),
     };
 
     static BattleLosses ReadLosses(BinaryReader r) => new(ReadShips(r), ReadHeroes(r));

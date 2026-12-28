@@ -36,12 +36,17 @@ seul contre l'IA ou jusqu'à six joueurs en réseau, par équipes.
 - **Événements de bataille** : une flotte à la dérive à saisir, un cargo des Errants à piller, une éruption
   stellaire qui coupe tous les boucliers ; à cocher ou non dans le salon.
 - **Bac à sable** : IA coupée, crédits en abondance, on pose ce qu'on veut où on veut.
-- **Trois races** jouables, chacune avec son trait et trois héros : les Kla'ed (armes +17 %),
-  les Nairan (boucliers +40 %), les Nautolan (coques qui se régénèrent). Quatre classes sont
-  exclusives : l'Éperonneur aux Kla'ed, le Croiseur furtif et le Brouilleur aux Nairan, le
-  Rempart aux Nautolan ; les autres races ne les ont qu'en mercenaires. Les Errants, neutres,
-  gardent les sites de raid.
-- **Dix-huit classes de vaisseaux**, de l'éclaireur au Colosse. Les gros ont des pièces
+- **Huit races** jouables, chacune avec son style, son trait, trois héros et son exclusivité :
+  - Kla'ed (armes +17 %) : Éperonneur ; Nairan (boucliers +40 %) : Croiseur furtif et Brouilleur ;
+    Nautolan (coques qui se régénèrent) : Rempart ;
+  - Orghast (coques +27 %, plus lents) : le bâtiment Mur-rempart ; Vahri (plus rapides, primes +90 %) :
+    Intercepteur ; Aelith (portée +15 %, dégâts +5 %) : le bâtiment Aiguille de cristal ; Xyrr (vaisseaux
+    plus vite construits et moins chers) : Couveuse ; Mékhane (capacités rechargées plus vite,
+    boucliers +30 %) : le bâtiment Relais.
+
+  Les vaisseaux exclusifs se louent en mercenaires, pas les bâtiments. Les Errants, neutres, gardent
+  les sites de raid.
+- **Vingt classes de vaisseaux**, de l'éclaireur au Colosse. Les gros ont des pièces
   destructibles : tourelles, réacteurs, générateurs de bouclier, hangars. Balles, lasers,
   torpilles, rayons, faisceaux continus, rafales à recharge, essaims de missiles et canons à
   ions ; la flak abat les missiles en vol. Les coques ennemies qui se percutent

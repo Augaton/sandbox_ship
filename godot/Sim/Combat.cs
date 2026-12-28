@@ -120,7 +120,7 @@ public static class Combat
     /// jammed, more for a gunner (EliteDoctrines.cs).
     /// </summary>
     static double ReachOf(Entity owner) =>
-        (owner.Effects.Jammed > 0 ? Abilities.JamReach : 1) * (owner.Doctrine == EliteDoctrine.Gunner ? EliteDoctrines.GunnerReach : 1);
+        Factions.Trait(owner.Race).Range * (owner.Effects.Jammed > 0 ? Abilities.JamReach : 1) * (owner.Doctrine == EliteDoctrine.Gunner ? EliteDoctrines.GunnerReach : 1);
 
     /// <summary>How far a ship shells a spot (the Bombard order), as its guns reach: less while jammed; 0 for one that cannot.</summary>
     public static double AreaReach(Entity e) => e.Kind == EntityKind.Ship ? Ships.Defs[e.Cls].AreaRange * ReachOf(e) : 0;
@@ -205,6 +205,7 @@ public static class Combat
 
     static double RoleWorth(ShipClass cls, ShipClass target) => (cls, target) switch
     {
+        (ShipClass.Interceptor, ShipClass.Support or ShipClass.Torpedo or ShipClass.Artillery) => RoleEdge,
         (ShipClass.Fighter, ShipClass.Bomber) => RoleEdge,
         (ShipClass.Scout, ShipClass.Support or ShipClass.Torpedo or ShipClass.Artillery or ShipClass.Jammer) => RoleEdge,
         _ => 1,
@@ -245,7 +246,7 @@ public static class Combat
         }
         var sharp = world.Factions.TryGetValue(e.Side, out var f) && f.AI is { } ai && Difficulties[ai.Difficulty].Sharp;
         var edge = (e.Kind == EntityKind.Ship ? ShipEdge : OtherEdge) * (sharp ? SharpEdge : 1)
-            * (e.Kind == EntityKind.Ship && e.Cls is (ShipClass.Fighter or ShipClass.Scout) ? RoleEdge : 1);
+            * (e.Kind == EntityKind.Ship && e.Cls is (ShipClass.Fighter or ShipClass.Scout or ShipClass.Interceptor) ? RoleEdge : 1);
         Entity? best = null;
         var bestScore = 0.0;
         Pressure? p = null;

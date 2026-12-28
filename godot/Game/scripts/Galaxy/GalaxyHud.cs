@@ -19,7 +19,7 @@ public partial class GalaxyHud : CanvasLayer
     static readonly GalaxyBuildKind[] Buildings =
     [
         GalaxyBuildKind.Station, GalaxyBuildKind.Mine, GalaxyBuildKind.Platform, GalaxyBuildKind.PlatformTier,
-        GalaxyBuildKind.Lab, GalaxyBuildKind.Academy, GalaxyBuildKind.RepairDock, GalaxyBuildKind.IonCannon, GalaxyBuildKind.StarLance,
+        GalaxyBuildKind.Lab, GalaxyBuildKind.Academy, GalaxyBuildKind.RepairDock, GalaxyBuildKind.IonCannon, GalaxyBuildKind.Landmark, GalaxyBuildKind.StarLance,
         GalaxyBuildKind.Institute,
     ];
 
@@ -250,6 +250,7 @@ public partial class GalaxyHud : CanvasLayer
         GalaxyBuildKind.RepairDock => Assets.BuildingIcon(Race, BuildableType.RepairDock),
         GalaxyBuildKind.IonCannon => Assets.BuildingIcon(Race, BuildableType.IonCannon),
         GalaxyBuildKind.StarLance => Assets.BuildingIcon(Race, BuildableType.StarLance),
+        GalaxyBuildKind.Landmark => Factions.Trait(Race).Building is BuildableType own ? Assets.BuildingIcon(Race, own) : null,
         GalaxyBuildKind.Academy => AcademyIcon(),
         GalaxyBuildKind.Institute => InstituteIcon(),
         _ => null,
@@ -481,7 +482,7 @@ public partial class GalaxyHud : CanvasLayer
         else if (targets.Count > 1)
         {
             var batch = Galaxies.EnqueueMany(G, Player, targets, build, dry: true);
-            var name = G.Planets[targets[0]] is var p ? Galaxies.BuildName(p, build) : "";
+            var name = G.Planets[targets[0]] is var p ? Galaxies.BuildName(p, build, Race) : "";
             if (batch.Took > 0) scene.Sink.Send(new GalaxyCommand.EnqueueMany(build, [.. targets]));
             Toast(batch.Took == 0
                 ? $"{name} : aucune planète n'a pu le lancer{Refusals(batch.Refusals)}"
@@ -607,7 +608,7 @@ public partial class GalaxyHud : CanvasLayer
             ? $"{string.Join(",", scene.Selection)}/{OwnTargets().Count}/"
                 + string.Join(";", scene.Selection.SelectMany(id => Galaxies.FleetsAt(g, id, Player)).Select(fl => DescribeShips(fl.Ships, fl.Heroes)))
             : "";
-        return string.Join("|", tab, hiring, p.Id, visible, p.Owner, p.Station, p.Mines, p.Platforms, p.PlatformTier, p.Lab, p.Academy, SiteSignature(p), p.RepairDock, p.IonCannon, fleets, Courted(p), GhostSignature(p),
+        return string.Join("|", tab, hiring, p.Id, visible, p.Owner, p.Station, p.Mines, p.Platforms, p.PlatformTier, p.Lab, p.Academy, SiteSignature(p), p.RepairDock, p.IonCannon, p.Landmark, fleets, Courted(p), GhostSignature(p),
             string.Join(",", p.Units.Select(q => q.Kind)), string.Join(",", p.Buildings.Select(q => q.Kind)), battle, p.Occupation?.Side, research, selection, DepthSignature(p));
     }
 
@@ -693,7 +694,7 @@ public partial class GalaxyHud : CanvasLayer
         else
         {
             if (many > 1) body.AddChild(Text("Clic : sur chaque planète sélectionnée, dans l'ordre de sélection, tant que les crédits suffisent.", Palette.Muted, wrap: true));
-            RenderBuilds(p, [.. Buildings.Where(k => k != GalaxyBuildKind.Institute || Galaxies.HasSites(G)).Select(GalaxyBuild.Of)]);
+            RenderBuilds(p, [.. Buildings.Where(k => k != GalaxyBuildKind.Institute || Galaxies.HasSites(G)).Where(k => k != GalaxyBuildKind.Landmark || Factions.Trait(Race).Building is not null).Select(GalaxyBuild.Of)]);
         }
     }
 
@@ -771,6 +772,7 @@ public partial class GalaxyHud : CanvasLayer
         if (p.Institute > 0) extra.Add("institut des antiques");
         if (p.RepairDock > 0) extra.Add("dock de réparation");
         if (p.IonCannon > 0) extra.Add("canon ionique");
+        if (p.Landmark > 0 && Galaxies.LandmarkOf(g, p) is BuildableType landmark) extra.Add(Lang.T(Buildables.Defs[landmark].Name).ToLowerInvariant());
         if (extra.Count > 0) body.AddChild(Text($"Aussi : {string.Join(", ", extra)}", wrap: true));
         if (p.Owner == player && p.Station > 0) RenderRally();
         if (p.Owner == player && p.StarLance > 0) RenderLance(p);
@@ -1028,7 +1030,7 @@ public partial class GalaxyHud : CanvasLayer
         var grid = Grid();
         foreach (var build in builds)
         {
-            var b = GridButton(Galaxies.BuildName(p, build), () => Enqueue(build), BuildIcon(p, build));
+            var b = GridButton(Galaxies.BuildName(p, build, Race), () => Enqueue(build), BuildIcon(p, build));
             if (build.Kind == GalaxyBuildKind.Hero)
             {
                 var hero = Heroes.Defs[build.Hero];
@@ -1060,7 +1062,7 @@ public partial class GalaxyHud : CanvasLayer
             for (var i = 0; i < queue.Count; i++)
             {
                 var q = queue[i];
-                var name = q.Kind == GalaxyBuildKind.Ship ? Ships.OrderName(q.Cls) : Galaxies.BuildName(bare, q.Build);
+                var name = q.Kind == GalaxyBuildKind.Ship ? Ships.OrderName(q.Cls) : Galaxies.BuildName(bare, q.Build, Race);
                 var index = i;
                 flow.AddChild(QueueButton(name, () => Cancel(index, which), out var bar));
                 if (i == 0) buildBar = bar;
@@ -1289,6 +1291,7 @@ public partial class GalaxyHud : CanvasLayer
             if (p.Station > 0) lines.Add($"Station niveau {p.Station}");
             if (p.Platforms > 0) lines.Add($"{p.Platforms} plateforme{(p.Platforms > 1 ? "s" : "")}");
             if (p.IonCannon > 0) lines.Add("Canon ionique");
+            if (p.Landmark > 0 && Galaxies.LandmarkOf(g, p) is BuildableType landmark) lines.Add(Buildables.Defs[landmark].Name);
             if (p.Academy > 0) lines.Add($"Académie militaire niveau {p.Academy}");
             lines.Add($"Revenu +{N(Math.Round(Galaxies.PlanetIncome(g, p), 1))}/s");
             foreach (var f in Galaxies.FleetsAt(g, p.Id).Where(f => Galaxies.FleetVisible(g, Player, f)))
@@ -1454,6 +1457,7 @@ public partial class GalaxyHud : CanvasLayer
         if (before.Mines != after.Mines) parts.Add($"Mines {before.Mines} → {after.Mines}");
         if (before.RepairDock > after.RepairDock) parts.Add("Dock de réparation perdu");
         if (before.IonCannon > after.IonCannon) parts.Add("Canon ionique perdu");
+        if (before.Landmark > after.Landmark) parts.Add("Bâtiment exclusif perdu");
         var income = (before.Mines - after.Mines) * Galaxies.MineYield(g, g.Planets[planetId]) + (before.Station - after.Station) * GalaxyRules.StationIncome;
         if (kept && income > 0) parts.Add($"Revenu −{N(Math.Round(income, 1))}/s");
         return string.Join(", ", parts);
@@ -1599,6 +1603,7 @@ public partial class GalaxyHud : CanvasLayer
         var def = foe.Defense;
         var theirs = new List<string> { DescribeShips(foe.Ships, foe.Heroes) };
         if (def.IonCannon > 0) theirs.Insert(0, "canon ionique");
+        if (def.Landmark > 0) theirs.Insert(0, "bâtiment exclusif");
         if (def.Station > 0) theirs.Insert(0, $"station niveau {def.Station}");
         if (def.Platforms > 0) theirs.Insert(0, $"{def.Platforms} plateforme{(def.Platforms > 1 ? "s" : "")}");
         var (p, box) = Dialog();

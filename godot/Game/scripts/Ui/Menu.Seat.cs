@@ -111,11 +111,12 @@ public partial class Menu
         return plate;
     }
 
-    /// <summary>The three races side by side, each its scout and its name; the one played lit.</summary>
-    HBoxContainer RaceRow(Seat seat, string key, int n, string? why)
+    /// <summary>The races, four a row, each its emblem and its name; the one played lit.</summary>
+    GridContainer RaceRow(Seat seat, string key, int n, string? why)
     {
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 6);
+        var row = new GridContainer { Columns = 4 };
+        row.AddThemeConstantOverride("h_separation", 6);
+        row.AddThemeConstantOverride("v_separation", 6);
         foreach (var race in Factions.All)
         {
             var def = Factions.Defs[race];
@@ -129,7 +130,7 @@ public partial class Menu
             var cells = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.Center };
             cells.SetAnchorsPreset(Control.LayoutPreset.FullRect);
             cells.AddThemeConstantOverride("separation", -1);
-            cells.AddChild(Scout(race, new Vector2(40, 30)));
+            cells.AddChild(Picture(Logos.Emblem(race, 2), new Vector2(40, 30)));
             var name = UiTheme.Text(def.Name);
             name.HorizontalAlignment = HorizontalAlignment.Center;
             cells.AddChild(name);

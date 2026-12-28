@@ -46,6 +46,9 @@ public static class Names
         BuildableType.RepairDock => "Répare tes vaisseaux à sa portée.",
         BuildableType.IonCannon => "Tire de très loin et abat les boucliers.",
         BuildableType.Lab => "La recherche n'avance que si l'un d'eux est debout.",
+        BuildableType.Wall => "Rempart très résistant : il attire les tirs ennemis.",
+        BuildableType.Spire => "Rayon de cristal continu, à très longue portée.",
+        BuildableType.Relay => "Les vaisseaux à sa portée rechargent leurs capacités plus vite.",
         _ => "Frappe n'importe où sur la carte. Une seule par camp.",
     };
 

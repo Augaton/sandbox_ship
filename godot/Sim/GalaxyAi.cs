@@ -40,7 +40,7 @@ public static partial class GalaxyAi
     {
         [ShipClass.Scout] = 1, [ShipClass.Bomber] = 1, [ShipClass.Support] = 1, [ShipClass.Frigate] = 4, [ShipClass.Torpedo] = 2,
         [ShipClass.Battlecruiser] = 3, [ShipClass.Bulwark] = 1, [ShipClass.Carrier] = 1, [ShipClass.Dreadnought] = 2,
-        [ShipClass.Titan] = 1, [ShipClass.Leviathan] = 1, [ShipClass.Stealth] = 4, [ShipClass.Rammer] = 1,
+        [ShipClass.Titan] = 1, [ShipClass.Leviathan] = 1, [ShipClass.Stealth] = 4, [ShipClass.Rammer] = 1, [ShipClass.Interceptor] = 2, [ShipClass.Brood] = 2,
     };
 
     /// <summary>
@@ -50,7 +50,7 @@ public static partial class GalaxyAi
     static readonly Dictionary<ShipClass, double> ShrewdWeights = new()
     {
         [ShipClass.Scout] = 3, [ShipClass.Bomber] = 2, [ShipClass.Support] = 3, [ShipClass.Frigate] = 8, [ShipClass.Torpedo] = 1,
-        [ShipClass.Battlecruiser] = 1, [ShipClass.Carrier] = 2, [ShipClass.Dreadnought] = 1, [ShipClass.Stealth] = 3,
+        [ShipClass.Battlecruiser] = 1, [ShipClass.Carrier] = 2, [ShipClass.Dreadnought] = 1, [ShipClass.Stealth] = 3, [ShipClass.Interceptor] = 2, [ShipClass.Brood] = 2,
     };
 
     /// <summary>The easy AI goes for what looks big: heavy hulls that do little for their price.</summary>
@@ -278,6 +278,7 @@ public static partial class GalaxyAi
                 infra.Add(At(p, GalaxyBuild.Of(GalaxyBuildKind.Platform)));
             }
             infra.Add(At(p, GalaxyBuild.Of(GalaxyBuildKind.RepairDock)));
+            if (Factions.Trait(g.Factions[side].Race).Building is not null) infra.Add(At(p, GalaxyBuild.Of(GalaxyBuildKind.Landmark)));
             if (personality != Personality.Aggressive) infra.Add(At(p, GalaxyBuild.Of(GalaxyBuildKind.IonCannon)));
         }
 

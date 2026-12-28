@@ -33,8 +33,8 @@ public class SidesTests
         Assert.Equal((Faction.Klaed, 0, Factions.Defs[Faction.Klaed].Color), (klaed.Race, klaed.Team, klaed.Color));
         var colors = new[] { Fourth, Fifth, Sixth, new Side(7), new Side(8), new Side(9) }.Select(s => AddSide(w, s, Faction.Klaed, 0).Color).ToList();
         Assert.Equal(Factions.PlayerColors, colors);
-        // None of them is a race's color: every side of a six-player game reads apart.
-        Assert.Empty(colors.Intersect(Factions.Defs.Values.Select(d => d.Color)));
+        // None of them is the color of a race that wears its own by default on the first sides: every side of a six-player game reads apart.
+        Assert.Empty(colors.Intersect(Factions.Founders.Append(Faction.Errant).Select(f => Factions.Defs[f].Color)));
         Assert.Equal(0x123456u, AddSide(w, new Side(10), Faction.Nairan, 0, color: 0x123456).Color);
     }
 

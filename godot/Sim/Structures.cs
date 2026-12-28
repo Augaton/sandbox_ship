@@ -204,7 +204,7 @@ public static class Structures
         var role = Enum.TryParse<HardpointRole>(part.Type, true, out var r) ? r : HardpointRole.Turret;
         var weapons = Hardpoints.Defs[role].Weapons.Select(w => w with { Range = w.Range * StationDoctrines.FortressRange }).ToList();
         part.Weapons = Armed(weapons);
-        part.Range = Weapons.MaxRange(weapons);
+        part.Range = Weapons.MaxRange(weapons) * Factions.Trait(part.Race).Range;
     }
 
     /// <summary>What a building costs the side: a fortress's platforms less.</summary>
@@ -305,7 +305,7 @@ public static class Structures
         var f = world.Factions[side];
         var cost = ShipCost(world, side, cls);
         f.Credits -= cost;
-        var time = def.BuildTime * (1 - Techs.LogisticsBonus * f.Research[TechId.Logistics]) * (f.Doctrine == StationDoctrine.Arsenal ? StationDoctrines.ArsenalBuildTime : 1);
+        var time = def.BuildTime * (1 - Techs.LogisticsBonus * f.Research[TechId.Logistics]) * (f.Doctrine == StationDoctrine.Arsenal ? StationDoctrines.ArsenalBuildTime : 1) * Factions.Trait(f.Race).BuildTime;
         f.Queue.Add(new QueueItem { Kind = QueueKind.Ship, Cls = cls, Remaining = time, Total = time, Cost = cost });
         return Result.OK;
     }
@@ -449,7 +449,7 @@ public static class Structures
         if (tier.Weapons is not null)
         {
             e.Weapons = Armed(tier.Weapons);
-            e.Range = Weapons.MaxRange(tier.Weapons);
+            e.Range = Weapons.MaxRange(tier.Weapons) * Factions.Trait(e.Race).Range;
         }
         if (tier.Hangar is not null && e.Hangar is not null) e.Hangar.Def = tier.Hangar;
         if (tier.Income is double income) e.Income = income;
@@ -724,6 +724,7 @@ public static class Structures
         var spot = new Point(x, y);
         Placement At(Result r, double px, double py) => new(r.Ok, r.Reason, px, py);
         if (!world.Factions.TryGetValue(side, out var f)) return At(Result.Fail("Faction inconnue"), x, y);
+        if (!Buildables.Builds(f.Race, type)) return At(Result.Fail($"Réservé aux {Factions.Defs[def.Race!.Value].Name}"), x, y);
         // Without a station (an invasion force), only what a level 1 station would allow.
         if ((station?.Level ?? 1) < def.MinStationLevel) return At(Result.Fail($"Station niveau {def.MinStationLevel} requise"), x, y);
         if (f.Credits < BuildCost(world, side, type)) return At(Result.Fail("Crédits insuffisants"), x, y);

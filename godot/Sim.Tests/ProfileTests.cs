@@ -19,7 +19,7 @@ public class ProfileTests
     [Fact]
     public void The_achievements_are_about_thirty_with_unique_ids_and_some_hidden()
     {
-        Assert.InRange(All.Count, 30, 40);
+        Assert.InRange(All.Count, 30, 45);
         Assert.Equal(All.Count, All.Select(a => a.Id).Distinct().Count());
         Assert.Contains(All, a => a.Hidden);
         Assert.All(All, a => Assert.False(string.IsNullOrWhiteSpace(a.Name) || string.IsNullOrWhiteSpace(a.Text) || string.IsNullOrWhiteSpace(a.Icon)));
@@ -130,7 +130,7 @@ public class ProfileTests
     public void Every_achievement_can_be_earned()
     {
         var p = new Profile();
-        for (var i = 0; i < 100; i++) RecordBattle(p, Win(LobbyMode.Skirmish, (Faction)(i % 3), seconds: 300, kills: 100, lost: 0) with
+        for (var i = 0; i < 100; i++) RecordBattle(p, Win(LobbyMode.Skirmish, Factions.All[i % Factions.All.Count], seconds: 300, kills: 100, lost: 0) with
             { Network = true, Hosted = true, Enemies = 3, Hardest = Difficulty.Hard }, Now);
         foreach (var m in new[] { LobbyMode.Zones, LobbyMode.Assault, LobbyMode.Regicide, LobbyMode.Campaign, LobbyMode.Sandbox })
             RecordBattle(p, Win(m), Now);

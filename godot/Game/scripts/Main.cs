@@ -102,10 +102,10 @@ public partial class Main : Node
                     Player = Faction.Klaed, Raid = true, Events = true, Size = Dev.Size, Rules = Dev.Mode, Terrain = Dev.Terrain ?? TerrainDensity.None,
                     // An assault or a convoy needs its two teams: the player defends.
                     Slots = Modes.TwoSided(Dev.Mode) ? [new Slot(Faction.Klaed, Faction.Klaed, 1), new Slot(Faction.Nairan, Faction.Nairan, 2, Difficulty.Normal)]
-                        : BattleOptions.Versus(Faction.Klaed, [Faction.Nairan]),
+                        : Dev.Versus,
                 });
                 break;
-            case "sandbox" or "gallery" or "jumps" or "levels" or "levels5": StartBattle(new BattleOptions { Player = Faction.Klaed, Slots = BattleOptions.Versus(Faction.Klaed, [Faction.Nairan]), Mode = GameMode.Sandbox, Size = Dev.Size, Terrain = Dev.Terrain ?? TerrainDensity.None }); break;
+            case "sandbox" or "gallery" or "jumps" or "levels" or "levels5": StartBattle(new BattleOptions { Player = Faction.Klaed, Slots = Dev.Versus, Mode = GameMode.Sandbox, Size = Dev.Size, Terrain = Dev.Terrain ?? TerrainDensity.None }); break;
             case "campaign": StartCampaign(DevCampaign()); break;
             case "tutorial": StartBattle(Ui.Tutorial.Options()); break;
             case "campaign-tutorial": StartCampaignTutorial(); break;
@@ -129,6 +129,7 @@ public partial class Main : Node
     {
         var cap = Dev.FleetCap is { } named and not "none" ? Enum.Parse<FleetCap>(named, true) : FleetCap.Normal;
         var nomads = Dev.Captive is not null ? NomadLevel.Many : NomadLevel.Few;
+        if (Dev.Races[0] != Faction.Klaed) return new MenuChoice { Size = Dev.Size, Seats = Dev.Versus, FleetCap = cap, Nomads = nomads };
         if (Dev.Seats <= 2) return new MenuChoice { Size = Dev.Size, FleetCap = cap, Load = Dev.Load, Nomads = nomads };
         var lobby = Lobby.Create(LobbyMode.Campaign, 7);
         while (lobby.Seats.Count < Dev.Seats && lobby.AddBot() is not null) { }
@@ -244,6 +245,13 @@ public partial class Main : Node
                 BattleScreen => "Préparation de la bataille",
                 Campaign.GalaxyScreen => "Chargement de la galaxie",
                 _ => "",
+            });
+            if (next is Campaign.GalaxyScreen campaign) campaign.Prepare();
+            await Assets.Need(next switch
+            {
+                BattleScreen battle => battle.RacesAhead(),
+                Campaign.GalaxyScreen galaxy => galaxy.Galaxy.Factions.Values.Select(f => f.Race),
+                _ => [],
             });
             // Asked again meanwhile: the latest wins.
             next = pending;
