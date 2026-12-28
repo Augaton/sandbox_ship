@@ -66,7 +66,7 @@ public static class Assets
     static readonly Dictionary<Faction, Look> lances = [];
     /// <summary>Drawn by ShipForge for every race: stations by level, parts by role and gun, buildings by type and level.</summary>
     static readonly Dictionary<(Faction, int), Look> stations = [];
-    static readonly Dictionary<(Faction, HardpointRole, ShipForge.Gun), Look> parts = [];
+    static readonly Dictionary<(Faction, HardpointRole, GunShape), Look> parts = [];
     static readonly Dictionary<(Faction, BuildableType, int), Look> buildings = [];
     static readonly Dictionary<(Faction, WeaponKind), (string Key, bool Tint)> projectiles = [];
 
@@ -147,6 +147,7 @@ public static class Assets
         public readonly (Warship Ship, byte[] Flames)[] Laid;
         public readonly ShipForge.Built?[] Built;
         public readonly Task Work;
+        public readonly System.Collections.Concurrent.ConcurrentDictionary<Faction, Stronghold?> Lances = [];
         readonly SceneTree tree;
         readonly int total;
         int done;
@@ -158,11 +159,11 @@ public static class Assets
             Races = [.. races];
             Jobs = [.. Races.SelectMany(f => ShipForge.Classes(f).Where(c => !Laying(f, c)).Select(c => (f, c)))];
             Hulls = [.. Races.SelectMany(f => Ships.All.Where(c => Laying(f, c)).Select(c => (f, c))).OrderByDescending(h => Ships.Defs[h.c].Radius)];
-            Works = StructureWorks(Races);
+            Works = [.. StructureWorks(Races).OrderByDescending(w => w.Kind == "station" ? w.Level : 0)];
             Forged = new ShipForge.Sprites?[Jobs.Length];
             Laid = new (Warship, byte[])[Hulls.Length];
             Built = new ShipForge.Built?[Works.Count];
-            total = Jobs.Length + Works.Count + Hulls.Length;
+            total = Jobs.Length + Works.Count + Hulls.Length + Races.Length;
             var order = Partitioner.Create(Enumerable.Range(0, total), EnumerablePartitionerOptions.NoBuffering);
             Work = Task.Run(() => Parallel.ForEach(order, (i, loop) =>
             {
@@ -178,7 +179,8 @@ public static class Assets
                     Laid[i] = (ship, Warships.Flames(ship, f, JetFrames));
                 }
                 else if ((i -= Hulls.Length) < Jobs.Length) Forged[i] = ShipForge.Forge(Jobs[i].C, Jobs[i].F);
-                else Built[i - Jobs.Length] = Works[i - Jobs.Length].Make();
+                else if ((i -= Jobs.Length) < Works.Count) Built[i] = Works[i].Make();
+                else Lances[Races[i - Works.Count]] = Fortified(Races[i - Works.Count]) ? Warships.StarLance(Races[i - Works.Count]) : null;
                 Interlocked.Increment(ref done);
                 if (GC.GetTotalMemory(false) > Crowded) GC.Collect();
             }));
@@ -232,6 +234,13 @@ public static class Assets
         foreach (var f in batch.Races)
         {
             var key = $"gen-{f.ToString().ToLowerInvariant()}-starlance";
+            if (batch.Lances[f] is { } lance)
+            {
+                Add(key, Image.CreateFromData(lance.W, lance.H, false, Image.Format.Rgba8, lance.Sprite), lance.W, lance.H, 1);
+                if (Smooth) drawn[key] = (lance.Color, lance.Facing);
+                lances[f] = new Look([new Layer(key, OpaqueSize(key) / (lance.PerUnit * 2 * Buildables.Defs[BuildableType.StarLance].Radius))], null, false);
+                continue;
+            }
             var img = ShipForge.ForgeLance(f);
             Add(key, img, img.GetWidth(), img.GetHeight(), 1);
             lances[f] = new Look([new Layer(key, 1.15)], null, false);
@@ -240,6 +249,7 @@ public static class Assets
         {
             if (built[i] is not { } made) continue;
             Add(works[i].Key, made.Image, made.Image.GetWidth(), made.Image.GetHeight(), 1);
+            if (Smooth && made.Fine is { } fine) drawn[works[i].Key] = fine;
             if (Core.Dev.Dump is string into) made.Image.SavePng($"{into}/{works[i].Key}.png");
         }
         foreach (var key in strips.Keys) OpaqueSize(key);
@@ -283,7 +293,18 @@ public static class Assets
     static T Parse<T>(string s) where T : struct, Enum => Enum.Parse<T>(s, true);
 
     /// <summary>A drawing to make while the game loads: its key, how to make it, and what its look is built from.</summary>
-    sealed record Work(string Key, Func<ShipForge.Built?> Make, Faction F, string Kind, int Level = 0, HardpointRole Role = default, ShipForge.Gun Gun = default, BuildableType Type = default);
+    sealed record Work(string Key, Func<ShipForge.Built?> Make, Faction F, string Kind, int Level = 0, HardpointRole Role = default, GunShape Gun = default, BuildableType Type = default);
+
+    static bool Fortified(Faction f) => f != Faction.Errant && (Military || f > Faction.Errant);
+
+    static ShipForge.Built? Fort(Faction f, Func<Stronghold?> modern, Func<ShipForge.Built?> classic)
+    {
+        if (!Fortified(f) || modern() is not { } s) return classic();
+        var hue = Warships.LiveryOf(f).Lamp;
+        var color = new Color(hue.R, hue.G, hue.B);
+        return new(Image.CreateFromData(s.W, s.H, false, Image.Format.Rgba8, s.Sprite),
+            [.. s.Lanterns.Select((l, i) => new ShipForge.Lamp((float)(l.X * s.PerUnit), (float)(l.Y * s.PerUnit), color, i * 0.618f % 1, l.Blink))], 1 / s.PerUnit, (s.Color, s.Facing));
+    }
 
     static List<Work> StructureWorks(IEnumerable<Faction> races)
     {
@@ -294,15 +315,15 @@ public static class Assets
             for (var level = 1; level <= Station.Levels.Count; level++)
             {
                 var l = level;
-                works.Add(new($"gen-{race}-station-{l}", () => ShipForge.Station(f, l), f, "station", l));
+                works.Add(new($"gen-{race}-station-{l}", () => Fort(f, () => Warships.Station(f, l), () => ShipForge.Station(f, l)), f, "station", l));
             }
             foreach (var role in Enum.GetValues<HardpointRole>())
             {
                 var armed = role is HardpointRole.Turret or HardpointRole.HeavyTurret;
-                foreach (var gun in armed ? Enum.GetValues<ShipForge.Gun>() : [default(ShipForge.Gun)])
+                foreach (var gun in armed ? Enum.GetValues<GunShape>() : [default(GunShape)])
                 {
                     var (r, g) = (role, gun);
-                    works.Add(new($"gen-{race}-{r.ToString().ToLowerInvariant()}{(armed ? "-" + g.ToString().ToLowerInvariant() : "")}", () => ShipForge.Part(f, r, g), f, "part", Role: r, Gun: g));
+                    works.Add(new($"gen-{race}-{r.ToString().ToLowerInvariant()}{(armed ? "-" + g.ToString().ToLowerInvariant() : "")}", () => Fort(f, () => r == HardpointRole.Arm ? null : Warships.Part(f, r, g), () => ShipForge.Part(f, r, g)), f, "part", Role: r, Gun: g));
                 }
             }
             foreach (var type in Buildables.All)
@@ -312,9 +333,9 @@ public static class Assets
                 {
                     var (t, l) = (type, level);
                     var key = $"gen-{race}-{Ids.Of(t).ToLowerInvariant()}-{l}";
-                    works.Add(new(key, () => ShipForge.Building(f, t, l), f, "building", l, Type: t));
-                    works.Add(new($"{key}-gun", () => ShipForge.BuildingGun(f, t, l), f, "gun", l, Type: t));
-                    works.Add(new($"{key}-rig", () => ShipForge.BuildingRig(f, t, l), f, "rig", l, Type: t));
+                    works.Add(new(key, () => Fort(f, () => Warships.Building(f, t, l), () => ShipForge.Building(f, t, l)), f, "building", l, Type: t));
+                    works.Add(new($"{key}-gun", () => Fort(f, () => Warships.BuildingGun(f, t, l), () => ShipForge.BuildingGun(f, t, l)), f, "gun", l, Type: t));
+                    works.Add(new($"{key}-rig", () => Fort(f, () => Warships.BuildingRig(f, t, l), () => ShipForge.BuildingRig(f, t, l)), f, "rig", l, Type: t));
                 }
             }
         }
@@ -327,9 +348,9 @@ public static class Assets
     /// </summary>
     static void StructureLooks(List<Work> works, ShipForge.Built?[] built)
     {
-        Layer Sized(string key, double radius) => new(key, OpaqueSize(key) * ShipForge.StructurePixel / (2 * radius));
+        Layer Sized(string key, double radius, double pixel) => new(key, OpaqueSize(key) * pixel / (2 * radius));
         List<ShipForge.Lamp> InRadii(ShipForge.Built b, double radius) =>
-            [.. b.Lamps.Select(l => l with { X = (float)(l.X * ShipForge.StructurePixel / radius), Y = (float)(l.Y * ShipForge.StructurePixel / radius) })];
+            [.. b.Lamps.Select(l => l with { X = (float)(l.X * b.Pixel / radius), Y = (float)(l.Y * b.Pixel / radius) })];
         for (var i = 0; i < works.Count; i++)
         {
             var w = works[i];
@@ -344,16 +365,16 @@ public static class Assets
             switch (w.Kind)
             {
                 case "station":
-                    stations[(w.F, w.Level)] = new Look([Sized(w.Key, radius)], null, false, Lamps: InRadii(b, radius), LampSize: size);
+                    stations[(w.F, w.Level)] = new Look([Sized(w.Key, radius, b.Pixel)], null, false, Lamps: InRadii(b, radius), LampSize: size);
                     break;
                 case "part":
-                    parts[(w.F, w.Role, w.Gun)] = new Look([Sized(w.Key, radius)], null, false, Lamps: InRadii(b, radius), LampSize: size);
+                    parts[(w.F, w.Role, w.Gun)] = new Look([Sized(w.Key, radius, b.Pixel)], null, false, Lamps: InRadii(b, radius), LampSize: size);
                     break;
                 default:
-                    var gun = strips.ContainsKey($"{w.Key}-gun") ? Sized($"{w.Key}-gun", radius) : null;
-                    var rig = strips.ContainsKey($"{w.Key}-rig") ? Sized($"{w.Key}-rig", radius) with { Y = ShipForge.RigAt(w.Type) } : null;
+                    var gun = strips.ContainsKey($"{w.Key}-gun") ? Sized($"{w.Key}-gun", radius, b.Pixel) : null;
+                    var rig = strips.ContainsKey($"{w.Key}-rig") ? Sized($"{w.Key}-rig", radius, b.Pixel) with { Y = ShipForge.RigAt(w.Type) } : null;
                     // A mine stays on its rock: the pack's asteroid under the rig.
-                    List<Layer> layers = w.Type == BuildableType.Mine && structures.TryGetValue("mine", out var mine) ? [mine.Layers[0], Sized(w.Key, radius)] : [Sized(w.Key, radius)];
+                    List<Layer> layers = w.Type == BuildableType.Mine && structures.TryGetValue("mine", out var mine) ? [mine.Layers[0], Sized(w.Key, radius, b.Pixel)] : [Sized(w.Key, radius, b.Pixel)];
                     buildings[(w.F, w.Type, w.Level)] = new Look(layers, null, false, gun, w.Type == BuildableType.Mine, InRadii(b, radius), size, rig);
                     break;
             }

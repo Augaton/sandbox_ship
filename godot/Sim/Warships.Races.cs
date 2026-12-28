@@ -2,7 +2,7 @@ namespace SandboxShip.Sim;
 
 public static partial class Warships
 {
-    sealed class Hammer(Slab s, int seed) : Yard(s, seed)
+    sealed partial class Hammer(Slab s, int seed) : Yard(s, seed)
     {
         protected override (double X, double T)[] Profile => [(0.62, 0), (0.92, 0.02), (0.92, 0.15), (0.66, 0.17), (0.66, 0.34), (1, 0.38), (1, 0.62), (0.9, 0.64), (0.9, 0.7), (1, 0.72), (1, 0.92), (0.86, 0.94), (0.86, 1)];
 
@@ -144,7 +144,7 @@ public static partial class Warships
         protected override (double X, double Y)[] Facets => [(0.24, -1), (0.36, -0.88), (0.36, -0.3), (0.84, 0.2), (0.84, 0.72), (0.54, 0.72), (0.46, 0.92), (0.0, 0.86)];
     }
 
-    sealed class Dagger(Slab s, int seed) : Yard(s, seed)
+    sealed partial class Dagger(Slab s, int seed) : Yard(s, seed)
     {
         protected override (double X, double T)[] Profile => [(0.04, 0), (0.3, 0.1), (0.52, 0.22), (0.7, 0.36), (0.9, 0.55), (1, 0.72), (0.94, 0.86), (0.7, 0.95), (0.6, 1)];
 
@@ -309,7 +309,7 @@ public static partial class Warships
         protected override (double X, double Y)[] Facets => [(0.02, -1), (0.12, -0.5), (0.4, 0.1), (0.9, 0.86), (0.6, 0.66), (0.34, 0.9), (0.0, 0.74)];
     }
 
-    sealed class Ray(Slab s, int seed) : Yard(s, seed)
+    sealed partial class Ray(Slab s, int seed) : Yard(s, seed)
     {
         protected override (double X, double T)[] Profile => [(0.22, 0), (0.46, 0.05), (0.5, 0.14), (0.66, 0.26), (1, 0.42), (1.08, 0.55), (0.88, 0.7), (0.56, 0.82), (0.5, 0.92), (0.42, 1)];
 
