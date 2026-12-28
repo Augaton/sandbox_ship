@@ -35,7 +35,7 @@ def rust(name,base,metal=1.,rough=.42,edge=(.55,.5,.46),grime=.6,tint=0.):
     dirt=m.ramp(m.math('ADD',m.math('MULTIPLY',n1,.6),m.math('MULTIPLY',n2,.4)),(.38,1.),(.62,0.)); cav=m.ramp(pt,(.46,1.),(.5,0.))
     c=m.mix(m.math('MULTIPLY',dirt,grime),base,(.05,.028,.018)); c=m.mix(cav,c,(.012,.01,.01)); c=m.mix(wear,c,edge)
     m.set(Base_Color=c,Metallic=metal,Roughness=m.math('ADD',rough-.12,m.math('MULTIPLY',m.math('ADD',sc_,m.math('MULTIPLY',dirt,.6)),.28))); m.bump((n2,.006),(sc_,.004)); return m
-exec(open(os.path.join(os.path.dirname(__file__),'races.py')).read())
+for part in ('races','newcomers'): exec(open(os.path.join(os.path.dirname(__file__),part+'.py')).read())
 def stage(D,E,war,w,h,accent=False):
     s=bpy.context.scene; c=(E[0][0]+E[1][0])/2; C=np.array([0,c[1]+.6,c[2]]); X=D['cam']
     bl.camera((C[0]+X['off'],C[1]-15,C[2]+X.get('rise',.3)),(C[0]+X['aim'][0],C[1],C[2]+X['aim'][1]),X['lens'],w,h)

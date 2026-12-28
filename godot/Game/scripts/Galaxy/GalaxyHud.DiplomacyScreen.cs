@@ -289,6 +289,8 @@ public partial class GalaxyHud
     }
 
     /// <summary>Words said, in the language shown and its quotes.</summary>
+    static string Quote(string opening, string french) => Lang.Current == Lang.English ? $"“{Lang.T(opening)} {Lang.T(french)}”" : $"« {opening} {french} »";
+
     static string Quote(string french) => Lang.Current == Lang.English ? $"“{Lang.T(french)}”" : $"« {french} »";
 
     // ── The table of relations ────────────────────────────────────────────────────────

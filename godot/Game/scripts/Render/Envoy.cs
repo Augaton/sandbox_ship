@@ -186,20 +186,25 @@ public static partial class Envoy
         }
         """;
 
-    sealed record Cast(string Name, Vector3 Cell, Rect2 Portrait, Vector3 Ember, Vector4 Beard = default, Vector4 Fins = default);
+    sealed record Cast(string Name, Vector3 Cell, Rect2 Portrait, Vector3 Ember, Manner Manner, Vector4 Beard = default, Vector4 Fins = default);
 
     static readonly Cast[] casts =
     [
-        new("klaed", new(200, 152, 276), new(0.22f, 0.10f, 0.4444f, 0.50f), new(1f, 0.43f, 0.09f)),
-        new("nairan", new(202, 172, 296), new(0.24f, 0.16f, 0.4444f, 0.50f), new(0.3f, 0.72f, 1f)),
-        new("nautolan", new(207, 158, 282), new(0.23f, 0.12f, 0.4444f, 0.50f), new(0.42f, 1f, 0.3f), new(318, 372, 92, 170), new(236, 418, 240, 150)),
+        new("klaed", new(200, 152, 276), new(0.22f, 0.10f, 0.4444f, 0.50f), new(1f, 0.43f, 0.09f), new(24, 1.1f)),
+        new("nairan", new(202, 172, 296), new(0.24f, 0.16f, 0.4444f, 0.50f), new(0.3f, 0.72f, 1f), new(27, 0.8f, Rest: 1.2f)),
+        new("nautolan", new(207, 158, 282), new(0.23f, 0.12f, 0.4444f, 0.50f), new(0.42f, 1f, 0.3f), new(23, 1), new(318, 372, 92, 170), new(236, 418, 240, 150)),
+        new("orghast", new(202, 166, 290), new(0.225f, 0.12f, 0.4444f, 0.50f), new(1f, 0.66f, 0.22f), new(17, 0.45f, Rest: 1.9f, Snap: 0.6f)),
+        new("vahri", new(197, 186, 310), new(0.22f, 0.15f, 0.4444f, 0.50f), new(0.1f, 0.9f, 0.8f), new(35, 1.5f, Rest: 0.8f, Snap: 1.3f, Idle: Smile), Fins: new(262, 410, 190, 140)),
+        new("aelith", new(203, 191, 315), new(0.225f, 0.16f, 0.4444f, 0.50f), new(1f, 0.4f, 0.8f), new(21, 0.6f, Rest: 1.5f, Snap: 0.55f)),
+        new("xyrr", new(199, 182, 306), new(0.22f, 0.15f, 0.4444f, 0.50f), new(0.7f, 1f, 0.15f), new(33, 1.4f, Rest: 0.7f, Snap: 2.2f, Step: 0.28f), Fins: new(258, 418, 90, 90)),
+        new("mekhane", new(201, 183, 307), new(0.225f, 0.15f, 0.4444f, 0.50f), new(0.6f, 0.35f, 1f), new(29, 0.5f, Rest: 2.4f, Snap: 1.8f, Step: 0.7f, Air: 0)),
     ];
 
     static readonly StringName Tint = "tint", War = "war", Brow = "brow", Lids = "lids", Mouth = "mouth", Turn = "turn", Lean = "lean", Breath = "breath", Seat = "seat", Ember = "ember",
         Extent = "size", View = "view", Cell = "cell", Sheet = "sheet", Light = "light", Drift = "drift", Roll = "roll", Flare = "flare", Sway = "sway", Beard = "beard", Fins = "fins";
     static readonly Shader bridge = new() { Code = Bridge }, body = new() { Code = Body };
 
-    static Cast Of(Faction race) => casts[race == Faction.Errant ? 0 : (int)race];
+    static Cast Of(Faction race) => Array.Find(casts, c => c.Name.Equals(race.ToString(), StringComparison.OrdinalIgnoreCase)) ?? casts[0];
 
     static ShaderMaterial Dress(Cast who, Color tint, Rect2 view)
     {
@@ -251,7 +256,7 @@ public static partial class Envoy
         SubViewport view = null!;
         ShaderMaterial room = null!, paint = null!;
         ColorRect figure = null!;
-        readonly Acting acting = new();
+        Acting acting = null!;
         Label? line;
         double anger;
         bool war, still;
@@ -259,7 +264,7 @@ public static partial class Envoy
         public static Live Of(Faction race, Color tint, Vector2I size)
         {
             var who = Envoy.Of(race);
-            var live = new Live { MouseFilter = MouseFilterEnum.Ignore, ClipContents = true };
+            var live = new Live { MouseFilter = MouseFilterEnum.Ignore, ClipContents = true, acting = new Acting(who.Manner) };
             (live.view, live.room) = Room(who, tint, size, 0.19f);
             var back = new TextureRect
             {

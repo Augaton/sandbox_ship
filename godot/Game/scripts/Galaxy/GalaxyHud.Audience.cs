@@ -160,7 +160,8 @@ public partial class GalaxyHud
         if (f.AI is null) return Lang.T("Un joueur : il répond lui-même à tes offres, dans la minute.");
         if (G.Talks.GetValueOrDefault(r) is { Count: > 0 } lines && lines[^1] is { Offer: null, Text.Length: > 0 } last && last.Speaker == r) return Quote(last.Text);
         var (mood, cause, weight) = GalaxyAi.Attitude(G, r, Player);
-        return Quote(Because(r, mood, cause, weight));
+        var tone = Galaxies.AtWar(G, Player, r) ? Tone.Hard : mood >= Mood.Warm ? Tone.Kind : mood <= Mood.Distrustful ? Tone.Hard : Tone.Even;
+        return Quote(Voices.Of(f.Race, tone), Because(r, mood, cause, weight));
     }
 
     List<Part> InfoParts(Side r)

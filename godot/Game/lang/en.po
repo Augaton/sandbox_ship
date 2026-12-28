@@ -13186,3 +13186,103 @@ msgstr "Then click where to aim, or press the same key again: the nearest ship f
 #: Game/scripts/Ui/Hud.Selection.cs
 msgid "Puis clic sur un ennemi, ou la même touche une deuxième fois au-dessus de lui : le vaisseau le plus proche s'en charge. Maj + clic : encore un autre ; Ctrl + clic : tous ensemble."
 msgstr "Then click an enemy, or press the same key again over it: the nearest ship takes care of it. Shift + click: one more; Ctrl + click: all together."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Le feu couve."
+msgstr "The fire smolders."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Bois avec nous !"
+msgstr "Drink with us!"
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Le fer répondra."
+msgstr "Iron will answer."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Nous t'observons."
+msgstr "We are watching you."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "La lumière te guide."
+msgstr "The light guides you."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Tu troubles l'ordre."
+msgstr "You disturb the order."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Les courants t'amènent."
+msgstr "The currents bring you."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "L'eau est calme ici."
+msgstr "The water is calm here."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Les abysses t'attendent."
+msgstr "The abyss awaits you."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Parle. La pierre écoute."
+msgstr "Speak. The stone listens."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Notre porte est ouverte."
+msgstr "Our gate stands open."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "La pierre n'oublie rien."
+msgstr "Stone forgets nothing."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Fais vite, j'ai une proie."
+msgstr "Be quick, I have a mark."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Tiens, mon client préféré !"
+msgstr "Well, my favorite customer!"
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Ta tête vaut cher, tu sais ?"
+msgstr "There is a price on your head, you know?"
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Ta lueur nous parvient."
+msgstr "Your glow reaches us."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Nos éclats résonnent."
+msgstr "Our shards resonate."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Tu sonnes faux."
+msgstr "You ring false."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "La ruche entend."
+msgstr "The hive hears."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "La ruche t'accepte."
+msgstr "The hive accepts you."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "La ruche a faim."
+msgstr "The hive is hungry."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Canal ouvert."
+msgstr "Channel open."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Compatibilité confirmée."
+msgstr "Compatibility confirmed."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Menace identifiée."
+msgstr "Threat identified."
+
+#: Game/scripts/Galaxy/Voices.cs
+msgid "Nous t'écoutons."
+msgstr "We are listening."

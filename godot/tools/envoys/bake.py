@@ -1,5 +1,5 @@
 import cast,bpy,os,sys
-W,H,CW,UH,LH=720,640,240,152,256; O={'klaed':(200,152,276),'nairan':(202,172,296),'nautolan':(207,158,282)}
+W,H,CW,UH,LH=720,640,240,152,256; O={'klaed':(200,152,276),'nairan':(202,172,296),'nautolan':(207,158,282),'orghast':(202,166,290),'vahri':(197,186,310),'aelith':(203,191,315),'xyrr':(199,182,306),'mekhane':(201,183,307)}
 FULL={'calm':{},'war':dict(war=True),'accent':dict(accent=True),'depth':dict(depth=True)}
 def path(r,f): return os.path.abspath(f'out/{r}-{f}.png')
 if __name__=='__main__':
