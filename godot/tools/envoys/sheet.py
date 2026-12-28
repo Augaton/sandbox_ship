@@ -29,7 +29,7 @@ def main(out,races):
         for f,at in places(): im.paste(Image.open(path(r,f)).resize((CW,UH if f in UPPER else LH)),at)
         c,w,l,d=(rgba(r,f) for f in ('calm','war','accent','depth')); k=half((c[...,3]>.98)*1.); g=Image.new('RGB',(W//2,H))
         q=np.stack([spread(half(blur(w[...,i],1.5)),k,1.2)/np.maximum(spread(half(blur(c[...,i],1.5)),k,1.2),.02) for i in range(3)],-1)
-        z=d[...,0]/np.maximum(d[...,3],.01); hz=half(z); z=blur(np.where(k>.5,hz,spread(hz,k,10)),5)
+        z=d[...,0]/np.maximum(d[...,3],.01); hz=half(z); z=blur(np.where(k>.5,hz,spread(hz,k,10)),9 if r in ('vahri','aelith','xyrr') else 5)
         g.paste(Image.fromarray(np.uint8(np.clip(np.sqrt(np.clip(q,0,4))/2,0,1)*255)),(0,0)); s=np.stack([half(l[...,:3].max(-1)*l[...,3]),np.clip(z,0,1),0*z],-1); g.paste(Image.fromarray(np.uint8(np.clip(s,0,1)*255)),(0,H//2))
         m=np.zeros((LH//2+UH//2,CW*6//4,3))
         for top,l in ((0,LOWER),(LH//2,UPPER)):
