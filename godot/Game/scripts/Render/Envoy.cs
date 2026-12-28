@@ -65,6 +65,7 @@ public static partial class Envoy
         render_mode unshaded;
         uniform sampler2D sheet : filter_linear_mipmap, repeat_disable;
         uniform sampler2D light : filter_linear_mipmap, repeat_disable;
+        uniform sampler2D drift : filter_linear, repeat_disable;
         uniform vec3 tint = vec3(0.9, 0.3, 0.2);
         uniform vec3 cell = vec3(200.0, 152.0, 276.0);
         uniform vec4 view = vec4(0.0, 0.0, 1.0, 1.0);
@@ -75,6 +76,11 @@ public static partial class Envoy
         uniform float lean = 0.0;
         uniform float war = 0.0;
         uniform float breath = 0.0;
+        uniform float roll = 0.0;
+        uniform float flare = 0.0;
+        uniform vec3 sway = vec3(0.0);
+        uniform vec4 beard = vec4(0.0);
+        uniform vec4 fins = vec4(0.0);
         const vec2 WHOLE = vec2(720.0, 640.0);
         const vec2 SHEET = vec2(1440.0, 1304.0);
         const vec2 EYES = vec2(240.0, 152.0);
@@ -84,15 +90,32 @@ public static partial class Envoy
             return textureGrad(sheet, (from + clamp(p, vec2(2.0), extent - 2.0)) / SHEET, dx, dy);
         }
 
-        vec4 eyes(vec4 rest, float i, vec2 p, vec2 dx, vec2 dy) {
-            if (i < -0.5) return rest;
+        vec4 eyes(float i, vec2 p, vec2 dx, vec2 dy) {
+            if (i < -0.5) return at(p + cell.xy, vec2(0.0), WHOLE, dx, dy);
             vec2 from = i < 5.5 ? vec2(720.0 + mod(i, 3.0) * EYES.x, floor(i / 3.0 + 0.01) * EYES.y) : vec2((i - 6.0) * EYES.x, 640.0);
             return at(p, from, EYES, dx, dy);
         }
 
-        vec4 lips(vec4 rest, float i, vec2 p, vec2 dx, vec2 dy) {
-            if (i < -0.5) return rest;
+        vec4 lips(float i, vec2 p, vec2 dx, vec2 dy) {
+            if (i < -0.5) return at(p + cell.xz, vec2(0.0), WHOLE, dx, dy);
             return at(p, vec2(mod(i, 6.0) * LIPS.x, 792.0 + floor(i / 6.0 + 0.01) * LIPS.y), LIPS, dx, dy);
+        }
+
+        vec2 moved(float i, vec2 p, vec2 extent, float top) {
+            if (i < -0.5) return vec2(0.0);
+            vec2 q = vec2(mod(i, 6.0), floor(i / 6.0 + 0.01)) * extent * 0.25 + clamp(p * 0.25, vec2(0.5), extent * 0.25 - 0.5);
+            return (textureLod(drift, (q + vec2(0.0, top)) / vec2(360.0, 204.0), 0.0).rg * 255.0 - 128.0) * (48.0 / 127.0);
+        }
+
+        void morph(vec3 pick, vec2 p, vec2 extent, float top, out vec2 a, out vec2 b) {
+            vec2 q = p, da = vec2(0.0), db = vec2(0.0);
+            for (int n = 0; n < 6; n++) {
+                da = moved(pick.x, q, extent, top);
+                db = moved(pick.y, q, extent, top);
+                if (n < 5) q = mix(q, p - mix(da, db, pick.z), 0.75);
+            }
+            a = q + da;
+            b = q + db;
         }
 
         float edge(vec2 p, vec2 extent, float soft) {
@@ -105,7 +128,7 @@ public static partial class Envoy
         void fragment() {
             vec2 p = (view.xy + UV * view.zw) * WHOLE;
             vec2 foot = vec2(0.5 * WHOLE.x, WHOLE.y);
-            p = foot + (p - foot) / (1.0 + lean);
+            p = foot + mat2(vec2(cos(roll), sin(roll)), vec2(-sin(roll), cos(roll))) * (p - foot) / (1.0 + lean);
             float up = 1.0 - smoothstep(0.56 * WHOLE.y, 0.74 * WHOLE.y, p.y);
             float a = turn.z * up;
             vec2 neck = vec2(cell.x + 0.5 * EYES.x, 0.68 * WHOLE.y);
@@ -113,17 +136,45 @@ public static partial class Envoy
             vec2 swing = turn.xy * 357.0 * up;
             p -= swing * deep(p - swing * deep(p));
             p.y += breath * smoothstep(WHOLE.y, 0.6 * WHOLE.y, p.y);
+            if (beard.w > 0.0) {
+                float hang = clamp((p.y - beard.y) / beard.w, 0.0, 1.0) * (1.0 - smoothstep(beard.y + beard.w, beard.y + beard.w * 1.35, p.y));
+                float side = smoothstep(beard.x - beard.z - 30.0, beard.x - beard.z, p.x) * (1.0 - smoothstep(beard.x + beard.z, beard.x + beard.z + 30.0, p.x));
+                p.x += hang * side * (sway.x * 90.0 + 3.5 * sin(sway.z * 1.15 - p.y * 0.016 + p.x * 0.013));
+                p.y += hang * side * sway.y * 45.0;
+            }
+            if (fins.w > 0.0) {
+                float out_x = p.x > fins.y ? p.x - fins.y : min(p.x - fins.x, 0.0);
+                float near = 1.0 - smoothstep(0.75 * fins.w, fins.w, abs(p.y - fins.z));
+                float beat = flare + 0.02 * sin(sway.z * 1.7);
+                p.x -= out_x * near * (1.0 - 1.0 / (1.0 + beat));
+                p.y += near * out_x * (sway.y * 0.5 + 0.012 * sin(sway.z * 2.3 + abs(out_x) * 0.03));
+            }
             vec2 dx = dFdx(p) / SHEET, dy = dFdy(p) / SHEET;
             vec4 c = at(p, vec2(0.0), WHOLE, dx, dy);
             vec2 e = p - cell.xy, l = p - cell.xz;
             float k = edge(e, EYES, 26.0);
             if (k > 0.0) {
-                vec4 f = mix(eyes(c, brow.x, e, dx, dy), eyes(c, brow.y, e, dx, dy), brow.z);
-                if (lids.y > 0.0) f = mix(f, eyes(c, lids.x, e, dx, dy), lids.y);
+                vec4 f;
+                if (brow.z >= 1.0 || brow.x == brow.y) f = eyes(brow.y, e, dx, dy);
+                else {
+                    vec2 a, b;
+                    morph(brow, e, EYES, 128.0, a, b);
+                    f = mix(eyes(brow.x, a, dx, dy), eyes(brow.y, b, dx, dy), brow.z);
+                }
+                if (lids.y > 0.0) f = mix(f, eyes(lids.x, e, dx, dy), lids.y);
                 c = mix(c, f, k);
             }
             k = edge(l, LIPS, 26.0);
-            if (k > 0.0) c = mix(c, mix(lips(c, mouth.x, l, dx, dy), lips(c, mouth.y, l, dx, dy), mouth.z), k);
+            if (k > 0.0) {
+                vec4 f;
+                if (mouth.z >= 1.0 || mouth.x == mouth.y) f = lips(mouth.y, l, dx, dy);
+                else {
+                    vec2 a, b;
+                    morph(mouth, l, LIPS, 0.0, a, b);
+                    f = mix(lips(mouth.x, a, dx, dy), lips(mouth.y, b, dx, dy), mouth.z);
+                }
+                c = mix(c, f, k);
+            }
             vec2 q = clamp(p / WHOLE, vec2(0.0), vec2(1.0, 0.996)) * vec2(1.0, 0.5);
             if (war > 0.0) {
                 vec3 r = texture(light, q).rgb * 2.0;
@@ -135,17 +186,17 @@ public static partial class Envoy
         }
         """;
 
-    sealed record Cast(string Name, Vector3 Cell, Rect2 Portrait, Vector3 Ember);
+    sealed record Cast(string Name, Vector3 Cell, Rect2 Portrait, Vector3 Ember, Vector4 Beard = default, Vector4 Fins = default);
 
     static readonly Cast[] casts =
     [
         new("klaed", new(200, 152, 276), new(0.22f, 0.10f, 0.4444f, 0.50f), new(1f, 0.43f, 0.09f)),
         new("nairan", new(202, 172, 296), new(0.24f, 0.16f, 0.4444f, 0.50f), new(0.3f, 0.72f, 1f)),
-        new("nautolan", new(207, 158, 282), new(0.23f, 0.12f, 0.4444f, 0.50f), new(0.42f, 1f, 0.3f)),
+        new("nautolan", new(207, 158, 282), new(0.23f, 0.12f, 0.4444f, 0.50f), new(0.42f, 1f, 0.3f), new(318, 372, 92, 170), new(236, 418, 240, 150)),
     ];
 
     static readonly StringName Tint = "tint", War = "war", Brow = "brow", Lids = "lids", Mouth = "mouth", Turn = "turn", Lean = "lean", Breath = "breath", Seat = "seat", Ember = "ember",
-        Extent = "size", View = "view", Cell = "cell", Sheet = "sheet", Light = "light";
+        Extent = "size", View = "view", Cell = "cell", Sheet = "sheet", Light = "light", Drift = "drift", Roll = "roll", Flare = "flare", Sway = "sway", Beard = "beard", Fins = "fins";
     static readonly Shader bridge = new() { Code = Bridge }, body = new() { Code = Body };
 
     static Cast Of(Faction race) => casts[race == Faction.Errant ? 0 : (int)race];
@@ -155,8 +206,11 @@ public static partial class Envoy
         var paint = new ShaderMaterial { Shader = body };
         paint.SetShaderParameter(Sheet, GD.Load<Texture2D>($"res://assets/envoys/{who.Name}.webp"));
         paint.SetShaderParameter(Light, GD.Load<Texture2D>($"res://assets/envoys/{who.Name}-light.webp"));
+        paint.SetShaderParameter(Drift, GD.Load<Texture2D>($"res://assets/envoys/{who.Name}-drift.png"));
         paint.SetShaderParameter(Tint, new Vector3(tint.R, tint.G, tint.B));
         paint.SetShaderParameter(Cell, who.Cell);
+        paint.SetShaderParameter(Beard, who.Beard);
+        paint.SetShaderParameter(Fins, who.Fins);
         paint.SetShaderParameter(View, new Vector4(view.Position.X, view.Position.Y, view.Size.X, view.Size.Y));
         return paint;
     }
@@ -280,6 +334,9 @@ public static partial class Envoy
             paint.SetShaderParameter(Turn, acting.Turn);
             paint.SetShaderParameter(Lean, acting.Lean);
             paint.SetShaderParameter(Breath, acting.Breath);
+            paint.SetShaderParameter(Roll, acting.Roll);
+            paint.SetShaderParameter(Flare, acting.Flare);
+            paint.SetShaderParameter(Sway, acting.Sway);
         }
     }
 }

@@ -33,15 +33,25 @@ public static partial class Envoy
         _ => RestOf(f),
     };
 
+    static (Vector3 Turn, float Near, float Flare, float Air) PoseOf(Feeling f) => f switch
+    {
+        Feeling.Joy => (new(0.01f, -0.025f, 0.014f), 0.008f, 0.06f, 1.5f),
+        Feeling.Anger => (new(0, 0.045f, 0), 0.02f, 0.16f, 2.3f),
+        Feeling.Doubt => (new(0.045f, 0.01f, 0.035f), 0, -0.04f, 1.3f),
+        Feeling.Worry => (new(-0.045f, 0.045f, -0.03f), -0.02f, -0.14f, 1.8f),
+        Feeling.Awe => (new(0, -0.05f, 0), -0.03f, 0.2f, 2.8f),
+        _ => (Vector3.Zero, 0, 0, 1.2f),
+    };
+
     sealed class Acting
     {
         const double Pace = 27, Beat = 0.085, Hold = 5;
         string said = "";
-        double clock, voice, beat, felt, gestured = 9, wink = 2.5, glance = 4, browMix = 1, mouthMix = 1, pause;
-        int browFrom = -1, browTo = -1, mouthFrom = -1, mouthTo = -1, look = -1;
+        double clock, voice, beat, felt, gestured = 9, wink = 2.5, glance = 4, browMix = 1, mouthMix = 1, pause, air, kick;
+        int browFrom = -1, browTo = -1, mouthFrom = -1, mouthTo = -1, look = -1, word;
         Feeling feeling;
         Gesture gesture;
-        Vector3 turn, aim;
+        Vector3 turn, aim, trail, drag;
         float lean;
 
         public Feeling Rest;
@@ -52,6 +62,9 @@ public static partial class Envoy
         public Vector3 Turn => turn;
         public float Lean => lean;
         public float Breath { get; private set; }
+        public float Roll { get; private set; }
+        public float Flare { get; private set; }
+        public Vector3 Sway { get; private set; }
 
         static float Ease(double t) => (float)(t * t * (3 - 2 * t));
 
@@ -59,7 +72,7 @@ public static partial class Envoy
 
         public void Say(string text)
         {
-            (said, voice, beat, pause, Shown) = (text, 0, 0, 0, 0);
+            (said, voice, beat, pause, Shown, word) = (text, 0, 0, 0, 0, 0);
             aim = Vector3.Zero;
         }
 
@@ -72,7 +85,9 @@ public static partial class Envoy
             Hush();
             (browFrom, browTo, browMix) = (BrowOf(Now), BrowOf(Now), 1);
             (mouthFrom, mouthTo, mouthMix) = (RestOf(Now), RestOf(Now), 1);
-            (Lids, turn, lean, Breath) = (Vector2.Zero, Vector3.Zero, 0, 0);
+            (Lids, Breath, Roll, Sway) = (Vector2.Zero, 0, 0, Vector3.Zero);
+            (turn, lean, Flare, _) = PoseOf(Now);
+            (trail, drag) = (turn, Vector3.Zero);
         }
 
         public void Step(double dt)
@@ -83,7 +98,6 @@ public static partial class Envoy
             Talk(dt);
             Look(dt);
             Move(dt);
-            Breath = (float)(Math.Sin(clock * 1.3) * 2.6);
         }
 
         void Talk(double dt)
@@ -102,6 +116,11 @@ public static partial class Envoy
                     {
                         pause = said[i] == ',' ? 0.12 : 0.25;
                         voice = i + 1;
+                    }
+                    if (i > word && said[i] == ' ')
+                    {
+                        word = i;
+                        if (said.IndexOf(' ', i + 1) is var next && (next < 0 ? said.Length : next) - i > 5) kick = 1;
                     }
                     if ((beat -= dt) <= 0)
                     {
@@ -129,7 +148,7 @@ public static partial class Envoy
             }
             if (Now != Feeling.Calm || said.Length > 0) look = -1;
             var brow = look >= 0 ? look : BrowOf(Now);
-            browMix = Math.Min(1, browMix + dt * 5);
+            browMix = Math.Min(1, browMix + dt * (browTo >= Aside || browFrom >= Aside ? 11 : 5));
             if (brow != browTo && browMix >= 1) (browFrom, browTo, browMix) = (browTo, brow, 0);
             if ((wink -= dt) < -0.17) wink = GD.Randf() < 0.18f ? 0.12 : GD.RandRange(1.8, 5.2);
             Lids = new Vector2(LidsOf(browTo), wink < 0 ? (float)Math.Clamp(1.6 * Math.Sin(-wink / 0.17 * Math.PI), 0, 1) : 0);
@@ -140,18 +159,32 @@ public static partial class Envoy
             var fade = (float)Math.Clamp(1.25 - gestured, 0, 1);
             var held = felt > 0 ? 1f : 0f;
             var to = aim + new Vector3((float)(Math.Sin(clock * 0.43) * 0.022 + Math.Sin(clock * 1.07) * 0.008), (float)(Math.Sin(clock * 0.61) * 0.012), (float)(Math.Sin(clock * 0.37) * 0.010));
-            var near = Now == Feeling.Anger ? 0.015f : 0f;
+            var (pose, near, flare, rate) = PoseOf(Now);
+            to += pose;
+            to.Y += 0.035f * (float)kick;
+            kick = Math.Max(0, kick - dt * 4.5);
             switch (gesture)
             {
                 case Gesture.Nod: to.Y += 0.13f * fade * (float)Math.Sin(gestured * 10.5); break;
                 case Gesture.Shake: to.X += 0.15f * fade * (float)Math.Sin(gestured * 11.5); break;
-                case Gesture.Tilt: to += new Vector3(0.05f, 0, 0.055f) * held; break;
+                case Gesture.Tilt: to += new Vector3(0.02f, 0, 0.025f) * held; break;
                 case Gesture.Lean: (to.Y, near) = (to.Y + 0.05f * held, near + 0.05f * held); break;
                 case Gesture.Startle: (to.Y, near) = (to.Y - 0.09f * fade, near - 0.03f * fade); break;
             }
             var pull = 1 - (float)Math.Exp(-dt * (gestured < 1.3 ? 16 : 5));
             turn += (to - turn) * pull;
             lean += (near - lean) * (1 - (float)Math.Exp(-dt * 6));
+            Flare += (flare - Flare) * (1 - (float)Math.Exp(-dt * 5));
+            air += dt * rate;
+            Breath = (float)(Math.Sin(air) * 3);
+            Roll = (float)(Math.Sin(clock * 0.31) * 0.007) - turn.X * 0.1f;
+            for (var left = dt; left > 0; left -= 0.02)
+            {
+                var step = (float)Math.Min(left, 0.02);
+                drag += ((turn - trail) * 70 - drag * 5) * step;
+                trail += drag * step;
+            }
+            Sway = new Vector3(turn.X - trail.X, turn.Y - trail.Y, (float)(clock % 6283.185));
         }
     }
 }

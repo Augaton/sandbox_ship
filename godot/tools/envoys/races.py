@@ -121,7 +121,7 @@ def nautolan(v,p,R,P,F,U,pose,war):
     for s in(.30,.56): d+=G(ax-s*(1-.25*z),.05)*S(.45,.7,z)*.05
     d+=G(np.hypot((ax-abs(E[0][0][0]-c[0]))/1.25,z)-.31,.05)*S(.7,.1,y)*.035
     for a in range(4): d-=G(z+1.25+.17*a+.25*(y-.3),.03)*S(.45,.6,ax)*S(1.0,.7,y)*S(-.2,.05,y)*.06
-    V=P+N*d[:,None]; glowers=np.array(pk)[(rng.random(len(pk))<.45)]; dg=cKDTree(R[glowers]).query(R)[0]
+    N0=sc.normals(R2,F); V0=R2+N0*d[:,None]; V=P+N*d[:,None]; glowers=np.array(pk)[(rng.random(len(pk))<.45)]; dg=cKDTree(R[glowers]).query(R)[0]
     m,lum=skin('wet','skin_old_asian_male_bare.jpg'); big=m.noise(1.5,6,.6); fine=m.noise(30.,5,.6); vo=m.voro(16.,'SMOOTH_F1')
     base=m.mix(m.ramp(big,(.36,0.),(.64,1.)),(.018,.075,.045),(.10,.24,.10)); base=m.mix(m.ramp(m.noise(5.,7,.7,1.2),(.52,0.),(.60,.85)),base,(.012,.035,.035)); base=m.mix(m.at('pale'),base,(.42,.46,.24)); base=m.mix(m.ramp(lum,(.05,.6),(.4,0.)),base,(.01,.03,.025)); base=m.mix(m.at('spot'),base,(.35,.8,.45))
     m.set(Base_Color=base,Roughness=m.math('ADD',.27,m.math('MULTIPLY',fine,.28)),Subsurface_Weight=.4,Subsurface_Radius=(.04,.12,.05),Subsurface_Scale=.7,Coat_Weight=.3,Coat_Roughness=.2,Emission_Color=(.2,1.,.45),Emission_Strength=m.math('MULTIPLY',m.at('spot'),2.6 if war else 1.3)).bump((vo,.012),(fine,.008),(lum,.02))
@@ -139,11 +139,11 @@ def nautolan(v,p,R,P,F,U,pose,war):
             o=sc.grid(f'fr{s}{lay}',fn,nu,nv,fm.m,False,.018,1); uu=np.repeat(np.linspace(0,1,nu),nv); tt=np.tile(np.linspace(0,1,nv),nu); bl.attr(o,'ray',S(.75,1.,np.cos(uu*np.pi*14))*(1-tt*.4)); bl.attr(o,'rim',S(.55,1.,tt+.12*np.sin(uu*90)*.3))
             for r_ in range(8):
                 u=min(1,max(0,r_/7)); sc.tube(f'ry{s}{lay}{r_}',[np.array(fn(u,t)) for t in np.linspace(0,1.06,24)],np.linspace(.035,.007,24),m.m,10)
-    i,_=body.target('mouth/mouth-lowerlip-volume-incr'); lipz=co(p[i])[:,2].mean()-c[2]; tm=m
+    i,_=body.target('mouth/mouth-lowerlip-volume-incr'); lipz=co(v[i])[:,2].mean()-c[2]; tm=m
     for s in(-1,1):
         for k_,(a,zz,l,r0) in enumerate(((.42,.10,1.25,.075),(.30,-.22,.95,.062),(.14,-.36,1.05,.07),(.55,-.10,.8,.05))):
-            t0=np.argmin((q[:,0]-s*a)**2+(z-(lipz+zz))**2+(y>.55)*9); b=V[t0]; n=N[t0]; sw=.10*np.sin(k_*2.1+s)
-            pt=sc.bez([b-n*.07,b+n*.22+[s*.05,0,0],b+[s*(.22+sw),-.28,-.45*l],b+[s*(.02+sw*2),-.18,-1.0*l],b+[s*(.28-sw),-.30,-1.22*l]],60); o=sc.tube(f'bb{s}{k_}',pt,r0*(1-np.linspace(0,1,60)**2.2)+.012,m.m,18,lambda t,th:1+.05*np.sin(t*70)); bl.attr(o,'spot',np.repeat(S(.90,.97,np.linspace(0,1,60)),18).tolist()+[1.]); bl.attr(o,'pale',np.append(np.repeat(np.linspace(.1,.55,60),18),.5))
+            t0=np.argmin((q[:,0]-s*a)**2+(z-(lipz+zz))**2+(y>.55)*9); g=V[t0]-V0[t0]; n=N0[t0]; b=V0[t0]+g*[.3,.3,.8]; sw=.10*np.sin(k_*2.1+s)
+            pt=sc.bez([V[t0]-n*.07,V0[t0]+g*[.6,.6,1.]+n*.22+[s*.05,0,0],b+[s*(.22+sw),-.28,-.45*l],b+[s*(.02+sw*2),-.18,-1.0*l],b+[s*(.28-sw),-.30,-1.22*l]],60); o=sc.tube(f'bb{s}{k_}',pt,r0*(1-np.linspace(0,1,60)**2.2)+.012,m.m,18,lambda t,th:1+.05*np.sin(t*70)); bl.attr(o,'spot',np.repeat(S(.90,.97,np.linspace(0,1,60)),18).tolist()+[1.]); bl.attr(o,'pale',np.append(np.repeat(np.linspace(.1,.55,60),18),.5))
     ch=rust('chit',(.055,.075,.05),.0,.24,(.30,.32,.18),.5); ch.set(Coat_Weight=.6,Coat_Roughness=.12); rb=rust('rib',(.13,.12,.06),0.,.3,(.4,.38,.22),.5); gl=Mat('gl').set(Base_Color=(0.,.05,.02),Emission_Color=(.15,1.,.4),Emission_Strength=6. if war else 3.5)
     NN=sc.normals(R,F); Q=R-c; zz=Q[:,2]; aa=np.abs(Q[:,0])
     off=.10+.05*np.sin(zz*13+aa*3)**2
