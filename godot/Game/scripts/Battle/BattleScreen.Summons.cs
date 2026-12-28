@@ -57,6 +57,7 @@ public partial class BattleScreen
     {
         if (World.Entities.Get(a.EntityId) is not { } caster) return;
         if (a.Id == AbilityId.Swarm) SwarmLaid(caster);
+        else if (a.Id == AbilityId.Wing) WingLaunched(caster);
         else if (a.Id == AbilityId.FieldTurret) TurretDropped(caster, a.Tx, a.Ty);
         else if (a.Id == AbilityId.Spores) SporeJet(caster, a.Tx, a.Ty);
     }
@@ -71,6 +72,20 @@ public partial class BattleScreen
             if (!e.Launched || e.Side != caster.Side || e.Expires is not > 29 || summons.ContainsKey(e.Id) || Worlds.Hypot(e.X - caster.X, e.Y - caster.Y) > caster.Radius + 90) continue;
             var vel = back * 130 + new Vector2((float)Between(-15, 15), (float)Between(-15, 15));
             summons[e.Id] = new Summon { Cast = World.Time, Born = 0.15 + i++ * SwarmStagger, From = stern, Vel = vel, FromAngle = vel.Angle() };
+        }
+    }
+
+    void WingLaunched(Entity caster)
+    {
+        if (ArmSystem.Mount(World, caster) is not { } bay) return;
+        var ahead = new Vector2((float)Math.Cos(caster.Angle), (float)Math.Sin(caster.Angle));
+        var mouth = new Vector2((float)bay.X, (float)bay.Y) + ahead * (float)bay.Radius;
+        var i = 0;
+        foreach (var e in World.Entities)
+        {
+            if (!e.Launched || e.Side != caster.Side || e.Expires is not > Arms.WingLife - 1 || summons.ContainsKey(e.Id) || Worlds.Hypot(e.X - bay.X, e.Y - bay.Y) > bay.Radius + 60) continue;
+            var vel = ahead * 170 + new Vector2((float)Between(-25, 25), (float)Between(-25, 25));
+            summons[e.Id] = new Summon { Cast = World.Time, Born = 0.1 + i++ * SwarmStagger, From = mouth, Vel = vel, FromAngle = vel.Angle() };
         }
     }
 

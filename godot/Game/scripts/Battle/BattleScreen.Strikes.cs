@@ -592,6 +592,9 @@ public partial class BattleScreen
             case StrikeKind.Beam:
                 SpinalFired(s);
                 return;
+            case StrikeKind.Arm:
+                ArmShown(s);
+                return;
         }
     }
 
@@ -831,6 +834,7 @@ public partial class BattleScreen
                 }
             }
         }
+        AimArms();
         SyncOrbitals(now, rect);
         SyncLanceStrikes(now, z, rect);
         SyncSpinals(now, delta, rect);

@@ -157,10 +157,11 @@ public static class Worlds
         e.Weapons = Armed(def.Weapons);
         e.Range = Weapons.MaxRange(def.Weapons) * Factions.Trait(e.Race).Range;
         e.Retarget = Rand(world) * 0.5;
-        if (def.Ability is AbilityId a) e.Abilities = [new AbilityState(a), .. (def.Extra ?? []).Select(x => new AbilityState(x))];
+        if (def.Ability is not null) e.Abilities = [.. Data.Arms.Abilities(e.Race, cls).Select(x => new AbilityState(x))];
         ScaleDefenses(world, e);
         world.Entities.Add(e);
         if (def.Hardpoints is not null) AddHardpoints(world, e, def.Hardpoints);
+        if (Data.Arms.SlotOf(e.Race, cls) is { } arm) AddHardpoints(world, e, [arm]);
         // Made to ram: out of guns from the start, it looks for its prey as far as guns would.
         if (def.Prow > 0) (e.Guns, e.Range) = (0, Movement.RamReach);
         return e;

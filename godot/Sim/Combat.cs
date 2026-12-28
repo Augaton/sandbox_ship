@@ -188,7 +188,7 @@ public static class Combat
     static double Score(World world, Entity e, Entity t, double s, Entity owner, double left, Pressure p, Entity? current, bool sharp)
     {
         if (sharp && t.Kind == EntityKind.Hardpoint && owner.Kind == EntityKind.Ship && owner.Size == SizeClass.Large && owner.Shield <= 0)
-            s *= t.Weapons.Count > 0 ? GunEdge : t.Type == "engine" ? EngineEdge : 1;
+            s *= t.Weapons.Count > 0 || t.Type == Arms.Part ? GunEdge : t.Type == "engine" ? EngineEdge : 1;
         if (p.Incoming.TryGetValue(t.Id, out var coming) && coming >= left) s *= 0.15;
         if (e.Kind == EntityKind.Ship)
         {
@@ -347,6 +347,7 @@ public static class Combat
         // Stations and platforms, and the guns on them, hit harder with fortifications research.
         if (owner.Kind == EntityKind.Structure) m *= 1 + Techs.FortificationBonus * ResearchLevel(world, e.Side, TechId.Fortification);
         if (InCommandAura(world, owner)) m *= 1.15;
+        if (ArmSystem.OfWing(owner)) m *= Arms.WingForce;
         // A veteran, and the guns on it, hit harder (Veterans.cs).
         if (owner.Rank > 0) m *= Veterans.DamageMult(owner);
         // A survival boss keeps the strength its class had before Ships.PowerOf (Survival.Ease).

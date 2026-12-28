@@ -1,14 +1,20 @@
 import sys,numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter as blur,distance_transform_edt as near
+from scipy.ndimage import gaussian_filter as blur,distance_transform_edt as near,median_filter as median,binary_dilation as grow
 from bake import W,H,CW,UH,LH,O,path
 from cast import UPPER,LOWER,GAZE
+GLINT={'klaed':161,'orghast':161}
 SPAN=96; SET=128
 SIZE=(W*2,H+UH+LH*2)
 def places():
     for i,f in enumerate(UPPER): yield f,((W+i%3*CW,i//3*UH) if i<6 else ((i-6)*CW,H))
     for i,f in enumerate(LOWER): yield f,(i%6*CW,H+UH+i//6*LH)
-def picture(r,f): return Image.open(path(r,f)).convert('RGBA')
+def picture(r,f):
+    im=Image.open(path(r,f)).convert('RGBA')
+    if r not in GLINT or f in LOWER: return im
+    if f in UPPER: im=im.resize((CW,UH)); x,y=0,0
+    else: x,y=O[r][:2]
+    x+=GLINT[r]; y+=70; a=np.asarray(im).copy(); b=a[y:y+45,x:x+26,:3].astype(float); m=np.stack([median(b[...,i],15) for i in range(3)],-1); w=blur(grow((b-m).mean(-1)>28,iterations=2)*1.,.8)[...,None]; a[y:y+45,x:x+26,:3]=b*(1-w)+m*w; return Image.fromarray(a)
 def half(a): return np.asarray(Image.fromarray(a.astype(np.float32)).resize((W//2,H//2),Image.BOX))
 def spread(a,k,s): return blur(a[tuple(near(k<.5,return_distances=False,return_indices=True))],s)
 def rgba(r,f): return np.asarray(picture(r,f)).astype(float)/255

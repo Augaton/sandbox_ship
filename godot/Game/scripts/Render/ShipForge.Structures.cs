@@ -791,6 +791,7 @@ public static partial class ShipForge
     /// <summary>A part of a station or a ship, as designed for its role's radius, pointing up.</summary>
     public static Built Part(Faction f, HardpointRole role, Gun gun)
     {
+        if (role == HardpointRole.Arm) return Arm(f);
         var r = P(Hardpoints.Defs[role].Radius);
         var armed = role is HardpointRole.Turret or HardpointRole.HeavyTurret;
         var halfW = (int)Math.Ceiling(r * 1.15) + 1;

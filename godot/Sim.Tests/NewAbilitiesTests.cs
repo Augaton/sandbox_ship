@@ -24,7 +24,7 @@ public class NewAbilitiesTests
 
     [Fact]
     public void The_mask_covers_every_ability() =>
-        Assert.Equal(Abilities.AllMask, Enum.GetValues<AbilityId>().Aggregate(0u, (m, id) => m | Abilities.Bit(id)));
+        Assert.Equal(Abilities.AllMask, Enum.GetValues<AbilityId>().Aggregate(0ul, (m, id) => m | Abilities.Bit(id)));
 
     [Fact]
     public void Flares_bring_down_enemy_torpedoes_in_reach_only()
@@ -109,7 +109,7 @@ public class NewAbilitiesTests
     {
         var w = NewWorld();
         Assert.False(Commands.Apply(w, Faction.Klaed, new Command.SetManualAbilities(Abilities.AllMask + 1)).Ok);
-        Assert.Equal(0u, w.Factions[Faction.Klaed].ManualAbilities);
+        Assert.Equal(0ul, w.Factions[Faction.Klaed].ManualAbilities);
     }
 
     [Fact]

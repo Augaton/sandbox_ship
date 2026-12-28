@@ -19,7 +19,7 @@ public class FixtureTests
     static readonly HashSet<AbilityId> NewAbilities = [AbilityId.Taunt, AbilityId.Launch, AbilityId.StarLance, AbilityId.Jam, AbilityId.SiegeShield,
         AbilityId.Flares, AbilityId.Saturation, AbilityId.Charge];
     static IEnumerable<ShipClass> WebShips => Ships.All.Where(c => !NewShips.Contains(c) && c is not (ShipClass.Interceptor or ShipClass.Brood));
-    static IEnumerable<AbilityId> WebAbilities => Enum.GetValues<AbilityId>().Where(a => !NewAbilities.Contains(a));
+    static IEnumerable<AbilityId> WebAbilities => Enum.GetValues<AbilityId>().Where(a => !NewAbilities.Contains(a) && !Arms.Is(a));
     /// <summary>Warships of the web version made dearer and slower to build here: small craft stay worth it longer.</summary>
     static readonly HashSet<ShipClass> Dearer = [ShipClass.Battlecruiser, ShipClass.Dreadnought, ShipClass.Titan];
     /// <summary>Ships of the web version whose price was set again by the unit economy pass (2026-12-24, see PLAN.md, "Prix et puissances"): their cost is not compared.</summary>
@@ -233,8 +233,8 @@ public class FixtureTests
     public void Station_parts_and_buildings_match()
     {
         var data = Load("data");
-        // The trade doctrine's docks are this version's.
-        foreach (var role in Enum.GetValues<HardpointRole>().Where(r => r != HardpointRole.Market))
+        // The trade doctrine's docks and the races' arms are this version's.
+        foreach (var role in Enum.GetValues<HardpointRole>().Where(r => r is not (HardpointRole.Market or HardpointRole.Arm)))
         {
             var j = data.GetProperty("hardpoints").GetProperty(char.ToLowerInvariant(role.ToString()[0]) + role.ToString()[1..]);
             var d = Hardpoints.Defs[role];

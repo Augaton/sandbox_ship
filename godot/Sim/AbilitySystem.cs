@@ -65,7 +65,7 @@ public static class AbilitySystem
     {
         var owner = OwnerOf(world, t);
         var siege = owner.Kind == EntityKind.Structure && world.Zones.Count > 0 && InZone(world, owner, ZoneKind.Siege);
-        var m = (owner.Effects.Marked > 0 ? 1.5 : 1) * (InZone(world, owner, ZoneKind.Dome) ? 0.5 : 1) * (siege ? 0.5 : 1) * (IsActive(world, owner, AbilityId.Charge) ? Abilities.ChargeTaken : 1);
+        var m = (owner.Effects.Marked > 0 ? 1.5 : 1) * (InZone(world, owner, ZoneKind.Aegis) ? Arms.AegisTaken : InZone(world, owner, ZoneKind.Dome) ? 0.5 : 1) * (siege ? 0.5 : 1) * (IsActive(world, owner, AbilityId.Charge) ? Abilities.ChargeTaken : 1);
         return owner.Doctrine switch
         {
             EliteDoctrine.Plating => m * EliteDoctrines.PlatingTaken,
@@ -79,14 +79,15 @@ public static class AbilitySystem
     /// never hurt. `shieldMult` and `hullMult`: how hard it hits each (an ion bolt's, see ApplyDamage).
     /// `by`: what fired, if it is still there: its ship learns from it (Veterans.cs).
     /// </summary>
-    public static void Hurt(World world, Entity t, double amount, Side from, double shieldMult = 1, double hullMult = 1, Entity? by = null)
+    public static void Hurt(World world, Entity t, double amount, Side from, double shieldMult = 1, double hullMult = 1, Entity? by = null, bool pierce = false)
     {
         if (Allies(world, from, t.Side)) return;
         var parent = t.Kind == EntityKind.Hardpoint && t.ParentId is not null ? world.Entities.Get(t.ParentId) : null;
         var dealt = amount * DamageTaken(world, t);
         var shieldOf = parent?.Kind == EntityKind.Ship ? parent : t;
         var (hull, shield) = (t.Hull, shieldOf.Shield);
-        ApplyDamage(t, dealt, shieldOf, shieldMult, hullMult);
+        if (pierce) t.Hull -= dealt;
+        else ApplyDamage(t, dealt, shieldOf, shieldMult, hullMult);
         // A blow on a wreck not yet cleared away changes nothing of who downed it.
         if (hull > 0)
         {
@@ -143,9 +144,10 @@ public static class AbilitySystem
             var k = d > range ? range / d : 1;
             point = new Point(e.X + (p.X - e.X) * k, e.Y + (p.Y - e.Y) * k);
         }
+        if (Arms.Is(a.Id) && ArmSystem.Refusal(world, e, a.Id, target) is { } no) return Result.Fail(no);
         // Research speeds up what ships do, not the star lance, whose pace is what makes it bearable.
         a.Cooldown = e.Kind == EntityKind.Ship ? def.Cooldown * (1 - Techs.EnergyBonus * ResearchLevel(world, e.Side, TechId.Energy)) * Factions.Trait(e.Race).Recharge : def.Cooldown;
-        a.Active = def.Duration + Bastion(e, a.Id);
+        a.Active = def.Duration * (Arms.Is(a.Id) ? Arms.Power(e.Cls) : 1) + Bastion(e, a.Id);
         Apply(world, e, def, point, target);
         world.Events.Add(new AbilityUsed(a.Id, e.Side, e.Id, e.X, e.Y, point.X, point.Y));
         return Result.OK;
@@ -262,6 +264,9 @@ public static class AbilitySystem
                     s.Expires = SwarmLife;
                 }
                 break;
+            default:
+                if (Arms.Is(def.Id)) ArmSystem.Launch(world, e, def, p, target);
+                break;
         }
     }
 
@@ -291,13 +296,13 @@ public static class AbilitySystem
     internal static void Land(World world, Strike s)
     {
         var reach = s.Kind != StrikeKind.Beam ? s.Radius : Hypot(s.X2 - s.X, s.Y2 - s.Y) / 2 + s.Radius;
-        var cx = (s.X + s.X2) / 2;
-        var cy = (s.Y + s.Y2) / 2;
+        var cx = s.Kind == StrikeKind.Beam ? (s.X + s.X2) / 2 : s.X2;
+        var cy = s.Kind == StrikeKind.Beam ? (s.Y + s.Y2) / 2 : s.Y2;
         var hit = new List<Entity>();
         foreach (var t in world.Grid.Near(cx, cy, reach))
         {
             if (!Foes(world, t.Side, s.Side)) continue;
-            var d = s.Kind != StrikeKind.Beam ? Gap(t, s.X, s.Y) : SegmentDistance(t, s) - t.Radius;
+            var d = s.Kind != StrikeKind.Beam ? Gap(t, s.X2, s.Y2) : SegmentDistance(t, s) - t.Radius;
             if (d <= s.Radius) hit.Add(t);
         }
         var by = world.Entities.Get(s.By);
@@ -387,7 +392,7 @@ public static class AbilitySystem
     }
 
     /// <summary>What a blow there would destroy, in credits: ships at their price, stations above all.</summary>
-    static double Worth(Entity t) => t.Kind switch
+    internal static double Worth(Entity t) => t.Kind switch
     {
         EntityKind.Ship => t.Hero is HeroId h ? Heroes.Defs[h].Cost : Ships.UnitValue(t.Cls),
         EntityKind.Structure when t.Type == "station" => 10000,
@@ -395,11 +400,13 @@ public static class AbilitySystem
         _ => 0,
     };
 
+    internal static bool Hostile(World world, Side side, Entity t) => Foes(world, side, t.Side) && Vision.IsVisible(world, side, t);
+
     /// <summary>
     /// Where a blow does the most harm among the foes its side sees within its reach: the spot
     /// worth the most within its radius, if worth more than `floor`.
     /// </summary>
-    static Aim? RichestTarget(World world, Entity e, AbilityDef def, double floor)
+    internal static Aim? RichestTarget(World world, Entity e, AbilityDef def, double floor)
     {
         Aim? best = null;
         var most = floor;
@@ -431,6 +438,7 @@ public static class AbilitySystem
         var self = new Aim(e.X, e.Y);
         var t = world.Entities.Get(e.TargetId);
         var reach = t is not null ? Gap(t, e.X, e.Y) : double.PositiveInfinity;
+        if (Arms.Is(def.Id)) return ArmSystem.AutoAim(world, e, def);
         Func<Entity, bool> Ally(double min) => a => a.Kind == EntityKind.Ship && a.Hull < a.MaxHull * min && Allies(world, a.Side, e.Side);
         switch (def.Id)
         {
@@ -503,6 +511,11 @@ public static class AbilitySystem
             }
             foreach (var ab in e.Abilities)
             {
+                if (ab.Id == AbilityId.Aegis && ab.Active > 0)
+                {
+                    if (ArmSystem.Mount(world, e) is null) ab.Active = 0;
+                    else world.Zones.Add(new Zone(ZoneKind.Aegis, e.Side, e.X, e.Y, Abilities.Defs[ab.Id].Radius!.Value));
+                }
                 if (ab.Active > 0 && ab.Id is AbilityId.ShieldDome or AbilityId.Graft or AbilityId.SiegeShield)
                     world.Zones.Add(new Zone(ab.Id switch { AbilityId.ShieldDome => ZoneKind.Dome, AbilityId.Graft => ZoneKind.Graft, _ => ZoneKind.Siege },
                         e.Side, e.X, e.Y, Abilities.Defs[ab.Id].Radius!.Value));
@@ -521,6 +534,7 @@ public static class AbilitySystem
             if (fx.Marked > 0) fx.Marked = Math.Max(0, fx.Marked - dt);
             if (fx.Stunned > 0) fx.Stunned = Math.Max(0, fx.Stunned - dt);
             if (fx.Taunted > 0) fx.Taunted = Math.Max(0, fx.Taunted - dt);
+            if (fx.Towed > 0) ArmSystem.Tow(world, e, dt);
             if (fx.Jammed > 0) fx.Jammed = Math.Max(0, fx.Jammed - dt);
             if (e.Expires is not null)
             {
@@ -560,6 +574,13 @@ public static class AbilitySystem
                 if (world.Entities.Get(s.By) is not { Hull: > 0 } ship) continue;
                 // Charged, it waits for the bow to be on its aim.
                 if (!Carry(s, ship, heading)) s.Delay = Math.Max(s.Delay, dt);
+            }
+            if (s.Kind == StrikeKind.Arm)
+            {
+                if (!ArmSystem.Holds(world, s, dt)) continue;
+                if (s.Delay > 0) waiting.Add(s);
+                else if (ArmSystem.Land(world, s) is { } echo) waiting.Add(echo);
+                continue;
             }
             if (s.Delay <= 0) Land(world, s);
             else waiting.Add(s);

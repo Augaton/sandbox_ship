@@ -378,7 +378,7 @@ public static class Assets
         EntityKind.Ship => ShipLook(e.Race, e.Cls),
         EntityKind.Hardpoint when Enum.TryParse<HardpointRole>(e.Type, true, out var role)
             && parts.TryGetValue((e.Race, role, ShipForge.GunOf(SlotWeapon(world, e, role), role)), out var part) => part,
-        EntityKind.Hardpoint => hardpoints[e.Type],
+        EntityKind.Hardpoint => hardpoints.GetValueOrDefault(e.Type) ?? hardpoints["heavyTurret"],
         _ when e.Type == "station" && (stations.TryGetValue((e.Race, Math.Clamp(e.Level, 1, Station.Levels.Count)), out var station) || stations.TryGetValue((Faction.Klaed, Math.Clamp(e.Level, 1, Station.Levels.Count)), out station)) => station,
         _ when Ids.IsBuildable(e.Type, out var type) && (buildings.TryGetValue((e.Race, type, Math.Max(1, e.Level)), out var building) || buildings.TryGetValue((Faction.Klaed, Buildables.Defs[type].Race is null ? type : BuildableType.Platform, 1), out building)) => building,
         _ when e.Type == "starLance" && (lances.TryGetValue(e.Race, out var lance) || lances.TryGetValue(Faction.Klaed, out lance)) => lance,

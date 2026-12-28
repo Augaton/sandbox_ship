@@ -59,7 +59,7 @@ public static partial class Snapshot
     /// 23: two hulls that hit each other (Collided), and a ship of the viewer's that rams, in its stance's byte.
     /// 24: the rammer (a ship class).
     /// </summary>
-    public const ushort Version = 26;
+    public const ushort Version = 27;
     /// <summary>In a stance's byte: the ship is falling back to be repaired (Mending). The flags have no bit left, and few ships are.</summary>
     const byte MendingBit = 0x80;
     /// <summary>In a stance's byte too: the ship is out of guns and rams (Ramming).</summary>
@@ -231,8 +231,9 @@ public static partial class Snapshot
             w.Write((float)z.Y);
             w.Write((float)z.R);
         }
-        w.Write7BitEncodedInt(world.Strikes.Count);
-        foreach (var s in world.Strikes) WriteStrike(w, s);
+        var strikes = world.Strikes.Count == 0 ? world.Strikes : world.Strikes.FindAll(s => Shows(world, viewer, s, sight));
+        w.Write7BitEncodedInt(strikes.Count);
+        foreach (var s in strikes) WriteStrike(w, s, shown);
         // A jump's point is marked for all to see, whoever is coming.
         w.Write7BitEncodedInt(world.Jumps.Count);
         foreach (var j in world.Jumps)
@@ -613,7 +614,7 @@ public static partial class Snapshot
         var own = e.Side == viewer;
         var fx = e.Effects;
         var has = (e.Weapons.Count > 0 ? Has.Weapons : 0) | (e.TargetId is not null ? Has.Target : 0) | (e.Abilities.Count > 0 ? Has.Abilities : 0)
-            | (fx.Marked > 0 || fx.Stunned > 0 || fx.Corroded > 0 || fx.Taunted > 0 || fx.Jammed > 0 ? Has.Effects : 0)
+            | (fx.Marked > 0 || fx.Stunned > 0 || fx.Corroded > 0 || fx.Taunted > 0 || fx.Jammed > 0 || fx.Towed > 0 ? Has.Effects : 0)
             | (e.Expires is not null ? Has.Expires : 0) | (e.Hangar is not null ? Has.Hangar : 0)
             | (e.Income > 0 ? Has.Income : 0) | (e.Engines is not null ? Has.Engines : 0) | (e.ShieldGens is not null ? Has.ShieldGens : 0)
             | (e.Launched ? Has.Launched : 0)
@@ -641,6 +642,8 @@ public static partial class Snapshot
             w.Write((float)fx.Taunted);
             w.Write7BitEncodedInt(fx.TauntedBy ?? -1);
             w.Write((float)fx.Jammed);
+            w.Write((float)fx.Towed);
+            w.Write7BitEncodedInt(fx.TowedBy ?? -1);
         }
         if (e.Expires is double expires) w.Write((float)expires);
         if (e.Hangar is { } hangar)
@@ -807,7 +810,10 @@ public static partial class Snapshot
     }
 
     /// <summary>u8 kind, n side, f32 x, y, x2, y2, radius, damage, delay, total.</summary>
-    static void WriteStrike(BinaryWriter w, Strike s)
+    static bool Shows(World world, Side viewer, Strike s, Sight sight) =>
+        s.Kind != StrikeKind.Arm || Allies(world, s.Side, viewer) || sight.Sees(s.X, s.Y) || sight.Sees(s.X2, s.Y2);
+
+    static void WriteStrike(BinaryWriter w, Strike s, HashSet<int> shown)
     {
         w.Write((byte)s.Kind);
         w.Write7BitEncodedInt(s.Side.Id);
@@ -819,6 +825,11 @@ public static partial class Snapshot
         w.Write((float)s.Damage);
         w.Write((float)s.Delay);
         w.Write((float)s.Total);
+        if (s.Kind != StrikeKind.Arm) return;
+        w.Write((byte)s.Arm);
+        w.Write((byte)s.Echo);
+        w.Write7BitEncodedInt(s.Mount is int mount && shown.Contains(mount) ? mount : -1);
+        w.Write7BitEncodedInt(s.Target is int target && shown.Contains(target) ? target : -1);
     }
 
     /// <summary>
@@ -839,6 +850,7 @@ public static partial class Snapshot
         AbilityUsed a => a.Id == AbilityId.StarLance || Allies(world, a.Side, viewer) || shown.Contains(a.EntityId),
         // A siege shell's burst only for its gun's team, even in the fog, and where the team sees it: not what it hit.
         StrikeLanded { Strike: { Kind: StrikeKind.Shell } s } => Allies(world, s.Side, viewer) || sight.Sees(s.X, s.Y),
+        StrikeLanded { Strike: { Kind: StrikeKind.Arm } s } => Shows(world, viewer, s, sight),
         StrikeLanded or Victory or RaidWon or HappeningNews => true,
         // The battle modes' news: waves, beacons, flagships and the assault's clock are everyone's.
         WaveIncoming or WaveCleared or BeaconTaken or BeaconLost or FlagshipLost or ClockWarning => true,
@@ -908,7 +920,7 @@ public static partial class Snapshot
                 break;
             case StrikeLanded s:
                 w.Write((byte)Tag.StrikeLanded);
-                WriteStrike(w, s.Strike);
+                WriteStrike(w, s.Strike, shown);
                 break;
             case Rebuilt r:
                 w.Write((byte)Tag.Rebuilt);
