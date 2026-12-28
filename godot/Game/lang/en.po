@@ -13685,6 +13685,14 @@ msgstr "Press any key"
 msgid "SANDBOX SHIP"
 msgstr "SANDBOX SHIP"
 
+#: Game/scripts/Battle/Selection.cs
+msgid "{0} : en préparation, placement dès que c'est prêt"
+msgstr "{0}: getting ready, placed as soon as it is done"
+
+#: Game/scripts/Ui/Hud.cs
+msgid "Placer au clic (préparation…)"
+msgstr "Click to place (getting ready…)"
+
 #: Game/scripts/Ui/Hud.Dialogs.cs
 msgid "[b]Capacités.[/b] Chaque classe de vaisseau et chaque héros en a une. Le panneau de sélection dit ce qu'elle fait et si elle est prête, active ou en recharge. {0} (ou son bouton) la déclenche ; certaines se visent d'un clic. Bouton « Auto » : tes vaisseaux s'en servent seuls quand c'est utile. Sur le champ de bataille, un anneau coloré montre une capacité active, et son nom s'affiche quand elle part."
 msgstr "[b]Abilities.[/b] Every ship class and every hero has one. The selection panel says what it does and whether it is ready, active or recharging. {0} (or its button) triggers it; some are aimed with a click. \"Auto\" button: your ships use them by themselves when it helps. On the battlefield, a colored ring shows an active ability, and its name appears when it goes off."
