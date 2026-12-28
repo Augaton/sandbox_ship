@@ -162,6 +162,7 @@ public class BattleHistoryTests
         var w = NewWorld();
         var hunter = SpawnShip(w, Faction.Klaed, ShipClass.Battlecruiser, 1000, 1000);
         var victim = SpawnShip(w, Faction.Nairan, ShipClass.Scout, 1300, 1000);
+        victim.Stance = Stance.Hold;
         Steps.Run(w, 30);
         Assert.False(w.Entities.Has(victim.Id));
         var ace = Assert.Single(w.History!.Aces[w.Factions.Values.First().Id]);

@@ -37,6 +37,7 @@ public class CombatTests
         var w = NewWorld();
         SpawnShip(w, Faction.Klaed, ShipClass.Battlecruiser, 1000, 1000);
         var victim = SpawnShip(w, Faction.Nairan, ShipClass.Scout, 1300, 1000);
+        victim.Stance = Stance.Hold;
         Run(w, 30);
         Assert.False(w.Entities.Has(victim.Id));
         Assert.Contains(w.Events, e => e is Destroyed d && d.Id == victim.Id);

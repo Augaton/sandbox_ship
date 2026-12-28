@@ -38,7 +38,7 @@ public static class Assault
     static readonly (ShipClass Cls, int Count)[] Armada =
     [
         (ShipClass.Frigate, 9), (ShipClass.Torpedo, 4), (ShipClass.Bomber, 4), (ShipClass.Support, 2),
-        (ShipClass.Battlecruiser, 3),
+        (ShipClass.Battlecruiser, 4),
     ];
 
     /// <summary>

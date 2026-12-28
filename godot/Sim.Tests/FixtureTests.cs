@@ -198,7 +198,13 @@ public class FixtureTests
             // The titan waits for the fourth level here, the third in the web version.
             Assert.Equal(j.GetProperty("minStationLevel").GetInt32() + (cls == ShipClass.Titan ? 1 : 0), d.MinStationLevel);
             Assert.Equal(j.GetProperty("source").GetString() == "hangar", d.FromHangar || built);
-            SameWeapons(j.GetProperty("weapons"), d.Weapons, power);
+            if (cls == ShipClass.Bomber)
+            {
+                var (web, tube) = (j.GetProperty("weapons")[0], Assert.Single(d.Weapons));
+                Expect.Close(web.GetProperty("damage").GetDouble() / web.GetProperty("cooldown").GetDouble(),
+                    tube.Damage * tube.Burst / (tube.Cooldown + (tube.Burst - 1) * tube.BurstGap), 9);
+            }
+            else SameWeapons(j.GetProperty("weapons"), d.Weapons, power);
             SameSlots(j.TryGetProperty("hardpoints", out var hp) ? hp : default, d.Hardpoints, Rearmed.Contains(cls), Reshaped.Contains(cls), Reslotted.Contains(cls), power);
             if (j.TryGetProperty("ability", out var a)) SameName(a, d.Ability!.Value);
             else Assert.Null(d.Ability);

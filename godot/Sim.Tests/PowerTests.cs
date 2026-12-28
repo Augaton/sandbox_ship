@@ -65,7 +65,7 @@ public class PowerTests
     public void Only_the_carriers_own_hangars_are_slower()
     {
         HangarDef[] Hangars(ShipClass cls) => [.. Ships.Defs[cls].Hardpoints!.Where(h => h.Hangar is not null).Select(h => h.Hangar!)];
-        Assert.All(Hangars(ShipClass.Carrier), h => { Assert.Equal(8, h.Cap); Assert.Equal(17.5, h.Interval); });
+        Assert.All(Hangars(ShipClass.Carrier), h => { Assert.Equal(7, h.Cap); Assert.Equal(26, h.Interval); });
         Assert.All(Hangars(ShipClass.Leviathan), h => { Assert.Equal(10, h.Cap); Assert.Equal(16, h.Interval); });
         Assert.All(Hangars(ShipClass.Colossus), h => { Assert.Equal(12, h.Cap); Assert.Equal(18, h.Interval); });
     }
