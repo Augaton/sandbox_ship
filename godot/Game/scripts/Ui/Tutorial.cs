@@ -58,7 +58,7 @@ public partial class Tutorial : Guide
                 () => Did.Contains("move")),
             new("Une mine", "Les mines rapportent des crédits. Onglet « Bâtiments » en bas, choisis la mine, puis clique sur un champ d'astéroïdes près de ta station.",
                 () => Did.Contains("mine")),
-            new("Produire", "Onglet « Vaisseaux » : commande une frégate. Une fois prête, elle attend en réserve, dans le panneau qui s'ouvre en bas, sous celui de la sélection.",
+            new("Produire", "Clique ta station, puis commande une frégate dans l'onglet « Vaisseaux ». Une fois prête, elle attend en réserve, dans le panneau qui s'ouvre en bas, sous celui de la sélection.",
                 () => Did.Contains("frigate")),
             new("La réserve", "Glisse la frégate de la réserve sur la carte, près de ta station ou de tes vaisseaux : elle arrive par l'hyperespace.",
                 () => Did.Contains("deploy")),
@@ -71,7 +71,7 @@ public partial class Tutorial : Guide
                 () => Did.Contains("orders")),
             // Abilities go off by themselves by default: the frigates' may be recharging from the attack, and the key
             // pressed then does the step all the same (TutorialBattle.TaughtByKey, seen in _UnhandledInput).
-            Keyed("Une capacité", $"Chaque vaisseau a une capacité, décrite dans le panneau de sélection : sélectionne une frégate et appuie sur {Key("Capacité")}. Tes vaisseaux s'en servent aussi seuls (case « Automatique ») : elle est peut-être déjà en recharge.",
+            Keyed("Une capacité", $"Chaque vaisseau a une capacité, décrite dans le panneau de sélection : sélectionne une frégate et appuie sur {Key("Capacité")}. Tes vaisseaux s'en servent aussi seuls (bouton « Auto ») : elle est peut-être déjà en recharge.",
                 () => Did.Contains("ability")),
             Keyed("Un groupe", $"{Key("Créer un groupe")} garde la sélection sous un chiffre ; {Key("Rappeler un groupe")} la rappelle.",
                 () => scene.Controls.GroupSizes().Count > 0),
