@@ -2,15 +2,25 @@ import bl,body,sculpt as sc,numpy as np,bpy,os,sys,time
 from sculpt import S,G,co
 from bl import Mat
 EX='expression/units/caucasian/'
-POSE={
- 'calm':{}, 'blink':{'eye-@-closure':1.},
- 'talka':{'mouth-open':.28,'mouth-elevation':.1}, 'talkb':{'mouth-open':.6,'mouth-retraction':.25},
-}
-ANGER={'eyebrows-@-down':1.,'nose-compression':.7,'nose-@-elevation':.6,'eye-@-slit':.25,'mouth-depression':.5}
-def build(race,pose,war):
-    D=RACES[race]; t=dict(D['morph']); v=body.morph(t); ex={EX+k:w*(D.get('open',1) if 'mouth-open' in k else D.get('shut',1) if 'closure' in k else 1) for k,w in POSE[pose].items()}
-    if war:
-        for k,w in ANGER.items(): ex[EX+k]=ex.get(EX+k,0)+w*(1 if pose!='blink' or 'eye' not in k else 0)
+ANGER={'eyebrows-@-down':1.7,'eyebrows-@-inner-up':-.6,'nose-compression':.7,'nose-@-elevation':.6,'eye-@-slit':.25}
+JOY={'eyebrows-@-up':.9,'eyebrows-@-extern-up':.5,'eye-@-slit':.7}
+SAD={'eyebrows-@-inner-up':2.4,'eyebrows-@-extern-up':-.8,'eye-@-closure':.22}
+AWE={'eyebrows-@-up':2.4,'eye-@-opened-up':1.}
+DOUBT={'eyebrows-left-down':1.5,'eyebrows-right-up':2.,'eyebrows-right-extern-up':1.3,'eye-@-slit':.45}
+SHUT={'eye-@-closure':1.}
+A={'mouth-open':.75}; E_={'mouth-open':.34,'mouth-retraction':.8,'mouth-parling':.35}; O={'mouth-open':.55,'mouth-retraction':-1.3}
+RAGE={'mouth-depression-retraction':.7,'mouth-upward-retraction':.7}; GLEE={'mouth-corner-puller':1.}
+def add(*d):
+    o={}
+    for x in d:
+        for k,v in x.items(): o[k]=max(o.get(k,0),v) if k.startswith('eye-') else o.get(k,0)+v
+    return o
+UPPER={'blink':SHUT,'anger':ANGER,'angerblink':add(ANGER,SHUT),'joy':JOY,'joyblink':add(JOY,SHUT),'sad':SAD,'sadblink':add(SAD,SHUT),'awe':AWE,'doubt':DOUBT,'doubtblink':add(DOUBT,SHUT),'side':{},'down':{'eye-@-closure':.25}}
+LOWER={'smile':{'mouth-corner-puller':1.1},'frown':{'mouth-depression':1.},'sneer':add(RAGE,{'mouth-parling':.6}),'a':A,'e':E_,'o':O,'f':{'mouth-open':.12,'mouth-parling':.25},'ragea':add(A,RAGE),'ragee':add(E_,RAGE),'gleea':add({'mouth-open':.45},GLEE),'gleee':add({'mouth-open':.18,'mouth-parling':.3},GLEE),'gasp':{'mouth-open':.32,'mouth-retraction':-.7}}
+FACES={'calm':{},**UPPER,**LOWER}
+GAZE={'side':(9,0,-.5),'down':(3,0,-6.)}
+def build(race,pose):
+    D=RACES[race]; t=dict(D['morph']); v=body.morph(t); ex={EX+k:w*(D.get('open',1) if 'mouth-open' in k else D.get('shut',1) if 'closure' in k else D.get('rage',1) if 'upward' in k or 'depression-r' in k else D.get('glee',1) if 'puller' in k else D.get('brow',1) if 'brows' in k else 1) for k,w in FACES[pose].items()}
     p=body.morph(ex,v); cut=sc.eyes(v)[0][0][2]-5.2; R,F,U=sc.dense(v,cut); P,_,_=sc.dense(p,cut) if ex else (R,F,U)
     return D,v,p,R,P,F,U
 def teeth(p,col):
@@ -33,14 +43,18 @@ def stage(D,E,war,w,h,accent=False):
     if accent:
         s.world.node_tree.nodes['Background'].inputs[1].default_value=0; L('rim',(5,4.5,1.6),900,2.5,(1,1,1)); L('rim2',(-5,5,2.4),500,2.,(1,1,1)); return
     L('key',(-4.2,-6.5,3.6),K[0],2.6,K[1]); L('fill',(6,-7,-.5),K[2],5.,K[3]); L('top',(.5,2.5,6),K[4],3.,K[5]); L('kick',(5,3.5,.6),K[6],2.,K[7])
-def make(race,pose='calm',war=False,path=None,w=480,h=427,spp=32,accent=False):
-    s=bl.reset(); D,v,p,R,P,F,U=build(race,pose,war); E=D['make'](v,p,R,P,F,U,pose,war); stage(D,E,war,w,h,accent)
+def make(race,pose='calm',war=False,path=None,w=480,h=427,spp=32,accent=False,depth=False):
+    s=bl.reset(); D,v,p,R,P,F,U=build(race,pose); E=D['make'](v,p,R,P,F,U,dict(shut='blink' in pose,gaze=GAZE.get(pose,(0,0,0))),war); stage(D,E,war,w,h,accent)
     if accent:
         for m in bpy.data.materials:
             b=m.node_tree and m.node_tree.nodes.get('Principled BSDF')
             if b:
                 for l in list(b.inputs['Emission Strength'].links): m.node_tree.links.remove(l)
                 b.inputs['Emission Strength'].default_value=0
+    if depth:
+        m=Mat('depth'); y=m.n('SeparateXYZ',{0:m.n('NewGeometry').outputs['Position']}).outputs[1]; near=E[0][0][1]-1.
+        m.t.links.new(m.n('Emission',{0:m.math('DIVIDE',m.math('SUBTRACT',near+3.4,y),3.4)}).outputs[0],m.out.inputs[0]); s.view_layers[0].material_override=m.m
+        s.view_settings.view_transform='Raw'; s.view_settings.look='None'; s.cycles.use_denoising=False
     bl.shoot(path or os.path.abspath(f'{race}.png'),spp); return E
 if __name__=='__main__':
     a=sys.argv[1:]; T=time.time(); make(a[0],a[1] if len(a)>1 else 'calm',len(a)>2 and a[2]=='war'); print('TIME',time.time()-T)

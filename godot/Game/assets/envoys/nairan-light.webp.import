@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b2a1ysc5v6cpv"
-path="res://.godot/imported/nairan-rim.webp-f675af5b225f4e7f5869411ff7899ba7.ctex"
+uid="uid://ck2nqd67r5v1w"
+path="res://.godot/imported/nairan-light.webp-5cb9d3acf95a38ab2dbe1584883cee59.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/envoys/nairan-rim.webp"
-dest_files=["res://.godot/imported/nairan-rim.webp-f675af5b225f4e7f5869411ff7899ba7.ctex"]
+source_file="res://assets/envoys/nairan-light.webp"
+dest_files=["res://.godot/imported/nairan-light.webp-5cb9d3acf95a38ab2dbe1584883cee59.ctex"]
 
 [params]
 

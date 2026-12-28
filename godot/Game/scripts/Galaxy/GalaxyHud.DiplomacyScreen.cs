@@ -391,6 +391,7 @@ public partial class GalaxyHud
         }, c =>
         {
             var b = (LabelButton)c;
+            Envoy.Show(b.Face!, FeelingOf(r));
             b.Line(1).Text = f.Eliminated ? "éliminée" : Standing(Player, r).Word;
             b.Line(2).Text = f.Eliminated ? "" : f.AI is not null ? $"Opinion {Signed(Galaxies.Regard(G, r, Player))}" : "Joueur";
             var news = b.Line(3);
@@ -964,6 +965,7 @@ public partial class GalaxyHud
     void Converse(GalaxyEvent ev)
     {
         var me = Player;
+        Feel(ev);
         switch (ev)
         {
             case DealOffered o:

@@ -89,7 +89,7 @@ public partial class GalaxyHud
         if (laidTarget is Side aim && !targets.Contains(aim)) Aim(null);
         laidCredits = Math.Min(laidCredits, Math.Floor(me.Credits));
         var (values, view, can) = Judge(r, mine, theirs, techs, targets);
-        Sync(tableHead, [TableHeadPart(r)]);
+        Sync(tableHead, [TableHeadPart(r, view is null ? FeelingOf(r) : FeelingOf(view.Why))]);
         Sync(tableGive, [CreditsPart(1), .. ItemParts(r, "Tes planètes", mine, "Tes connaissances", [.. techs.Where(t => me.Research[t] > them.Research[t])], values)]);
         Sync(tableTake, [CreditsPart(-1), .. ItemParts(r, "Ses planètes", theirs, "Ses connaissances", [.. techs.Where(t => me.Research[t] < them.Research[t])], values)]);
         Sync(tableShare, AccordParts(r, targets, values));
@@ -118,10 +118,10 @@ public partial class GalaxyHud
         return (values, view, can);
     }
 
-    Part TableHeadPart(Side r) => new($"tablehead:{r}", () =>
+    Part TableHeadPart(Side r, Feeling feeling) => new($"tablehead:{r}", () =>
     {
         var row = Row(12);
-        row.AddChild(Envoy.Thumb(G.Factions[r].Race, Palette.Of(G, r), 64));
+        row.AddChild(Envoy.Thumb(G.Factions[r].Race, Palette.Of(G, r), 80));
         var col = Column(2);
         col.Alignment = BoxContainer.AlignmentMode.Center;
         col.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -129,8 +129,12 @@ public partial class GalaxyHud
         col.AddChild(Text("", Palette.Muted, 13, wrap: true));
         row.AddChild(col);
         return row;
-    }, c => c.GetChild(1).GetChild<Label>(1).Text = Galaxies.AtWar(G, Player, r) && !Laid().BringsPeace
-        ? "Vous êtes en guerre : le marché doit comprendre une trêve, une paix ou une alliance." : "Tout passe d'un bloc, ou rien. Chaque chiffre est ce que le terme vaut à ses yeux.");
+    }, c =>
+    {
+        Envoy.Show(c.GetChild<Control>(0), feeling);
+        c.GetChild(1).GetChild<Label>(1).Text = Galaxies.AtWar(G, Player, r) && !Laid().BringsPeace
+            ? "Vous êtes en guerre : le marché doit comprendre une trêve, une paix ou une alliance." : "Tout passe d'un bloc, ou rien. Chaque chiffre est ce que le terme vaut à ses yeux.";
+    });
 
     Part CreditsPart(int sign) => new($"credits:{sign}", () =>
     {

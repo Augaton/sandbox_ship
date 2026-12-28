@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://numaod2gm7a7"
-path="res://.godot/imported/nautolan-rim.webp-1744e001202d6a909220d51515e56730.ctex"
+uid="uid://rmup27tmtc4x"
+path="res://.godot/imported/klaed-light.webp-7e8b127e23ccf528578997c06a72af05.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/envoys/nautolan-rim.webp"
-dest_files=["res://.godot/imported/nautolan-rim.webp-1744e001202d6a909220d51515e56730.ctex"]
+source_file="res://assets/envoys/klaed-light.webp"
+dest_files=["res://.godot/imported/klaed-light.webp-7e8b127e23ccf528578997c06a72af05.ctex"]
 
 [params]
 

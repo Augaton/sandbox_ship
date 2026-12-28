@@ -1,15 +1,15 @@
 import cast,bpy,os,sys
-W,H,CW,CH=720,640,240,352; O={'klaed':(200,125),'nairan':(202,141),'nautolan':(207,150)}
+W,H,CW,UH,LH=720,640,240,152,256; O={'klaed':(200,152,276),'nairan':(202,172,296),'nautolan':(207,158,282)}
+FULL={'calm':{},'war':dict(war=True),'accent':dict(accent=True),'depth':dict(depth=True)}
+def path(r,f): return os.path.abspath(f'out/{r}-{f}.png')
 if __name__=='__main__':
-    r=sys.argv[1]; spp=int(sys.argv[2]); os.makedirs('out',exist_ok=True)
-    real=cast.bl.shoot
-    for war in (False,True):
-        for pose in ('calm','blink','talka','talkb'):
-            def shoot(path,n):
-                s=bpy.context.scene
-                if pose!='calm':
-                    x,y=O[r]; s.render.use_border=True; s.render.use_crop_to_border=True; s.render.border_min_x=x/W; s.render.border_max_x=(x+CW)/W; s.render.border_max_y=1-y/H; s.render.border_min_y=1-(y+CH)/H
-                s.cycles.adaptive_threshold=.015; real(path,n)
-            cast.bl.shoot=shoot; p=os.path.abspath(f'out/{r}-{"war" if war else "calm"}-{pose}.png')
-            if not os.path.exists(p): cast.make(r,pose,war,p,W,H,spp)
-    cast.bl.shoot=real; cast.make(r,'calm',False,os.path.abspath(f'out/{r}-accent.png'),W,H,spp,True)
+    r,spp=sys.argv[1],int(sys.argv[2]); part,of=map(int,sys.argv[3].split('/')) if len(sys.argv)>3 else (0,1); os.makedirs('out',exist_ok=True); real=cast.bl.shoot
+    for f in ([*FULL]+[*cast.UPPER]+[*cast.LOWER])[part::of]:
+        def shoot(p,n):
+            s=bpy.context.scene
+            if f not in FULL:
+                x=O[r][0]; y,h=(O[r][1],UH) if f in cast.UPPER else (O[r][2],LH); s.render.use_border=True; s.render.use_crop_to_border=True
+                s.render.border_min_x=x/W; s.render.border_max_x=(x+CW)/W; s.render.border_max_y=1-y/H; s.render.border_min_y=1-(y+h)/H
+            s.cycles.adaptive_threshold=.015; real(p,n)
+        cast.bl.shoot=shoot
+        if not os.path.exists(path(r,f)): cast.make(r,'calm' if f in FULL else f,path=path(r,f),w=W,h=H,spp=16 if f=='depth' else spp,**FULL.get(f,{}))

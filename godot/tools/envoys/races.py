@@ -16,8 +16,8 @@ def klaed(v,p,R,P,F,U,pose,war):
     m.set(Base_Color=base,Roughness=m.math('ADD',.36,m.math('MULTIPLY',fine,.25)),Subsurface_Weight=.25,Subsurface_Radius=(.12,.03,.015),Subsurface_Scale=.5,Specular_IOR_Level=.5).bump((crack,.008),(fine,.012),(lum,.03))
     o=sc.quads('head',V,F,m.m,U); bl.attr(o,'bone',np.clip(d/.075,0,1)*face)
     paint=((G(x-.36,.035)+G(x-.47,.03))*S(-.95,-.55,z)*S(.75,.55,z)*S(.6,.1,y)); bl.attr(o,'paint',S(.35,.6,paint))
-    look=np.array([1.2,c[1]-15,c[2]+.2]); hot=2.2 if war else .8
-    for i,(e,r) in enumerate(E): sc.eyeball(f'eye{i}',e+[0,.3*(pose=='blink'),0],r,look,((1.,.42,.05),(.7,.08,.01)),(.10,.03,.02),hot,(.07,.26),.60)
+    look=np.array([1.2,c[1]-15,c[2]+.2])+np.array(pose.get('gaze',(0,0,0))); hot=2.2 if war else .8
+    for i,(e,r) in enumerate(E): sc.eyeball(f'eye{i}',e+[0,.3*(pose.get('shut')),0],r,look,((1.,.42,.05),(.7,.08,.01)),(.10,.03,.02),hot,(.07,.26),.60)
     teeth(p,(.62,.5,.34))
     h=Mat('horn'); al=h.at('along'); rg=h.n('TexWave',{'Scale':1.}).outputs[0]; nz=h.noise(9.,8,.7)
     h.set(Base_Color=h.mix(h.ramp(al,(0.,0.),(.85,1.)),h.mix(nz,(.03,.02,.017),(.13,.085,.06)),(.34,.25,.17)),Roughness=.42).bump((nz,.02))
@@ -56,7 +56,7 @@ def armour_iron(R,F,c,war):
             b=m0+np.array([s*(.1+.42*k),-.35,1.33-.16*k*k]); h=bpy.data.materials['horn']; sc.tube(f'ps{s}{k}',sc.bez([b-[0,0,.1],b+[s*.05,0,.2],b+[s*.2,.02,.5-.06*k]],20),np.linspace(.12,.004,20),iron.m,20)
     C=np.array([c[0],c[1]+1.,0]); sc.balls('rivets',[r+np.append((r-C)[:2]/max(np.linalg.norm((r-C)[:2]),.1)*.045,.03) for r in rv],.052,iron.m)
 RACES={
- 'klaed':dict(make=klaed,open=.9,morph={'macrodetails/caucasian-male-old':.35,'macrodetails/african-male-young':.65,'macrodetails/universal-male-young-maxmuscle-averageweight':1.,'head/head-square':.7,'head/head-scale-horiz-incr':.4,'eyebrows/eyebrows-trans-down':.6,'eyebrows/eyebrows-trans-forward':.7,'eyebrows/eyebrows-angle-down':.8,'chin/chin-width-incr':.9,'chin/chin-prominent-incr':.5,'chin/chin-bones-incr':.8,'cheek/*-cheek-bones-incr':.9,'cheek/*-cheek-volume-decr':.7,'nose/nose-compression-compress':.8,'nose/nose-scale-horiz-incr':.5,'nose/nose-flaring-incr':.7,'neck/neck-scale-horiz-incr':.6,'ears/*-ear-scale-decr':.6,'ears/*-ear-shape-pointed':1.,'mouth/mouth-scale-horiz-incr':.5,'mouth/mouth-angles-down':.6,'head/head-age-incr':.5},
+ 'klaed':dict(make=klaed,brow=1.6,open=1.15,glee=1.5,morph={'macrodetails/caucasian-male-old':.35,'macrodetails/african-male-young':.65,'macrodetails/universal-male-young-maxmuscle-averageweight':1.,'head/head-square':.7,'head/head-scale-horiz-incr':.4,'eyebrows/eyebrows-trans-down':.6,'eyebrows/eyebrows-trans-forward':.7,'eyebrows/eyebrows-angle-down':.8,'chin/chin-width-incr':.9,'chin/chin-prominent-incr':.5,'chin/chin-bones-incr':.8,'cheek/*-cheek-bones-incr':.9,'cheek/*-cheek-volume-decr':.7,'nose/nose-compression-compress':.8,'nose/nose-scale-horiz-incr':.5,'nose/nose-flaring-incr':.7,'neck/neck-scale-horiz-incr':.6,'ears/*-ear-scale-decr':.6,'ears/*-ear-shape-pointed':1.,'mouth/mouth-scale-horiz-incr':.5,'mouth/mouth-angles-down':.6,'head/head-age-incr':.5},
   cam=dict(off=3.6,aim=(.25,-.72),lens=83),
   light=(1500,(1.,.86,.72),260,(.35,.5,.8),700,(.7,.8,1.),1400,(1.,.45,.2)),war=(1300,(1.,.55,.38),200,(.5,.2,.2),500,(1.,.5,.35),2200,(1.,.22,.06))),
 }
@@ -74,8 +74,8 @@ def nairan(v,p,R,P,F,U,pose,war):
     m.set(Base_Color=base,Roughness=m.math('ADD',.27,m.math('MULTIPLY',fine,.16)),Subsurface_Weight=.35,Subsurface_Radius=(.05,.07,.12),Subsurface_Scale=.6,Coat_Weight=.25,Coat_Roughness=.18,Sheen_Weight=.15,Emission_Color=(.25,.65,1.),Emission_Strength=m.math('MULTIPLY',m.at('seam'),6. if war else 3.)).bump((fine,.004),(lum,.012))
     o=sc.quads('head',V,F,m.m,U); bl.attr(o,'seam',S(.4,.9,seam)); bl.attr(o,'deep',np.clip(S(.55,1.25,z+.45*y)*S(.02,.3,ax+.1)*.8+S(-1.2,-1.8,z)*.35+.75*G(np.hypot((ax-abs(E[0][0][0]-c[0])-.04)/1.5,z-.03),.21)*S(.8,.3,y),0,1)); 
     lp=target_mask(p,U,V); bl.attr(o,'lip',lp)
-    look=np.array([1.2,c[1]-15,c[2]+.2])
-    for i,(e,r) in enumerate(E): sc.eyeball(f'eye{i}',e+[0,.30 if pose=='blink' else .06,0],r*.985,look,((.05,.32,.75),(.003,.02,.09)),(.006,.008,.02),.7 if war else .12,(.40,.40),.93)
+    look=np.array([1.2,c[1]-15,c[2]+.2])+np.array(pose.get('gaze',(0,0,0)))
+    for i,(e,r) in enumerate(E): sc.eyeball(f'eye{i}',e+[0,.30 if pose.get('shut') else .06,0],r*.985,look,((.05,.32,.75),(.003,.02,.09)),(.006,.008,.02),.7 if war else .12,(.40,.40),.93)
     teeth(p,(.85,.88,.92))
     tit=rust('tit',(.62,.66,.70),1.,.27,(.9,.92,.95),.03); dk=rust('dk',(.05,.065,.09),.9,.30,(.4,.45,.5),.1); gl=Mat('gl').set(Base_Color=(0.,0.,0.),Emission_Color=(.2,.6,1.),Emission_Strength=9. if war else 6.)
     Q=R-c
@@ -105,12 +105,12 @@ def target_mask(p,U,V):
     i,d=body.target('mouth/mouth-upperlip-volume-incr'); i2,d2=body.target('mouth/mouth-lowerlip-volume-incr'); w=np.zeros(20000); w[i]+=np.linalg.norm(d,axis=1)/np.linalg.norm(d,axis=1).max(); w[i2]+=np.linalg.norm(d2,axis=1)/np.linalg.norm(d2,axis=1).max()
     sel=np.where(w[:13380]>.25)[0]; from scipy.spatial import cKDTree
     q=co(p[sel]); dist,k=cKDTree(q).query(V,k=4); return np.clip((w[sel][k]*np.exp(-(dist/.05)**2)).sum(1)/1.2,0,1)
-RACES['nairan']=dict(make=nairan,shut=1.15,open=.7,morph={'macrodetails/asian-female-young':.5,'macrodetails/caucasian-female-young':.5,'macrodetails/universal-female-young-averagemuscle-minweight':1.,'eyes/*-eye-scale-incr':1.7,EX+'eye-@-slit':.45,EX+'eye-@-closure':.26,'eyes/*-eye-height2-incr':-.2,'eyes/*-eye-corner2-up':1.6,'eyebrows/eyebrows-trans-forward':.5,'eyebrows/eyebrows-angle-up':-.4,'eyes/*-eye-trans-out':.35,'nose/nose-scale-horiz-decr':.7,'nose/nose-volume-decr':.6,'nose/nose-scale-vert-incr':.3,'cheek/*-cheek-bones-incr':.9,'cheek/*-cheek-volume-decr':.6,'chin/chin-width-decr':.6,'head/head-invertedtriangular':.7,'ears/*-ear-scale-decr':1.6,'neck/neck-scale-vert-incr':.9,'neck/neck-scale-horiz-decr':.4,'mouth/mouth-scale-horiz-decr':.35,'head/head-scale-vert-incr':.3},
+RACES['nairan']=dict(make=nairan,shut=1.15,open=.75,rage=.45,glee=.62,morph={'macrodetails/asian-female-young':.5,'macrodetails/caucasian-female-young':.5,'macrodetails/universal-female-young-averagemuscle-minweight':1.,'eyes/*-eye-scale-incr':1.7,EX+'eye-@-slit':.45,EX+'eye-@-closure':.26,'eyes/*-eye-height2-incr':-.2,'eyes/*-eye-corner2-up':1.6,'eyebrows/eyebrows-trans-forward':.5,'eyebrows/eyebrows-angle-up':-.4,'eyes/*-eye-trans-out':.35,'nose/nose-scale-horiz-decr':.7,'nose/nose-volume-decr':.6,'nose/nose-scale-vert-incr':.3,'cheek/*-cheek-bones-incr':.9,'cheek/*-cheek-volume-decr':.6,'chin/chin-width-decr':.6,'head/head-invertedtriangular':.7,'ears/*-ear-scale-decr':1.6,'neck/neck-scale-vert-incr':.9,'neck/neck-scale-horiz-decr':.4,'mouth/mouth-scale-horiz-decr':.35,'head/head-scale-vert-incr':.3},
   cam=dict(off=3.6,aim=(.25,-.55),lens=88),light=(1250,(.95,.95,1.),260,(.4,.6,1.),900,(.8,.9,1.),1500,(.3,.6,1.)),war=(1100,(.8,.86,1.),200,(.5,.3,.5),700,(.8,.85,1.),2200,(.9,.25,.3)))
 def nautolan(v,p,R,P,F,U,pose,war):
     E=sc.eyes(v); c,q=head(R,E); x,y,z=q.T; ax=np.abs(x); face=S(-1.9,-1.2,z)
     k=S(.1,.9,z); nose=G(x,.30)*G(z+.34,.30)*S(.25,-.25,y)
-    R2=R+np.stack([x*.20*k*S(-.6,.4,y),k*.30*S(0,1,y),k*.16],1); R2[:,1]+=nose*.13; P=P+(R2-R); P0=P
+    R2=R+np.stack([x*.20*k*S(-.6,.4,y),k*.30*S(0,1,y),k*.16],1); R2[:,1]+=nose*.05; P=P+(R2-R); P0=P
     N=sc.normals(P,F); rng=np.random.default_rng(4); d=np.zeros(len(R))
     from scipy.spatial import cKDTree
     cand=np.where((z>-1.6)&((z>.38+.1*ax)|(y>.45)|((ax>.62)&(y>.1))))[0]; pk=[]; 
@@ -126,8 +126,8 @@ def nautolan(v,p,R,P,F,U,pose,war):
     base=m.mix(m.ramp(big,(.36,0.),(.64,1.)),(.018,.075,.045),(.10,.24,.10)); base=m.mix(m.ramp(m.noise(5.,7,.7,1.2),(.52,0.),(.60,.85)),base,(.012,.035,.035)); base=m.mix(m.at('pale'),base,(.42,.46,.24)); base=m.mix(m.ramp(lum,(.05,.6),(.4,0.)),base,(.01,.03,.025)); base=m.mix(m.at('spot'),base,(.35,.8,.45))
     m.set(Base_Color=base,Roughness=m.math('ADD',.27,m.math('MULTIPLY',fine,.28)),Subsurface_Weight=.4,Subsurface_Radius=(.04,.12,.05),Subsurface_Scale=.7,Coat_Weight=.3,Coat_Roughness=.2,Emission_Color=(.2,1.,.45),Emission_Strength=m.math('MULTIPLY',m.at('spot'),2.6 if war else 1.3)).bump((vo,.012),(fine,.008),(lum,.02))
     o=sc.quads('head',V,F,m.m,U); bl.attr(o,'spot',np.clip(1-dg/.05,0,1)**.7*(z>-1.5)); bl.attr(o,'pale',np.clip(S(-.55,-1.0,z)*S(.7,.1,y)*S(.7,.3,ax)*.7+S(-1.1,-1.7,z)*S(.6,.0,y)*.5,0,.8))
-    look=np.array([1.2,c[1]-15,c[2]+.2])
-    for i,(e,r) in enumerate(E): sc.eyeball(f'eye{i}',e+[0,.3*(pose=='blink'),0],r*1.03,look,((.95,.75,.12),(.25,.35,.03)),(.03,.05,.02),1.3 if war else .22,(.42,.13),.80)
+    look=np.array([1.2,c[1]-15,c[2]+.2])+np.array(pose.get('gaze',(0,0,0)))
+    for i,(e,r) in enumerate(E): sc.eyeball(f'eye{i}',e+[0,.3*(pose.get('shut')),0],r*1.03,look,((.95,.75,.12),(.25,.35,.03)),(.03,.05,.02),1.3 if war else .22,(.42,.13),.80)
     teeth(p,(.5,.5,.34))
     fm=Mat('frill'); al=fm.at('ray'); ed=fm.at('rim'); mix=fm.mix(ed,(.03,.16,.10),(.75,.22,.12)); mix=fm.mix(al,mix,(.02,.06,.04)); fm.set(Base_Color=mix,Roughness=.25,Subsurface_Weight=.6,Subsurface_Radius=(.12,.08,.04),Subsurface_Scale=.5,Coat_Weight=.5,Transmission_Weight=.0,Emission_Color=(.9,.3,.12),Emission_Strength=fm.math('MULTIPLY',ed,.12))
     for s in(-1,1):
@@ -142,7 +142,7 @@ def nautolan(v,p,R,P,F,U,pose,war):
     i,_=body.target('mouth/mouth-lowerlip-volume-incr'); lipz=co(p[i])[:,2].mean()-c[2]; tm=m
     for s in(-1,1):
         for k_,(a,zz,l,r0) in enumerate(((.42,.10,1.25,.075),(.30,-.22,.95,.062),(.14,-.36,1.05,.07),(.55,-.10,.8,.05))):
-            t0=np.argmin((q[:,0]-s*a)**2+(z-(lipz+zz))**2+(y>.55)*9); b=V[t0]; n=N[t0]; sw=.10*np.sin(k_*2.1+s)+(.10 if pose.startswith('talk') else 0)*np.sin(k_*3+s)
+            t0=np.argmin((q[:,0]-s*a)**2+(z-(lipz+zz))**2+(y>.55)*9); b=V[t0]; n=N[t0]; sw=.10*np.sin(k_*2.1+s)
             pt=sc.bez([b-n*.07,b+n*.22+[s*.05,0,0],b+[s*(.22+sw),-.28,-.45*l],b+[s*(.02+sw*2),-.18,-1.0*l],b+[s*(.28-sw),-.30,-1.22*l]],60); o=sc.tube(f'bb{s}{k_}',pt,r0*(1-np.linspace(0,1,60)**2.2)+.012,m.m,18,lambda t,th:1+.05*np.sin(t*70)); bl.attr(o,'spot',np.repeat(S(.90,.97,np.linspace(0,1,60)),18).tolist()+[1.]); bl.attr(o,'pale',np.append(np.repeat(np.linspace(.1,.55,60),18),.5))
     ch=rust('chit',(.055,.075,.05),.0,.24,(.30,.32,.18),.5); ch.set(Coat_Weight=.6,Coat_Roughness=.12); rb=rust('rib',(.13,.12,.06),0.,.3,(.4,.38,.22),.5); gl=Mat('gl').set(Base_Color=(0.,.05,.02),Emission_Color=(.15,1.,.4),Emission_Strength=6. if war else 3.5)
     NN=sc.normals(R,F); Q=R-c; zz=Q[:,2]; aa=np.abs(Q[:,0])
@@ -159,5 +159,5 @@ def nautolan(v,p,R,P,F,U,pose,war):
             b=c+np.array([s*(.70+.24*k_),.55-.02*k_,-1.95-.05*k_*k_]); sc.tube(f'th{s}{k_}',sc.bez([b-[0,0,.25],b+[s*.02,-.05,.2],b+[s*.16,-.02,.48-.03*k_]],24),np.linspace(.13,.006,24),rb.m,18)
     sc.balls('gems',[c+np.array([s*(.62+.27*k_),-.02+.13*k_-(.0),-2.42-.10*k_]) for s in(-1,1) for k_ in range(3)],.07,gl.m)
     return E
-RACES['nautolan']=dict(make=nautolan,open=.9,morph={'macrodetails/african-male-young':.6,'macrodetails/asian-male-old':.4,'macrodetails/universal-male-young-averagemuscle-averageweight':1.,'eyes/*-eye-scale-incr':1.5,'eyes/*-eye-trans-out':1.2,'eyes/*-eye-height2-incr':.8,'nose/nose-scale-depth-decr':1.4,'nose/nose-compression-compress':1.,'nose/nose-scale-vert-decr':.8,'nose/nose-volume-decr':1.,'mouth/mouth-scale-horiz-incr':1.3,'mouth/mouth-lowerlip-volume-incr':.5,'mouth/mouth-angles-down':.7,'head/head-scale-horiz-incr':.7,'head/head-round':.4,'ears/*-ear-scale-decr':2.,'chin/chin-prominent-decr':.6,'neck/neck-scale-horiz-incr':.9,'cheek/*-cheek-bones-incr':.8},
+RACES['nautolan']=dict(make=nautolan,brow=1.6,open=.9,morph={'macrodetails/african-male-young':.6,'macrodetails/asian-male-old':.4,'macrodetails/universal-male-young-averagemuscle-averageweight':1.,'eyes/*-eye-scale-incr':1.5,'eyes/*-eye-trans-out':1.2,'eyes/*-eye-height2-incr':.8,'nose/nose-scale-depth-decr':1.4,'nose/nose-compression-compress':1.,'nose/nose-scale-vert-decr':.8,'nose/nose-volume-decr':1.,'mouth/mouth-scale-horiz-incr':1.3,'mouth/mouth-lowerlip-volume-incr':.5,'mouth/mouth-angles-down':.7,'head/head-scale-horiz-incr':.7,'head/head-round':.4,'ears/*-ear-scale-decr':2.,'chin/chin-prominent-decr':.6,'neck/neck-scale-horiz-incr':.9,'cheek/*-cheek-bones-incr':.8},
   cam=dict(off=3.6,aim=(.25,-.68),lens=90),light=(1300,(.92,1.,.88),260,(.2,.6,.5),800,(.7,1.,.85),1500,(.25,1.,.55)),war=(1100,(1.,.9,.6),200,(.4,.3,.1),600,(.9,1.,.6),2200,(1.,.4,.1)))

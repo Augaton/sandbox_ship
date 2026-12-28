@@ -64,63 +64,89 @@ public static partial class Envoy
         shader_type canvas_item;
         render_mode unshaded;
         uniform sampler2D sheet : filter_linear_mipmap, repeat_disable;
-        uniform sampler2D rim : filter_linear_mipmap, repeat_disable;
+        uniform sampler2D light : filter_linear_mipmap, repeat_disable;
         uniform vec3 tint = vec3(0.9, 0.3, 0.2);
-        uniform vec2 cell = vec2(200.0, 125.0);
+        uniform vec3 cell = vec3(200.0, 152.0, 276.0);
         uniform vec4 view = vec4(0.0, 0.0, 1.0, 1.0);
-        uniform vec3 pose = vec3(0.0);
+        uniform vec3 brow = vec3(-1.0, -1.0, 1.0);
+        uniform vec2 lids = vec2(0.0);
+        uniform vec3 mouth = vec3(-1.0, -1.0, 1.0);
+        uniform vec3 turn = vec3(0.0);
+        uniform float lean = 0.0;
         uniform float war = 0.0;
         uniform float breath = 0.0;
-        uniform float sway = 0.0;
         const vec2 WHOLE = vec2(720.0, 640.0);
-        const vec2 FACE = vec2(240.0, 352.0);
-        const vec2 SHEET = vec2(1440.0, 992.0);
+        const vec2 SHEET = vec2(1440.0, 1304.0);
+        const vec2 EYES = vec2(240.0, 152.0);
+        const vec2 LIPS = vec2(240.0, 256.0);
 
         vec4 at(vec2 p, vec2 from, vec2 extent, vec2 dx, vec2 dy) {
             return textureGrad(sheet, (from + clamp(p, vec2(2.0), extent - 2.0)) / SHEET, dx, dy);
         }
 
-        vec4 mood(vec2 p, float side, vec2 dx, vec2 dy) {
-            vec4 c = at(p, vec2(side * WHOLE.x, 0.0), WHOLE, dx, dy);
-            vec2 f = p - cell;
-            vec2 e = min(f, FACE - f);
-            float mask = smoothstep(4.0, 26.0, min(e.x, e.y));
-            float sum = (pose.x + pose.y + pose.z) * mask;
-            if (sum <= 0.0) return c;
-            vec4 face = vec4(0.0);
-            for (int i = 0; i < 3; i++) {
-                if (pose[i] > 0.0) face += pose[i] * at(f, vec2((side * 3.0 + float(i)) * FACE.x, WHOLE.y), FACE, dx, dy);
-            }
-            return c * (1.0 - sum) + face * mask;
+        vec4 eyes(vec4 rest, float i, vec2 p, vec2 dx, vec2 dy) {
+            if (i < -0.5) return rest;
+            vec2 from = i < 5.5 ? vec2(720.0 + mod(i, 3.0) * EYES.x, floor(i / 3.0 + 0.01) * EYES.y) : vec2((i - 6.0) * EYES.x, 640.0);
+            return at(p, from, EYES, dx, dy);
         }
+
+        vec4 lips(vec4 rest, float i, vec2 p, vec2 dx, vec2 dy) {
+            if (i < -0.5) return rest;
+            return at(p, vec2(mod(i, 6.0) * LIPS.x, 792.0 + floor(i / 6.0 + 0.01) * LIPS.y), LIPS, dx, dy);
+        }
+
+        float edge(vec2 p, vec2 extent, float soft) {
+            vec2 e = min(p, extent - p);
+            return smoothstep(3.0, 22.0, e.x) * smoothstep(1.0, soft, e.y);
+        }
+
+        float deep(vec2 p) { return texture(light, vec2(p.x / WHOLE.x, 0.5 + 0.5 * clamp(p.y / WHOLE.y, 0.004, 0.996))).g - 0.45; }
 
         void fragment() {
             vec2 p = (view.xy + UV * view.zw) * WHOLE;
-            float up = 1.0 - smoothstep(0.55 * WHOLE.y, 0.78 * WHOLE.y, p.y);
-            float a = sway * up;
-            vec2 neck = vec2(cell.x + 0.5 * FACE.x, 0.7 * WHOLE.y);
+            vec2 foot = vec2(0.5 * WHOLE.x, WHOLE.y);
+            p = foot + (p - foot) / (1.0 + lean);
+            float up = 1.0 - smoothstep(0.56 * WHOLE.y, 0.74 * WHOLE.y, p.y);
+            float a = turn.z * up;
+            vec2 neck = vec2(cell.x + 0.5 * EYES.x, 0.68 * WHOLE.y);
             p = neck + mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * (p - neck);
+            vec2 swing = turn.xy * 357.0 * up;
+            p -= swing * deep(p - swing * deep(p));
             p.y += breath * smoothstep(WHOLE.y, 0.6 * WHOLE.y, p.y);
             vec2 dx = dFdx(p) / SHEET, dy = dFdy(p) / SHEET;
-            vec4 c = war < 1.0 ? mood(p, 0.0, dx, dy) : vec4(0.0);
-            if (war > 0.0) c = mix(c, mood(p, 1.0, dx, dy), war);
-            c.rgb += tint * texture(rim, p / WHOLE).r * 0.22 * c.a;
-            vec2 e = min(p, vec2(WHOLE.x - p.x, p.y));
-            c.a *= smoothstep(0.0, 6.0, min(e.x, e.y));
+            vec4 c = at(p, vec2(0.0), WHOLE, dx, dy);
+            vec2 e = p - cell.xy, l = p - cell.xz;
+            float k = edge(e, EYES, 26.0);
+            if (k > 0.0) {
+                vec4 f = mix(eyes(c, brow.x, e, dx, dy), eyes(c, brow.y, e, dx, dy), brow.z);
+                if (lids.y > 0.0) f = mix(f, eyes(c, lids.x, e, dx, dy), lids.y);
+                c = mix(c, f, k);
+            }
+            k = edge(l, LIPS, 26.0);
+            if (k > 0.0) c = mix(c, mix(lips(c, mouth.x, l, dx, dy), lips(c, mouth.y, l, dx, dy), mouth.z), k);
+            vec2 q = clamp(p / WHOLE, vec2(0.0), vec2(1.0, 0.996)) * vec2(1.0, 0.5);
+            if (war > 0.0) {
+                vec3 r = texture(light, q).rgb * 2.0;
+                c.rgb *= mix(vec3(1.0), r * r, war);
+            }
+            c.rgb += tint * texture(light, q + vec2(0.0, 0.5)).r * 0.22 * c.a;
+            vec2 o = min(p, vec2(WHOLE.x - p.x, p.y));
+            c.a *= smoothstep(0.0, 6.0, min(o.x, o.y));
             COLOR = c;
         }
         """;
 
-    sealed record Cast(string Name, Vector2 Cell, Rect2 Portrait, Vector3 Ember);
+    sealed record Cast(string Name, Vector3 Cell, Rect2 Portrait, Vector3 Ember);
 
     static readonly Cast[] casts =
     [
-        new("klaed", new(200, 125), new(0.22f, 0.10f, 0.4444f, 0.50f), new(1f, 0.43f, 0.09f)),
-        new("nairan", new(202, 141), new(0.24f, 0.16f, 0.4444f, 0.50f), new(0.3f, 0.72f, 1f)),
-        new("nautolan", new(207, 150), new(0.23f, 0.12f, 0.4444f, 0.50f), new(0.42f, 1f, 0.3f)),
+        new("klaed", new(200, 152, 276), new(0.22f, 0.10f, 0.4444f, 0.50f), new(1f, 0.43f, 0.09f)),
+        new("nairan", new(202, 172, 296), new(0.24f, 0.16f, 0.4444f, 0.50f), new(0.3f, 0.72f, 1f)),
+        new("nautolan", new(207, 158, 282), new(0.23f, 0.12f, 0.4444f, 0.50f), new(0.42f, 1f, 0.3f)),
     ];
 
-    static readonly StringName Tint = "tint", War = "war", Pose = "pose", Breath = "breath", Sway = "sway", Seat = "seat", Ember = "ember", Extent = "size", View = "view", Cell = "cell", Sheet = "sheet", Rim = "rim";
+    static readonly StringName Tint = "tint", War = "war", Brow = "brow", Lids = "lids", Mouth = "mouth", Turn = "turn", Lean = "lean", Breath = "breath", Seat = "seat", Ember = "ember",
+        Extent = "size", View = "view", Cell = "cell", Sheet = "sheet", Light = "light";
     static readonly Shader bridge = new() { Code = Bridge }, body = new() { Code = Body };
 
     static Cast Of(Faction race) => casts[race == Faction.Errant ? 0 : (int)race];
@@ -129,7 +155,7 @@ public static partial class Envoy
     {
         var paint = new ShaderMaterial { Shader = body };
         paint.SetShaderParameter(Sheet, GD.Load<Texture2D>($"res://assets/envoys/{who.Name}.webp"));
-        paint.SetShaderParameter(Rim, GD.Load<Texture2D>($"res://assets/envoys/{who.Name}-rim.webp"));
+        paint.SetShaderParameter(Light, GD.Load<Texture2D>($"res://assets/envoys/{who.Name}-light.webp"));
         paint.SetShaderParameter(Tint, new Vector3(tint.R, tint.G, tint.B));
         paint.SetShaderParameter(Cell, who.Cell);
         paint.SetShaderParameter(View, new Vector4(view.Position.X, view.Position.Y, view.Size.X, view.Size.Y));
@@ -152,10 +178,19 @@ public static partial class Envoy
     {
         var who = Of(race);
         var back = new ColorRect { Color = tint.Darkened(0.82f), CustomMinimumSize = new Vector2(side, side), MouseFilter = Control.MouseFilterEnum.Ignore };
-        var face = new ColorRect { Material = Dress(who, tint, who.Portrait), MouseFilter = Control.MouseFilterEnum.Ignore };
+        var face = new ColorRect { Name = "face", Material = Dress(who, tint, who.Portrait), MouseFilter = Control.MouseFilterEnum.Ignore };
         face.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         back.AddChild(face);
         return back;
+    }
+
+    public static void Show(Control thumb, Feeling feeling)
+    {
+        var paint = (ShaderMaterial)thumb.GetChild<ColorRect>(0).Material;
+        var (brow, mouth) = (BrowOf(feeling), RestOf(feeling));
+        if (paint.GetShaderParameter(Brow).AsVector3().Y == brow && paint.GetShaderParameter(Mouth).AsVector3().Y == mouth) return;
+        paint.SetShaderParameter(Brow, new Vector3(brow, brow, 1));
+        paint.SetShaderParameter(Mouth, new Vector3(mouth, mouth, 1));
     }
 
     public sealed partial class Live : Control
@@ -163,7 +198,9 @@ public static partial class Envoy
         SubViewport view = null!;
         ShaderMaterial room = null!, paint = null!;
         ColorRect figure = null!;
-        double clock, talk, blink = 2.5, anger;
+        readonly Acting acting = new();
+        Label? line;
+        double anger;
         bool war, still;
 
         public static Live Of(Faction race, Color tint, Vector2I size)
@@ -188,15 +225,30 @@ public static partial class Envoy
 
         void Place()
         {
-            var tall = Size.Y * 1.06f;
+            var tall = Size.Y * 1.3f;
             figure.Size = new Vector2(tall * 1.125f, tall);
-            figure.Position = new Vector2(Math.Max(0, Size.X * 0.19f - figure.Size.X * 0.5f), Size.Y - tall);
+            figure.Position = new Vector2(Math.Max(-0.12f * figure.Size.X, Size.X * 0.2f - figure.Size.X * 0.5f), -0.05f * tall);
         }
 
-        public void Speak() => talk = 1.6;
-
-        public void Mood(bool atWar)
+        public void Speak(Label label, bool aloud)
         {
+            line = label;
+            label.VisibleCharactersBehavior = TextServer.VisibleCharactersBehavior.CharsAfterShaping;
+            label.VisibleCharacters = -1;
+            if (Settings.Current.ReduceMotion || !aloud) acting.Hush();
+            else acting.Say(label.Text);
+        }
+
+        public void React(Feeling feeling, Gesture gesture)
+        {
+            still = false;
+            acting.React(feeling, gesture);
+        }
+
+        public void Mood(bool atWar, Feeling rest)
+        {
+            if (acting.Rest != rest) still = false;
+            acting.Rest = rest;
             if (atWar == war) return;
             war = atWar;
             still = false;
@@ -211,22 +263,24 @@ public static partial class Envoy
             {
                 if (still) return;
                 still = true;
-                paint.SetShaderParameter(War, war ? 1f : 0f);
-                paint.SetShaderParameter(Pose, Vector3.Zero);
-                return;
+                acting.Freeze();
+                if (line is not null) line.VisibleCharacters = -1;
+                anger = war ? 1 : 0;
             }
-            still = false;
-            clock += dt;
-            talk = Math.Max(0, talk - dt);
-            anger = Mathf.MoveToward(anger, war ? 1 : 0, dt * 2.5);
-            if ((blink -= dt) < -0.16) blink = 2.2 + GD.Randf() * 3.6;
-            var shut = blink < 0 ? Math.Clamp(1.6 * Math.Sin(-blink / 0.16 * Math.PI), 0, 1) : 0;
-            var voice = talk > 0 ? Math.Min(1, talk * 4) * Math.Clamp(0.55 + 0.45 * Math.Sin(clock * 17) + 0.35 * Math.Sin(clock * 9.7), 0, 1) * (1 - shut) : 0;
-            var wide = Math.Clamp(voice * 1.6 - 0.6, 0, 1);
+            else
+            {
+                still = false;
+                acting.Step(Math.Min(dt, 0.1));
+                if (line is not null && line.VisibleCharacters != acting.Shown) line.VisibleCharacters = acting.Shown;
+                anger = Mathf.MoveToward(anger, war ? 1 : 0, dt * 2.5);
+            }
             paint.SetShaderParameter(War, (float)anger);
-            paint.SetShaderParameter(Pose, new Vector3((float)shut, (float)(Math.Min(1, voice * 1.6) * (1 - wide)), (float)wide));
-            paint.SetShaderParameter(Breath, (float)(Math.Sin(clock * 1.3) * 2.6));
-            paint.SetShaderParameter(Sway, (float)(Math.Sin(clock * 0.43) * 0.011 + Math.Sin(clock * 0.91) * 0.005 + voice * 0.004));
+            paint.SetShaderParameter(Brow, acting.Brow);
+            paint.SetShaderParameter(Lids, acting.Lids);
+            paint.SetShaderParameter(Mouth, acting.Mouth);
+            paint.SetShaderParameter(Turn, acting.Turn);
+            paint.SetShaderParameter(Lean, acting.Lean);
+            paint.SetShaderParameter(Breath, acting.Breath);
         }
     }
 }

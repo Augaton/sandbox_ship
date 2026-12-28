@@ -12,6 +12,7 @@ public partial class GalaxyHud
 {
     const float InfoWidth = 300;
     string lastWords = "";
+    readonly Dictionary<Side, (Feeling Feeling, Gesture Gesture)> reactions = [];
     (Side Rival, double At, List<(string Label, string Word, Color Color)> Lines)? balance;
 
     static LabelButton Option(string label, Action act, string tip = "")
@@ -49,7 +50,7 @@ public partial class GalaxyHud
             stage.Name = "stage";
             var over = Ignore(new MarginContainer());
             over.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-            over.AnchorLeft = 0.38f;
+            over.AnchorLeft = 0.41f;
             foreach (var side in new[] { "left", "right", "top", "bottom" }) over.AddThemeConstantOverride($"margin_{side}", 12);
             stage.AddChild(over);
             var col = Column(8);
@@ -78,7 +79,8 @@ public partial class GalaxyHud
             var height = Mathf.Clamp(root.Size.Y * 0.29f, 190, 330);
             if (c.CustomMinimumSize.Y != height) c.CustomMinimumSize = new Vector2(0, height);
             var stage = (Envoy.Live)c;
-            stage.Mood(Galaxies.AtWar(G, Player, r));
+            stage.Mood(Galaxies.AtWar(G, Player, r), FeelingOf(r));
+            if (reactions.Remove(r, out var felt)) stage.React(felt.Feeling, felt.Gesture);
             var standing = (Label)c.FindChild("standing", true, false);
             var (word, color) = f.Eliminated ? ("éliminée", Palette.Muted) : Standing(Player, r);
             standing.Text = word;
@@ -89,8 +91,57 @@ public partial class GalaxyHud
             if (said == lastWords) return;
             lastWords = said;
             words.Text = said;
-            stage.Speak();
+            stage.Speak(words, f.AI is not null && !f.Eliminated);
         });
+    }
+
+    Feeling FeelingOf(Side r)
+    {
+        if (G.Factions[r] is not { AI: not null, Eliminated: false }) return Feeling.Calm;
+        if (Galaxies.AtWar(G, Player, r)) return Feeling.Anger;
+        return GalaxyAi.Attitude(G, r, Player).Mood switch
+        {
+            Mood.Friendly or Mood.Warm => Feeling.Joy,
+            Mood.Distrustful => Feeling.Doubt,
+            Mood.Hostile => Feeling.Anger,
+            _ => Feeling.Calm,
+        };
+    }
+
+    static readonly DealWhy[] Fears = [DealWhy.NoMeans, DealWhy.Dreaded, DealWhy.Leader, DealWhy.Arming],
+        Furies = [DealWhy.GrudgeTruce, DealWhy.Grudge, DealWhy.Stronger, DealWhy.WantsAll, DealWhy.NotAfraid, DealWhy.Sworn];
+
+    static Feeling FeelingOf(DealWhy why) => why == DealWhy.Yes ? Feeling.Joy : Fears.Contains(why) ? Feeling.Worry : Furies.Contains(why) ? Feeling.Anger : Feeling.Doubt;
+
+    void Feel(GalaxyEvent ev)
+    {
+        switch (ev)
+        {
+            case DealOffered { Kind: DealKind.Ultimatum or DealKind.Demand } o when o.To == Player: reactions[o.From] = (Feeling.Anger, Gesture.Lean); break;
+            case DealOffered { Counter: true } o when o.To == Player: reactions[o.From] = (Feeling.Doubt, Gesture.Tilt); break;
+            case DealOffered o when o.To == Player: reactions[o.From] = (Feeling.Joy, Gesture.Nod); break;
+            case DealRefused r when r.From == Player:
+                var why = Enum.GetValues<DealWhy>().FirstOrDefault(w => w != DealWhy.Yes && r.Reason.Length > 0 && GalaxyAi.Reason(w) == r.Reason, DealWhy.Price);
+                reactions[r.To] = (FeelingOf(why), Gesture.Shake);
+                break;
+            case AiSaid s when s.To == Player:
+                reactions[s.From] = s.What switch
+                {
+                    Remark.Threat or Remark.Defiant => (Feeling.Anger, Gesture.Lean),
+                    Remark.Betrayed => (Feeling.Awe, Gesture.Startle),
+                    Remark.Thanks or Remark.Grateful or Remark.Welcome => (Feeling.Joy, Gesture.Nod),
+                    Remark.AskHelp => (Feeling.Worry, Gesture.Tilt),
+                    Remark.Disappointed => (Feeling.Worry, Gesture.Shake),
+                    _ => (Feeling.Doubt, Gesture.Tilt),
+                };
+                break;
+            default:
+                if (Galaxies.Entry(ev) is not { } e || (e.A != Player && e.B != Player)) break;
+                var other = e.A == Player ? e.B : e.A;
+                if (e.Kind == ChronicleKind.Broken) reactions[other] = e.By == Player ? (Feeling.Awe, Gesture.Startle) : (Feeling.Anger, Gesture.Lean);
+                else if (e.Kind == ChronicleKind.Signed) reactions[other] = (Feeling.Joy, Gesture.Nod);
+                break;
+        }
     }
 
     string About(GalaxyFaction f)
