@@ -1541,10 +1541,6 @@ msgid "{0} Les survivants regagnent la carte galactique."
 msgstr "{0} The survivors return to the galaxy map."
 
 #: Game/scripts/Ui/Hud.Dialogs.cs
-msgid "[b]Capacités.[/b] Chaque classe de vaisseau et chaque héros en a une. Le panneau de sélection dit ce qu'elle fait et si elle est prête, active ou en recharge. {0} (ou son bouton) la déclenche ; certaines se visent d'un clic. Case « Automatique » : tes vaisseaux s'en servent seuls quand c'est utile. Sur le champ de bataille, un anneau coloré montre une capacité active, et son nom s'affiche quand elle part."
-msgstr "[b]Abilities.[/b] Every ship class and every hero has one. The selection panel says what it does and whether it is ready, active or recharging. {0} (or its button) triggers it; some are aimed with a click. \"Automatic\" box: your ships use them by themselves when it helps. On the battlefield, a colored ring shows an active ability, and its name appears when it goes off."
-
-#: Game/scripts/Ui/Hud.Dialogs.cs
 msgid "Détruire les points d'attache d'une station la désarme : chantier naval, hangar, générateur de bouclier, tourelles. Le brouillard de guerre cache ce que tes unités ne voient pas, l'IA comprise. Les héros et le Titan sont uniques ; un héros détruit se reconstruit après un délai."
 msgstr "Destroying a station's hardpoints disarms it: shipyard, hangar, shield generator, turrets. The fog of war hides what your units do not see, for the AI too. Heroes and the Titan are unique; a destroyed hero is rebuilt after a delay."
 
@@ -1647,10 +1643,6 @@ msgstr "The game goes on behind this menu: Space pauses it for everyone."
 #: Game/scripts/Ui/Hud.Net.cs
 msgid "L'hôte ramènera tout le monde au salon."
 msgstr "The host will bring everyone back to the lobby."
-
-#: Game/scripts/Ui/Hud.Selection.cs
-msgid "Aucune sélection"
-msgstr "No selection"
 
 #: Game/scripts/Ui/Hud.Selection.cs
 msgid "{0} unités"
@@ -1868,24 +1860,12 @@ msgid "Station au niveau maximum"
 msgstr "Station at the top level"
 
 #: Game/scripts/Ui/Hud.cs
-msgid "File vide : choisis un vaisseau ci-dessus."
-msgstr "Queue empty: pick a ship above."
-
-#: Game/scripts/Ui/Hud.cs
 msgid "Amélioration de la station"
 msgstr "Station upgrade"
 
 #: Game/scripts/Ui/Hud.cs
 msgid "Amélioration"
 msgstr "Upgrade"
-
-#: Game/scripts/Ui/Hud.cs
-msgid "Rien en construction."
-msgstr "Nothing under construction."
-
-#: Game/scripts/Ui/Hud.cs
-msgid "Aucune recherche en file. Chaque niveau demande une station du même niveau (niveau 4 pour les derniers)."
-msgstr "No research queued. Each level needs a station of the same level (level 4 for the last ones)."
 
 #: Game/scripts/Ui/HudKit.cs
 msgid "DejaVu Sans Mono"
@@ -3595,10 +3575,6 @@ msgstr "Lost"
 #: Game/scripts/Ui/Hud.Modes.cs
 msgid "Balises"
 msgstr "Beacons"
-
-#: Game/scripts/Ui/Hud.Selection.cs
-msgid "Automatique"
-msgstr "Automatic"
 
 #: Game/scripts/Ui/Hud.cs
 msgid "Structures"
@@ -5453,7 +5429,6 @@ msgstr "Samples"
 msgid "Camps"
 msgstr "Sides"
 
-
 #: Game/scripts/Battle/Selection.cs, Sim/Commands.cs
 msgid "Choisis un allié"
 msgstr "Pick an ally"
@@ -5550,9 +5525,6 @@ msgstr "Patrolling"
 msgid "En escorte"
 msgstr "Escorting"
 
-
-
-
 #: Game/scripts/Ui/Tutorial.cs
 msgid "Posture suivante"
 msgstr "Next stance"
@@ -5625,8 +5597,6 @@ msgstr "Training"
 msgid "Une bataille guidée, une chose à la fois : sélectionner, produire, attaquer."
 msgstr "A guided battle, one thing at a time: select, build, attack."
 
-
-
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Crédits de départ"
 msgstr "Starting credits"
@@ -5658,9 +5628,6 @@ msgstr "Statistics and achievements"
 #: Sim/Scenario.cs
 msgid "La force des vagues va de {0} à {1} %"
 msgstr "The waves' strength goes from {0} to {1} %"
-
-
-
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "vagues à {0} %"
@@ -6988,10 +6955,6 @@ msgstr "no opening peace"
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "{0} min de paix"
 msgstr "{0} min of peace"
-
-#: Game/scripts/Ui/Tutorial.cs
-msgid "Onglet « Vaisseaux » : commande une frégate. Une fois prête, elle attend en réserve, dans le panneau qui s'ouvre en bas, sous celui de la sélection."
-msgstr "\"Ships\" tab: order a frigate. Once ready, it waits in reserve, in the panel that opens at the bottom, under the selection's."
 
 #: Game/scripts/Ui/Tutorial.cs
 msgid "La réserve"
@@ -8467,10 +8430,6 @@ msgstr "Orders"
 msgid "{0} : ils patrouillent, aller-retour. {1}, ou {2} : ils le gardent. {3} : l'ordre passe après ceux déjà donnés. Plus tard, l'artillerie pourra aussi bombarder une zone ({4})."
 msgstr "{0}: they patrol, back and forth. {1}, or {2}: they guard it. {3}: the order comes after those already given. Later on, artillery can also bombard an area ({4})."
 
-#: Game/scripts/Ui/Tutorial.cs
-msgid "Chaque vaisseau a une capacité, décrite dans le panneau de sélection : sélectionne une frégate et appuie sur {0}. Tes vaisseaux s'en servent aussi seuls (case « Automatique ») : elle est peut-être déjà en recharge."
-msgstr "Every ship has an ability, described in the selection panel: select a frigate and press {0}. Your ships also use theirs by themselves (\"Automatic\" box): it may be recharging already."
-
 #. Tutorial.cs, the second of two ways to guard ("G puis clic, ou clic droit sur un allié"): lowercase, lang.py misses it
 msgid "clic droit sur un allié"
 msgstr "right click an ally"
@@ -9665,7 +9624,6 @@ msgstr "Nomad camp"
 #: Game/scripts/Galaxy/GalaxyHud.cs
 msgid "Quelques vaisseaux des Errants, qui ne quittent jamais le camp : ni station, ni construction, et ils ne comptent pas pour la victoire. Les vaincre est facultatif : le camp et sa mine reviennent au vainqueur, et chaque vaisseau abattu rapporte sa prime."
 msgstr "A few Errant ships, which never leave the camp: no station, no building, and they do not count for victory. Beating them is optional: the camp and its mine go to the victor, and every ship shot down pays its bounty."
-
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Oui"
@@ -11338,14 +11296,6 @@ msgstr "Show"
 #: Game/scripts/Ui/Hud.Modes.cs
 msgid "Objectif : le lire ou le replier"
 msgstr "Goal: read it or fold it"
-
-#: Game/scripts/Ui/Hud.cs
-msgid "Radar"
-msgstr "Radar"
-
-#: Game/scripts/Ui/Hud.Selection.cs
-msgid "Clique un vaisseau, ou une touche de 1 à 5."
-msgstr "Click a ship, or press a key from 1 to 5."
 
 #: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
 msgid "Tu contrôles la galaxie : garde {0} planètes pendant {1} et tu gagnes la campagne"
@@ -13048,10 +12998,6 @@ msgid "Le vaisseau le mieux placé s'en sert. Maj : tous ensemble."
 msgstr "The best placed ship uses it. Shift: all together."
 
 #: Game/scripts/Ui/Hud.Selection.cs
-msgid "Coche d'abord « Automatique »"
-msgstr "Tick “Automatic” first"
-
-#: Game/scripts/Ui/Hud.Selection.cs
 msgid "{0} : automatique"
 msgstr "{0}: automatic"
 
@@ -13126,14 +13072,6 @@ msgstr "Keep it by hand, or let it go by itself"
 #: Game/scripts/Ui/Controls.cs
 msgid "Une seule capacité, par son numéro dans le panneau de sélection : le vaisseau le mieux placé s'en sert (Maj : tous). Une deuxième fois : tirer sous le curseur"
 msgstr "A single ability, by its number in the selection panel: the best placed ship uses it (Shift: all). A second time: fire under the cursor"
-
-#: Game/scripts/Ui/Hud.Selection.cs
-msgid "Plus de détails"
-msgstr "More details"
-
-#: Game/scripts/Ui/Hud.Selection.cs
-msgid "Moins de détails"
-msgstr "Fewer details"
 
 #: Game/scripts/Ui/Hud.Selection.cs
 msgid "Montre le rang, les pièces et l'état de la sélection"
@@ -13746,3 +13684,35 @@ msgstr "Press any key"
 #: Game/scripts/Ui/Wordmark.cs
 msgid "SANDBOX SHIP"
 msgstr "SANDBOX SHIP"
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "[b]Capacités.[/b] Chaque classe de vaisseau et chaque héros en a une. Le panneau de sélection dit ce qu'elle fait et si elle est prête, active ou en recharge. {0} (ou son bouton) la déclenche ; certaines se visent d'un clic. Bouton « Auto » : tes vaisseaux s'en servent seuls quand c'est utile. Sur le champ de bataille, un anneau coloré montre une capacité active, et son nom s'affiche quand elle part."
+msgstr "[b]Abilities.[/b] Every ship class and every hero has one. The selection panel says what it does and whether it is ready, active or recharging. {0} (or its button) triggers it; some are aimed with a click. \"Auto\" button: your ships use them by themselves when it helps. On the battlefield, a colored ring shows an active ability, and its name appears when it goes off."
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Détails"
+msgstr "Details"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Active d'abord « Auto »"
+msgstr "Turn “Auto” on first"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Auto"
+msgstr "Auto"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Capacités automatiques"
+msgstr "Automatic abilities"
+
+#: Game/scripts/Ui/Hud.Selection.cs
+msgid "Capacités à la main"
+msgstr "Manual abilities"
+
+#: Game/scripts/Ui/Tutorial.cs
+msgid "Clique ta station, puis commande une frégate dans l'onglet « Vaisseaux ». Une fois prête, elle attend en réserve, dans le panneau qui s'ouvre en bas, sous celui de la sélection."
+msgstr "Click your station, then order a frigate in the \"Ships\" tab. Once ready, it waits in reserve, in the panel that opens at the bottom, under the selection's."
+
+#: Game/scripts/Ui/Tutorial.cs
+msgid "Chaque vaisseau a une capacité, décrite dans le panneau de sélection : sélectionne une frégate et appuie sur {0}. Tes vaisseaux s'en servent aussi seuls (bouton « Auto ») : elle est peut-être déjà en recharge."
+msgstr "Every ship has an ability, described in the selection panel: select a frigate and press {0}. Your ships also use theirs by themselves (\"Auto\" button): it may be recharging already."

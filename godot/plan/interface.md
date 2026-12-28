@@ -707,6 +707,12 @@ HUD, menus, écrans, codex, didacticiels, ergonomie, réglages graphiques, fonds
   - Vu à l'écran en 1280 × 720, 1280 × 800 (anglais) et 1600 × 900. Pas vérifié : fluidité sur une vraie carte graphique.
 - Panneau de sélection replié (2026-12-28, demande « avoir surtout quelque chose de pratique pour le joueur ») : pour ses propres vaisseaux, seulement le nom ou les classes, les jauges, l'état, les compétences et les ordres. « Plus de détails » montre le reste (rang, pièces, doctrine) ; le choix est gardé (`Settings.SelectionDetails`). Une doctrine à choisir garde son bouton.
   - Une compétence visée part sous le curseur à la deuxième pression de sa touche (Alt + chiffre, ou E) ; un deuxième clic sur sa tuile annule la visée.
+- Interface de bataille allégée (2026-12-28, demande « rend le menu en jeu simple, efficace »).
+  - Rien de sélectionné : pas de cadre (il ne reste que les groupes, s'il y en a). Files de production vides : rien n'est affiché. Titres « Radar » et « Capacités » retirés.
+  - Un clic sur sa station ouvre la production, et la referme quand on la quitte (`Hud.FollowStation`) , même après un changement d'onglet. Ouverte à la main, elle reste ouverte.
+  - Panneau replié : bouclier et coque sur une ligne, en pourcentage ; l'état n'est dit que pour un repli. L'automatique des capacités est la tuile « Auto » au bout des capacités.
+  - Mercenaires à droite des onglets ; héros dans la même grille que les vaisseaux.
+  - Seul l'onglet ouvert est recalculé (10 fois par seconde) ; fermé, seules les files le sont.
 - Ouverture refaite (2026-12-28, demande « un truc plus de AAA ») : une seule scène continue au lieu de trois cartes sur fond noir.
   - `Vista` : planète de nuit, villes allumées, soleil qui se lève et flotte nairane. Un seul shader plein écran ; sol, nébuleuse et étoiles sont calculés une fois dans des textures.
   - `Wordmark` : titre en métal, lettres tracées puis converties en champ de distance, net à toute taille. Il remplace le logo en pixels dans l'ouverture, l'écran de chargement et l'accueil. `boot.png` garde l'ancien.
