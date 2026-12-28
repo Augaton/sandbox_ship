@@ -746,7 +746,7 @@ public partial class Selection : Node
     readonly Dictionary<(int Ship, AbilityId Id), double> casts = [];
 
     bool CanCast(Entity e, AbilityId id) =>
-        e.Abilities.Exists(a => a.Id == id && a.Cooldown == 0) && !(casts.TryGetValue((e.Id, id), out var at) && BattleScreen.Now - at < CastEchoMs);
+        e.Abilities.Exists(a => a.Id == id && a.Cooldown == 0) && ArmSystem.Usable(World, e, id) && !(casts.TryGetValue((e.Id, id), out var at) && BattleScreen.Now - at < CastEchoMs);
 
     List<Entity> Wielders() => World.Entities.Get(PilotId) is { } piloted ? [piloted] : Casters();
 
@@ -754,7 +754,7 @@ public partial class Selection : Node
     {
         var row = new List<AbilityId>();
         foreach (var e in Wielders())
-            foreach (var a in e.Abilities) if (!row.Contains(a.Id)) row.Add(a.Id);
+            foreach (var a in e.Abilities) if (!row.Contains(a.Id) && ArmSystem.Usable(World, e, a.Id)) row.Add(a.Id);
         row.Sort();
         return row;
     }

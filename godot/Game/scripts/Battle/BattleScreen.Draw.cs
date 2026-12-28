@@ -26,7 +26,7 @@ public partial class BattleScreen
         public bool ShipPart;
         /// <summary>What turns over a building: its gun, aimed where it shoots, or a mine's drill, spinning.</summary>
         public Node2D? Gun;
-        public bool Spin;
+        public bool Spin, Arm;
         public float GunRotation;
         /// <summary>What moves over a building on its own (ShipForge.BuildingRig), and how much of the building was last shown up.</summary>
         public Node2D? Rig;
@@ -445,7 +445,7 @@ public partial class BattleScreen
         var view = new View
         {
             Root = root, Engine = engine, Look = look, Scale = scale, Level = e.Level, ShipPart = e.Kind == EntityKind.Hardpoint && parent?.Kind == EntityKind.Ship,
-            Gun = gun, Spin = look.Spin, Rig = rig, Shadow = shadow,
+            Arm = e.Type == Arms.Part, Rotation = e.Type == Arms.Part ? (float)(e.Angle + Arms.Rest(e.Race) + Facing) : 0, Gun = gun, Spin = look.Spin, Rig = rig, Shadow = shadow,
         };
         view.Hull.AddRange(hull);
         view.Wear.Seed = (float)(e.Id * 0.618034 % 1);
@@ -466,6 +466,7 @@ public partial class BattleScreen
                 if (Movement.CarrierOf(World, e) is { } carrier && Running(carrier, AbilityId.Launch).Amp > 0) LaunchShown(e, carrier);
             }
         }
+        root.Rotation = view.Rotation;
         views[e.Id] = view;
         return view;
     }
@@ -635,7 +636,7 @@ public partial class BattleScreen
             var r = (float)e.Radius + 40;
             var onScreen = e.X + r > rect.Position.X && e.X - r < rect.End.X && e.Y + r > rect.Position.Y && e.Y - r < rect.End.Y;
             var chevron = icons && e.Kind == EntityKind.Ship && e.Size == SizeClass.Small;
-            if (!onScreen || (noParts && v.ShipPart) || chevron)
+            if (!onScreen || (noParts && v.ShipPart && !v.Arm) || chevron)
             {
                 Show(v, false);
                 continue;
@@ -658,7 +659,8 @@ public partial class BattleScreen
                 // Turrets track their target; ship parts otherwise turn with their ship, and a
                 // station's turrets sweep slowly round the way they face.
                 var t = e.Weapons.Count > 0 ? World.Entities.Get(e.TargetId) : null;
-                if (t is not null) rotation = (float)(Math.Atan2(t.Y - e.Y, t.X - e.X) + Facing);
+                if (v.Arm) rotation = ArmFacing(e, v.Rotation, delta);
+                else if (t is not null) rotation = (float)(Math.Atan2(t.Y - e.Y, t.X - e.X) + Facing);
                 else if (v.ShipPart) rotation = (float)(e.Angle + Facing);
                 else if (e.Weapons.Count > 0) rotation = (float)(Math.Atan2(e.Oy, e.Ox) + Facing + Sweep(e));
             }
@@ -1111,6 +1113,7 @@ public partial class BattleScreen
         // strikes and charges in BattleScreen.Strikes.cs; an admiral's command only while the admiral
         // is selected (see the overlay).
         DrawBeams(g, z, now);
+        DrawArms(g);
     }
 
     void DrawOverlay(DrawCanvas g)

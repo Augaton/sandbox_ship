@@ -67,7 +67,7 @@ public partial class BattleScreen : Node
 
     public IEnumerable<Faction> RacesAhead()
     {
-        if (Dev.Dump is not null || Dev.Start == "gallery") return Factions.All;
+        if (Dev.Dump is not null || Dev.Start is "gallery" or "arms") return Factions.All;
         if (Opts.Demo) return [];
         var world = Opts.Resume?.World ?? Opts.Net?.World ?? Opts.Campaign?.World ?? (Opts.Replay is { } recorded ? new ReplayPlayer(recorded).World : null);
         return world is null ? Opts.Slots.Select(s => s.Race) : world.Factions.Values.Select(f => f.Race).Concat(world.Entities.Select(e => e.Race)).Distinct();
@@ -194,6 +194,7 @@ public partial class BattleScreen : Node
             AddChild(tutorial);
         }
         if (Dev.Start == "gallery") Gallery();
+        if (Dev.Start == "arms") ArmsRange();
         if (Dev.Start == "jumps") Jumps();
         if (Dev.Start is "levels" or "levels5") Levels(Dev.Start == "levels5");
         if (Dev.Start == "raid" && World.Entities.FirstOrDefault(e => e.Type == "colossus") is { } boss)
@@ -449,7 +450,15 @@ public partial class BattleScreen : Node
     Entity Dress(Entity e, Faction race)
     {
         e.Race = race;
-        foreach (var part in World.Entities.Where(p => p.ParentId == e.Id)) part.Race = race;
+        foreach (var part in World.Entities.Where(p => p.ParentId == e.Id)) {
+            part.Race = race;
+            if (part.Type == Arms.Part && Arms.SlotOf(race, e.Cls) is { } slot) {
+                (part.Ox, part.Oy, part.Radius) = (slot.X, slot.Y, slot.Radius!.Value);
+                var (c, d) = (Math.Cos(e.Angle), Math.Sin(e.Angle));
+                (part.X, part.Y) = (e.X + slot.X * c - slot.Y * d, e.Y + slot.X * d + slot.Y * c);
+            }
+        }
+        if (Arms.AbilityOf(race, e.Cls) is AbilityId arm) foreach (var a in e.Abilities) if (Arms.Is(a.Id)) a.Id = arm;
         return e;
     }
 
@@ -502,6 +511,29 @@ public partial class BattleScreen : Node
         World.Fog = false;
         Paused = true;
         CenterOn(1700, 1150);
+    }
+
+    void ArmsRange()
+    {
+        World.Fog = false;
+        var me = Opts.Player;
+        var foe = World.Factions.Keys.First(s => Worlds.Foes(World, s, me));
+        foreach (var f in World.Factions.Values) f.AutoAbilities = false;
+        var cls = Dev.Zoom is < 0.5f ? ShipClass.Colossus : ShipClass.Titan;
+        for (var i = 0; i < Factions.All.Count; i++)
+        {
+            var race = Factions.All[i];
+            var (x, y) = (1400.0 + i % 2 * 1900, 500.0 + i / 2 * 760);
+            var ship = Dress(Worlds.SpawnShip(World, me, cls, x, y), race);
+            var target = Worlds.SpawnShip(World, foe, ShipClass.Dreadnought, x + 780, y + 60, Math.PI);
+            Worlds.SpawnShip(World, foe, ShipClass.Battlecruiser, x + 900, y - 130, Math.PI);
+            Worlds.SpawnShip(World, foe, ShipClass.Frigate, x + 1000, y + 130, Math.PI);
+            foreach (var e in World.Entities) if (e.Kind != EntityKind.Structure && World.Entities.Get(e.ParentId)?.Kind != EntityKind.Structure) (e.Weapons, e.Hangar, e.Stance) = ([], null, Stance.Hold);
+            AbilitySystem.UseAbility(World, ship, Arms.For(race)!.Value, new Aim(target.X, target.Y, target.Id));
+            foreach (var e in World.Entities) if (ArmSystem.OfWing(e)) (e.Race, e.CarrierId) = (race, null);
+            Movement.IssueMove(World, World.Entities.Where(ArmSystem.OfWing).Select(e => e.Id).ToArray(), target.X, target.Y, true);
+        }
+        CenterOn(1850, 880);
     }
 
     /// <summary>
@@ -1093,7 +1125,7 @@ public partial class BattleScreen : Node
                     break;
                 case StrikeLanded s:
                     StrikeShown(s.Strike);
-                    Play(s.Strike.Kind switch { StrikeKind.Orbital => Sound.BigExplosion, StrikeKind.Shell => Sound.Explosion, _ => Sound.Beam }, s.Strike.X2, s.Strike.Y2);
+                    Play(s.Strike.Kind switch { StrikeKind.Arm when s.Strike.Arm is AbilityId.AnvilGun or AbilityId.RockThrower => Sound.BigExplosion, StrikeKind.Orbital => Sound.BigExplosion, StrikeKind.Shell => Sound.Explosion, _ => Sound.Beam }, s.Strike.X2, s.Strike.Y2);
                     break;
                 default:
                     if (!Opts.Demo) ShowModeEvent(ev);

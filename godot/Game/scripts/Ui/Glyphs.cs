@@ -37,6 +37,14 @@ public static class Glyphs
         [AbilityId.Flares] = "C12 12 2 M12 7 L12 2.5 M12 17 L12 21.5 M7 12 L2.5 12 M17 12 L21.5 12 M15.5 8.5 L18.7 5.3 M8.5 8.5 L5.3 5.3 M15.5 15.5 L18.7 18.7 M8.5 15.5 L5.3 18.7",
         [AbilityId.Saturation] = "M6 2 L6 9 M4 7 L6 9 L8 7 M12 2 L12 13 M10 11 L12 13 L14 11 M18 2 L18 9 M16 7 L18 9 L20 7 M3 14 L7 20 L17 20 L21 14",
         [AbilityId.Charge] = "M3 6 L12 6 L21 12 L12 18 L3 18 L7 12 Z M12 6 L12 18",
+        [AbilityId.AnvilGun] = "M3 8 L15 8 L15 16 L3 16 Z M15 6 L20 6 L20 18 L15 18 M6 8 L6 5 M10 8 L10 5",
+        [AbilityId.Aegis] = "A12 17 10 180 360 M2 17 L22 17 A12 17 6 180 360 M12 17 L12 21 M8 21 L16 21",
+        [AbilityId.SiphonDart] = "M3 21 L13 11 M11 7 L17 13 M13 11 L21 3 M6 12 L4 8 M12 18 L16 20 C6 18 2",
+        [AbilityId.RockThrower] = "M9 3 L15 4 L18 9 L16 14 L10 15 L6 10 Z M3 21 L21 21 M5 18 L8 16 M19 18 L16 16",
+        [AbilityId.Harpoon] = "M4 20 L17 7 M12 5 L20 4 L19 12 M4 20 L4 15 M4 20 L9 20",
+        [AbilityId.Prism] = "M12 3 L20 18 L4 18 Z M1 13 L8 11 M15 9 L23 5 M16 12 L23 12 M18 15 L23 18",
+        [AbilityId.Mosquitoes] = "M12 8 L12 21 M12 11 L3 5 L5 12 Z M12 11 L21 5 L19 12 Z C12 6 2 M10 16 L6 20 M14 16 L18 20",
+        [AbilityId.Wing] = "M12 2 L16 10 L12 8 L8 10 Z M5 12 L9 20 L5 18 L1 20 Z M19 12 L23 20 L19 18 L15 20 Z",
     };
 
     static readonly Dictionary<OrderGlyph, string> OrderPaths = new()

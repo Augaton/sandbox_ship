@@ -157,7 +157,7 @@ public static class Protocol
     /// 44: the key a player comes back to its seat with (Welcome, Hello).
     /// 47: the capital ships' new sizes and parts, which each player's game places by itself.
     /// </summary>
-    public const int Version = 51;
+    public const int Version = 53;
     /// <summary>Where a host listens for players, unless told otherwise.</summary>
     public const int DefaultPort = 24680;
     /// <summary>Where hosts call out to the local network, and the join screen listens.</summary>

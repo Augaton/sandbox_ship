@@ -53,7 +53,7 @@ public sealed class Settings
     public bool Sharpen { get; set; } = true;
     /// <summary>The player's ships use their abilities by themselves when it is worth it.</summary>
     public bool AutoAbilities { get; set; } = true;
-    public uint ManualAbilities { get; set; }
+    public ulong ManualAbilities { get; set; }
     public bool SelectionDetails { get; set; }
     /// <summary>In the campaign, a battle the player is almost sure to win resolves on its own, without asking.</summary>
     public bool AutoResolveWon { get; set; } = true;

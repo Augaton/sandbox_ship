@@ -446,12 +446,20 @@ public partial class Codex : VBoxContainer
         Figures(("Coque", N(Js.Round(def.Hull * trait.Hull))), ("Bouclier", N(Js.Round(def.Shield * trait.Shield))),
             ("Vitesse", N(Js.Round(def.Speed * trait.Speed))), ("Portée", N(Js.Round(Sim.Counters.RangeOf(c) * trait.Range))));
         Section("Armes", Para(Names.Armament(c)));
-        IEnumerable<AbilityId> abilities = def.Ability is AbilityId a ? [a, .. def.Extra ?? []] : [];
-        if (abilities.Any()) Section(abilities.Count() > 1 ? "Capacités" : "Capacité", [.. abilities.Select(AbilityLine)]);
+        var arm = Arms.AbilityOf(race, c);
+        if (arm is AbilityId special) Section("Atout de race", AbilityLine(special), Para(ArmNote(c), Palette.Muted));
+        var abilities = Arms.Abilities(race, c).Where(a => a != arm).ToList();
+        if (abilities.Count > 0) Section(abilities.Count > 1 ? "Capacités" : "Capacité", [.. abilities.Select(AbilityLine)]);
         if (def.AreaRange > 0) Section("Ordre", BombardLine(def));
         if (c != ShipClass.Colossus) Section("Vétéran", VeteranLines(c));
         Counters(c);
         foreach (var note in Notes(c)) detail.AddChild(Para(note, Palette.Muted));
+    }
+
+    static string ArmNote(ShipClass c)
+    {
+        var note = "Visible sur la coque : l'ennemi peut le détruire.";
+        return Arms.Power(c) is > 1 and var power ? $"{Lang.T(note)} {Lang.T($"Sur ce vaisseau, effet ×{N(power)}.")}" : note;
     }
 
     void HeroDetail(HeroDef h)

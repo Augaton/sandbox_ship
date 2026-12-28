@@ -124,10 +124,12 @@ public sealed class Effects
     public int? TauntedBy;
     /// <summary>Jammed: its weapons reach less far, its shields do not recharge (not in the web version).</summary>
     public double Jammed;
+    public double Towed;
+    public int? TowedBy;
 }
 
 // Siege: the citadel's siege shield, which only the base takes (structures and their parts).
-public enum ZoneKind { Command, Dome, Graft, Siege, Relay }
+public enum ZoneKind { Command, Dome, Graft, Siege, Relay, Aegis }
 
 /// <summary>Areas that help the units of a side and its allies inside them, rebuilt every step.</summary>
 public sealed record Zone(ZoneKind Kind, Side Side, double X, double Y, double R) : IPoint;
@@ -136,7 +138,7 @@ public sealed record Zone(ZoneKind Kind, Side Side, double X, double Y, double R
 /// `Stellar`: the star lance's blow, a blast as an orbital strike's, far bigger. `Shell`: a siege
 /// shell bursting on the spot it was fired at (Combat.Shell), never waiting in World.Strikes.
 /// </summary>
-public enum StrikeKind { Orbital, Beam, Stellar, Shell }
+public enum StrikeKind { Orbital, Beam, Stellar, Shell, Arm }
 
 /// <summary>A blow that lands after a delay: an orbital strike, or a spinal beam charging up.</summary>
 public sealed class Strike
@@ -162,6 +164,11 @@ public sealed class Strike
     /// keel until then (AbilitySystem.Carry). Null for a blow that stays where it was aimed.
     /// </summary>
     public double? Heading;
+    public AbilityId Arm;
+    public int? Mount, Target;
+    public int Echo;
+
+    public bool Aimed => Kind == StrikeKind.Arm && Target is not null;
 }
 
 /// <summary>Controls of a ship flown by hand.</summary>
@@ -457,7 +464,7 @@ public sealed class FactionState : IResearcher
     public double HullBonus;
     /// <summary>The faction uses its ships' abilities by itself.</summary>
     public bool AutoAbilities;
-    public uint ManualAbilities;
+    public ulong ManualAbilities;
     /// <summary>Classes kept in production: one goes back in the queue as soon as none is in it.</summary>
     public List<ShipClass> Repeat = [];
     /// <summary>Large hulls built and waiting to be called in by hyperspace (Reserves.cs), in the order they were built.</summary>

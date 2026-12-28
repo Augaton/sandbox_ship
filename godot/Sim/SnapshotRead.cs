@@ -247,7 +247,7 @@ public static partial class Snapshot
         f.Credits = r.ReadDouble();
         f.Bounties = r.ReadDouble();
         f.AutoAbilities = r.ReadBoolean();
-        f.ManualAbilities = r.ReadUInt32();
+        f.ManualAbilities = r.ReadUInt64();
         f.RallyX = r.ReadSingle();
         f.RallyY = r.ReadSingle();
         f.Queue = ReadQueue(r);
@@ -572,11 +572,13 @@ public static partial class Snapshot
             fx.Taunted = Amount(r);
             fx.TauntedBy = Optional(r);
             fx.Jammed = Amount(r);
+            fx.Towed = Amount(r);
+            fx.TowedBy = Optional(r);
         }
         else
         {
-            fx.Marked = fx.Stunned = fx.Corroded = fx.Taunted = fx.Jammed = 0;
-            fx.TauntedBy = null;
+            fx.Marked = fx.Stunned = fx.Corroded = fx.Taunted = fx.Jammed = fx.Towed = 0;
+            fx.TauntedBy = fx.TowedBy = null;
         }
         e.Expires = (has & Has.Expires) != 0 ? r.ReadSingle() : null;
         if ((has & Has.Hangar) != 0)
@@ -741,12 +743,21 @@ public static partial class Snapshot
         return into;
     }
 
-    static Strike ReadStrike(BinaryReader r) => new()
+    static Strike ReadStrike(BinaryReader r)
     {
-        Kind = r.ReadEnum<StrikeKind>(), Side = r.ReadSide(),
-        X = Finite(r), Y = Finite(r), X2 = Finite(r), Y2 = Finite(r),
-        Radius = Amount(r), Damage = Finite(r), Delay = Finite(r), Total = Finite(r),
-    };
+        var s = new Strike
+        {
+            Kind = r.ReadEnum<StrikeKind>(), Side = r.ReadSide(),
+            X = Finite(r), Y = Finite(r), X2 = Finite(r), Y2 = Finite(r),
+            Radius = Amount(r), Damage = Finite(r), Delay = Finite(r), Total = Finite(r),
+        };
+        if (s.Kind != StrikeKind.Arm) return s;
+        s.Arm = r.ReadEnum<AbilityId>();
+        s.Echo = r.ReadByte();
+        s.Mount = Optional(r);
+        s.Target = Optional(r);
+        return Arms.Is(s.Arm) && s.Echo <= Arms.Refractions ? s : throw new InvalidDataException($"Arme {s.Arm} {s.Echo}");
+    }
 
     static string ReadType(BinaryReader r)
     {

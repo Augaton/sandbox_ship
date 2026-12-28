@@ -503,3 +503,16 @@ Prix, puissances, traits de race et modes, réglés sur des mesures entre IA. En
     Bruit : 6 points en escarmouche, 5,5 en Zones, 6,7 à l'Assaut. Régicide, 84 parties par race, un pas avant la fin du réglage : Orghast 57 %, Aelith 54 % (avec dégâts +3 %). Orghast en escarmouche sur les deux séries d'avant (dégâts des Aelith à +7 %) : 47 et 50 %.
   - **À surveiller.** Xyrr en Zones (35 % ici, 48 % sur 224 parties avant) et Orghast en escarmouche.
   - Pas mesuré : Survie, Convoi, Attrition, campagne, partie contre un joueur.
+- Atouts de race des Titans (2026-12-28). Batailles rangées sur plaine : un Titan, trois croiseurs, six frégates et huit chasseurs de chaque côté, sans héros ni économie, 240 s au plus. Score : part de la flotte (valeur au combat × coque) qui reste, moins celle de l'adversaire.
+
+  | | Kla'ed | Nairan | Nautolan | Orghast | Vahri | Aelith | Xyrr | Mékhane |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | Même race, un seul camp a l'atout : score (60 graines) | 0,36 | 0,48 | 0,24 | 0,45 | 0,36 | 0,45 | 0,43 | 0,44 |
+  | Même race, un seul camp a l'atout : victoires | 86 % | 96 % | 81 % | 100 % | 88 % | 90 % | 96 % | 95 % |
+  | Entre races, personne ne l'a (56 batailles) | −0,04 | 0,13 | 0,21 | 0,22 | −0,33 | −0,23 | −0,40 | 0,35 |
+  | Entre races, tout le monde l'a (112 batailles) | 0,04 | 0,13 | 0,15 | 0,38 | −0,30 | −0,15 | −0,43 | 0,18 |
+
+  - Entre races, les atouts déplacent les scores de 0,17 au plus (Orghast +0,16, Mékhane −0,17). Les gros écarts viennent de cette composition de flotte et existaient sans eux.
+  - Les duels d'une même race servent à comparer les atouts : une race qui gagne déjà avec un Titan presque intact (Mékhane) ne montre plus de gain contre les autres.
+  - Le Titan coûte toujours 28 000 crédits et compte pour 17 500 au combat : l'atout n'entre pas dans cette valeur.
+  - Les IA ne sortent pas de Titan en escarmouche : ses taux de victoire n'ont pas été remesurés. Pas mesuré non plus : Léviathan et Colosse, campagne, partie contre un joueur.
