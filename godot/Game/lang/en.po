@@ -13708,3 +13708,99 @@ msgstr "{0} changes the stance of the selected ships: aggressive, defensive, hol
 #: Game/scripts/Ui/Tutorial.cs
 msgid "Chaque vaisseau a une capacité, une icône en bas de l'écran : sélectionne une frégate et appuie sur {0}. Tes vaisseaux s'en servent aussi seuls (bouton « Auto », au survol de la sélection) : elle est peut-être déjà en recharge."
 msgstr "Every ship has an ability, an icon at the bottom of the screen: select a frigate and press {0}. Your ships also use theirs on their own (\"Auto\" button, shown when the mouse is over the selection): it may already be recharging."
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Tout passe d'un bloc, ou rien. Un joueur juge lui-même : il accepte, refuse ou propose autre chose."
+msgstr "Everything passes as one, or nothing does. A player judges for themselves: they accept, refuse or propose something else."
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "vaut {0}"
+msgstr "worth {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "la guerre commune contre {0}"
+msgstr "the joint war against {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Tu reçois : {0}"
+msgstr "You receive: {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Tu donnes : {0}"
+msgstr "You give: {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Entre vous : {0}"
+msgstr "Between you: {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Tu retires ton marché"
+msgstr "You withdraw your bargain"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "{0} n'a pas répondu : ton marché ne tient plus"
+msgstr "{0} did not answer: your bargain no longer stands"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "{0} retire son marché"
+msgstr "{0} withdraws their bargain"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Le marché de {0} ne tient plus"
+msgstr "{0}'s bargain no longer stands"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "{0} propose un marché"
+msgstr "{0} proposes a bargain"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Examiner"
+msgstr "Review"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "{0} propose autre chose"
+msgstr "{0} proposes something else"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Modifier"
+msgstr "Change"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Reprend ses termes sur la table, pour lui proposer autre chose"
+msgstr "Puts their terms on the table, to propose something else"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "J'accepte le marché."
+msgstr "I accept the bargain."
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Je refuse le marché."
+msgstr "I refuse the bargain."
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Retirer ton marché"
+msgstr "Withdraw your bargain"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "{0} examine ton marché : encore {1}"
+msgstr "{0} is reviewing your bargain: {1} left"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Prêt : ton marché remplacera celui de {0}."
+msgstr "Ready: your bargain will replace {0}'s."
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Prêt : {0} aura {1} pour répondre."
+msgstr "Ready: {0} will have {1} to answer."
+
+#: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
+msgid "Voici plutôt ce que je propose."
+msgstr "Here is what I propose instead."
+
+#: Sim/GalaxyBargain.cs
+msgid "Les crédits promis manquent"
+msgstr "The promised credits are missing"
+
+#: Sim/GalaxyBargain.cs
+msgid "En guerre, les recherches restent secrètes"
+msgstr "At war, research stays secret"

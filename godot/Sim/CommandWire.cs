@@ -14,7 +14,7 @@ public static partial class Commands
     /// 6: UpgradeStructures (a selection's levels at once) and ChooseStationDoctrine. 7: Bombard (artillery shelling a spot). 8: Surrender (a side gives up). 9: Hire (a galaxy command, tag 23). 10: EnqueueMany (a build on several planets at once, galaxy tag 24). 11: HireShip (tag 36, galaxy tag 25). 12: Train and StopTraining (a fleet's formation at an academy, galaxy tags 26 and 27). 13: Mission and Sweep (a ghost's mission, a planet's sweep, galaxy tags 28 and 29). 14: ProbeRuins, DigRuins, StopDigging, StudyAncient and FireAncient (the ancient researches, galaxy tags 30 to 34). 15: AskSupport, ReturnService, HoldThreat, SetGoal and CounterOffer (the diplomacy of acts, goals and contacts, galaxy tags 35 to 39). 16: SetGoal for a planet to defend or a fleet to destroy (galaxy tag 40; the planet to take keeps tag 38). 17: no new command; a fleet a raid holds refuses SendFleet, Train and DigRuins (the host answers them, an older one did not).
     /// 18: no more terms in ProposeAccord (the bundle is gone).
     /// </summary>
-    public const int WireVersion = 25;
+    public const int WireVersion = 26;
 
     /// <summary>Most ids a list may carry: a whole battle's.</summary>
     const int MaxList = 1 << 16;
@@ -199,6 +199,8 @@ public static partial class Commands
             case GalaxyCommand.SetGoal s: Tag(w, 40); w.Write7BitEncodedInt(s.With.Id); w.Write((byte)s.Kind); w.Write7BitEncodedInt(s.Planet); w.Write7BitEncodedInt(s.Foe is Side foe ? foe.Id + 1 : 0); break;
             case GalaxyCommand.CounterOffer o: Tag(w, 39); w.Write7BitEncodedInt(o.From.Id); break;
             case GalaxyCommand.ProposeBargain b: Tag(w, 41); w.Write7BitEncodedInt(b.To.Id); WriteBargain(w, b.Terms); break;
+            case GalaxyCommand.AnswerBargain a: Tag(w, 42); w.Write7BitEncodedInt(a.From.Id); w.Write7BitEncodedInt(a.Id); w.Write(a.Accept); break;
+            case GalaxyCommand.WithdrawBargain b: Tag(w, 43); w.Write7BitEncodedInt(b.To.Id); break;
             default: throw new ArgumentException($"Commande sans format : {c.GetType().Name}");
         }
     }
@@ -247,6 +249,8 @@ public static partial class Commands
         39 => new GalaxyCommand.CounterOffer(r.ReadSide()),
         40 => SetGoalOf(r),
         41 => new GalaxyCommand.ProposeBargain(r.ReadSide(), BargainOf(r)),
+        42 => new GalaxyCommand.AnswerBargain(r.ReadSide(), r.ReadVarint(), r.ReadBoolean()),
+        43 => new GalaxyCommand.WithdrawBargain(r.ReadSide()),
         var tag => throw new InvalidDataException($"Commande galactique inconnue : {tag}"),
     };
 
@@ -260,7 +264,7 @@ public static partial class Commands
         return new GalaxyCommand.SetGoal(with, CourtPlanet(r), kind, OptionalSide(r));
     }
 
-    static void WriteBargain(BinaryWriter w, Bargain b)
+    internal static void WriteBargain(BinaryWriter w, Bargain b)
     {
         w.Write(b.Credits);
         WriteIds(w, b.Planets);
@@ -271,7 +275,7 @@ public static partial class Commands
         w.Write7BitEncodedInt(b.Target is Side aim ? aim.Id + 1 : 0);
     }
 
-    static Bargain BargainOf(BinaryReader r)
+    internal static Bargain BargainOf(BinaryReader r)
     {
         var credits = r.ReadDouble();
         var planets = new int[Few(r, Bargain.MaxPlanets)];

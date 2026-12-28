@@ -1296,6 +1296,7 @@ public static partial class Galaxies
     {
         g.Humans.Remove(side);
         if (g.Factions.TryGetValue(side, out var f)) f.AI ??= new GalaxyAIState { Difficulty = difficulty };
+        g.Offers.RemoveAll(o => o.Kind == DealKind.Bargain && (o.From == side || o.To == side));
         foreach (var b in g.Battles)
         {
             b.Choices.Remove(side);

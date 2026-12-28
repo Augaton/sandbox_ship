@@ -492,7 +492,7 @@ public partial class GalaxyHud
     void UpdateContacts()
     {
         var mail = Mail();
-        var all = Pending().Count;
+        var all = Pending().Count + G.Offers.Count(o => o.Kind == DealKind.Bargain && o.To == Player);
         // The top bar's button tells how many wait, in the accent color; the screen is where they are answered.
         if (drawerButtons.Find(d => d.Id == Drawer.Diplomacy).B is { } diplo)
         {

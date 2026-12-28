@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using SandboxShip.Sim.Data;
 using static SandboxShip.Sim.Galaxies;
 
@@ -7,12 +8,16 @@ public sealed record Bargain(double Credits, int[] Planets, TechId[] Techs, Deal
 {
     public const int MaxPlanets = 4, MaxTechs = 8, MaxAccords = 4;
 
+    [JsonIgnore]
     public bool Empty => Credits == 0 && Planets.Length == 0 && Techs.Length == 0 && Accords.Length == 0;
 
     public bool Brings(DealKind kind) => Array.IndexOf(Accords, kind) >= 0;
 
+    [JsonIgnore]
     public bool BringsPeace => Brings(DealKind.Truce) || Brings(DealKind.Peace) || Brings(DealKind.Alliance);
 }
+
+public sealed record BargainClosed(Side From, Side To, bool Withdrawn) : GalaxyEvent;
 
 public readonly record struct BargainTerm(DealKind Kind, int Id, double Value, DealWhy Why);
 
@@ -23,16 +28,22 @@ public sealed record BargainView(List<BargainTerm> Terms, double Balance, DealWh
 
 public static partial class Galaxies
 {
-    public static Result CanBargain(Galaxy g, Side from, Side to, Bargain b)
+    public const double BargainTime = 180;
+
+    public static Result CanBargain(Galaxy g, Side from, Side to, Bargain b) => CanBargain(g, from, to, b, false);
+
+    static Result CanBargain(Galaxy g, Side from, Side to, Bargain b, bool taking)
     {
         if (g.Tutorial || Teammates(g, from, to) || !g.Factions.TryGetValue(from, out var maker) || !g.Factions.TryGetValue(to, out var other)
-            || maker.AI is not null || other.AI is null) return Result.Fail("Aucun accord possible");
+            || maker.AI is not null) return Result.Fail("Aucun accord possible");
         if (maker.Eliminated || other.Eliminated) return Result.Fail("Faction éliminée");
         if (b.Empty) return Result.Fail("Rien sur la table");
         if (!double.IsFinite(b.Credits) || Math.Abs(b.Credits) > MaxTribute) return Result.Fail("Montant invalide");
         if (b.Planets.Length > Bargain.MaxPlanets || b.Techs.Length > Bargain.MaxTechs || b.Accords.Length > Bargain.MaxAccords
             || Twice(b.Planets) || Twice(b.Techs) || Twice(b.Accords)) return Result.Fail("Ordre invalide");
-        if (b.Credits > maker.Credits) return Result.Fail("Crédits insuffisants");
+        if (b.Credits > maker.Credits) return Result.Fail(taking ? "Les crédits promis manquent" : "Crédits insuffisants");
+        if (taking && -b.Credits > other.Credits) return Result.Fail("Crédits insuffisants");
+        if (!taking && BargainOf(g, from, to) is not null) return Result.Fail("Offre déjà faite");
         if (b.Brings(DealKind.Alliance) && (b.Brings(DealKind.Truce) || b.Brings(DealKind.Peace) || b.Brings(DealKind.Vision))
             || b.Brings(DealKind.Truce) && b.Brings(DealKind.Peace)) return Result.Fail("Un de ces accords comprend déjà l'autre");
         var settled = b.BringsPeace;
@@ -40,7 +51,7 @@ public static partial class Galaxies
         foreach (var kind in b.Accords)
         {
             if (kind is not (DealKind.Truce or DealKind.Peace or DealKind.Alliance or DealKind.Trade or DealKind.Vision or DealKind.JointWar)) return Result.Fail("Ordre invalide");
-            var can = CanPropose(g, from, to, kind, target: kind == DealKind.JointWar ? b.Target : null, settled: settled);
+            var can = CanPropose(g, from, to, kind, target: kind == DealKind.JointWar ? b.Target : null, settled: settled, taking: taking);
             if (!can.Ok) return can;
         }
         var (mine, theirs) = (0, 0);
@@ -52,6 +63,7 @@ public static partial class Galaxies
             else theirs++;
         }
         if (mine > 0 && g.Planets.Count(p => p.Owner == from) <= mine || theirs > 0 && g.Planets.Count(p => p.Owner == to) <= theirs) return Result.Fail("Sa dernière planète");
+        if (b.Techs.Length > 0 && Secret(g, from, to)) return Result.Fail("En guerre, les recherches restent secrètes");
         foreach (var tech in b.Techs)
         {
             var can = CanTradeTech(g, from, to, tech, 0, settled);
@@ -62,7 +74,87 @@ public static partial class Galaxies
 
     public static Result CanLay(Galaxy g, Side from, Side to, int planet) => CanTradePlanet(g, from, to, planet, 0, true);
 
-    public static Result CanLay(Galaxy g, Side from, Side to, TechId tech) => CanTradeTech(g, from, to, tech, 0, true);
+    public static Result CanLay(Galaxy g, Side from, Side to, TechId tech) =>
+        Secret(g, from, to) ? Result.Fail("En guerre, les recherches restent secrètes") : CanTradeTech(g, from, to, tech, 0, true);
+
+    static bool Secret(Galaxy g, Side from, Side to) => g.Factions[to].AI is null && AtWar(g, from, to);
+
+    public static DealOffer? BargainOf(Galaxy g, Side from, Side to)
+    {
+        foreach (var o in g.Offers) if (o.Kind == DealKind.Bargain && o.From == from && o.To == to) return o;
+        return null;
+    }
+
+    static int FlowOf(Galaxy g, Side from, Side to, Bargain b)
+    {
+        var flow = 0;
+        for (var i = 0; i < b.Planets.Length; i++) if (g.Planets[b.Planets[i]].Owner == from) flow |= 1 << i;
+        for (var i = 0; i < b.Techs.Length; i++) if (TechSides(g, from, to, b.Techs[i])?.Giver == from) flow |= 1 << (Bargain.MaxPlanets + i);
+        return flow;
+    }
+
+    public static bool Gives(DealOffer o, int planet) => (o.Flow & 1 << Array.IndexOf(o.Terms!.Planets, planet)) != 0;
+
+    public static bool Gives(DealOffer o, TechId tech) => (o.Flow & 1 << (Bargain.MaxPlanets + Array.IndexOf(o.Terms!.Techs, tech))) != 0;
+
+    public static Result CanTake(Galaxy g, DealOffer o)
+    {
+        if (o.Terms is not { } b) return Result.Fail("L'offre n'est plus valable");
+        var can = CanBargain(g, o.From, o.To, b, true);
+        if (!can.Ok) return can;
+        return FlowOf(g, o.From, o.To, b) == o.Flow ? Result.OK : Result.Fail("L'offre n'est plus valable");
+    }
+
+    public static Result AnswerBargain(Galaxy g, Side side, Side from, int id, bool accept)
+    {
+        if (BargainOf(g, from, side) is not { } offer || offer.Id != id) return Result.Fail("L'offre n'est plus valable");
+        if (!accept)
+        {
+            g.Offers.Remove(offer);
+            Note(g, new DealRefused(from, side, DealKind.Bargain, ""));
+            return Result.OK;
+        }
+        var can = CanTake(g, offer);
+        if (!can.Ok) return can;
+        g.Offers.Remove(offer);
+        Settle(g, from, side, offer.Terms!, false);
+        return Result.OK;
+    }
+
+    public static Result WithdrawBargain(Galaxy g, Side side, Side to)
+    {
+        if (BargainOf(g, side, to) is not { } offer) return Result.Fail("Aucune offre");
+        g.Offers.Remove(offer);
+        Note(g, new BargainClosed(side, to, true));
+        return Result.OK;
+    }
+
+    static Result OfferBargain(Galaxy g, Side from, Side to, Bargain b)
+    {
+        var counter = g.Offers.RemoveAll(o => o.Kind == DealKind.Bargain && o.From == to && o.To == from) > 0;
+        g.Offers.Add(new DealOffer
+        {
+            From = from, To = to, Kind = DealKind.Bargain, Remaining = BargainTime, Counter = counter, Terms = b, Flow = FlowOf(g, from, to, b), Id = ++g.LastBargain,
+        });
+        Note(g, new DealOffered(from, to, DealKind.Bargain, 0, false, Counter: counter, Terms: b));
+        return Result.OK;
+    }
+
+    internal static bool SaneBargain(Galaxy g, Bargain? b) =>
+        b is { Planets: { Length: <= Bargain.MaxPlanets } planets, Techs: { Length: <= Bargain.MaxTechs } techs, Accords: { Length: <= Bargain.MaxAccords } accords }
+        && double.IsFinite(b.Credits) && Math.Abs(b.Credits) <= MaxTribute && Array.TrueForAll(planets, p => (uint)p < (uint)g.Planets.Count)
+        && Array.TrueForAll(techs, t => Enum.IsDefined(t)) && Array.TrueForAll(accords, a => Enum.IsDefined(a));
+
+    internal static void SaneBargains(Galaxy g)
+    {
+        var pairs = new HashSet<(Side, Side)>();
+        g.Offers.RemoveAll(o => o.Kind == DealKind.Bargain && (!SaneBargain(g, o.Terms) || o.Terms!.Target is Side t && !g.Factions.ContainsKey(t) || !double.IsFinite(o.Remaining) || !pairs.Add((o.From, o.To))));
+        foreach (var o in g.Offers)
+        {
+            if (o.Kind == DealKind.Bargain) (o.Id, o.Remaining) = (++g.LastBargain, Math.Min(o.Remaining, BargainTime));
+            else (o.Terms, o.Id, o.Flow) = (null, 0, 0);
+        }
+    }
 
     static bool Twice<T>(T[] list)
     {
@@ -77,6 +169,7 @@ public static partial class Galaxies
     {
         var can = CanBargain(g, from, to, b);
         if (!can.Ok) return can;
+        if (g.Factions[to].AI is null) return OfferBargain(g, from, to, b);
         var view = GalaxyAi.Weigh(g, to, from, b);
         if (!view.Accepted)
         {
@@ -85,6 +178,13 @@ public static partial class Galaxies
             return no;
         }
         g.Offers.RemoveAll(o => o.Counter && o.From == to && o.To == from && b.Brings(o.Kind));
+        Settle(g, from, to, b, view.Terms.Exists(t => t.Kind == DealKind.Truce && t.Value < 0));
+        BuyTrust(g, to, from, view.Goodwill / CreditsPerTrust);
+        return Result.OK;
+    }
+
+    static void Settle(Galaxy g, Side from, Side to, Bargain b, bool paid)
+    {
         var (maker, other) = (g.Factions[from], g.Factions[to]);
         maker.Credits -= b.Credits;
         other.Credits += b.Credits;
@@ -93,7 +193,7 @@ public static partial class Galaxies
         {
             if (b.Brings(kind)) Conclude(g, from, to, kind, 0, false, null, null);
         }
-        if (b.Brings(DealKind.Truce) && view.Terms.Exists(t => t.Kind == DealKind.Truce && t.Value < 0)) TruceOf(g, from, to)!.Paid = true;
+        if (paid) TruceOf(g, from, to)!.Paid = true;
         foreach (var id in b.Planets) Cede(g, g.Planets[id], g.Planets[id].Owner == from ? to : from);
         foreach (var tech in b.Techs)
         {
@@ -105,9 +205,7 @@ public static partial class Galaxies
         {
             if (kind is DealKind.Trade or DealKind.Vision or DealKind.JointWar) Conclude(g, from, to, kind, 0, false, kind == DealKind.JointWar ? b.Target : null, null);
         }
-        BuyTrust(g, to, from, view.Goodwill / CreditsPerTrust);
         g.DiploChanges++;
-        return Result.OK;
     }
 }
 
