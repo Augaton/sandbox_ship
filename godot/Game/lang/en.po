@@ -12298,8 +12298,16 @@ msgid "La limite quand l'écran ne donne pas le rythme. Plus bas, la machine cha
 msgstr "The limit when the screen does not set the pace. Lower, the machine runs cooler."
 
 #: Game/scripts/Ui/Options.cs
-msgid "Règle d'un coup tout le détail ci-dessous."
-msgstr "Sets all the detail below at once."
+msgid "Règle d'un coup tout ce qui suit. Minimale : dessin en pixels, pour une machine très modeste. Basse : garde les vaisseaux lisses et baisse la résolution quand la carte graphique peine."
+msgstr "Sets everything below at once. Minimal: pixel drawing, for a very modest machine. Low: keeps ships smooth and lowers the resolution when the graphics card struggles."
+
+#: Game/scripts/Ui/Options.cs
+msgid "Automatique"
+msgstr "Automatic"
+
+#: Game/scripts/Ui/Options.cs
+msgid "Minimale"
+msgstr "Minimal"
 
 #: Game/scripts/Ui/Options.cs
 msgid "Au-delà de {0} vaisseaux moyens ou grands à l'écran, leurs tourelles ne sont plus dessinées. Elles reviennent sous {1}."
@@ -12458,8 +12466,8 @@ msgid "Rendu de la bataille"
 msgstr "Battle rendering"
 
 #: Game/scripts/Ui/Options.cs
-msgid "En dessous de 100 %, l'image est calculée plus petite puis agrandie par FSR 1 : plus fluide, un peu moins fin. 150 % : plus fin, pour une carte graphique puissante. Marche sur toutes les cartes."
-msgstr "Below 100%, the picture is rendered smaller, then enlarged by FSR 1: smoother, a little less fine. 150%: finer, for a powerful graphics card. Works on every card."
+msgid "En dessous de 100 %, l'image est calculée plus petite puis agrandie par FSR 1 : plus fluide, un peu moins fin. Automatique : de 50 à 100 %, selon la carte graphique, pour viser 60 images par seconde. 150 % : plus fin, pour une carte graphique puissante. Marche sur toutes les cartes."
+msgstr "Below 100%, the picture is rendered smaller, then enlarged by FSR 1: smoother, a little less fine. Automatic: from 50 to 100%, depending on the graphics card, aiming for 60 frames per second. 150%: finer, for a powerful graphics card. Works on every card."
 
 #: Game/scripts/Ui/Options.cs
 msgid "Équilibré (59 %)"
