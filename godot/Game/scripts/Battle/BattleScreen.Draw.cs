@@ -223,7 +223,9 @@ public partial class BattleScreen
         // A capital's rift under the ships and their trails, its heat over them.
         riftLayer = Layer(Depth.Ship - 1.5, "rifts", DrawRifts);
         // Levels under way over the structures and their parts, under the ships.
-        worksLayer = Layer(Depth.Ship - 1.6, "works", DrawWorks);
+        worksLayer = Layer(Depth.Ship - 1.6, "works", DrawCrews);
+        crewsRoot = new Node2D { ZIndex = Depth.Z(Depth.Ship - 1.8) };
+        worldRoot.AddChild(crewsRoot);
         trails = Layer(Depth.Ship - 1, "trails", g => DrawTrails(g, false));
         jumps = Layer(Depth.Fx - 0.5, "jumps", DrawJumps);
         heatLayer = Layer(Depth.Fx - 0.5, "heat", DrawHeat);

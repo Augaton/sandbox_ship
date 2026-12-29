@@ -69,6 +69,9 @@ public static class Assets
     static readonly Dictionary<(Faction, HardpointRole, GunShape), Look> parts = [];
     static readonly Dictionary<(Faction, BuildableType, int), Look> buildings = [];
     static readonly Dictionary<(Faction, WeaponKind), (string Key, bool Tint)> projectiles = [];
+    static readonly Dictionary<(Faction, Tackle), Look> tackles = [];
+
+    public static Layer? TackleOf(Faction f, Tackle t) => tackles.TryGetValue((f, t), out var look) ? look.Layers[0] : null;
 
     public static IReadOnlyList<string> Asteroids { get; private set; } = [];
     public static string Planet { get; private set; } = "";
@@ -293,13 +296,17 @@ public static class Assets
     static T Parse<T>(string s) where T : struct, Enum => Enum.Parse<T>(s, true);
 
     /// <summary>A drawing to make while the game loads: its key, how to make it, and what its look is built from.</summary>
-    sealed record Work(string Key, Func<ShipForge.Built?> Make, Faction F, string Kind, int Level = 0, HardpointRole Role = default, GunShape Gun = default, BuildableType Type = default);
+    sealed record Work(string Key, Func<ShipForge.Built?> Make, Faction F, string Kind, int Level = 0, HardpointRole Role = default, GunShape Gun = default, BuildableType Type = default, Tackle Tackle = default);
 
     static bool Fortified(Faction f) => f != Faction.Errant && (Military || f > Faction.Errant);
 
     static ShipForge.Built? Fort(Faction f, Func<Stronghold?> modern, Func<ShipForge.Built?> classic)
     {
-        if (!Fortified(f) || modern() is not { } s) return classic();
+        return !Fortified(f) || modern() is not { } s ? classic() : Dressed(f, s);
+    }
+
+    static ShipForge.Built Dressed(Faction f, Stronghold s)
+    {
         var hue = Warships.LiveryOf(f).Lamp;
         var color = new Color(hue.R, hue.G, hue.B);
         return new(Image.CreateFromData(s.W, s.H, false, Image.Format.Rgba8, s.Sprite),
@@ -338,6 +345,9 @@ public static class Assets
                     works.Add(new($"{key}-rig", () => Fort(f, () => Warships.BuildingRig(f, t, l), () => ShipForge.BuildingRig(f, t, l)), f, "rig", l, Type: t));
                 }
             }
+            if (f == Faction.Errant) continue;
+            foreach (var tackle in Enum.GetValues<Tackle>())
+                works.Add(new($"gen-{race}-works-{tackle.ToString().ToLowerInvariant()}", () => Dressed(f, Warships.Scaffold(f, tackle)), f, "tackle", Tackle: tackle));
         }
         return works;
     }
@@ -359,6 +369,7 @@ public static class Assets
             {
                 "station" => Station.Radius,
                 "part" => Hardpoints.Defs[w.Role].Radius,
+                "tackle" => Scaffolds.Radius(w.Tackle),
                 _ => Buildables.Defs[w.Type].Radius,
             };
             var size = ShipForge.StructurePixel / radius;
@@ -369,6 +380,9 @@ public static class Assets
                     break;
                 case "part":
                     parts[(w.F, w.Role, w.Gun)] = new Look([Sized(w.Key, radius, b.Pixel)], null, false, Lamps: InRadii(b, radius), LampSize: size);
+                    break;
+                case "tackle":
+                    tackles[(w.F, w.Tackle)] = new Look([Sized(w.Key, radius, b.Pixel)], null, false);
                     break;
                 default:
                     var gun = strips.ContainsKey($"{w.Key}-gun") ? Sized($"{w.Key}-gun", radius, b.Pixel) : null;
@@ -711,7 +725,7 @@ public static class Assets
     {
         var sprites = new List<(string Key, byte[] Rgba, int W, int H)>();
         var seen = new HashSet<string>();
-        foreach (var look in ships.Values.Concat(parts.Values).Concat(hardpoints.Values).Concat(stations.Values).Concat(buildings.Values).Concat(lances.Values).Concat(structures.Values).Concat(Rocks()))
+        foreach (var look in ships.Values.Concat(parts.Values).Concat(hardpoints.Values).Concat(stations.Values).Concat(buildings.Values).Concat(lances.Values).Concat(structures.Values).Concat(tackles.Values).Concat(Rocks()))
         {
             foreach (var key in look.Layers.Select(l => l.Key).Append(look.Gun?.Key).Append(look.Rig?.Key))
             {
@@ -890,7 +904,7 @@ public static class Assets
         {
             if (key is not null && strips.TryGetValue(key, out var st) && pixels.TryGetValue(key, out var img) && (st.Frames == 1 ? img.GetWidth() : st.FrameW) + 2 * PagePadding <= PageSize && seen.Add(key)) keys.Add(key);
         }
-        foreach (var look in ships.Values.Concat(parts.Values).Concat(hardpoints.Values).Concat(stations.Values).Concat(buildings.Values).Concat(lances.Values).Concat(structures.Values).Concat(Rocks()))
+        foreach (var look in ships.Values.Concat(parts.Values).Concat(hardpoints.Values).Concat(stations.Values).Concat(buildings.Values).Concat(lances.Values).Concat(structures.Values).Concat(tackles.Values).Concat(Rocks()))
         {
             foreach (var l in look.Layers) Want(l.Key);
             Want(look.Engine);
