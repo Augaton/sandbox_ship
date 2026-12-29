@@ -227,3 +227,16 @@ Bruitages, morceaux, mixage. Entrées dans l'ordre où elles ont été écrites,
     pour les huit. Fichiers : 6 Mo de plus. Tant qu'une race n'est pas prête, le son commun joue.
   - Vérifié : `--start=stress` sans écran, tirs des trois races, avec traces temporaires. `--start=arms` l'a été sur la première version (même
     branchement). Refaire les WAV : `--sfx-dump=DIR`, un dossier par race. Pas vérifié : à l'oreille, et le coût sur un poste modeste.
+- Vraies musiques (2026-12-29, demande d'Augaton ; `Core/Music.cs`, `Core/MusicMix.cs`). Toute la musique synthétisée est retirée (partitions,
+  instruments, couches, `--music-dump`) au profit de morceaux de compositeurs sous CC BY 3.0 et CC BY-SA 3.0 (`assets/music`,
+  `assets/credits/LICENSE-music.txt`). Les entrées plus haut sur les morceaux A, B, C et D ne valent plus.
+  - Menu : Rise of Spirit (sous l'ouverture), Heart of Machine. Galaxie : Through Space, Nebula, A New Journey. Bataille au calme : Dark City,
+    Orbital Elevator, Enemy Unknown. Combat : Orbital Colossus, Imminent Threat, Blackmoor Tides. Victoire : la fin de Rise of Spirit. Défaite :
+    un extrait de Landing Sinister.
+  - Un morceau se joue en entier (sa fin éteinte mise à part, `Tail`), puis passe à un autre du même lot en 4 s. Quitté en route, il reprend où il en était (galaxie après une bataille).
+  - Bataille : le combat s'ouvre à l'intensité 0,30 (fondu de 2 s) et se referme après 10 s sous 0,12, jamais avant 40 s (fondu de 7 s).
+  - Niveaux : chaque morceau est ramené à une cible, d'après son LUFS intégré noté dans `MusicLibrary` (`tools/loudness.py` les remesure) : −15,6
+    au menu, dans la galaxie et au combat, −18 au calme, avant le volume du joueur. C'est le niveau de l'ancienne musique.
+  - Chargement : un morceau n'est lu qu'au moment de servir, sur les fils de Godot ; plus aucun rendu au démarrage.
+  - Vérifié : `dotnet build` sans avertissement, `lang.py --check` à 0, `Sim.Tests`, `--sfx-dump` (« Transitions : OK »), la vraie partie
+    (`--start=menu`, `--start=stress`) et un scénario minuté (galaxie, bataille, combat, victoire, retour, relais de morceau). Pas vérifié : à l'oreille.

@@ -14224,3 +14224,51 @@ msgstr "Complete every mission on hard."
 #: Game/scripts/Ui/Menu.Missions.cs
 msgid "Pas encore gagnée"
 msgstr "Not won yet"
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Musiques"
+msgstr "Music"
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Matthew Pablo"
+msgstr "Matthew Pablo"
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Orbital Colossus, Imminent Threat, Blackmoor Tides, CC BY 3.0"
+msgstr "Orbital Colossus, Imminent Threat, Blackmoor Tides, CC BY 3.0"
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Alexandr Zhelanov"
+msgstr "Alexandr Zhelanov"
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Rise of Spirit, Heart of Machine, CC BY 3.0"
+msgstr "Rise of Spirit, Heart of Machine, CC BY 3.0"
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Maxstack"
+msgstr "Maxstack"
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Through Space, Nebula, A New Journey, Orbital Elevator, Enemy Unknown, CC BY-SA 3.0"
+msgstr "Through Space, Nebula, A New Journey, Orbital Elevator, Enemy Unknown, CC BY-SA 3.0"
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Muncheybobo"
+msgstr "Muncheybobo"
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Dark City, CC BY 3.0"
+msgstr "Dark City, CC BY 3.0"
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Nikola Whallon"
+msgstr "Nikola Whallon"
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Landing Sinister (défaite), CC BY 3.0"
+msgstr "Landing Sinister (defeat), CC BY 3.0"
+
+#: Game/scripts/Ui/Credits.cs
+msgid "La musique de victoire est la fin de Rise of Spirit, celle de défaite un extrait de Landing Sinister ; les autres morceaux sont joués tels quels, à volume ajusté."
+msgstr "The victory music is the end of Rise of Spirit, the defeat one an excerpt of Landing Sinister; the other pieces are played as they are, their volume adjusted."

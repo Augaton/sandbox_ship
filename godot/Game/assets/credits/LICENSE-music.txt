@@ -1,0 +1,29 @@
+Music used in Sandbox Ship (assets/music)
+
+Matthew Pablo, http://www.matthewpablo.com
+  Orbital Colossus (orbital_colossus.ogg), http://opengameart.org/content/space-boss-battle-theme
+  Imminent Threat (imminent_threat.ogg)
+  Blackmoor Tides (blackmoor_tides.ogg), https://opengameart.org/content/blackmoor-tides-epic-pirate-battle-theme
+  Creative Commons Attribution 3.0, http://creativecommons.org/licenses/by/3.0/
+
+Alexandr Zhelanov, https://soundcloud.com/alexandr-zhelanov
+  Rise of Spirit (rise_of_spirit.ogg; victory.ogg is its last 15 seconds), https://opengameart.org/node/20580
+  Heart of Machine (heart_of_machine.ogg)
+  Creative Commons Attribution 3.0, http://creativecommons.org/licenses/by/3.0/
+
+Muncheybobo, https://opengameart.org/users/muncheybobo
+  Dark City (dark_city.ogg)
+  Creative Commons Attribution 3.0, http://creativecommons.org/licenses/by/3.0/
+
+Nikola Whallon
+  Landing Sinister (defeat.ogg, cut to 13 seconds with a fade out)
+  Creative Commons Attribution 3.0, http://creativecommons.org/licenses/by/3.0/
+
+Maxstack, https://opengameart.org/users/maxstack
+  Through Space (through_space.ogg), Nebula (nebula.ogg), A New Journey (a_new_journey.ogg),
+  Orbital Elevator (orbital_elevator.ogg), Enemy Unknown (enemy_unknown.ogg)
+  Creative Commons Attribution-ShareAlike 3.0, http://creativecommons.org/licenses/by-sa/3.0/
+  The files are shipped unchanged.
+
+The files come from the free games Naev, Project: Starfighter and Endgame: Singularity, as packaged by Ubuntu.
+Apart from the two excerpts above, they are unchanged; the game sets their volume and cross-fades them.

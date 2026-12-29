@@ -35,12 +35,6 @@ public partial class Main : Node
         // The whole mix under a limiter (before --music-record's recorder, which hears it): with both
         // volumes at full, a big battle peaks at -3 dBFS, and a click or an alert on it can pass 0.
         AudioServer.AddBusEffect(0, new AudioEffectHardLimiter());
-        if (Dev.MusicDump is string dump)
-        {
-            Music.Dump(dump);
-            GetTree().Quit();
-            return;
-        }
         if (Dev.SfxDump is string sounds)
         {
             Sfx.Dump(sounds);
