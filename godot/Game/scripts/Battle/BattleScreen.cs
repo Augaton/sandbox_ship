@@ -39,7 +39,7 @@ public partial class BattleScreen : Node
     const int SeekStepsPerFrame = 300;
     Ui.Tutorial? tutorial;
     /// <summary>Where the tutorial's card ends down the screen; null without a tutorial.</summary>
-    public float? TutorialBottom => tutorial?.Bottom ?? (Opts.Coach is { } coach && IsInstanceValid(coach) ? coach.Bottom : null);
+    public float? TutorialBottom => tutorial?.Bottom ?? (Opts.Coach is { } coach && IsInstanceValid(coach) ? coach.Bottom : Hud?.TransmissionBottom);
     static readonly Result Watching = Result.Fail("Rediffusion : aucun ordre possible");
 
     double acc;
@@ -69,6 +69,7 @@ public partial class BattleScreen : Node
     {
         if (Dev.Dump is not null || Dev.Start is "gallery" or "arms") return Factions.All;
         if (Opts.Demo) return [];
+        if (Opts.Mission is { } mission) return mission.Races;
         var world = Opts.Resume?.World ?? Opts.Net?.World ?? Opts.Campaign?.World ?? (Opts.Replay is { } recorded ? new ReplayPlayer(recorded).World : null);
         return world is null ? Opts.Slots.Select(s => s.Race) : world.Factions.Values.Select(f => f.Race).Concat(world.Entities.Select(e => e.Race)).Distinct();
     }
@@ -92,6 +93,7 @@ public partial class BattleScreen : Node
             Replay = new ReplayPlayer(recorded);
             World = Replay.World;
         }
+        else if (o.Mission is { } mission) World = mission.Create(o.Difficulty).World;
         else if (o.Resume is { } saved) World = saved.World;
         else World = o.Net?.World ?? o.Campaign?.World ?? (Dev.Start == "stress" ? StressScene(o) : Scenario.CreateSkirmish(new SkirmishOptions
         {
@@ -102,7 +104,7 @@ public partial class BattleScreen : Node
             Mode = o.Rules, ZoneTarget = o.ZoneTarget, AssaultMinutes = o.AssaultMinutes, WaveStrength = o.WaveStrength,
         }));
         // The sandbox's tools are open in a game played alone, outside the campaign; a replay and a save have them as recorded.
-        if (o.Replay is null && o.Resume is null) World.SandboxTools = o.Campaign is null && !o.Demo && o.Net is null && !o.Tutorial;
+        if (o.Replay is null && o.Resume is null) World.SandboxTools = o.Campaign is null && !o.Demo && o.Net is null && !o.Tutorial && o.Mission is null;
         // A battle of a lobby played alone can be saved: it has an id of its own, for its saves and the profile.
         if (o.Replay is null && !o.Tutorial && o.Campaign is null && !o.Demo && o.Net is null && World.Origin is not null && o.BattleId is null)
             Opts = o = o with { BattleId = BattleSaves.NewBattleId() };
@@ -115,7 +117,7 @@ public partial class BattleScreen : Node
         }));
         // A battle of a lobby, played alone or stepped here for everyone, keeps its commands for its replay;
         // a saved one goes on with those of its save, from its start (or none, if it kept none).
-        if (o.Replay is null && o.Resume is null && !o.Tutorial && o.Campaign is null && !o.Demo && (o.Net is null || o.Net.Host is not null) && Dev.Skip == 0 && Dev.Wave == 0 && Dev.End == 0
+        if (o.Replay is null && o.Resume is null && !o.Tutorial && o.Mission is null && o.Campaign is null && !o.Demo && (o.Net is null || o.Net.Host is not null) && Dev.Skip == 0 && Dev.Wave == 0 && Dev.End == 0
             && Dev.Start is "menu" or "battle" or "sandbox") Replays.Record(World);
         // Checking the late waves of a survival game, or its end: it begins at wave --wave, a few seconds away.
         if (Dev.Wave > 1 && World.Mode.Kind == BattleMode.Survival && o.Replay is null && o.Resume is null && (o.Net is null || o.Net.Host is not null))
@@ -884,7 +886,7 @@ public partial class BattleScreen : Node
     /// </summary>
     public string? SurrenderOff =>
         Opts.Campaign is not null ? "En campagne, l'attaquant bat en retraite."
-        : Replay is not null || Opts.Demo || Opts.Tutorial ? "Pas dans cette bataille."
+        : Replay is not null || Opts.Demo || Opts.Tutorial || Opts.Mission is not null ? "Pas dans cette bataille."
         : Opts.Mode == GameMode.Sandbox ? "Pas en bac à sable."
         : Opts.Net is { Watching: true } ? "Tu regardes cette bataille."
         : World.Winner is not null ? "La bataille est décidée."
@@ -1016,7 +1018,7 @@ public partial class BattleScreen : Node
                     if (!GaveUp && d.Side == Opts.Player && d.Kind == EntityKind.Structure) Alert($"Perte : {Names.TypeName(d.EntityType)}", d.X, d.Y, true);
                     // Out of a free-for-all before it ends, with no ally left holding a station (or in
                     // regicide, a flagship), or out by one's own choice (allies fight on): say so now, the others may fight on for long.
-                    if (d.EntityType == "station" && d.Side == Opts.Player && Opts.Campaign is null && Replay is null && w.Winner is null && !defeated && (GaveUp || Modes.Out(w, Opts.Player)))
+                    if (d.EntityType == "station" && d.Side == Opts.Player && Opts.Campaign is null && Opts.Mission is null && Replay is null && w.Winner is null && !defeated && (GaveUp || Modes.Out(w, Opts.Player)))
                     {
                         defeated = true;
                         Hud.ShowEnd(false);

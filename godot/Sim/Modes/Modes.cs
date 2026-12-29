@@ -113,7 +113,7 @@ public static class Modes
     };
 
     /// <summary>A mode's own pace for one of its ships, × its top speed: the convoy's transport crawls (Convoys.Pace).</summary>
-    public static double Pace(World world, Entity e) => world.Mode.Kind == BattleMode.Convoy && e.Id == world.Mode.Convoy ? Convoys.Pace : 1;
+    public static double Pace(World world, Entity e) => world.Script is { } script ? script.Pace(e) : world.Mode.Kind == BattleMode.Convoy && e.Id == world.Mode.Convoy ? Convoys.Pace : 1;
 
     /// <summary>Last of a skirmish's making, once stations, labs and raid are in place.</summary>
     public static void Setup(World world, SkirmishOptions o)
@@ -135,6 +135,11 @@ public static class Modes
     public static void Update(World world, double dt)
     {
         if (world.Winner is not null) return;
+        if (world.Script is { } script)
+        {
+            script.Update(dt);
+            return;
+        }
         switch (world.Mode.Kind)
         {
             case BattleMode.Survival: Survival.Update(world, dt); break;
@@ -151,7 +156,7 @@ public static class Modes
     /// Asked first by the victory check: true when the mode decided the battle, or has rules
     /// of its own in place of the last station standing (survival, regicide).
     /// </summary>
-    public static bool Decide(World world) => world.Mode.Kind switch
+    public static bool Decide(World world) => world.Script is not null || world.Mode.Kind switch
     {
         BattleMode.Survival => Survival.Decide(world),
         BattleMode.Zones => ZoneControl.Decide(world),
@@ -205,6 +210,7 @@ public static class Modes
     /// <summary>Ships the mode's AI keeps for itself, out of the standard AI's errands (waves, escorts): a flagship and its escort, the convoy's transport.</summary>
     public static bool Kept(World world, Entity e)
     {
+        if (world.Script is { } script) return script.Kept(e);
         var m = world.Mode;
         if (m.Kind == BattleMode.Convoy) return e.Id == m.Convoy;
         return m.Kind == BattleMode.Regicide

@@ -168,6 +168,16 @@ public static class ModeScenes
         ],
         [Tag("Station à défendre", 140, 516, You), Tag("Arrivée", 400, 398, Wild), Tag("Transporteur escorté", 880, 590, Foe)]);
 
+    public static ModeScene Story() => new(
+        [
+            Base(You, 2, 150, 345, 1.5f), Ship(You, Dreadnought, 470, 345, 90, 2.5f), Ship(You, Frigate, 610, 150, 96), Ship(You, Frigate, 610, 540, 84),
+            Ship(Wild, Carrier, 400, 95, 95), Ship(Wild, Carrier, 400, 575, 85), Ship(You, Fighter, 680, 235, 95), Ship(You, Fighter, 680, 455, 85),
+            Ship(Foe, Dreadnought, 960, 345, 270, 2.5f), Ship(Foe, Battlecruiser, 1060, 160, 262), Ship(Foe, Battlecruiser, 1060, 530, 278),
+            Ship(Foe, Fighter, 800, 260, 265), Ship(Foe, Fighter, 800, 430, 275), Ship(Foe, Frigate, 900, 90, 255), Ship(Foe, Frigate, 900, 600, 285),
+        ],
+        [Shot(You, 550, 345, 690, 345), Shot(Foe, 870, 340, 745, 338), Ring(You, 470, 345, 105), Ring(Foe, 960, 345, 105)],
+        [Tag("Selis Vaun", 470, 468, You), Tag("Vorrak", 960, 468, Foe), Tag("Convoi à protéger", 400, 652, Wild)]);
+
     static ModeScene Reinforced() => new(
         [
             Base(You, 1, 60, 340, 1.25f), Base(Foe, 1, 1340, 340, 1.25f), Ship(You, Dreadnought, 430, 340, 90), Ship(You, Battlecruiser, 440, 170, 92),

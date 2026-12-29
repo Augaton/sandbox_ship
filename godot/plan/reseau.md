@@ -96,7 +96,9 @@ Multijoueur, protocole, serveur en ligne, relais. Entrées dans l'ordre où elle
     refusé n'est pas gardé. Reste : un client qui répète « tout sélectionner » fait encore garder environ 20 × N
     identifiants par seconde.
   - Quitter pendant le chargement arrête la forge des vaisseaux et l'attend : plus d'avertissement « Leaked unsafe
-    reference to Image ». Un plantage (139) vu une fois avant le correctif avec `--quit-after 1` n'est pas expliqué.
+    reference to Image ». Un plantage (139) vu une fois avant le correctif avec `--quit-after 1`
+    venait sans doute de la musique : son fil compressait encore un morceau dans le moteur pendant que celui-ci s'éteignait.
+    Corrigé le 2026-12-29 (`MusicPlayer.Compress`, `_ExitTree`) : l'arrêt attend la compression en cours et n'en laisse plus partir.
   - Pas vu à l'écran avec un hôte et un client réels : les parasites chez le client.
 - Serveur en ligne au choix et serveurs de bataille (2026-12-07, à la demande de l'utilisateur ; branche `serveurs`).
   - Plus aucune adresse dans le code : le joueur la saisit (écran « Multijoueur » ou options), vide par défaut ; qui a
