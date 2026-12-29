@@ -40,10 +40,10 @@ public class FixtureTests
     static readonly HashSet<ShipClass> Reslotted = [ShipClass.Battlecruiser, ShipClass.Dreadnought, ShipClass.Titan];
     /// <summary>
     /// Races whose trait this version balances again, measured in games between AIs: the Kla'ed,
-    /// +17 % damage and −10 % shields instead of +10 % and −15 %; the Nairan, no hull malus instead of −5 %.
+    /// +17 % damage and −10 % shields instead of +10 % and −15 %; the Nairan, no hull malus instead of −5 %; the Nautolan, 0.7 % of hull a second instead of 1 %.
     /// </summary>
-    static readonly HashSet<Faction> Retuned = [Faction.Klaed, Faction.Nairan];
-    static readonly HashSet<string> RetunedHeroes = ["nairan-admiral", "nautolan-admiral"];
+    static readonly HashSet<Faction> Retuned = [Faction.Klaed, Faction.Nairan, Faction.Nautolan];
+    static readonly HashSet<string> RetunedHeroes = ["nairan-admiral", "nautolan-admiral", "nairan-ace"];
     /// <summary>Techs of this version only; the web's go further here, their first three levels unchanged.</summary>
     static readonly HashSet<TechId> NewTechs = [TechId.Logistics, TechId.Repair, TechId.Fortification, TechId.Energy];
     static IEnumerable<BuildableType> WebBuildables => Buildables.All.Where(b => b is not (BuildableType.Lab or BuildableType.StarLance) && Buildables.Defs[b].Race is null);
@@ -167,10 +167,10 @@ public class FixtureTests
                 Assert.Equal(t.GetProperty("damage").GetDouble(), d.Trait.Damage);
                 Assert.Equal(t.GetProperty("shield").GetDouble(), d.Trait.Shield);
                 Assert.Equal(t.GetProperty("hull").GetDouble(), d.Trait.Hull);
+                Assert.Equal(t.GetProperty("hullRegen").GetDouble(), d.Trait.HullRegen);
             }
             Assert.Equal(t.GetProperty("speed").GetDouble(), d.Trait.Speed);
             Assert.Equal(t.GetProperty("cost").GetDouble(), d.Trait.Cost);
-            Assert.Equal(t.GetProperty("hullRegen").GetDouble(), d.Trait.HullRegen);
         }
     }
 

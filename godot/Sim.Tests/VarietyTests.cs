@@ -157,7 +157,7 @@ public class VarietyTests
         Expect.Less(Ships.Cost(ShipClass.Frigate, Faction.Nautolan), Ships.Cost(ShipClass.Frigate, Faction.Klaed));
         t.Hull = t.MaxHull / 2;
         Run(w, 10);
-        Expect.Close(t.MaxHull * 0.6, t.Hull, 0);
+        Expect.Close(t.MaxHull * 0.57, t.Hull, 0);
     }
 
     // Abilities.

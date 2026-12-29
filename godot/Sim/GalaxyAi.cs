@@ -40,7 +40,7 @@ public static partial class GalaxyAi
     {
         [ShipClass.Scout] = 1, [ShipClass.Bomber] = 1, [ShipClass.Support] = 1, [ShipClass.Frigate] = 4, [ShipClass.Torpedo] = 2,
         [ShipClass.Battlecruiser] = 3, [ShipClass.Bulwark] = 1, [ShipClass.Carrier] = 1, [ShipClass.Dreadnought] = 2,
-        [ShipClass.Titan] = 1, [ShipClass.Leviathan] = 1, [ShipClass.Stealth] = 4, [ShipClass.Rammer] = 1, [ShipClass.Interceptor] = 2, [ShipClass.Brood] = 2,
+        [ShipClass.Titan] = 1, [ShipClass.Leviathan] = 1, [ShipClass.Stealth] = 4, [ShipClass.Rammer] = 1, [ShipClass.Interceptor] = 2, [ShipClass.Brood] = 1,
     };
 
     /// <summary>
@@ -50,7 +50,7 @@ public static partial class GalaxyAi
     static readonly Dictionary<ShipClass, double> ShrewdWeights = new()
     {
         [ShipClass.Scout] = 3, [ShipClass.Bomber] = 2, [ShipClass.Support] = 3, [ShipClass.Frigate] = 8, [ShipClass.Torpedo] = 1,
-        [ShipClass.Battlecruiser] = 1, [ShipClass.Carrier] = 2, [ShipClass.Dreadnought] = 1, [ShipClass.Stealth] = 3, [ShipClass.Interceptor] = 2, [ShipClass.Brood] = 2,
+        [ShipClass.Battlecruiser] = 1, [ShipClass.Carrier] = 2, [ShipClass.Dreadnought] = 1, [ShipClass.Stealth] = 3, [ShipClass.Interceptor] = 2, [ShipClass.Brood] = 1,
     };
 
     /// <summary>The easy AI goes for what looks big: heavy hulls that do little for their price.</summary>

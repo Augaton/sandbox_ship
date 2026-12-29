@@ -173,7 +173,7 @@ public class GalaxyAiTests
             // Out of reach for now, so that the front stays where it is.
             h.Planets[Id("Kaldra")].Owner = Faction.Klaed;
             h.Planets[Id("Kaldra")].Station = Station.Levels.Count;
-            h.Factions[Faction.Nairan].Credits = 100000;
+            h.Factions[Faction.Nairan].Credits = 200000;
             RunGalaxy(h, 60);
             Assert.Equal(buys, at.PlatformTier > 1 || at.Buildings.Exists(q => q.Kind == GalaxyBuildKind.PlatformTier));
         }

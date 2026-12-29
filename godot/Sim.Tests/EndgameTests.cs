@@ -132,7 +132,7 @@ public class EndgameTests
         Assert.True(Rate(ShipClass.Dreadnought) < Rate(ShipClass.Titan));
         Assert.True(Rate(ShipClass.Titan) < Rate(ShipClass.Leviathan));
         Assert.True(Rate(ShipClass.Leviathan) < Rate(ShipClass.Colossus));
-        Assert.Equal(28000, Ships.Defs[ShipClass.Titan].Cost);
+        Assert.Equal(22000, Ships.Defs[ShipClass.Titan].Cost);
         // The biggest are the endgame's: a titan waits for the fourth station level, a leviathan and a colossus for the last.
         Assert.Equal((4, 5, 5), (Ships.Defs[ShipClass.Titan].MinStationLevel, Ships.Defs[ShipClass.Leviathan].MinStationLevel, Ships.Defs[ShipClass.Colossus].MinStationLevel));
     }

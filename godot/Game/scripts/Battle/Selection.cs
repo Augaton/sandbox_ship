@@ -660,6 +660,7 @@ public partial class Selection : Node
         }
         if (Bindings.Pressed(ev, Bindings.SelectAll))
         {
+            scene.Selected.Clear();
             foreach (var e in World.Entities) if (e.Kind == EntityKind.Ship && e.Side == Player) scene.Selected.Add(e.Id);
             return;
         }

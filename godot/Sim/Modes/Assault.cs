@@ -20,6 +20,8 @@ public static class Assault
     /// <summary>Seconds before the end when the attacking AI throws in everything it has.</summary>
     const double AllIn = 180;
 
+    static readonly Dictionary<Faction, double> Aid = new() { [Faction.Nairan] = 2000, [Faction.Nautolan] = 3500, [Faction.Mekhane] = 2500, [Faction.Vahri] = 1500, [Faction.Orghast] = 500 };
+
     static readonly (ShipClass Cls, int Count)[] Garrison =
         [(ShipClass.Frigate, 4), (ShipClass.Torpedo, 2), (ShipClass.Battlecruiser, 2), (ShipClass.Bulwark, 1)];
     // The opening clash mostly decides an assault between AIs, and it tips sharply: with 6
@@ -37,7 +39,7 @@ public static class Assault
     // 67, the races closer: kept until 2026-12-27.
     static readonly (ShipClass Cls, int Count)[] Armada =
     [
-        (ShipClass.Frigate, 9), (ShipClass.Torpedo, 4), (ShipClass.Bomber, 4), (ShipClass.Support, 2),
+        (ShipClass.Frigate, 8), (ShipClass.Torpedo, 4), (ShipClass.Bomber, 4), (ShipClass.Support, 2),
         (ShipClass.Battlecruiser, 4),
     ];
 
@@ -70,6 +72,7 @@ public static class Assault
             var fleet = f.Team == Defenders ? Garrison : Armada;
             var ships = new ShipCounts();
             foreach (var (cls, n) in fleet) ships.Increase(cls, n);
+            f.Credits += Aid.GetValueOrDefault(f.Race);
             Battle.PlaceShips(world, new BattleSide { Side = f.Id, Ships = ships },
                 station.X + Math.Cos(toward) * 600, station.Y + Math.Sin(toward) * 600, toward);
         }
