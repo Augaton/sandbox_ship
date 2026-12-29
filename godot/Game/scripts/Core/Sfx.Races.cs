@@ -13,7 +13,7 @@ public static partial class Sfx
 
     static readonly Sound[] Shots = [Sound.Bullet, Sound.Burst, Sound.Rail, Sound.Laser, Sound.Ray, Sound.Ion, Sound.Missile, Sound.Torpedo];
     static readonly Sound[] ArmSounds = [Sound.ArmCharge, Sound.ArmStrike];
-    static readonly Sound[] Common = [.. Enum.GetValues<Sound>().Except(ArmSounds)];
+    static readonly Sound[] Common = [.. Enum.GetValues<Sound>().Except(ArmSounds).Except(BlowLoudness.Keys)];
 
     static readonly ConcurrentDictionary<Faction, Dictionary<Sound, Takes[]>> raceStreams = [];
     static readonly HashSet<Faction> raceAsked = [];
@@ -50,14 +50,16 @@ public static partial class Sfx
                 {
                     if (quitting) return;
                     if (Render(sound, race, take) is not { } r) continue;
-                    takes.Add(new([.. Enumerable.Range(0, RacePanSteps).Select(step => Packed(Panned(r.Dry, step, RacePanSteps)))],
-                        r.Left is { } left && r.Right is { } right ? Packed(Stereo(left, right)) : null));
+                    takes.Add(Pack(r));
                 }
                 if (takes.Count > 0) sounds[sound] = [.. takes];
             }
             raceStreams[race] = sounds;
         }
     }
+
+    static Takes Pack(Rendering r) => new([.. Enumerable.Range(0, RacePanSteps).Select(step => Packed(Panned(r.Dry, step, RacePanSteps)))],
+        r.Left is { } left && r.Right is { } right ? Packed(Stereo(left, right)) : null);
 
     static int TakesFor(Sound sound) => sound is Sound.ArmCharge or Sound.ArmStrike ? 1 : 3;
 
@@ -93,21 +95,25 @@ public static partial class Sfx
     {
         var recipe = RecipeOf(sound, race, take);
         if (recipe is null) return null;
-        var r = Natural(recipe);
-        var mono = r.Mono();
         var goal = sound switch
         {
             Sound.ArmCharge => 0.9 * CommonLoudness(Sound.Explosion),
             Sound.ArmStrike => 1.25 * CommonLoudness(Sound.BigExplosion),
             _ => CommonLoudness(sound),
         };
-        var gain = Math.Min(goal / Math.Max(1e-6, Heard(mono)), PeakCeiling / Math.Max(1e-6, mono.Max(Math.Abs)));
-        Scale(r, gain);
+        return Leveled(Natural(recipe), goal);
+    }
+
+    static Rendering Leveled(Rendering r, double goal)
+    {
+        var mono = r.Mono();
+        Scale(r, Math.Min(goal / Math.Max(1e-6, Heard(mono)), PeakCeiling / Math.Max(1e-6, mono.Max(Math.Abs))));
         return r;
     }
 
     static double CommonLoudness(Sound sound)
     {
+        if (BlowLoudness.TryGetValue(sound, out var blow)) return blow;
         if (!commonLoudness.TryGetValue(sound, out var heard)) commonLoudness[sound] = heard = Heard(Render(sound).Mono());
         return heard;
     }

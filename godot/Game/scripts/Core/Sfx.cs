@@ -1,5 +1,5 @@
 // Sound effects. Recordings from two of Kenney's packs (assets/sounds, CC0) where synthesis
-// sounded thin: the interface, the shots, the hits, the explosions. Synthesis in code for the
+// sounded thin: the interface, the shots (the hits and explosions: Sfx.Blows.cs). Synthesis in code for the
 // rest, in the manner called "Coque": a strike, a body and a tail, struck metal, a room behind.
 // Chosen in the workshop "Sons et musique" (direction E), whose engine this ports line for line.
 // Each sound is rendered once at load: its dry part in stereo copies at a few pan positions, its
@@ -143,10 +143,10 @@ public static partial class Sfx
     /// </summary>
     static readonly Dictionary<Sound, double> Level = new()
     {
-        [Sound.Bullet] = -10.0, [Sound.Laser] = -31.1, [Sound.Torpedo] = -19.3, [Sound.Ray] = -19.3, [Sound.Hit] = -26.5, [Sound.Shield] = -37.9,
-        [Sound.Explosion] = -12.8, [Sound.BigExplosion] = -6.0, [Sound.Ability] = -7.2, [Sound.Beam] = -5.9, [Sound.Alert] = 4.4,
+        [Sound.Bullet] = -10.0, [Sound.Laser] = -31.1, [Sound.Torpedo] = -19.3, [Sound.Ray] = -19.3,
+        [Sound.Ability] = -7.2, [Sound.Beam] = -5.9, [Sound.Alert] = 4.4,
         [Sound.Built] = -1.0, [Sound.Click] = 7.9, [Sound.Warp] = -13.5, [Sound.Horn] = -4.9,
-        [Sound.Burst] = -4.8, [Sound.Missile] = -16.0, [Sound.Ion] = -19.0, [Sound.Intercept] = -27.7, [Sound.Rail] = -12.0, [Sound.Crash] = -9.5,
+        [Sound.Burst] = -4.8, [Sound.Missile] = -16.0, [Sound.Ion] = -19.0, [Sound.Rail] = -12.0,
         [Sound.Hover] = -13.1, [Sound.Confirm] = -13.5, [Sound.ToggleOn] = -10.5, [Sound.ToggleOff] = -11.4, [Sound.Tick] = 2.0, [Sound.Denied] = -7.5,
         [Sound.Open] = -12.2, [Sound.Close] = -12.7,
     };
@@ -239,6 +239,7 @@ public static partial class Sfx
         // The recordings are read here first. The rendered samples go once copied; the
         // recordings stay, the races' sounds are made from them (Sfx.Races.cs).
         foreach (var r in Common.SelectMany(s => Make(s).Parts).OfType<Recorded>()) Recording(r.File);
+        foreach (var file in BlowFiles()) Recording(file);
         var render = new System.Threading.Thread(() =>
         {
             try
@@ -251,6 +252,7 @@ public static partial class Sfx
                     if (r.Left is { } left && r.Right is { } right) roomStreams[s] = Wav(Stereo(left, right));
                 }
                 ready = true;
+                if (!RenderBlows()) return;
                 RenderRaces();
             }
             catch (Exception e)
@@ -363,6 +365,11 @@ public static partial class Sfx
         if (!ready || settings.Muted || settings.Volume <= 0) return;
         var takes = race is { } own ? TakesOf(sound, own) : null;
         if (takes is null && sound is Sound.ArmCharge or Sound.ArmStrike) sound = sound == Sound.ArmCharge ? Sound.Ability : Sound.BigExplosion;
+        if (takes is null && BlowLoudness.ContainsKey(sound))
+        {
+            if (!blowStreams.TryGetValue(sound, out var blows)) return;
+            takes = blows[Random.Shared.Next(blows.Length)];
+        }
         if (!limiter.Allow(sound, Time.GetTicksMsec())) return;
         var level = settings.Volume * gain;
         if (level <= 0) return;
@@ -503,6 +510,8 @@ public static partial class Sfx
             return;
         }
         foreach (var s in Common) WriteWav(System.IO.Path.Combine(dir, $"{s}.wav"), Render(s).Mono());
+        foreach (var s in BlowLoudness.Keys)
+            for (var take = 0; take < BlowTakes(s); take++) WriteWav(System.IO.Path.Combine(dir, take == 0 ? $"{s}.wav" : $"{s}-{take + 1}.wav"), RenderBlow(s, take).Mono());
         DumpRaces(dir);
         var loop = RenderHum();
         WriteWav(System.IO.Path.Combine(dir, "BeamHum.wav"), [.. loop, .. loop]);
@@ -763,7 +772,7 @@ public static partial class Sfx
         Sound.Denied => new([new Recorded("error_004", 0.17)]),
         Sound.Open => new([new Recorded("open_002", 0.32) { Fade = 0.004 }]),
         Sound.Close => new([new Recorded("close_002", 0.32)]),
-        // The shots, the hits and the explosions: Kenney's Sci-Fi Sounds.
+        // The shots: Kenney's Sci-Fi Sounds.
         Sound.Laser => new([new Recorded("laserRetro_000", 0.24)], 0.14, 0.4),
         Sound.Ray => new([new Recorded("laserLarge_000", 0.48)], 0.22, 0.5),
         Sound.Ion => new([new Recorded("laserSmall_001", 0.26)], 0.14, 0.4),
@@ -779,29 +788,6 @@ public static partial class Sfx
                 new Tone(0.03, Wave.Sawtooth, 70, 110, 0.55, 0.03, 500) { Attack = 0.05 },
             ],
             UnderShare = 0.7,
-        },
-        Sound.Hit => new([new Recorded("impactMetal_000", 0.25)], 0.08, 0.3),
-        // A force field's hum taken past its swell, where it is loudest.
-        Sound.Shield => new([new Recorded("forceField_000", 0.3) { From = 0.1, Attack = 0.004, Fade = 0.2 }], 0.14, 0.4),
-        // A metal impact pitched up: a small bright pop.
-        Sound.Intercept => new([new Recorded("impactMetal_003", 0.12, 1.7)], 0.1, 0.35),
-        // A crunch over Coque's explosion: a crack, a pink roar, a falling thump, debris crackling.
-        Sound.Explosion => new([new Recorded("explosionCrunch_000", 1.1) { Fade = 0.5 }], 0.3, 0.7)
-        {
-            Under =
-            [
-                new Burst(0, 0.06, 0.3, Filter.Bandpass, 2500, 800), new Burst(0, 0.9, 0.32, Filter.Lowpass, 1600, 120) { Color = Color.Pink },
-                new Tone(0, Wave.Sine, 80, 30, 0.6, 0.35), .. Crackle(Draws(sound), 0.12, 0.7, 7, 0.06, 1800),
-            ],
-            UnderShare = 0.5,
-        },
-        // A low blast with a long crunch over it.
-        Sound.BigExplosion => new([new Recorded("lowFrequency_explosion_000", 2) { Fade = 0.9 }, new Recorded("explosionCrunch_004", 2) { Fade = 0.9, Gain = 0.6 }], 0.3, 0.9),
-        // The hit's metal struck slow and low, a crunch as the plating gives, a groan of the hull after it.
-        Sound.Crash => new([new Recorded("impactMetal_003", 0.9, 0.4) { Fade = 0.4 }, new Recorded("explosionCrunch_000", 1.1, 0.75) { Fade = 0.6, Gain = 0.6 }], 0.26, 0.8)
-        {
-            Under = [new Tone(0, Wave.Sine, 75, 32, 0.45, 0.35), new Tone(0.06, Wave.Sawtooth, 98, 58, 0.7, 0.05, 700) { Attack = 0.08 }, new Tone(0.06, Wave.Sawtooth, 103, 55, 0.7, 0.04, 600) { Attack = 0.08 }],
-            UnderShare = 0.45,
         },
         // Coque's, synthesised. A round: a crack, a falling thump, a short rumble.
         Sound.Bullet => new([new Burst(0, 0.04, 0.16, Filter.Bandpass, 2200, 1200) { Q = 1.2 }, new Tone(0, Wave.Sine, 220, 70, 0.06, 0.12), new Burst(0, 0.12, 0.03, Filter.Lowpass, 900, 300)], 0.1, 0.35),
@@ -844,28 +830,6 @@ public static partial class Sfx
         _ => throw new ArgumentOutOfRangeException(nameof(sound)),
     };
 
-    /// <summary>`count` bits of debris crackling between `from` and `to` s: short bands of noise above `low` Hz.</summary>
-    static Part[] Crackle(Func<double> r, double from, double to, int count, double volume, double low)
-    {
-        var parts = new Part[count];
-        for (var i = 0; i < count; i++)
-        {
-            var at = from + (to - from) * r();
-            var length = 0.01 + 0.03 * r();
-            var v = volume * (0.4 + 0.6 * r());
-            parts[i] = new Burst(at, length, v, Filter.Bandpass, low + r() * low * 2, low * 0.7) { Q = 2.5 };
-        }
-        return parts;
-    }
-
-    /// <summary>A sound's random draws, as the workshop drew them for its first take: so it sounds as it was chosen.</summary>
-    static Func<double> Draws(Sound sound)
-    {
-        var h = 2166136261u;
-        foreach (var c in sound.ToString()) h = (h ^ c) * 16777619u;
-        return Mulberry(101u + h);
-    }
-
     /// <summary>The workshop's random numbers (mulberry32), from 0 to 1.</summary>
     static Func<double> Mulberry(uint seed)
     {
@@ -898,6 +862,7 @@ public static partial class Sfx
 
     static Rendering Render(Sound sound)
     {
+        if (BlowLoudness.ContainsKey(sound)) return RenderBlow(sound, 0);
         var r = Produce(Make(sound));
         Scale(r, Math.Pow(10, Level[sound] / 20));
         return r;

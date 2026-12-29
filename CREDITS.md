@@ -26,7 +26,7 @@ rendu avec Blender par `godot/tools/envoys` ; le détail est dans `godot/Game/as
 | Œuvre | Auteur | Licence | Lien |
 |---|---|---|---|
 | Interface Sounds, Sci-Fi Sounds et Impact Sounds (1.0) | Kenney | CC0 | <https://www.kenney.nl> |
-| Enregistrements des armes de chaque race | Auteurs d'OpenGameArt et de Freesound (FSD50K) | CC0 | <https://opengameart.org>, <https://zenodo.org/records/4060432> |
+| Enregistrements des armes de chaque race, des explosions et des impacts | Auteurs d'OpenGameArt et de Freesound (FSD50K) | CC0 | <https://opengameart.org>, <https://zenodo.org/records/4060432> |
 
 Les fichiers de `godot/Game/assets/sounds` sont convertis en WAV mono ; le détail est dans
 `godot/Game/assets/credits/LICENSE-kenney.txt` et `LICENSE-sounds-cc0.txt`. Le reste des bruitages est

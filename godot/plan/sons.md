@@ -240,3 +240,11 @@ Bruitages, morceaux, mixage. Entrées dans l'ordre où elles ont été écrites,
   - Chargement : un morceau n'est lu qu'au moment de servir, sur les fils de Godot ; plus aucun rendu au démarrage.
   - Vérifié : `dotnet build` sans avertissement, `lang.py --check` à 0, `Sim.Tests`, `--sfx-dump` (« Transitions : OK »), la vraie partie
     (`--start=menu`, `--start=stress`) et un scénario minuté (galaxie, bataille, combat, victoire, retour, relais de morceau). Pas vérifié : à l'oreille.
+- Explosions, impacts et boucliers (2026-12-29, demande d'Augaton ; `Core/Sfx.Blows.cs`). Explosion, grosse explosion, collision, impact sur la coque,
+  sur un bouclier et interception quittent la synthèse et le pack Sci-Fi Sounds pour des prises de son CC0 superposées, avec le rendu des sons de race
+  (`Natural`) : feux d'artifice, coups de feu ralentis, tonnerre et tôle froissée pour les explosions, plaques et marteaux pour la coque, arcs
+  électriques, verre et souffle pour les boucliers.
+  - Trois prises par son, quatre pour les impacts de coque et de bouclier. Niveaux gardés (`BlowLoudness`) : +0,1 à +0,5 LU d'écart avec avant.
+  - Rendus juste après les sons de l'interface, avant ceux des races, sans retarder le menu ; 5,4 Mio en QOA. Avant ce rendu, ils se taisent.
+  - Restent synthétiques : le bourdon des faisceaux, la capacité, l'alerte, la construction, le saut, la corne, et des tirs des Errants.
+  - Vérifié : `--start=stress` sans écran, avec traces temporaires. Pas vérifié : à l'oreille.

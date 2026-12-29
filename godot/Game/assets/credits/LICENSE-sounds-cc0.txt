@@ -1,4 +1,4 @@
-Recordings of the races' weapons
+Recordings of the races' weapons, the explosions and the hits
 Taken from the npm package game-sound-effects (https://www.npmjs.com/package/game-sound-effects),
 which gathers sounds by Kenney (https://www.kenney.nl), by authors on OpenGameArt
 (https://opengameart.org) and by Freesound authors through the FSD50K dataset
@@ -6,8 +6,8 @@ which gathers sounds by Kenney (https://www.kenney.nl), by authors on OpenGameAr
 All released under Creative Commons Zero (CC0):
 http://creativecommons.org/publicdomain/zero/1.0/
 
-Used in Sandbox Ship: the files of assets/sounds that Game/scripts/Core/Sfx.Races.cs names, under
+Used in Sandbox Ship: the files of assets/sounds that Game/scripts/Core/Sfx.Races.cs and Sfx.Blows.cs name, under
 their names in the package (gun_deep, gun_dry, gun_crack and gun_heavy are single shots cut from
-gunshot-1 to gunshot-4). impact* are Kenney's (Impact Sounds); the others come from OpenGameArt and FSD50K.
+gunshot-1 to gunshot-4, firework_boom the first burst of firework-4). impact* are Kenney's (Impact Sounds); the others come from OpenGameArt and FSD50K.
 Changed for Sandbox Ship: cut, leveled and converted from MP3 to 16-bit mono WAV at 44.1 kHz. The
 game trims, pitches, layers and reverberates them as it renders its sounds.
