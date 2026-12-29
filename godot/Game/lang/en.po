@@ -2877,8 +2877,8 @@ msgid "Biomécanique"
 msgstr "Biomechanical"
 
 #: Sim/Data/Units.cs
-msgid "Les coques se régénèrent (0,7 % par seconde), vaisseaux 10 % moins chers. Vaisseau exclusif : Rempart"
-msgstr "Hulls regenerate (0.7% a second), ships 10% cheaper. Exclusive ship: Bulwark"
+msgid "Les coques se régénèrent (0,8 % par seconde), vaisseaux 10 % moins chers. Vaisseau exclusif : Rempart"
+msgstr "Hulls regenerate (0.8% a second), ships 10% cheaper. Exclusive ship: Bulwark"
 
 #: Sim/Data/Units.cs
 msgid "Neutres, ils gardent leur site et frappent quiconque s'en approche. Coques et boucliers +20 %, vaisseaux 20 % plus lents"
@@ -13374,8 +13374,8 @@ msgid "Course"
 msgstr "Privateering"
 
 #: Sim/Data/Units.cs
-msgid "Vaisseaux 15 % plus rapides, dégâts +6 %, primes de destruction +60 %. Vaisseau exclusif : Intercepteur"
-msgstr "Ships 15 % faster, damage +6 %, bounties for kills +60 %. Exclusive ship: Interceptor"
+msgid "Vaisseaux 15 % plus rapides, dégâts +6 %, primes de destruction +40 %. Vaisseau exclusif : Intercepteur"
+msgstr "Ships 15 % faster, damage +6 %, bounties for kills +40 %. Exclusive ship: Interceptor"
 
 #: Sim/Data/Units.cs
 msgid "Aelith"

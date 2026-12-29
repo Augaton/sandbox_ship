@@ -40,7 +40,7 @@ public class FixtureTests
     static readonly HashSet<ShipClass> Reslotted = [ShipClass.Battlecruiser, ShipClass.Dreadnought, ShipClass.Titan];
     /// <summary>
     /// Races whose trait this version balances again, measured in games between AIs: the Kla'ed,
-    /// +17 % damage and −10 % shields instead of +10 % and −15 %; the Nairan, no hull malus instead of −5 %; the Nautolan, 0.7 % of hull a second instead of 1 %.
+    /// +17 % damage and −10 % shields instead of +10 % and −15 %; the Nairan, no hull malus instead of −5 %; the Nautolan, 0.8 % of hull a second instead of 1 %.
     /// </summary>
     static readonly HashSet<Faction> Retuned = [Faction.Klaed, Faction.Nairan, Faction.Nautolan];
     static readonly HashSet<string> RetunedHeroes = ["nairan-admiral", "nautolan-admiral", "nairan-ace"];

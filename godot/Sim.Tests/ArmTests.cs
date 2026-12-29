@@ -123,6 +123,20 @@ public class ArmTests
         Expect.Less(State(titan, arm).Cooldown, Arms.Lost + 0.1);
     }
 
+    [Theory, MemberData(nameof(Strikers))]
+    public void A_target_gone_on_the_last_step_before_the_shot_does_not_break_the_battle(Faction race)
+    {
+        var w = NewWorld(race);
+        var (titan, arm) = Titan(w, race);
+        var t = Target(w, ShipClass.Frigate, 1700, 2000);
+        Assert.True(UseAbility(w, titan, arm, new Aim(t.X, t.Y, t.Id)).Ok);
+        Run(w, 0.5);
+        Assert.Single(w.Strikes).Delay = 0.001;
+        w.Entities.Remove(t.Id);
+        AbilitySystem.UpdateAbilities(w, 1.0 / 30);
+        Assert.Empty(w.Strikes);
+    }
+
     [Fact]
     public void The_aegis_covers_the_fleet_until_its_projector_is_lost()
     {

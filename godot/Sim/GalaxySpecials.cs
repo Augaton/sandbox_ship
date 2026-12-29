@@ -46,6 +46,7 @@ public static partial class Galaxies
     {
         var from = g.Planets[f.From];
         var speed = from.Special == PlanetSpecial.Relay && from.Owner == f.Side ? RelaySpeed : 1;
+        if (g.Factions.TryGetValue(f.Side, out var own)) speed *= Factions.Trait(own.Race).Speed;
         return f.To is int to && StormOn(g, f.From, to) ? speed * StormSpeed : speed;
     }
 }
