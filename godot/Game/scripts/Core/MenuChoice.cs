@@ -104,6 +104,8 @@ public static class Dev
     public static string? Dump;
     public static Godot.Vector2? At;
     public static string Menu = "home";
+    public static string? Mission;
+    public static Difficulty Level = Difficulty.Normal;
     public static MapSize Size = MapSize.Medium;
     /// <summary>--terrain=none|light|dense: the battle terrain of a dev run; null: none for --start, the lobby's own otherwise.</summary>
     public static TerrainDensity? Terrain;
@@ -230,6 +232,8 @@ public static class Dev
                     At = new Godot.Vector2(float.Parse(ax, System.Globalization.CultureInfo.InvariantCulture), float.Parse(ay, System.Globalization.CultureInfo.InvariantCulture));
                     break;
                 case "--menu": Menu = value; break;
+                case "--mission": Mission = value; break;
+                case "--level": Level = Enum.Parse<Difficulty>(value, true); break;
                 case "--size": Size = Enum.Parse<MapSize>(value, true); break;
                 case "--terrain": Terrain = Enum.Parse<TerrainDensity>(value, true); break;
                 case "--races": Races = [.. value.Split(',').Select(r => Enum.Parse<Faction>(r, true))]; break;

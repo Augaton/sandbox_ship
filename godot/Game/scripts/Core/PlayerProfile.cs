@@ -104,7 +104,7 @@ public static class PlayerProfile
         var recap = new BattleRecap(ModeOf(s), won, me.Race, w.Time, me.Stats.Kills, me.Stats.Lost, me.Stats.Built,
             Enemies: foes.Count, Hardest: foes.Select(f => f.AI?.Difficulty).Max(), Network: network,
             Hosted: network && s.Opts.Net!.Host is not null, Waves: w.Mode.Kind == BattleMode.Survival && FullWaves(s) ? w.Mode.Cleared : 0);
-        Announce(Profiles.RecordBattle(Current, recap, Now));
+        Announce(s.Opts.Mission is { } mission ? Profiles.RecordMission(Current, mission.Id, s.Opts.Difficulty, recap, Now) : Profiles.RecordBattle(Current, recap, Now));
         Flush();
     }
 

@@ -170,7 +170,7 @@ public partial class Hud : CanvasLayer
         emblem.TooltipText = AboutRace();
         credits = row.Add(Text(campaign ?? "", size: 14));
         credits.Visible = campaign is not null;
-        if (campaign is null)
+        if (campaign is null && !Unbuilt)
         {
             creditsValue = row.Add(Readout("", Colors.White, 17));
             income = row.Add(Readout("", Palette.Muted, 13));
@@ -318,7 +318,7 @@ public partial class Hud : CanvasLayer
         // Room left to the battle when the production is folded, which then keeps the right; the open production takes it.
         buildSpacer = bar.Add(Ignore(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill }));
         // Nothing to build in a campaign battle, nor in attrition, which has no income.
-        if (campaign is null && !Spectating && Modes.HasEconomy(World.Mode.Kind)) BuildProduction(bar);
+        if (campaign is null && !Spectating && !Unbuilt && Modes.HasEconomy(World.Mode.Kind)) BuildProduction(bar);
         ShowTab();
     }
 
@@ -664,6 +664,7 @@ public partial class Hud : CanvasLayer
     {
         toasts.Box.Position = new Vector2(8, ToastTop);
         root.AddChild(toasts.Box);
+        BuildTransmission();
 
         var bannerArea = Column(0);
         bannerArea.SetAnchorsPreset(Control.LayoutPreset.TopWide);
@@ -743,6 +744,7 @@ public partial class Hud : CanvasLayer
         if (root is null) return;
         PlaceTip();
         toasts.Tick();
+        transmission?.Tick(delta / 1000, scene.Paused);
         FoldObjective();
         PointSelection();
         var paused = scene.Paused && !menuPaused && modal is null;
@@ -1048,14 +1050,14 @@ public partial class Hud : CanvasLayer
         RefreshTip();
         RefreshQuickbar();
         RefreshReserve(f);
-        if (campaign is not null)
+        if (campaign is not null || creditsValue is null)
         {
             RefreshSelection();
             minimap.QueueRedraw();
             return;
         }
         ShowViewed();
-        creditsValue!.Text = N(Math.Floor(f.Credits));
+        creditsValue.Text = N(Math.Floor(f.Credits));
         // The simulation's own rate: the mining research counted, nothing where the mode has no economy (attrition).
         income!.Text = $"+{N(Structures.IncomeRate(World, Player))}/s";
         // The station's level is on its upgrade button: the bar only tells of a lost station or a Star Lance's charge.

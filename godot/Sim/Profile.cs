@@ -49,6 +49,7 @@ public sealed class ProfileStats
     public int Lances { get; set; }
     public int Replays { get; set; }
     public bool Tutorial { get; set; }
+    public Dictionary<string, int> Missions { get; set; } = [];
 
     public int PlayedIn(LobbyMode m) => Played.GetValueOrDefault(m.ToString());
     public int WonIn(LobbyMode m) => Won.GetValueOrDefault(m.ToString());
@@ -136,6 +137,8 @@ public static class Profiles
         new("mekhane", "Calcul exact", "Gagner une bataille avec les Mékhane.", "race:Mekhane", s => s.WonWith(Faction.Mekhane) >= 1),
         new("all-races", "Trois bannières", "Gagner une bataille avec les Kla'ed, les Nairan et les Nautolan.", "medal", s => Factions.Founders.All(r => s.WonWith(r) >= 1)),
         new("every-race", "Toutes les bannières", "Gagner une bataille avec chacune des huit races.", "medal", s => Races.All(r => s.WonWith(r) >= 1)),
+        new("missions", "Opération Cendres", "Finir toutes les missions.", "flag", s => Missions.All.All(m => s.Missions.ContainsKey(m.Id))),
+        new("missions-hard", "Trempé au feu", "Finir toutes les missions en difficile.", "medal", s => Missions.All.All(m => s.Missions.GetValueOrDefault(m.Id, -1) >= (int)Difficulty.Hard)),
         new("kills-100", "Chasseur", "Détruire 100 vaisseaux ennemis.", "target", s => s.Kills >= 100),
         new("kills-1000", "Fléau", "Détruire 1 000 vaisseaux ennemis.", "target", s => s.Kills >= 1000),
         new("kills-10000", "Apocalypse", "Détruire 10 000 vaisseaux ennemis.", "skull", s => s.Kills >= 10000),
@@ -224,6 +227,16 @@ public static class Profiles
             case Moment.Tutorial: s.Tutorial = true; break;
             case Moment.Replay: s.Replays = Bounded(s.Replays + 1); break;
         }
+        return Unlock(p, now);
+    }
+
+    public static List<AchievementDef> RecordMission(Profile p, string mission, Difficulty difficulty, BattleRecap r, long now)
+    {
+        var s = p.Stats;
+        s.Kills = Math.Min(MaxCount, s.Kills + Math.Max(0, r.Kills));
+        s.Lost = Math.Min(MaxCount, s.Lost + Math.Max(0, r.Lost));
+        s.Built = Math.Min(MaxCount, s.Built + Math.Max(0, r.Built));
+        if (r.Won && Missions.Find(mission) is not null) s.Missions[mission] = Math.Max(s.Missions.GetValueOrDefault(mission), (int)difficulty);
         return Unlock(p, now);
     }
 
@@ -327,6 +340,7 @@ public static class Profiles
             WinsOutnumbered = Bounded(s.WinsOutnumbered), HardWins = Bounded(s.HardWins),
             Colossi = Bounded(s.Colossi), Titans = Bounded(s.Titans), Lances = Bounded(s.Lances), Replays = Bounded(s.Replays),
             Tutorial = s.Tutorial,
+            Missions = (s.Missions ?? []).Where(m => Sim.Missions.Find(m.Key) is not null).ToDictionary(m => m.Key, m => Math.Clamp(m.Value, (int)Difficulty.Easy, (int)Difficulty.Hard)),
         };
         var unlocked = new Dictionary<string, long>();
         foreach (var (id, at) in read.Unlocked ?? [])

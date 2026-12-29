@@ -86,3 +86,15 @@ Survie, contrôle de zone, assaut, régicide, chasse au Colosse, convoi, attriti
     victoires Kla'ed 16 → 11, Nairan 13 → 14, Nautolan 13 → 17, trop peu de parties pour juger des races. Flottes saisies 97 fois sur 127 ;
     cargos abattus 7 fois sur 88 : l'IA y va peu. `EVENTS=1` les active dans les bancs `BALANCE=1`.
   - Protocole 45, instantanés 25, rediffusions 7, sauvegardes de bataille 3 (les anciennes se lisent encore, sans événements).
+- Missions scénarisées (2026-12-29, idée acceptée par l'utilisateur, prévue pour la version d'après la prochaine ; `Sim/Missions/`) : « Opération Cendres »,
+  quatre batailles en solo ouvertes l'une après l'autre, trois difficultés chacune. Les chefs de guerre de la diplomatie parlent au briefing
+  (`Ui/Menu.Missions.cs`), pendant la bataille (`Ui/Transmission.cs`, en haut à gauche, s'efface seul, un clic passe) et à l'écran de fin.
+  - `MissionRun` tient le scénario : répliques, objectifs, repère sur la carte, compte à rebours. `Modes` lui donne la main (`World.Script`).
+    Pas de réseau, de sauvegarde ni de rediffusion : protocole et formats inchangés.
+  - Missions : tenir une station 5 min puis abattre Kesh ; escorter trois transporteurs ; raser trois docks et retourner Sirra Vane à 50 % de coque ;
+    prendre la forge de Vorrak avec une base, Karrag puis Sirra en renfort.
+  - Mesure (`BALANCE=1`, `MissionTests.Measures_missions`, joueur automatique, 8 graines par case, victoires en Facile / Normale / Difficile) :
+    braise 8 / 8 / 6, convoi 8 / 8 / 8, prime 8 / 8 / 7, forge 8 / 7 / 2. Sans jouer, seule « La première braise » en Facile se gagne.
+    La forge affronte une IA Facile, sauf en Difficile (Normale) ; à niveau égal, le joueur automatique la perdait plus d'une fois sur deux.
+  - Profil : la plus haute difficulté gagnée par mission, deux succès. Vérification : `--start=mission`, `--menu=missions`, `--mission=braise|convoi|prime|forge`, `--level=easy|normal|hard`.
+  - Ouvert : équilibre jugé par un joueur automatique seulement.

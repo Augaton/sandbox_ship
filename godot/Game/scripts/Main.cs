@@ -109,6 +109,7 @@ public partial class Main : Node
                 break;
             case "sandbox" or "arms" or "gallery" or "jumps" or "levels" or "levels5": StartBattle(new BattleOptions { Player = Faction.Klaed, Slots = Dev.Versus, Mode = GameMode.Sandbox, Size = Dev.Size, Terrain = Dev.Terrain ?? TerrainDensity.None }); break;
             case "campaign": StartCampaign(DevCampaign()); break;
+            case "mission": StartBattle(BattleOptions.Of(Missions.Find(Dev.Mission) ?? Missions.All[0], Dev.Level)); break;
             case "tutorial": StartBattle(Ui.Tutorial.Options()); break;
             case "campaign-tutorial": StartCampaignTutorial(); break;
             case "replay" when Dev.Replay is string file && ReplayStore.Load(file, out _) is { } replay: StartBattle(BattleOptions.Watch(replay)); break;
@@ -331,6 +332,8 @@ public partial class Main : Node
 
     /// <summary>The start screen: the main menu, which calls Start with what the player chose.</summary>
     public void ShowMenu() => Show(new Ui.Menu());
+
+    public void ShowMissions(string id) => Show(new Ui.Menu { Briefed = id });
 
     /// <summary>What the menu's lobby starts: the campaign, or a battle under its rules; over the network, the battle `net` holds.</summary>
     public void Start(Lobby lobby, Network.NetBattle? net = null)

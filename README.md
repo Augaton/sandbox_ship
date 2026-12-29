@@ -20,6 +20,8 @@ seul contre l'IA ou jusqu'à six joueurs en réseau, par équipes.
 - **Campagne galactique** : des planètes reliées par des routes, sur une galaxie petite, moyenne
   ou grande. Revenus, stations, mines et plateformes, recherche par paliers, flottes qui
   s'interceptent sur les routes. Chaque rencontre se commande en bataille ou se résout seule.
+- **Missions** : quatre batailles qui racontent une histoire, « Opération Cendres ». Les chefs
+  de guerre te parlent avant et pendant le combat. Trois difficultés.
 - **Diplomatie** : un écran dédié avec les relations de tous les camps. Trêves, alliances,
   commerce, vision partagée, guerres communes, tributs, ultimatums et offres combinées. Avant
   chaque offre, la réponse que donnerait l'IA ; sa confiance expliquée, une réputation que tous
