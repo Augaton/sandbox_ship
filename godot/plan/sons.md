@@ -207,3 +207,16 @@ Bruitages, morceaux, mixage. Entrées dans l'ordre où elles ont été écrites,
     et rien ne trace le bus choisi), la descente de 2 dB par image du ducking (Godot lisse le volume sur sa mémoire tampon, non
     vérifié : pas de clic attendu), l'entrée d'une couche sur une ligne de mesure à l'oreille (la décision est vérifiée sur valeurs,
     la position lue sur le flux seulement par son avancée).
+- Sons par race (2026-12-29, demande d'Augaton ; `Core/Sfx.Races.cs`). Chaque race a ses huit tirs (balle, rafale, rail, laser, rayon, ion,
+  missile, torpille) et le son de son arme spéciale. Les impacts, explosions, faisceaux tenus et l'interface restent communs, les Errants gardent
+  les tirs communs.
+  - Styles : Kla'ed artillerie lourde, Nairan énergie nette, Nautolan bulles et abysses, Orghast pierre, Vahri ferraille à trois coups, Aelith
+    cristal, Xyrr stridulations, Mékhane notes carrées en escalier. Une couleur de synthèse par race, sur le tir commun transposé.
+  - Armes spéciales : `Sound.ArmCharge` au lancement, calé sur la charge de `Arms`, puis `Sound.ArmStrike` à l'impact. Égide et Escadre n'ont
+    que le premier. Quatre lecteurs réservés : les tirs ne les coupent pas. L'impact fait reculer la musique comme une grosse explosion.
+  - Niveaux : chaque tir est amené au niveau du tir commun, pondéré comme l'oreille (`Heard`) ; écart mesuré avec `loudness.py` de −0,7 à +1,1 LU.
+    La cadence limite reste comptée par type de tir, toutes races réunies : pas plus de voix qu'avant.
+  - Coût : rendus à la demande sur le fil des bruitages (`Sfx.Need`, appelé à l'ouverture d'une bataille), 0,3 à 0,8 s par race. En QOA et sur cinq
+    positions de panoramique : 1,3 à 2,6 Mio par race, 16,1 Mio pour les huit. Tant qu'une race n'est pas prête, le son commun joue.
+  - Vérifié : `--start=stress` (tirs des trois races) et `--start=arms` (huit lancements, six impacts) sans écran, avec traces temporaires.
+  - Refaire les WAV : `--sfx-dump=DIR`, un dossier par race. Pas vérifié : à l'oreille, et le coût sur un poste modeste.

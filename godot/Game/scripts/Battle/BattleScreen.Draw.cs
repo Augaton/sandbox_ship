@@ -864,7 +864,7 @@ public partial class BattleScreen
         {
             if (p.Id <= lastShot) continue;
             newest = Math.Max(newest, p.Id);
-            Play(ShotSoundOf(p), p.X, p.Y, p.Kind == WeaponKind.Missile ? 0.35 : 0.7);
+            Play(ShotSoundOf(p), p.X, p.Y, p.Kind == WeaponKind.Missile ? 0.35 : 0.7, Worlds.RaceOf(World, p.Side));
             // The muzzle flashes where the shot is first seen, at the end of its gun: a cone of pixels under a firing ability.
             if (!ShotFlash(p)) Spark(p.X, p.Y);
         }

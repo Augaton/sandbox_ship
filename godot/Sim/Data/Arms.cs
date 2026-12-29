@@ -47,6 +47,8 @@ public static class Arms
         _ => null,
     };
 
+    public static Faction RaceOf(AbilityId id) => Factions.All.First(f => For(f) == id);
+
     public static bool Carries(ShipClass cls) => cls is ShipClass.Titan or ShipClass.Leviathan or ShipClass.Colossus;
 
     static readonly Dictionary<(Faction, ShipClass), HardpointSlot> Slots = new()

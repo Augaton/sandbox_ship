@@ -5,6 +5,7 @@
 // Each sound is rendered once at load: its dry part in stereo copies at a few pan positions, its
 // room in one stereo stream played beside it, each through a pool of players.
 using Godot;
+using SandboxShip.Sim.Data;
 
 namespace SandboxShip.Core;
 
@@ -23,6 +24,7 @@ public enum Sound
     // The interface: the pointer coming on a button, a main action, a box ticked and unticked, a
     // slider's step, a disabled button pressed, a screen or a dialog opening and closing.
     Hover, Confirm, ToggleOn, ToggleOff, Tick, Denied, Open, Close,
+    ArmCharge, ArmStrike,
 }
 
 /// <summary>Lets a sound through at most once per its gap.</summary>
@@ -77,6 +79,7 @@ internal static class SfxMix
     public static readonly Dictionary<Sound, (double Depth, double Hold)> Ducks = new()
     {
         [Sound.Horn] = (0.45, 1.4), [Sound.BigExplosion] = (0.5, 1.4), [Sound.Alert] = (0.7, 0.6), [Sound.Warp] = (0.7, 0.6),
+        [Sound.ArmStrike] = (0.5, 1.4),
     };
 
     /// <summary>A call played at a share of its volume (a far one) steps the music back by that share of its depth.</summary>
@@ -117,7 +120,7 @@ internal static class SfxMix
     }
 }
 
-public static class Sfx
+public static partial class Sfx
 {
     /// <summary>Shortest gap between two plays of a sound, in ms: a battle fires hundreds of shots.</summary>
     static readonly Dictionary<Sound, double> Gap = new()
@@ -128,6 +131,7 @@ public static class Sfx
         [Sound.Burst] = 40, [Sound.Missile] = 70, [Sound.Ion] = 90, [Sound.Intercept] = 60, [Sound.Rail] = 120, [Sound.Crash] = 160,
         [Sound.Hover] = 40, [Sound.Confirm] = 120, [Sound.ToggleOn] = 60, [Sound.ToggleOff] = 60, [Sound.Tick] = 45, [Sound.Denied] = 250,
         [Sound.Open] = 150, [Sound.Close] = 150,
+        [Sound.ArmCharge] = 150, [Sound.ArmStrike] = 250,
     };
 
     /// <summary>
@@ -172,6 +176,8 @@ public static class Sfx
     /// <summary>The calls that must be heard to the end (horn, alert, built): their own players, which a battle's fire cannot take.</summary>
     static readonly AudioStreamPlayer[] calls = new AudioStreamPlayer[3];
     static readonly ulong[] callStartedAt = new ulong[3];
+    static readonly AudioStreamPlayer[] arms = new AudioStreamPlayer[4];
+    static readonly ulong[] armStartedAt = new ulong[4];
 
     /// <summary>
     /// The held hum of continuous beams: one loop on two players of its own, one heard on the left
@@ -202,6 +208,11 @@ public static class Sfx
             calls[i] = new AudioStreamPlayer();
             node.AddChild(calls[i]);
         }
+        for (var i = 0; i < arms.Length; i++)
+        {
+            arms[i] = new AudioStreamPlayer();
+            node.AddChild(arms[i]);
+        }
         for (var i = 0; i < Rooms; i++)
         {
             rooms[i] = new AudioStreamPlayer();
@@ -225,23 +236,22 @@ public static class Sfx
         // Every stereo copy now, while loading: made on first play, each one stalled a frame of
         // the battle (a long sound takes milliseconds) and left a large array to the collector.
         // On a thread of their own, as the music: the game waited on them before its first frame.
-        // The recordings are read here first. The rendered samples go once copied; so do the
-        // recordings, read for them alone.
-        var sounds = Enum.GetValues<Sound>();
-        foreach (var r in sounds.SelectMany(s => Make(s).Parts).OfType<Recorded>()) Recording(r.File);
+        // The recordings are read here first. The rendered samples go once copied; the
+        // recordings stay, the races' sounds are made from them (Sfx.Races.cs).
+        foreach (var r in Common.SelectMany(s => Make(s).Parts).OfType<Recorded>()) Recording(r.File);
         var render = new System.Threading.Thread(() =>
         {
             try
             {
-                foreach (var s in sounds)
+                foreach (var s in Common)
                 {
                     if (quitting) return;
                     var r = Render(s);
-                    for (var step = 0; step < PanSteps; step++) streams[(s, step)] = Wav(Panned(r.Dry, step));
+                    for (var step = 0; step < PanSteps; step++) streams[(s, step)] = Wav(Panned(r.Dry, step, PanSteps));
                     if (r.Left is { } left && r.Right is { } right) roomStreams[s] = Wav(Stereo(left, right));
                 }
-                recordings.Clear();
                 ready = true;
+                RenderRaces();
             }
             catch (Exception e)
             {
@@ -253,6 +263,7 @@ public static class Sfx
         node.TreeExiting += () =>
         {
             quitting = true;
+            raceQueue.CompleteAdding();
             render.Join();
         };
         host.GetTree().NodeAdded += Hook;
@@ -346,10 +357,12 @@ public static class Sfx
     /// 1, is the distance from the camera (SfxMix.Far): farther, the sound is duller, its direct part
     /// quieter and its room louder. The big calls make the music step back (SfxMix.Ducks).
     /// </summary>
-    public static void Play(Sound sound, double pan = 0, double gain = 1, double pitch = 1, double far = 0)
+    public static void Play(Sound sound, double pan = 0, double gain = 1, double pitch = 1, double far = 0, Faction? race = null)
     {
         var settings = Settings.Current;
         if (!ready || settings.Muted || settings.Volume <= 0) return;
+        var takes = race is { } own ? TakesOf(sound, own) : null;
+        if (takes is null && sound is Sound.ArmCharge or Sound.ArmStrike) sound = sound == Sound.ArmCharge ? Sound.Ability : Sound.BigExplosion;
         if (!limiter.Allow(sound, Time.GetTicksMsec())) return;
         var level = settings.Volume * gain;
         if (level <= 0) return;
@@ -361,7 +374,15 @@ public static class Sfx
         }
         far = Math.Clamp(far, 0, 1);
         var bus = FarBus[SfxMix.Bus(far)];
-        var step = (int)Math.Round((Math.Clamp(pan, -1, 1) + 1) / 2 * (PanSteps - 1));
+        var steps = takes?.Dry.Length ?? PanSteps;
+        var step = (int)Math.Round((Math.Clamp(pan, -1, 1) + 1) / 2 * (steps - 1));
+        if (takes is not null)
+        {
+            var arm = sound is Sound.ArmCharge or Sound.ArmStrike;
+            Start(arm ? arms : players, arm ? armStartedAt : startedAt, takes.Dry[step], level * SfxMix.Direct(far), pitch, bus);
+            if (takes.Room is not null) Start(rooms, roomStartedAt, takes.Room, level * SfxMix.Room(far), pitch, bus);
+            return;
+        }
         var call = sound is Sound.Horn or Sound.Alert or Sound.Built;
         Start(call ? calls : players, call ? callStartedAt : startedAt, streams[(sound, step)], level * SfxMix.Direct(far), pitch, bus);
         if (roomStreams.TryGetValue(sound, out var room)) Start(rooms, roomStartedAt, room, level * SfxMix.Room(far), pitch, bus);
@@ -481,7 +502,8 @@ public static class Sfx
             Listen(dir);
             return;
         }
-        foreach (var s in Enum.GetValues<Sound>()) WriteWav(System.IO.Path.Combine(dir, $"{s}.wav"), Render(s).Mono());
+        foreach (var s in Common) WriteWav(System.IO.Path.Combine(dir, $"{s}.wav"), Render(s).Mono());
+        DumpRaces(dir);
         var loop = RenderHum();
         WriteWav(System.IO.Path.Combine(dir, "BeamHum.wav"), [.. loop, .. loop]);
     }
@@ -619,9 +641,9 @@ public static class Sfx
     }
 
     /// <summary>A dry part at one pan step, as the web's equal-power stereo panner places a mono source: 16-bit stereo samples.</summary>
-    static byte[] Panned(float[] mono, int step)
+    static byte[] Panned(float[] mono, int step, int steps)
     {
-        var x = (double)step / (PanSteps - 1);
+        var x = (double)step / (steps - 1);
         var (left, right) = (Math.Cos(x * Math.PI / 2), Math.Sin(x * Math.PI / 2));
         var data = new byte[mono.Length * 4];
         for (var i = 0; i < mono.Length; i++)
@@ -882,7 +904,13 @@ public static class Sfx
 
     static Rendering Render(Sound sound)
     {
-        var recipe = Make(sound);
+        var r = Produce(Make(sound));
+        Scale(r, Math.Pow(10, Level[sound] / 20));
+        return r;
+    }
+
+    static Rendering Produce(Recipe recipe)
+    {
         var dry = Mix(recipe.Parts);
         if (recipe.Under.Length > 0)
         {
@@ -894,13 +922,17 @@ public static class Sfx
             dry = both;
         }
         (float[]? left, float[]? right) = recipe.Room > 0 ? Room(dry, recipe.Room, recipe.Size) : (null, null);
-        var g = (float)Math.Pow(10, Level[sound] / 20);
-        foreach (var a in new[] { dry, left, right })
+        return new(dry, left, right);
+    }
+
+    static void Scale(Rendering r, double gain)
+    {
+        var g = (float)gain;
+        foreach (var a in new[] { r.Dry, r.Left, r.Right })
         {
             if (a is null) continue;
             for (var i = 0; i < a.Length; i++) a[i] *= g;
         }
-        return new(dry, left, right);
     }
 
     /// <summary>Parts summed, as long as the last one lasts.</summary>

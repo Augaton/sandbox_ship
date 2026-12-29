@@ -148,6 +148,7 @@ public partial class BattleScreen : Node
         }
         backdrop = new Backdrop(Dev.Backdrop ?? Backdrops.At(turn), o.Seed ?? World.Seed, new Vector2((float)World.Width / 2, (float)World.Height / 2), clearLeft: o.Demo);
         AddChild(backdrop);
+        if (!Opts.Demo) Sfx.Need(RacesAhead());
         BuildWorldView();
         camera = new Camera2D();
         worldRoot.AddChild(camera);
@@ -1114,7 +1115,8 @@ public partial class BattleScreen : Node
                         {
                             AbilityShown(e, a.Id);
                             if (a.Id == AbilityId.Saturation) SaturationCast(a);
-                            Play(Sound.Ability, e.X, e.Y);
+                            if (Arms.Is(a.Id)) Play(Sound.ArmCharge, e.X, e.Y, race: Arms.RaceOf(a.Id));
+                            else Play(Sound.Ability, e.X, e.Y);
                         }
                     }
                     if (a.Id == AbilityId.Jam) JamCast(a);
@@ -1125,7 +1127,8 @@ public partial class BattleScreen : Node
                     break;
                 case StrikeLanded s:
                     StrikeShown(s.Strike);
-                    Play(s.Strike.Kind switch { StrikeKind.Arm when s.Strike.Arm is AbilityId.AnvilGun or AbilityId.RockThrower => Sound.BigExplosion, StrikeKind.Orbital => Sound.BigExplosion, StrikeKind.Shell => Sound.Explosion, _ => Sound.Beam }, s.Strike.X2, s.Strike.Y2);
+                    if (s.Strike.Kind == StrikeKind.Arm) Play(Sound.ArmStrike, s.Strike.X2, s.Strike.Y2, race: Arms.RaceOf(s.Strike.Arm));
+                    else Play(s.Strike.Kind switch { StrikeKind.Orbital => Sound.BigExplosion, StrikeKind.Shell => Sound.Explosion, _ => Sound.Beam }, s.Strike.X2, s.Strike.Y2);
                     break;
                 default:
                     if (!Opts.Demo) ShowModeEvent(ev);
@@ -1140,7 +1143,7 @@ public partial class BattleScreen : Node
     /// Plays a sound from (x, y): panned to its side of the screen, and only if in view. Seen
     /// from afar, single shots and hits stay silent; explosions and abilities still carry.
     /// </summary>
-    void Play(Sound s, double x, double y, double gain = 1)
+    void Play(Sound s, double x, double y, double gain = 1, Faction? race = null)
     {
         if (Opts.Demo || (Zoom < LodSimple && QuietAfar.Contains(s))) return;
         var v = ViewRect();
@@ -1149,7 +1152,7 @@ public partial class BattleScreen : Node
         if (x < v.Position.X - w * 0.1 || x > v.End.X + w * 0.1 || y < v.Position.Y - h * 0.1 || y > v.End.Y + h * 0.1) return;
         // Seen from afar, a battle is quieter, and what is far from the centre of the screen is duller still.
         var off = Math.Max(Math.Abs(x - v.GetCenter().X) / (w / 2), Math.Abs(y - v.GetCenter().Y) / (h / 2));
-        Sfx.Play(s, ((x - v.Position.X) / w * 2 - 1) * 0.8, gain * Math.Min(1, 0.45 + Zoom * 0.55), far: SfxMix.Far(Zoom, off));
+        Sfx.Play(s, ((x - v.Position.X) / w * 2 - 1) * 0.8, gain * Math.Min(1, 0.45 + Zoom * 0.55), far: SfxMix.Far(Zoom, off), race: race);
     }
 
     /// <summary>One of the player's things took a hit: structures always raise an alert, ships only out of sight.</summary>
