@@ -34,8 +34,12 @@ public partial class Tutorial : Guide
         return cut < 0 ? (keys, keys) : (keys[..cut], keys[(cut + 2)..]);
     }
 
-    protected override string Ending =>
+    public const string Conclusion =
         "Tu connais l'essentiel. Toutes les commandes sont dans le menu, « Commandes » ; la suite se joue en escarmouche ou en campagne.";
+
+    protected override string Ending => Conclusion;
+
+    protected override bool Covered => scene.Hud.DialogOpen;
 
     protected override void Leave() => scene.ToMenu();
 
@@ -52,27 +56,26 @@ public partial class Tutorial : Guide
         [
             Keyed("La vue", $"Déplace la vue ({Key("Déplacer la vue")}) et zoome ({Key("Zoom")}).",
                 () => scene.Center.DistanceTo(startCenter) > 300 && Math.Abs(scene.Zoom - startZoom) > 0.1f),
-            Keyed("Sélectionner", $"{Key("Sélectionner")} sur tes vaisseaux, près de ta station : glisser trace un rectangle autour de plusieurs.",
-                () => scene.Selected.Count > 0),
+            Keyed("Sélectionner", $"{Key("Sélectionner")} sur tes vaisseaux, près de ta station ({Bindings.Label(Bindings.CenterStation)} y ramène la vue) : glisser trace un rectangle autour de plusieurs.",
+                () => scene.Selected.Any(id => scene.World.Entities.Get(id) is { Kind: EntityKind.Ship } e && e.Side == scene.Opts.Player)),
             Keyed("Déplacer", $"{Key("Déplacer, ou attaquer")} sur un point libre : les vaisseaux sélectionnés y vont, en formation.",
                 () => Did.Contains("move")),
-            new("Une mine", "Les mines rapportent des crédits. Ouvre « Bâtiments » en bas à droite, choisis la mine, puis clique sur un champ d'astéroïdes près de ta station.",
-                () => Did.Contains("mine")),
-            new("Produire", "Clique ta station, puis commande une frégate dans « Vaisseaux », en bas à droite. Une fois prête, elle attend en réserve, son icône en bas de l'écran.",
-                () => Did.Contains("frigate")),
-            new("La réserve", "Glisse la frégate de la réserve sur la carte, près de ta station ou de tes vaisseaux : elle arrive par l'hyperespace.",
-                () => Did.Contains("deploy")),
-            // The key first: "Clic droit", as the list writes it, begins the sentence.
-            Keyed("Attaquer", $"{Key("Déplacer, ou attaquer")} sur un ennemi : tes vaisseaux sélectionnés l'attaquent. Attaque-mouvement ({attackMove.First}, ou {attackMove.Last}) : ils engagent tout ce qu'ils croisent.",
-                () => Did.Contains("attack")),
+            new("Une mine", "Les mines rapportent des crédits. En bas à droite, ouvre les bâtiments, puis choisis la mine : un cadre ambre te montre où cliquer. Pose-la sur un champ d'astéroïdes près de ta station.",
+                () => Did.Contains("mine"), Spot: scene.Hud.MineSpot),
+            new("Produire", "Dans le même menu, qu'un clic sur ta station ouvre aussi, passe aux vaisseaux et commande une frégate.",
+                () => Did.Contains("frigate"), Spot: scene.Hud.FrigateSpot),
+            new("La réserve", "Dès que la frégate est prête, son icône apparaît à droite de la minicarte. Glisse-la sur la carte, près de ta station ou de tes vaisseaux : elle arrive par l'hyperespace.",
+                () => Did.Contains("deploy"), Spot: scene.Hud.ReserveSpot),
+            Keyed("Attaquer", $"{Bindings.Label(Bindings.SelectAll)} sélectionne tes vaisseaux. Va voir la station ennemie d'un clic sur la minicarte. {Key("Déplacer, ou attaquer")} sur elle : ils l'attaquent. Attaque-mouvement ({attackMove.First}, ou {attackMove.Last}) : ils engagent tout ce qu'ils croisent.",
+                () => Did.Contains("attack"), FoeSpot),
             Keyed("Postures", $"{Key("Posture suivante")} change la posture des vaisseaux sélectionnés : agressive, défensive, tenir la position ou passive. L'icône de la posture, qui apparaît quand tu passes la souris sur la sélection en bas, fait de même.",
-                () => Did.Contains("stance")),
+                () => Did.Contains("stance"), scene.Hud.SelectionSpot),
             Keyed("Ordres", $"{Key("Patrouille")} : ils patrouillent, aller-retour. {guard.First}, ou {guard.Last} : ils le gardent. {Key("Ordre en file")} : l'ordre passe après ceux déjà donnés. Plus tard, l'artillerie pourra aussi bombarder une zone ({Key("Bombarder une zone")}).",
                 () => Did.Contains("orders")),
             // Abilities go off by themselves by default: the frigates' may be recharging from the attack, and the key
             // pressed then does the step all the same (TutorialBattle.TaughtByKey, seen in _UnhandledInput).
-            Keyed("Une capacité", $"Chaque vaisseau a une capacité, une icône en bas de l'écran : sélectionne une frégate et appuie sur {Key("Capacité")}. Tes vaisseaux s'en servent aussi seuls (bouton « Auto », au survol de la sélection) : elle est peut-être déjà en recharge.",
-                () => Did.Contains("ability")),
+            Keyed("Une capacité", $"Chaque vaisseau a une capacité, une icône en bas de l'écran : sélectionne une frégate et appuie sur {Key("Capacité")}. Tes vaisseaux s'en servent aussi seuls : elle est peut-être déjà en recharge. Clic droit sur l'icône : la garder à la main.",
+                () => Did.Contains("ability"), scene.Hud.SelectionSpot),
             Keyed("Un groupe", $"{Key("Créer un groupe")} garde la sélection sous un chiffre ; {Key("Rappeler un groupe")} la rappelle.",
                 () => scene.Controls.GroupSizes().Count > 0),
             new("La victoire", "Détruis la station ennemie, à l'autre bout de la carte : ses tourelles d'abord, puis sa coque. Produis des renforts au besoin.",
@@ -81,6 +84,21 @@ public partial class Tutorial : Guide
         BuildCard();
         // --coach=N: a dev run starts at step N, for its captures.
         if (Dev.Coach > 1) SkipTo(Dev.Coach - 1);
+    }
+
+    public override void _Process(double delta)
+    {
+        if (Worlds.Won(scene.World, scene.Opts.Player)) Finish();
+        base._Process(delta);
+    }
+
+    Godot.Rect2? FoeSpot()
+    {
+        if (Worlds.StationOf(scene.World, TutorialBattle.Foe) is not { } foe) return null;
+        var screen = scene.ScreenSize;
+        var at = (new Godot.Vector2((float)foe.X, (float)foe.Y) - scene.Center) * scene.Zoom + screen / 2;
+        var half = Godot.Vector2.One * (float)foe.Radius * scene.Zoom;
+        return new Godot.Rect2(Godot.Vector2.Zero, screen).HasPoint(at) ? new Godot.Rect2(at - half, half * 2) : scene.Hud.RadarSpot();
     }
 
     /// <summary>A command the player sent and the simulation took: the steps it may complete.</summary>

@@ -31,6 +31,8 @@ public partial class CampaignTutorial : Guide
     protected override string Ending =>
         "Tu connais l'essentiel de la campagne. Cette galaxie ne se sauvegarde pas : continue-la si tu veux, puis lance la tienne depuis « Nouvelle partie ».";
 
+    protected override bool Covered => battle is not null ? battle.Hud.DialogOpen : galaxy.Hud.DialogOpen && !galaxy.Hud.DialogWaits;
+
     protected override void Leave() => Main.Instance.ShowMenu();
 
     public override void _Ready()
@@ -38,6 +40,7 @@ public partial class CampaignTutorial : Guide
         // It goes on teaching while the galaxy sleeps under one of its battles.
         ProcessMode = ProcessModeEnum.Always;
         var g = galaxy.Galaxy;
+        var hud = galaxy.Hud;
         string Name(int planet) => g.Planets[planet].Name;
         var cap = Reserves.CapPoints(g.FleetCap);
         Steps.AddRange(
@@ -46,30 +49,31 @@ public partial class CampaignTutorial : Guide
                 () => startCenter is { } start && galaxy.ViewZoom > startZoom * 1.2 && Math.Abs(galaxy.ViewCenter.X - start.X) + Math.Abs(galaxy.ViewCenter.Y - start.Y) > 60),
             new("Produire", $"Clique sur ta capitale, {Name(TutorialGalaxy.Capital)}, puis sur l'onglet « Vaisseaux » du panneau de droite : commande un vaisseau. "
                 + "Chaque planète a deux files, ses bâtiments et ses vaisseaux.",
-                () => Did.Contains("build")),
+                () => Did.Contains("build"), Spot: () => hud.ShipsSpot(TutorialGalaxy.Capital)),
             Keyed("Le temps", $"La galaxie démarre en pause : {Bindings.Label(Bindings.Pause)} lance le temps, ×1, ×2 et ×4 en haut règlent sa vitesse. Le menu et l'aide l'arrêtent.",
                 () => !galaxy.Paused),
             new("Le ravitaillement", $"À plus de {N(Galaxies.SupplyLanes)} voies de tes stations, une flotte est hors ravitaillement : elle perd {Percent(Galaxies.SupplyWear * 60)} "
                 + $"de son état par minute, jusqu'à {Percent(Galaxies.SupplyFloor)}, et ne se répare plus. Ouvre la liste des flottes ({Bindings.Label(Bindings.Fleets)}) : elle dit l'état de chacune.",
-                FleetsRead, [Bindings.Label(Bindings.Fleets)]),
-            new("Envoyer une flotte", $"Ta capitale sélectionnée, l'onglet « Planète » montre ta flotte et combien en envoyer. Clic droit sur {Name(TutorialGalaxy.Target)}, "
+                FleetsRead, [Bindings.Label(Bindings.Fleets)], () => hud.ShownDrawer == GalaxyHud.Drawer.Fleets ? null : hud.DrawerSpot(GalaxyHud.Drawer.Fleets)),
+            new("Envoyer une flotte", $"Ferme la liste, sélectionne ta capitale et ouvre l'onglet « Planète » : il montre ta flotte et combien en envoyer. Clic droit sur {Name(TutorialGalaxy.Target)}, "
                 + "la planète indépendante voisine : ta flotte part par la voie.",
-                () => Did.Contains("send"), ["Clic droit"]),
+                () => Did.Contains("send"), ["Clic droit"], () => hud.SendSpot(TutorialGalaxy.Capital, TutorialGalaxy.Target)),
             new("L'invite de bataille", "Une rencontre arrête la galaxie : « Commander la bataille » ouvre la vue tactique, « Résolution automatique » la règle sans toi. "
-                + "En bataille, « Laisser l'IA finir », dans le menu, te rend la carte. Commande celle-ci.",
-                () => Did.Contains("battle")),
-            new("Plafond de flotte", $"Ton empire ne peut pas posséder plus de {cap} points de vaisseaux, ceux en file de production compris : « Flotte », en haut de la carte, les compte. "
-                + "Un vaisseau lourd pèse plus, et les petits appareils se comptent par escouade : un bombardier, un tiers de point. Passé le plafond, les chantiers refusent. "
-                + "Tout ce qui est sur la planète se bat : commande la bataille jusqu'au bout.",
-                () => Did.Contains("battle") && !galaxy.Galaxy.Battles.Exists(b => b.Attacker == galaxy.Player || b.Defender == galaxy.Player)),
+                + "Commande cette bataille.",
+                () => Did.Contains("battle"), Spot: hud.AnswerSpot),
+            new("Commander la flotte", $"{Bindings.Label(Bindings.SelectAll)} sélectionne ta flotte ; {Bindings.Label(Bindings.AttackMove)} puis un clic à l'autre bout de la minicarte la lance vers l'ennemi. "
+                + "« Laisser l'IA finir », dans le menu, te rend la carte. "
+                + $"Ton empire est limité à {cap} points de vaisseaux, ceux en file compris : « flotte », en haut de la carte galactique, les compte. Un vaisseau lourd pèse plus ; passé le plafond, les chantiers refusent.",
+                () => Did.Contains("battle") && !galaxy.Galaxy.Battles.Exists(b => b.Attacker == galaxy.Player || b.Defender == galaxy.Player),
+                [Bindings.Label(Bindings.SelectAll), Bindings.Label(Bindings.AttackMove)], () => battle?.Hud.RadarSpot()),
             new("La recherche", "Onglet « Recherche » : lance une technologie. Il faut un laboratoire sur une de tes planètes ; ta capitale en a un.",
-                () => Did.Contains("tech")),
+                () => Did.Contains("tech"), Spot: hud.ResearchSpot),
             new("Les indépendants", $"Une planète indépendante peut te rejoindre sans combat. Sélectionne {Name(TutorialGalaxy.Courted)}, voisine de ta capitale, "
-                + $"puis « Convaincre » dans son panneau : des crédits, et elle est à toi dans {N(Galaxies.CourtTime)} s.",
-                () => Did.Contains("court")),
+                + $"puis « Convaincre » dans son onglet « Planète » : des crédits, et elle est à toi dans {N(Galaxies.CourtTime)} s.",
+                () => Did.Contains("court"), Spot: () => hud.CourtSpot(TutorialGalaxy.Courted)),
             // One interpolated text: its holes are the keys the card shows in amber (Guide.Keyed).
-            Keyed("La diplomatie", $"{Bindings.Label(Bindings.Diplomacy)} ouvre la diplomatie : l'humeur de chaque camp et cinq intentions, la paix, le commerce, l'alliance, exiger et la guerre. Choisis-en une et propose : l'IA accepte, refuse en disant pourquoi, ou fait une contre-offre.",
-                () => Did.Contains("deal")),
+            Keyed("La diplomatie", $"{Bindings.Label(Bindings.Diplomacy)} ouvre la diplomatie : l'opinion de chaque camp et cinq intentions, la paix, le commerce, l'alliance, exiger et la guerre. Choisis-en une et propose : l'IA accepte, refuse en disant pourquoi, ou fait une contre-offre.",
+                () => Did.Contains("deal"), () => hud.DiplomacyOpen ? null : hud.DrawerSpot(GalaxyHud.Drawer.Diplomacy)),
         ]);
         BuildCard(480);
         if (Dev.Coach > 1) DevSkip(Dev.Coach);
@@ -107,8 +111,8 @@ public partial class CampaignTutorial : Guide
         var screen = GetViewport().GetVisibleRect().Size;
         Card.Position = battle is not null ? new Vector2(8, 52)
             : galaxy.Hud.DiplomacyOpen ? new Vector2(screen.X - Card.Size.X - 8, screen.Y - Card.Size.Y - 8)
-            : new Vector2(8, screen.Y - Card.Size.Y - 8 - galaxy.Hud.BarRoom);
-        if (battle is null) galaxy.MakeRoom(Card.Size.Y + 8);
+            : new Vector2(8, screen.Y - Card.Size.Y - 8 - (galaxy.Hud.DialogOpen ? 0 : galaxy.Hud.BarRoom));
+        if (battle is null) galaxy.MakeRoom(Card.Visible ? Card.Size.Y + 8 : 0);
         base._Process(delta);
     }
 

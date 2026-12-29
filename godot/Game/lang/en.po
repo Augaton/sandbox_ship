@@ -2389,8 +2389,8 @@ msgid "Sélectionner"
 msgstr "Select"
 
 #: Game/scripts/Ui/Tutorial.cs
-msgid "{0} sur tes vaisseaux, près de ta station : glisser trace un rectangle autour de plusieurs."
-msgstr "{0} on your ships, near your station: dragging draws a box around several."
+msgid "{0} sur tes vaisseaux, près de ta station ({1} y ramène la vue) : glisser trace un rectangle autour de plusieurs."
+msgstr "{0} on your ships, near your station ({1} brings the view back to it): dragging draws a box around several."
 
 #: Game/scripts/Ui/Tutorial.cs
 msgid "Déplacer"
@@ -6913,8 +6913,8 @@ msgid "La réserve"
 msgstr "The reserve"
 
 #: Game/scripts/Ui/Tutorial.cs
-msgid "Glisse la frégate de la réserve sur la carte, près de ta station ou de tes vaisseaux : elle arrive par l'hyperespace."
-msgstr "Drag the frigate from the reserve onto the map, near your station or your ships: it arrives through hyperspace."
+msgid "Dès que la frégate est prête, son icône apparaît à droite de la minicarte. Glisse-la sur la carte, près de ta station ou de tes vaisseaux : elle arrive par l'hyperespace."
+msgstr "As soon as the frigate is ready, its icon appears to the right of the minimap. Drag it onto the map, near your station or your ships: it arrives through hyperspace."
 
 #: Sim/Data/Abilities.cs
 msgid "Brouillage"
@@ -8004,16 +8004,16 @@ msgid "Envoyer une flotte"
 msgstr "Send a fleet"
 
 #: Game/scripts/Ui/CampaignTutorial.cs
-msgid "Ta capitale sélectionnée, l'onglet « Planète » montre ta flotte et combien en envoyer. Clic droit sur {0}, la planète indépendante voisine : ta flotte part par la voie."
-msgstr "With your capital selected, the \"Planet\" tab shows your fleet and how much of it to send. Right click on {0}, the independent planet next door: your fleet leaves along the lane."
+msgid "Ferme la liste, sélectionne ta capitale et ouvre l'onglet « Planète » : il montre ta flotte et combien en envoyer. Clic droit sur {0}, la planète indépendante voisine : ta flotte part par la voie."
+msgstr "Close the list, select your capital and open the \"Planet\" tab: it shows your fleet and how much of it to send. Right click on {0}, the independent planet next door: your fleet leaves along the lane."
 
 #: Game/scripts/Ui/CampaignTutorial.cs
 msgid "L'invite de bataille"
 msgstr "The battle prompt"
 
 #: Game/scripts/Ui/CampaignTutorial.cs
-msgid "Une rencontre arrête la galaxie : « Commander la bataille » ouvre la vue tactique, « Résolution automatique » la règle sans toi. En bataille, « Laisser l'IA finir », dans le menu, te rend la carte. Commande celle-ci."
-msgstr "An encounter stops the galaxy: \"Command the battle\" opens the tactical view, \"Auto-resolve\" settles it without you. In battle, \"Let the AI finish\", in the menu, brings you back to the map. Command this one."
+msgid "Une rencontre arrête la galaxie : « Commander la bataille » ouvre la vue tactique, « Résolution automatique » la règle sans toi. Commande cette bataille."
+msgstr "An encounter stops the galaxy: \"Command the battle\" opens the tactical view, \"Auto-resolve\" settles it without you. Command this battle."
 
 #: Game/scripts/Ui/CampaignTutorial.cs
 msgid "Plafond de flotte et renforts"
@@ -8036,16 +8036,16 @@ msgid "Les indépendants"
 msgstr "The independents"
 
 #: Game/scripts/Ui/CampaignTutorial.cs
-msgid "Une planète indépendante peut te rejoindre sans combat. Sélectionne {0}, voisine de ta capitale, puis « Convaincre » dans son panneau : des crédits, et elle est à toi dans {1} s."
-msgstr "An independent planet can join you without a fight. Select {0}, next to your capital, then \"Convince\" in its panel: some credits, and it is yours in {1} s."
+msgid "Une planète indépendante peut te rejoindre sans combat. Sélectionne {0}, voisine de ta capitale, puis « Convaincre » dans son onglet « Planète » : des crédits, et elle est à toi dans {1} s."
+msgstr "An independent planet can join you without a fight. Select {0}, next to your capital, then \"Convince\" in its \"Planet\" tab: some credits, and it is yours in {1} s."
 
 #: Game/scripts/Ui/CampaignTutorial.cs
 msgid "La diplomatie"
 msgstr "Diplomacy"
 
 #: Game/scripts/Ui/CampaignTutorial.cs
-msgid "{0} ouvre la diplomatie : l'humeur de chaque camp et cinq intentions, la paix, le commerce, l'alliance, exiger et la guerre. Choisis-en une et propose : l'IA accepte, refuse en disant pourquoi, ou fait une contre-offre."
-msgstr "{0} opens diplomacy: each side's mood and five intentions, peace, trade, alliance, demands and war. Pick one and propose: the AI accepts, refuses and says why, or makes a counter-offer."
+msgid "{0} ouvre la diplomatie : l'opinion de chaque camp et cinq intentions, la paix, le commerce, l'alliance, exiger et la guerre. Choisis-en une et propose : l'IA accepte, refuse en disant pourquoi, ou fait une contre-offre."
+msgstr "{0} opens diplomacy: each side's opinion and five intentions, peace, trade, alliance, demands and war. Pick one and propose: the AI accepts, refuses and says why, or makes a counter-offer."
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Didacticiel de campagne"
@@ -8363,8 +8363,8 @@ msgid "×{0}, en attente"
 msgstr "×{0}, waiting"
 
 #: Game/scripts/Ui/Tutorial.cs
-msgid "{0} sur un ennemi : tes vaisseaux sélectionnés l'attaquent. Attaque-mouvement ({1}, ou {2}) : ils engagent tout ce qu'ils croisent."
-msgstr "{0} on an enemy: your selected ships attack it. Attack-move ({1}, or {2}): they engage everything they come across."
+msgid "{0} sélectionne tes vaisseaux. Va voir la station ennemie d'un clic sur la minicarte. {1} sur elle : ils l'attaquent. Attaque-mouvement ({2}, ou {3}) : ils engagent tout ce qu'ils croisent."
+msgstr "{0} selects your ships. Go and see the enemy station with a click on the minimap. {1} on it: they attack it. Attack-move ({2}, or {3}): they engage everything they come across."
 
 #: Game/scripts/Ui/Tutorial.cs
 msgid "Postures"
@@ -9706,8 +9706,8 @@ msgid "{0}/{1} planètes"
 msgstr "{0}/{1} planets"
 
 #: Game/scripts/Ui/CampaignTutorial.cs
-msgid "Ton empire ne peut pas posséder plus de {0} points de vaisseaux, ceux en file de production compris : « Flotte », en haut de la carte, les compte. Un vaisseau lourd pèse plus, et les petits appareils se comptent par escouade : un bombardier, un tiers de point. Passé le plafond, les chantiers refusent. Tout ce qui est sur la planète se bat : commande la bataille jusqu'au bout."
-msgstr "Your empire may own no more than {0} points of ships, those in production queues included: \"fleet\", at the top of the map, counts them. A heavy ship weighs more, and small craft count by squadron: a bomber, a third of a point. Past the cap, the yards refuse. Everything on the planet fights: command the battle to the end."
+msgid "{0} sélectionne ta flotte ; {1} puis un clic à l'autre bout de la minicarte la lance vers l'ennemi. « Laisser l'IA finir », dans le menu, te rend la carte. Ton empire est limité à {2} points de vaisseaux, ceux en file compris : « flotte », en haut de la carte galactique, les compte. Un vaisseau lourd pèse plus ; passé le plafond, les chantiers refusent."
+msgstr "{0} selects your fleet; {1} then a click at the other end of the minimap sends it at the enemy. \"Let the AI finish\", in the menu, brings you back to the map. Your empire is limited to {2} points of ships, those in queues included: \"fleet\", at the top of the galaxy map, counts them. A heavy ship weighs more; past the cap, the yards refuse."
 
 #: Game/scripts/Ui/Menu.Lobby.cs
 msgid "Chaque camp possède au plus {0} points de flotte sur la carte, vaisseaux en file compris (une frégate 2, un croiseur 4, un cuirassé 6, un Titan 12 ; les petits appareils par escouade : un bombardier, un tiers de point) ; passé le plafond, les chantiers ne produisent plus. Toute la flotte d'une planète se bat. {1}"
@@ -13670,12 +13670,12 @@ msgid "Clic droit : annuler"
 msgstr "Right click: cancel"
 
 #: Game/scripts/Ui/Tutorial.cs
-msgid "Les mines rapportent des crédits. Ouvre « Bâtiments » en bas à droite, choisis la mine, puis clique sur un champ d'astéroïdes près de ta station."
-msgstr "Mines bring in credits. Open \"Buildings\" at the bottom right, pick the mine, then click an asteroid field near your station."
+msgid "Les mines rapportent des crédits. En bas à droite, ouvre les bâtiments, puis choisis la mine : un cadre ambre te montre où cliquer. Pose-la sur un champ d'astéroïdes près de ta station."
+msgstr "Mines bring in credits. At the bottom right, open the buildings, then pick the mine: an amber frame shows you where to click. Place it on an asteroid field near your station."
 
 #: Game/scripts/Ui/Tutorial.cs
-msgid "Clique ta station, puis commande une frégate dans « Vaisseaux », en bas à droite. Une fois prête, elle attend en réserve, son icône en bas de l'écran."
-msgstr "Click your station, then order a frigate in \"Ships\", at the bottom right. Once ready, it waits in reserve, its icon at the bottom of the screen."
+msgid "Dans le même menu, qu'un clic sur ta station ouvre aussi, passe aux vaisseaux et commande une frégate."
+msgstr "In the same menu, which a click on your station opens too, switch to the ships and order a frigate."
 
 #: Game/scripts/Ui/Hud.cs
 msgid "Maj + clic : 5 d'un coup. Clic droit : production en boucle."
@@ -13690,8 +13690,8 @@ msgid "{0} change la posture des vaisseaux sélectionnés : agressive, défensiv
 msgstr "{0} changes the stance of the selected ships: aggressive, defensive, hold position or passive. The stance icon, which appears when the mouse is over the selection at the bottom, does the same."
 
 #: Game/scripts/Ui/Tutorial.cs
-msgid "Chaque vaisseau a une capacité, une icône en bas de l'écran : sélectionne une frégate et appuie sur {0}. Tes vaisseaux s'en servent aussi seuls (bouton « Auto », au survol de la sélection) : elle est peut-être déjà en recharge."
-msgstr "Every ship has an ability, an icon at the bottom of the screen: select a frigate and press {0}. Your ships also use theirs on their own (\"Auto\" button, shown when the mouse is over the selection): it may already be recharging."
+msgid "Chaque vaisseau a une capacité, une icône en bas de l'écran : sélectionne une frégate et appuie sur {0}. Tes vaisseaux s'en servent aussi seuls : elle est peut-être déjà en recharge. Clic droit sur l'icône : la garder à la main."
+msgstr "Every ship has an ability, an icon at the bottom of the screen: select a frigate and press {0}. Your ships also use theirs on their own: it may already be recharging. Right click on the icon: keep it manual."
 
 #: Game/scripts/Ui/Hud.Spectate.cs
 msgid "Spectateur"
@@ -13792,3 +13792,15 @@ msgstr "The promised credits are missing"
 #: Sim/GalaxyBargain.cs
 msgid "En guerre, les recherches restent secrètes"
 msgstr "At war, research stays secret"
+
+#: Game/scripts/Ui/CampaignTutorial.cs
+msgid "Commander la flotte"
+msgstr "Command the fleet"
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Recommence quand tu veux."
+msgstr "Try again whenever you like."
+
+#: Game/scripts/Ui/Hud.Dialogs.cs
+msgid "Recommencer le didacticiel"
+msgstr "Restart the tutorial"

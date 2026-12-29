@@ -328,6 +328,12 @@ public partial class Hud
             NetEnd(won);
             return;
         }
+        if (scene.Opts.Tutorial)
+        {
+            OpenModal(Dialog(won ? "Didacticiel terminé" : EndTitle(won), Para(EndText(won), max: 672), Para(won ? Tutorial.Conclusion : "Recommence quand tu veux.", max: 672), EndTable(),
+                Actions(Primary(Button("Menu", scene.ToMenu)), Button("Recommencer le didacticiel", () => scene.Restart()), Button("Continuer à regarder", CloseModal))));
+            return;
+        }
         var again = Primary(Button("Rejouer la même carte", () => scene.Restart()));
         var reroll = Button("Nouvelle carte", () => scene.Restart(true));
         var menu = Button("Menu", scene.ToMenu);
