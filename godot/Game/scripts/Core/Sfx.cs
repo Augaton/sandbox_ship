@@ -756,6 +756,7 @@ public static partial class Sfx
     {
         public Part[] Under { get; init; } = [];
         public double UnderShare { get; init; }
+        public double Drive { get; init; } = 1.3;
     }
 
     static Recipe Make(Sound sound) => sound switch
@@ -1065,7 +1066,7 @@ public static partial class Sfx
         }
     }
 
-    /// <summary>A recording read at its pitch (between two samples, the straight line), its attack and fade on it alone.</summary>
+    /// <summary>A recording read at its pitch (between two samples, a cubic), its attack and fade on it alone.</summary>
     static void AddRecorded(float[] output, int start, int n, Recorded p)
     {
         var x = Recording(p.File);
@@ -1075,7 +1076,9 @@ public static partial class Sfx
         {
             var k = (int)Math.Floor(pos);
             if (k + 1 >= x.Length) break;
-            part[i] = (float)(p.Gain * (x[k] + (pos - k) * (x[k + 1] - x[k])));
+            var u = pos - k;
+            double x0 = x[Math.Max(0, k - 1)], x1 = x[k], x2 = x[k + 1], x3 = x[Math.Min(x.Length - 1, k + 2)];
+            part[i] = (float)(p.Gain * (x1 + 0.5 * u * (x2 - x0 + u * (2 * x0 - 5 * x1 + 4 * x2 - x3 + u * (3 * (x1 - x2) + x3 - x0)))));
             pos += p.PitchTo is double end ? p.Pitch + (end - p.Pitch) * i / n : p.Pitch;
         }
         var attack = Math.Max(1, (int)Math.Round((p.Attack ?? 0.002) * Rate));
