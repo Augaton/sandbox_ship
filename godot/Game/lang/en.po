@@ -9151,8 +9151,16 @@ msgid "Kenney"
 msgstr "Kenney"
 
 #: Game/scripts/Ui/Credits.cs
-msgid "Enregistrements CC0 des armes de chaque race"
-msgstr "CC0 recordings for each race's weapons"
+msgid "Enregistrements CC0 des armes, explosions et impacts"
+msgstr "CC0 recordings of the weapons, explosions and hits"
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Endless Sky"
+msgstr "Endless Sky"
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Explosions du domaine public : Nbs Dark, AlanCat et Freesound"
+msgstr "Public domain explosions: Nbs Dark, AlanCat and Freesound"
 
 #: Game/scripts/Ui/Credits.cs
 msgid "OpenGameArt, Freesound"
