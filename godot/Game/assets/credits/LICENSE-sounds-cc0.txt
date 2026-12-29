@@ -1,0 +1,13 @@
+Recordings of the races' weapons
+Taken from the npm package game-sound-effects (https://www.npmjs.com/package/game-sound-effects),
+which gathers sounds by Kenney (https://www.kenney.nl), by authors on OpenGameArt
+(https://opengameart.org) and by Freesound authors through the FSD50K dataset
+(https://zenodo.org/records/4060432), only clips marked CC0.
+All released under Creative Commons Zero (CC0):
+http://creativecommons.org/publicdomain/zero/1.0/
+
+Used in Sandbox Ship: the files of assets/sounds that Game/scripts/Core/Sfx.Races.cs names, under
+their names in the package. impact*, laser*, doorOpen*, doorClose*, explosionCrunch*, thrusterFire*,
+engineCircular* and forceField* are Kenney's; the others come from OpenGameArt and FSD50K.
+Changed for Sandbox Ship: cut, leveled and converted from MP3 to 16-bit mono WAV at 44.1 kHz. The
+game trims, pitches, layers and reverberates them as it renders its sounds.

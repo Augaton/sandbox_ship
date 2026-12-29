@@ -8,8 +8,6 @@ public static partial class Sfx
 {
     sealed record Takes(AudioStreamWav[] Dry, AudioStreamWav? Room);
 
-    readonly record struct Shape(double Length, double Tone, double Noise);
-
     const int RacePanSteps = 5;
     const double PeakCeiling = 0.8;
 
@@ -17,27 +15,25 @@ public static partial class Sfx
     static readonly Sound[] ArmSounds = [Sound.ArmCharge, Sound.ArmStrike];
     static readonly Sound[] Common = [.. Enum.GetValues<Sound>().Except(ArmSounds)];
 
-    static readonly ConcurrentDictionary<Faction, Dictionary<Sound, Takes>> raceStreams = [];
+    static readonly ConcurrentDictionary<Faction, Dictionary<Sound, Takes[]>> raceStreams = [];
     static readonly HashSet<Faction> raceAsked = [];
     static readonly BlockingCollection<Faction> raceQueue = [];
     static readonly Dictionary<Sound, double> commonLoudness = [];
 
-    static readonly Dictionary<Sound, Shape> ShotShapes = new()
-    {
-        [Sound.Bullet] = new(0.10, 220, 2200), [Sound.Burst] = new(0.09, 160, 1300), [Sound.Rail] = new(0.26, 300, 3200),
-        [Sound.Laser] = new(0.24, 700, 3000), [Sound.Ray] = new(0.46, 450, 2000), [Sound.Ion] = new(0.26, 900, 3500),
-        [Sound.Missile] = new(0.42, 180, 1000), [Sound.Torpedo] = new(0.6, 110, 700),
-    };
-
     public static void Need(IEnumerable<Faction> races)
     {
         if (!attached || quitting) return;
-        foreach (var race in races) if (race != Faction.Errant && raceAsked.Add(race)) raceQueue.Add(race);
+        foreach (var race in races)
+        {
+            if (race == Faction.Errant || !raceAsked.Add(race)) continue;
+            foreach (var file in RaceFiles(race)) Recording(file);
+            raceQueue.Add(race);
+        }
     }
 
     static Takes? TakesOf(Sound sound, Faction race)
     {
-        if (raceStreams.TryGetValue(race, out var takes)) return takes.GetValueOrDefault(sound);
+        if (raceStreams.TryGetValue(race, out var sounds)) return sounds.TryGetValue(sound, out var takes) ? takes[Random.Shared.Next(takes.Length)] : null;
         Need([race]);
         return null;
     }
@@ -46,17 +42,31 @@ public static partial class Sfx
     {
         foreach (var race in raceQueue.GetConsumingEnumerable())
         {
-            var takes = new Dictionary<Sound, Takes>();
+            var sounds = new Dictionary<Sound, Takes[]>();
             foreach (var sound in Shots.Concat(ArmSounds))
             {
-                if (quitting) return;
-                if (Render(sound, race) is not { } r) continue;
-                takes[sound] = new([.. Enumerable.Range(0, RacePanSteps).Select(step => Packed(Panned(r.Dry, step, RacePanSteps)))],
-                    r.Left is { } left && r.Right is { } right ? Packed(Stereo(left, right)) : null);
+                var takes = new List<Takes>();
+                for (var take = 0; take < TakesFor(sound); take++)
+                {
+                    if (quitting) return;
+                    if (Render(sound, race, take) is not { } r) continue;
+                    takes.Add(new([.. Enumerable.Range(0, RacePanSteps).Select(step => Packed(Panned(r.Dry, step, RacePanSteps)))],
+                        r.Left is { } left && r.Right is { } right ? Packed(Stereo(left, right)) : null));
+                }
+                if (takes.Count > 0) sounds[sound] = [.. takes];
             }
-            raceStreams[race] = takes;
+            raceStreams[race] = sounds;
         }
     }
+
+    static int TakesFor(Sound sound) => sound is Sound.ArmCharge or Sound.ArmStrike ? 1 : 3;
+
+    static IEnumerable<string> RaceFiles(Faction race) =>
+        Shots.Concat(ArmSounds).SelectMany(sound => Enumerable.Range(0, TakesFor(sound)).Select(take => RecipeOf(sound, race, take)))
+            .OfType<Recipe>().SelectMany(r => r.Parts).OfType<Recorded>().Select(r => r.File).Distinct();
+
+    static Recipe? RecipeOf(Sound sound, Faction race, int take) =>
+        sound switch { Sound.ArmCharge => Charge(race), Sound.ArmStrike => Strikes(race), _ => Shot(sound, race, take) };
 
     static AudioStreamWav Packed(byte[] stereo)
     {
@@ -68,9 +78,9 @@ public static partial class Sfx
         return AudioStreamWav.LoadFromBuffer(wav, new Godot.Collections.Dictionary { ["compress/mode"] = 2, ["edit/loop_mode"] = 1 });
     }
 
-    static Rendering? Render(Sound sound, Faction race)
+    static Rendering? Render(Sound sound, Faction race, int take = 0)
     {
-        var recipe = sound switch { Sound.ArmCharge => Charge(race), Sound.ArmStrike => Strikes(race), _ => Shot(sound, race) };
+        var recipe = RecipeOf(sound, race, take);
         if (recipe is null) return null;
         var r = Produce(recipe);
         var mono = r.Mono();
@@ -104,280 +114,217 @@ public static partial class Sfx
         return Loudness(weighted);
     }
 
-    static Recipe Shot(Sound sound, Faction race)
+    static Recorded Clip(string file, double pitch = 1, double gain = 1, double at = 0, double length = 5, double from = 0, double? attack = null, double? fade = null, double? to = null)
     {
-        var (l, f, b) = ShotShapes[sound];
-        var wet = Math.Max(f, 420);
-        var thrust = sound is Sound.Missile or Sound.Torpedo;
-        var r = Mulberry(977u * (uint)race + 31u * (uint)sound);
-        var (parts, pitch, share, room, size) = race switch
+        var whole = Recording(file).Length / (double)Rate;
+        var span = Math.Min(length, (whole - from) / Math.Max(pitch, to ?? pitch));
+        return new(file, span, pitch) { At = at, From = from, Gain = gain, Attack = attack, Fade = fade ?? Math.Min(0.25, span * 0.5), PitchTo = to };
+    }
+
+    static Recipe Shot(Sound sound, Faction race, int take)
+    {
+        string Pick(params string[] files) => files[take % files.Length];
+        var k = take switch { 0 => 1.0, 1 => 0.95, _ => 1.06 };
+        return race switch
         {
-            Faction.Klaed => (new Part[]
+            Faction.Klaed => sound switch
             {
-                new Burst(0, 0.03, 0.3, Filter.Bandpass, b, b * 0.4) { Q = 0.9 },
-                new Tone(0, Wave.Square, f * 0.8, f * 0.22, l, 0.14, 1100),
-                new Tone(0, Wave.Sine, 130, 42, l * 1.4, 0.3),
-                new Burst(0, l * 1.5, 0.16, Filter.Lowpass, 1400, 160) { Color = Color.Pink },
-            }, 0.78, 0.6, 0.12, 0.35),
-            Faction.Nairan => (
-            [
-                new Burst(0, 0.012, 0.16, Filter.Highpass, 5000, 3500),
-                new Tone(0, Wave.Sine, f * 3, f, l, 0.2),
-                new Tone(0, Wave.Sine, f * 4.5, f * 1.5, l * 0.8, 0.1),
-                new Tone(0, Wave.Triangle, f * 1.01, f * 0.5, l * 1.2, 0.08),
-            ], 1.2, 0.35, 0.16, 0.4),
-            Faction.Nautolan => (
-            [
-                new Tone(0, Wave.Sine, wet * 0.6, wet * 1.7, l * 0.5, 0.24),
-                new Tone(l * 0.35, Wave.Sine, wet * 0.8, wet * 2.2, l * 0.4, 0.16),
-                new Tone(l * 0.7, Wave.Sine, wet * 1.1, wet * 2.9, l * 0.35, 0.09),
-                new Burst(0, l * 1.2, 0.14, Filter.Lowpass, 900, 250) { Color = Color.Pink, Attack = 0.012 },
-            ], 0.72, 0.35, 0.34, 0.6),
-            Faction.Orghast => (
-            [
-                new Strike(0, Math.Clamp(f * 0.45, 70, 190), [(1, 1, 0.05), (1.59, 0.7, 0.035), (2.92, 0.45, 0.018), (4.7, 0.3, 0.01)], 0.3),
-                new Burst(0, 0.05, 0.22, Filter.Bandpass, 700, 300) { Q = 0.8 },
-                new Burst(0.01, l * 1.3, 0.2, Filter.Lowpass, 500, 120) { Color = Color.Brown },
-                .. Crackle(r, 0.03, 0.06 + l, 6, 0.12, 900),
-            ], 0.55, 0.4, 0.2, 0.5),
-            Faction.Vahri => (
-            [
-                .. new[] { 0, 0.032, 0.075 }.SelectMany((at, i) => new Part[]
-                {
-                    new Burst(at, 0.022, 0.24 - 0.06 * i, Filter.Bandpass, b * (1 - 0.15 * i), b * 0.6) { Q = 1.4 },
-                    new Tone(at, Wave.Square, f * (1.2 - 0.2 * i), f * 0.6, 0.045, 0.08, 2600),
-                }),
-                new Strike(0.004, Math.Clamp(f * 1.7, 300, 900), [(1, 1, 0.045), (2.76, 0.6, 0.03), (5.4, 0.35, 0.016)], 0.12),
-                new Tone(0, Wave.Sawtooth, f * 0.7, f * 0.35, l, 0.05, 1500),
-            ], 1.06, 0.4, 0.1, 0.3),
-            Faction.Aelith => (
-            [
-                new Strike(0, Math.Clamp(f * 2.2, 620, 2100), [(1, 1, 0.07), (2.32, 0.6, 0.05), (4.25, 0.35, 0.03), (6.63, 0.15, 0.015)], 0.2),
-                new Strike(0.03, Math.Clamp(f * 3.3, 930, 3150), [(1, 0.6, 0.06), (2.32, 0.3, 0.035)], 0.13),
-                new Tone(0, Wave.Sine, f * 5, f * 2.5, l, 0.05),
-            ], 1.45, 0.2, 0.34, 0.6),
-            Faction.Xyrr => (
-            [
-                .. Enumerable.Range(0, (int)Math.Clamp(l / 0.017, 5, 20)).SelectMany(i => new Part[]
-                {
-                    new Burst(i * 0.017, 0.009, 0.24 * Math.Pow(0.88, i), Filter.Bandpass, 2600 + 1800 * r(), 2300) { Q = 3, Attack = 0.001 },
-                    new Tone(i * 0.017, Wave.Sawtooth, 170 + f * 0.35, 150 + f * 0.2, 0.014, 0.12 * Math.Pow(0.9, i), 2800) { Attack = 0.002 },
-                }),
-                new Tone(0, Wave.Sawtooth, 205, 178, l * 1.1, 0.05, 1900), new Tone(0, Wave.Sawtooth, 219, 187, l * 1.1, 0.05, 1900),
-            ], 1.25, 0.25, 0.08, 0.3),
-            Faction.Mekhane => (
-            [
-                .. new[] { 2, 1.5, 1.0, 0.5 }.Select((k, i) => new Tone(i * l * 0.17, Wave.Square, f * k, f * k, l * 0.2, 0.14, 4200) { Attack = 0.001, Hold = l * 0.1 }),
-                new Burst(0, 0.008, 0.2, Filter.Highpass, 3000, 3000) { Attack = 0.0005 },
-                new Tone(l * 0.6, Wave.Triangle, f * 0.6, f * 1.2, l * 0.5, 0.07),
-            ], 0.92, 0.3, 0.06, 0.2),
+                Sound.Bullet => new([Clip(Pick("gunshot_3", "gunshot_4", "gunshot_2"), k, 1, length: 0.22), Clip("ground_slam_5", 1.2 * k, 0.4, length: 0.12)], 0.08, 0.3),
+                Sound.Burst => new([Clip(Pick("gunshot_4", "gunshot_3", "gunshot_2"), 0.85 * k, 1, length: 0.2), Clip("ground_slam_2", k, 0.6, length: 0.16)], 0.08, 0.3),
+                Sound.Rail => new([Clip("gunshot_1", 0.8 * k, 1, length: 0.7), Clip("ground_slam_4", 0.8 * k, 0.8), Clip("explosionCrunch_000", 1.3 * k, 0.5, length: 0.4)], 0.18, 0.5),
+                Sound.Laser => new([Clip("laserSmall_000", 0.8 * k, 1), Clip(Pick("gunshot_3", "gunshot_4", "gunshot_2"), 0.75 * k, 0.55, length: 0.25)], 0.12, 0.4),
+                Sound.Ray => new([Clip("laserLarge_001", 0.75 * k, 1), Clip("ground_slam_2", 0.7 * k, 0.6), Clip("gunshot_1", 0.7, 0.4, length: 0.5)], 0.2, 0.5),
+                Sound.Ion => new([Clip("laserSmall_001", 0.6 * k, 0.8), Clip("laserSmall_000", 0.6 * k, 0.7), Clip("ground_slam_5", k, 0.4, length: 0.15)], 0.12, 0.4),
+                Sound.Missile => new([Clip("thrusterFire_000", 0.85 * k, 1, length: 0.5, attack: 0.02, fade: 0.35), Clip("ground_slam_5", 0.9 * k, 0.6)], 0.12, 0.4),
+                _ => new([Clip("thrusterFire_001", 0.65 * k, 1, length: 0.7, attack: 0.04, fade: 0.45), Clip("ground_slam_4", 0.6, 0.9), Clip("gunshot_4", 0.5, 0.35)], 0.18, 0.5),
+            },
+            Faction.Nairan => sound switch
+            {
+                Sound.Bullet => new([Clip("laserSmall_002", 1.7 * k, 1, length: 0.13), Clip(Pick("impactMetal_light_000", "lever_1", "lever_2"), 1.4 * k, 0.4, length: 0.08)], 0.12, 0.35),
+                Sound.Burst => new([Clip("laserSmall_002", 1.3 * k, 1, length: 0.15), Clip("doorOpen_000", 1.5 * k, 0.4, length: 0.1)], 0.12, 0.35),
+                Sound.Rail => new([Clip("laserLarge_003", 1.35 * k, 1, length: 0.45), Clip("doorOpen_001", 1.1 * k, 0.5, length: 0.35), Clip("impactMetal_light_000", 0.9, 0.5)], 0.2, 0.5),
+                Sound.Laser => new([Clip(Pick("laserRetro_002", "laserRetro_003", "laserRetro_002"), 0.9 * k, 1), Clip("doorOpen_000", 1.2 * k, 0.3, length: 0.2)], 0.16, 0.45),
+                Sound.Ray => new([Clip("laserLarge_003", 1.05 * k, 1), Clip("portal_3", 0.8 * k, 0.5), Clip("doorOpen_001", 0.8, 0.3)], 0.22, 0.55),
+                Sound.Ion => new([Clip("laserSmall_001", 1.15 * k, 1), Clip("portal_3", 1.3 * k, 0.6, length: 0.25)], 0.16, 0.45),
+                Sound.Missile => new([Clip("doorOpen_001", 0.85 * k, 0.7, attack: 0.01), Clip("thrusterFire_002", 1.4 * k, 1, length: 0.42, attack: 0.03, fade: 0.3)], 0.14, 0.4),
+                _ => new([Clip("portal_1", 0.75 * k, 0.8), Clip("thrusterFire_002", 1.05 * k, 1, length: 0.65, attack: 0.05, fade: 0.4)], 0.2, 0.5),
+            },
+            Faction.Nautolan => sound switch
+            {
+                Sound.Bullet => new([Clip(Pick("pop_3", "bubbles_3", "squish_4"), 1.1 * k, 1, length: 0.18), Clip(Pick("splash_4", "splash_1", "splash_5"), 1.5 * k, 0.6, length: 0.14)], 0.16, 0.45),
+                Sound.Burst => new([Clip(Pick("splash_4", "pop_3", "bubbles_3"), 0.9 * k, 1, length: 0.2), Clip(Pick("squish_3", "squish_4", "squish_3"), 0.9 * k, 0.5, length: 0.15)], 0.16, 0.45),
+                Sound.Rail => new([Clip("splash_2", 0.8 * k, 1), Clip("ground_slam_4", 0.8 * k, 0.8), Clip("bubbles_2", 1.1, 0.5, at: 0.05)], 0.26, 0.6),
+                Sound.Laser => new([Clip("laserSmall_003", 0.75 * k, 1), Clip(Pick("bubbles_5", "bubbles_2", "bubbles_3"), 1.3 * k, 0.8, length: 0.28), Clip("splash_1", 1.2, 0.35, length: 0.2)], 0.24, 0.55),
+                Sound.Ray => new([Clip("laserLarge_001", 0.6 * k, 0.8), Clip("bubbles_2", 0.8 * k, 0.9), Clip("splash_5", 0.8, 0.5)], 0.28, 0.65),
+                Sound.Ion => new([Clip("laserSmall_003", 1.1 * k, 0.8), Clip(Pick("squish_3", "squish_4", "squish_3"), 1.2 * k, 0.7), Clip("bubbles_3", 1.4 * k, 0.7)], 0.24, 0.55),
+                Sound.Missile => new([Clip("thrusterFire_001", 1.1 * k, 0.8, length: 0.45, attack: 0.04, fade: 0.3), Clip(Pick("splash_5", "splash_1", "splash_2"), 0.9 * k, 0.8), Clip("bubbles_5", k, 0.5)], 0.22, 0.55),
+                _ => new([Clip("thrusterFire_001", 0.7 * k, 0.8, length: 0.7, attack: 0.06, fade: 0.45), Clip("splash_2", 0.6 * k, 0.9), Clip("bubbles_2", 0.7, 0.8, at: 0.12)], 0.26, 0.65),
+            },
+            Faction.Orghast => sound switch
+            {
+                Sound.Bullet => new([Clip(Pick("impactMining_000", "impactMining_001", "impactMining_003"), 1.35 * k, 1, length: 0.18), Clip("dig_1", 1.3 * k, 0.5, length: 0.1)], 0.12, 0.4),
+                Sound.Burst => new([Clip(Pick("impactMining_001", "impactMining_003", "impactMining_000"), 1.05 * k, 1, length: 0.22), Clip("ground_slam_2", 1.1 * k, 0.5, length: 0.14)], 0.12, 0.4),
+                Sound.Rail => new([Clip("impactMining_000", 0.7 * k, 1), Clip("ice_3", 0.9 * k, 0.8), Clip("ground_slam_4", 0.7, 0.9)], 0.22, 0.6),
+                Sound.Laser => new([Clip(Pick("ice_4", "ice_3", "ice_4"), 1.3 * k, 0.9, length: 0.3), Clip("laserSmall_000", 0.55 * k, 0.8), Clip(Pick("impactMining_003", "impactMining_000", "impactMining_001"), k, 0.8, length: 0.25)], 0.16, 0.5),
+                Sound.Ray => new([Clip("laserLarge_000", 0.5 * k, 0.9, length: 0.8), Clip("ice_3", 0.7 * k, 0.8), Clip("impactMining_001", 0.7, 0.9)], 0.24, 0.6),
+                Sound.Ion => new([Clip("ice_4", 1.6 * k, 0.8, length: 0.25), Clip("laserSmall_001", 0.45 * k, 0.7, length: 0.35), Clip("impactMining_003", 1.2 * k, 0.6, length: 0.2)], 0.16, 0.5),
+                Sound.Missile => new([Clip("thrusterFire_001", 0.8 * k, 1, length: 0.5, attack: 0.03, fade: 0.35), Clip(Pick("impactMining_000", "impactMining_001", "impactMining_003"), 0.85 * k, 0.9)], 0.14, 0.45),
+                _ => new([Clip("whoosh_1", 0.8 * k, 0.6, length: 0.8, attack: 0.1), Clip("thrusterFire_001", 0.5 * k, 0.9, length: 0.8, attack: 0.05, fade: 0.5), Clip("impactMining_003", 0.55, 1)], 0.2, 0.6),
+            },
+            Faction.Vahri => sound switch
+            {
+                Sound.Bullet => new([Clip(Pick("gunshot_2", "gunshot_3", "gunshot_4"), 1.35 * k, 1, length: 0.12), Clip(Pick("clang_4", "impactTin_medium_001", "impactTin_medium_003"), 1.2 * k, 0.6, length: 0.12), Clip("reload_3", 1.2 * k, 0.35, at: 0.05)], 0.06, 0.25),
+                Sound.Burst => new([Clip(Pick("gunshot_3", "gunshot_2", "gunshot_4"), 1.15 * k, 1, length: 0.14), Clip(Pick("impactTin_medium_003", "clang_4", "impactTin_medium_001"), k, 0.7), Clip("casing_2", 1.1 * k, 0.15, at: 0.06, length: 0.2)], 0.06, 0.25),
+                Sound.Rail => new([Clip("gunshot_2", 0.8 * k, 1), Clip("impactMetal_000", 1.1 * k, 0.8, length: 0.4), Clip("reload_4", 0.9, 0.4, at: 0.16)], 0.14, 0.4),
+                Sound.Laser => new([Clip(Pick("laserRetro_000", "laserRetro_001", "laserRetro_000"), 1.05 * k, 1), Clip(Pick("clang_4", "impactTin_medium_003", "impactTin_medium_001"), 0.9 * k, 0.6)], 0.1, 0.35),
+                Sound.Ray => new([Clip("laserLarge_001", 1.05 * k, 1), Clip("chain_2", 0.8 * k, 0.45), Clip("impactMetal_000", 0.8 * k, 0.6, length: 0.4)], 0.16, 0.45),
+                Sound.Ion => new([Clip("laserSmall_001", 0.85 * k, 1), Clip("hiss_1", 1.1 * k, 0.3, length: 0.25), Clip(Pick("impactTin_medium_001", "clang_4", "impactTin_medium_003"), 1.3 * k, 0.5)], 0.1, 0.35),
+                Sound.Missile => new([Clip("hiss_1", 0.8 * k, 0.5, length: 0.4), Clip("thrusterFire_000", 1.2 * k, 1, length: 0.42, attack: 0.02, fade: 0.3), Clip("reload_3", 0.8 * k, 0.5)], 0.1, 0.35),
+                _ => new([Clip("clang_4", 0.6 * k, 0.8), Clip("thrusterFire_000", 0.75 * k, 1, length: 0.65, attack: 0.04, fade: 0.4), Clip("chain_2", 0.7, 0.4)], 0.16, 0.45),
+            },
+            Faction.Aelith => sound switch
+            {
+                Sound.Bullet => new([Clip(Pick("impactGlass_light_000", "impactGlass_light_001", "impactGlass_light_003"), 1.25 * k, 1), Clip("laserSmall_002", 2 * k, 0.3, length: 0.08)], 0.2, 0.5),
+                Sound.Burst => new([Clip(Pick("impactGlass_light_001", "impactGlass_light_003", "impactGlass_light_000"), 0.85 * k, 1), Clip("porcelain_1", 1.1 * k, 0.5)], 0.2, 0.5),
+                Sound.Rail => new([Clip("impactGlass_medium_004", 0.9 * k, 1), Clip("porcelain_4", k, 0.6), Clip("laserLarge_003", 1.6 * k, 0.6, length: 0.35)], 0.3, 0.65),
+                Sound.Laser => new([Clip("laserRetro_003", 0.75 * k, 0.55), Clip(Pick("impactGlass_medium_004", "impactGlass_light_000", "impactGlass_light_003"), 1.2 * k, 1, length: 0.35)], 0.26, 0.6),
+                Sound.Ray => new([Clip("laserLarge_003", 1.4 * k, 0.8), Clip("bell_3", 0.75 * k, 0.5, length: 0.7), Clip("impactGlass_medium_004", 0.8 * k, 0.7)], 0.32, 0.65),
+                Sound.Ion => new([Clip("laserSmall_002", 1.3 * k, 0.6), Clip(Pick("porcelain_1", "impactGlass_light_001", "impactGlass_light_000"), 0.8 * k, 1), Clip("bell_3", 1.6 * k, 0.25, length: 0.3)], 0.26, 0.6),
+                Sound.Missile => new([Clip("thrusterFire_002", 1.7 * k, 0.8, length: 0.4, attack: 0.03, fade: 0.3), Clip(Pick("porcelain_4", "impactGlass_medium_004", "porcelain_4"), 0.9 * k, 0.8)], 0.22, 0.5),
+                _ => new([Clip("thrusterFire_002", 1.2 * k, 0.9, length: 0.65, attack: 0.05, fade: 0.4), Clip("impactGlass_medium_004", 0.55 * k, 0.9), Clip("chime_4", 0.8, 0.25)], 0.28, 0.6),
+            },
+            Faction.Xyrr => sound switch
+            {
+                Sound.Bullet => new([Clip(Pick("crickets_3", "twig_snap_1", "wing_flap_2"), 1.3 * k, 1, length: 0.12), Clip(Pick("squish_4", "squish_3", "squish_4"), 1.6 * k, 0.7, length: 0.1)], 0.06, 0.3),
+                Sound.Burst => new([Clip(Pick("twig_snap_1", "crickets_3", "twig_snap_1"), 0.9 * k, 0.9, length: 0.14), Clip(Pick("squish_3", "squish_4", "squish_3"), 1.1 * k, 1, length: 0.14)], 0.06, 0.3),
+                Sound.Rail => new([Clip("whip_1", 1.1 * k, 1, length: 0.4), Clip("squish_3", 0.7 * k, 0.8), Clip("bee_2", 1.4 * k, 0.6, from: 0.3, length: 0.35)], 0.12, 0.4),
+                Sound.Laser => new([Clip("bee_2", 1.7 * k, 1, from: 0.2 + 0.2 * take, length: 0.28, attack: 0.005), Clip("laserSmall_003", 1.1 * k, 0.6)], 0.08, 0.35),
+                Sound.Ray => new([Clip("bee_1", 1.5 * k, 1, from: 0.2, length: 0.5, attack: 0.005), Clip("laserLarge_001", 0.9 * k, 0.7), Clip("hiss_1", k, 0.25)], 0.12, 0.45),
+                Sound.Ion => new([Clip("hiss_1", 1.3 * k, 0.6, length: 0.3), Clip("squish_4", 0.9 * k, 0.8), Clip("bee_2", 2.1 * k, 0.6, from: 0.4, length: 0.25, attack: 0.005)], 0.08, 0.35),
+                Sound.Missile => new([Clip("wing_flap_2", 1.2 * k, 0.8), Clip("bee_1", 1.9 * k, 0.9, from: 0.2 + 0.2 * take, length: 0.42, attack: 0.03), Clip("thrusterFire_002", 1.2 * k, 0.5, length: 0.4, attack: 0.03)], 0.08, 0.35),
+                _ => new([Clip("squish_3", 0.55 * k, 1), Clip("bee_1", 0.9 * k, 0.9, from: 0.2, length: 0.7, attack: 0.05), Clip("thrusterFire_001", 0.8 * k, 0.6, length: 0.6, attack: 0.05)], 0.14, 0.45),
+            },
+            Faction.Mekhane => sound switch
+            {
+                Sound.Bullet => new([Clip(Pick("hammer_4", "lever_2", "lever_1"), 1.25 * k, 1, length: 0.12), Clip("laserRetro_001", 1.6 * k, 0.6, length: 0.1)], 0.05, 0.25),
+                Sound.Burst => new([Clip(Pick("lever_1", "hammer_4", "lever_2"), 0.8 * k, 1, length: 0.16), Clip("impactMetal_000", 1.7 * k, 0.7, length: 0.12)], 0.05, 0.25),
+                Sound.Rail => new([Clip("doorClose_000", 1.4 * k, 0.5, length: 0.35, from: 0.25), Clip("hammer_4", 0.6 * k, 0.8, at: 0.12), Clip("impactMetal_000", 0.9 * k, 1, at: 0.12, length: 0.45)], 0.12, 0.4),
+                Sound.Laser => new([Clip("laserRetro_001", 0.95 * k, 1), Clip(Pick("unlock_4", "lever_1", "lever_2"), 1.1 * k, 0.6)], 0.08, 0.3),
+                Sound.Ray => new([Clip("laserLarge_000", 1.15 * k, 1), Clip("drill_2", 1.2 * k, 0.45, length: 0.45), Clip("hammer_4", 0.7, 0.6)], 0.14, 0.4),
+                Sound.Ion => new([Clip("electric_1", 1.2 * k, 0.7, from: 0.5 * take, length: 0.25, attack: 0.003), Clip("laserRetro_001", 1.3 * k, 0.8), Clip("lever_2", 0.9, 0.5)], 0.08, 0.3),
+                Sound.Missile => new([Clip("unlock_4", 0.9 * k, 0.9), Clip("thrusterFire_000", 1.05 * k, 1, at: 0.03, length: 0.42, attack: 0.02, fade: 0.3)], 0.1, 0.35),
+                _ => new([Clip("doorOpen_000", 0.7 * k, 0.4), Clip("reload_4", 0.7 * k, 0.8), Clip("thrusterFire_001", 0.75 * k, 1, at: 0.06, length: 0.65, attack: 0.04, fade: 0.4)], 0.16, 0.45),
+            },
             _ => throw new ArgumentOutOfRangeException(nameof(race)),
         };
-        return new(parts, room, size) { Under = [.. Repitched(Make(sound), pitch)], UnderShare = thrust ? 0.7 : share };
     }
 
-    static IEnumerable<Part> Repitched(Recipe recipe, double k) => recipe.Parts.Select(p => p switch
+    static Recipe? Charge(Faction race) => race switch
     {
-        Tone t => t with { From = t.From * k, To = t.To * k },
-        Burst b => b with { From = b.From * k, To = b.To * k },
-        Recorded r => r with { Pitch = r.Pitch * k },
-        _ => p,
-    });
-
-    static Recipe? Charge(Faction race)
-    {
-        var r = Mulberry(4001u * ((uint)race + 1));
-        return race switch
-        {
-            Faction.Klaed => new(
-            [
-                new Tone(0, Wave.Sawtooth, 36, 150, 2.6, 0.16, 700) { Attack = 1.9, Hold = 0.45 },
-                new Tone(0, Wave.Sawtooth, 36.6, 153, 2.6, 0.14, 700) { Attack = 1.9, Hold = 0.45 },
-                new Tone(0, Wave.Sine, 160, 1300, 2.55, 0.06) { Attack = 2.1, Hold = 0.35 },
-                new Burst(0, 2.6, 0.1, Filter.Bandpass, 200, 2400) { Attack = 2.2, Hold = 0.3 },
-                .. new[] { 0, 0.45, 0.85, 1.2, 1.5, 1.75, 1.95, 2.12, 2.26, 2.38 }.Select(at => new Strike(at, 210 + at * 60, [(1, 1, 0.03), (2.71, 0.5, 0.02)], 0.08 + at * 0.03)),
-            ], 0.2, 0.6),
-            Faction.Nairan => new(
-            [
-                .. new[] { 196, 294, 392, 587.3 }.Select((f, i) => new Tone(i * 0.09, Wave.Sine, f, f * 1.002, 2.6 - i * 0.09, 0.13 - 0.02 * i) { Attack = 0.35, Hold = 0.7 }),
-                new Tone(0, Wave.Triangle, 98, 98, 2.4, 0.14) { Attack = 0.3, Hold = 0.8 },
-                new Burst(0, 0.9, 0.12, Filter.Bandpass, 300, 5000) { Attack = 0.4 },
-                new Recorded("forceField_000", 1.5, 0.55) { At = 0.35, Attack = 0.2, Fade = 1, Gain = 0.5 },
-                new Tone(0.35, Wave.Sine, 110, 46, 0.7, 0.35),
-            ], 0.36, 0.8),
-            Faction.Nautolan => new(
-            [
-                new Burst(0, 2.05, 0.2, Filter.Bandpass, 180, 1500) { Color = Color.Pink, Attack = 1.6, Hold = 0.25, Q = 1.2 },
-                new Tone(0, Wave.Sine, 55, 120, 2.05, 0.2) { Attack = 1.4, Hold = 0.3 },
-                .. Enumerable.Range(0, 16).Select(i =>
-                {
-                    var at = 1.95 * Math.Pow(i / 16.0, 0.6);
-                    var f = 220 + 420 * r();
-                    return new Tone(at, Wave.Sine, f, f * 2.4, 0.09, 0.08 + 0.05 * at);
-                }),
-            ], 0.36, 0.75),
-            Faction.Orghast => new(
-            [
-                .. Enumerable.Range(0, 9).Select(i => new Strike(i * 0.155, 118 + i * 4, [(1, 1, 0.035), (1.59, 0.6, 0.025), (3.1, 0.3, 0.01)], 0.13)),
-                new Burst(0, 1.5, 0.22, Filter.Lowpass, 220, 420) { Color = Color.Brown, Attack = 0.9, Hold = 0.4 },
-                new Tone(0, Wave.Sawtooth, 48, 70, 1.5, 0.05, 320) { Attack = 0.8, Hold = 0.5 },
-                new Strike(1.5, 68, [(1, 1, 0.12), (1.59, 0.7, 0.08), (2.92, 0.4, 0.04)], 0.4),
-                new Burst(1.5, 0.12, 0.3, Filter.Bandpass, 900, 300) { Q = 0.8 },
-                new Burst(1.55, 1.25, 0.2, Filter.Bandpass, 1100, 260) { Attack = 0.25, Hold = 0.4, Q = 1.6 },
-            ], 0.24, 0.6),
-            Faction.Vahri => new(
-            [
-                .. Enumerable.Range(0, 20).SelectMany(i =>
-                {
-                    var at = 1.42 * Math.Pow(i / 20.0, 0.7);
-                    return new Part[]
-                    {
-                        new Strike(at, 640 + 90 * r() + at * 180, [(1, 1, 0.02), (2.76, 0.6, 0.012), (5.4, 0.3, 0.006)], 0.13),
-                        new Burst(at, 0.018, 0.16, Filter.Bandpass, 2600, 1800) { Q = 1.5, Attack = 0.001 },
-                    };
-                }),
-                new Tone(0, Wave.Sawtooth, 90, 210, 1.5, 0.07, 900) { Attack = 1, Hold = 0.3 },
-                new Tone(0, Wave.Square, 91, 214, 1.5, 0.03, 1400) { Attack = 1, Hold = 0.3 },
-            ], 0.14, 0.4),
-            Faction.Aelith => new(
-            [
-                .. new[] { 523.3, 659.3, 784, 987.8, 1175, 1318.5, 1568, 1975.5 }.Select((f, i) =>
-                    new Strike(i * 0.25, f, [(1, 1, 0.16), (2.32, 0.4, 0.09), (4.25, 0.2, 0.04)], 0.09 + 0.012 * i)),
-                new Tone(0, Wave.Sine, 1046, 2093, 2.25, 0.07) { Attack = 1.8, Hold = 0.25 },
-                new Tone(0, Wave.Sine, 1052, 2107, 2.25, 0.07) { Attack = 1.8, Hold = 0.25 },
-                new Tone(0, Wave.Triangle, 131, 262, 2.25, 0.1) { Attack = 1.7, Hold = 0.3 },
-            ], 0.4, 0.85),
-            Faction.Xyrr => new([.. Buzz(r, 0, 1.55, 26, 110, 260, 0.05, 1.1), new Burst(0, 1.55, 0.12, Filter.Bandpass, 400, 2600) { Attack = 1.2, Hold = 0.15, Q = 1.5 }], 0.14, 0.45),
-            Faction.Mekhane => new(
-            [
-                .. new[] { 0, 0.16, 0.32 }.SelectMany(at => new Part[]
-                {
-                    new Tone(at, Wave.Square, 880, 880, 0.12, 0.07, 3600) { Attack = 0.002, Hold = 0.08 },
-                    new Tone(at, Wave.Square, 440, 440, 0.12, 0.07, 2400) { Attack = 0.002, Hold = 0.08 },
-                }),
-                .. Enumerable.Range(0, 6).SelectMany(i => new Part[]
-                {
-                    new Strike(0.55 + i * 0.17, 150 + i * 14, [(1, 1, 0.03), (2.76, 0.6, 0.02), (5.4, 0.3, 0.01)], 0.2),
-                    new Recorded("thrusterFire_000", 0.55, 1.15 + 0.05 * i) { At = 0.56 + i * 0.17, Attack = 0.02, Fade = 0.45, Gain = 0.5 },
-                    new Tone(0.56 + i * 0.17, Wave.Square, 220 + i * 40, 700 + i * 90, 0.32, 0.05, 2600),
-                }),
-            ], 0.18, 0.5),
-            _ => null,
-        };
-    }
-
-    static Recipe? Strikes(Faction race)
-    {
-        var r = Mulberry(7013u * ((uint)race + 1));
-        return race switch
-        {
-            Faction.Klaed => new(
-            [
-                new Recorded("lowFrequency_explosion_000", 2.2, 0.8) { Fade = 1.2 },
-                new Recorded("laserLarge_000", 0.7, 0.45) { Fade = 0.5, Gain = 0.8 },
-            ], 0.3, 0.9)
+        Faction.Klaed => new(
+        [
+            Clip("engineCircular_000", 0.55, 0.9, length: 2.55, attack: 1.2, fade: 0.12, to: 1.15),
+            Clip("electric_1", 0.8, 0.5, length: 2.55, attack: 2, fade: 0.1),
+            Clip("impactMetal_000", 0.6, 0.7), Clip("reload_4", 0.6, 0.5, at: 0.55), Clip("impactMetal_000", 0.7, 0.8, at: 1.1), Clip("reload_4", 0.75, 0.6, at: 1.6),
+        ], 0.18, 0.55),
+        Faction.Nairan => new(
+        [
+            Clip("forceField_002", 0.5, 1, length: 1.7, attack: 0.15, fade: 1.1), Clip("portal_2", 0.6, 0.7, length: 1.3, fade: 0.8),
+            Clip("doorOpen_001", 0.5, 0.35), Clip("chime_1", 0.5, 0.3, length: 2.6, attack: 0.2, fade: 1.6), Clip("ground_slam_4", 0.6, 0.7, at: 0.12),
+        ], 0.32, 0.75),
+        Faction.Nautolan => new(
+        [
+            Clip("water_flow_1", 0.8, 0.8, length: 2.05, attack: 1.4, fade: 0.15), Clip("bubbles_1", 0.75, 0.9, length: 2.05, attack: 0.6, fade: 0.15, to: 1.3),
+            Clip("engineCircular_000", 0.35, 0.6, length: 2.05, attack: 1.2, fade: 0.15, to: 0.7),
+        ], 0.3, 0.7),
+        Faction.Orghast => new(
+        [
+            Clip("gate_2", 0.8, 0.9, length: 1.45, attack: 0.1, fade: 0.1),
+            .. Enumerable.Range(0, 5).Select(i => Clip(i % 2 == 0 ? "impactMining_001" : "impactMining_003", 1.2 + 0.06 * i, 0.4 + 0.08 * i, at: i * 0.29, length: 0.25)),
+            Clip("impactMining_000", 0.55, 1, at: 1.5), Clip("ground_slam_4", 0.6, 0.9, at: 1.5), Clip("whoosh_1", 0.9, 0.7, at: 1.52, length: 1.3, attack: 0.15, fade: 0.5),
+        ], 0.22, 0.6),
+        Faction.Vahri => new(
+        [
+            Clip("wrench_1", 0.9, 0.8, length: 1.45, attack: 0.02, fade: 0.1), Clip("chain_1", 0.8, 0.7, length: 1.45, fade: 0.1),
+            Clip("engineCircular_000", 0.7, 0.5, length: 1.45, attack: 0.9, fade: 0.08, to: 1.3), Clip("clang_4", 0.7, 0.8),
+        ], 0.12, 0.4),
+        Faction.Aelith => new(
+        [
+            Clip("chime_1", 0.6, 0.6, attack: 0.05), Clip("chime_4", 0.75, 0.6, at: 0.5), Clip("chime_1", 0.9, 0.7, at: 0.95), Clip("chime_4", 1.12, 0.75, at: 1.35),
+            Clip("bell_3", 1, 0.5, at: 1.7), Clip("bell_3", 1.5, 0.5, at: 1.95), Clip("forceField_002", 0.6, 0.6, at: 0.75, length: 1.45, attack: 1.2, fade: 0.1, to: 0.6),
+        ], 0.38, 0.8),
+        Faction.Xyrr => new(
+        [
+            Clip("bee_1", 0.8, 0.9, length: 1.5, attack: 0.8, fade: 0.1, to: 0.95), Clip("bee_2", 0.9, 0.7, length: 1.3, at: 0.2, attack: 0.9, fade: 0.1),
+            Clip("squish_3", 0.5, 0.7), Clip("wing_flap_2", 0.8, 0.6, at: 0.7), Clip("wing_flap_2", 1, 0.7, at: 1.1),
+        ], 0.12, 0.45),
+        Faction.Mekhane => new(
+        [
+            Clip("unlock_4", 0.7, 0.8), Clip("doorOpen_000", 0.6, 0.7, at: 0.08), Clip("drill_2", 0.7, 0.4, at: 0.1, length: 0.5),
+            .. Enumerable.Range(0, 6).SelectMany(i => new[]
             {
-                Under =
-                [
-                    new Burst(0, 0.05, 0.6, Filter.Bandpass, 3400, 900) { Q = 0.8 },
-                    new Tone(0, Wave.Sine, 95, 24, 1.3, 0.55),
-                    new Tone(0, Wave.Sawtooth, 420, 40, 0.5, 0.22, 1800),
-                    new Strike(0.01, 132, [(1, 1, 0.28), (2.71, 0.6, 0.18), (5.2, 0.35, 0.09)], 0.16),
-                ],
-                UnderShare = 1,
-            },
-            Faction.Nautolan => new(
-            [
-                new Burst(0, 0.07, 0.4, Filter.Bandpass, 3000, 500) { Q = 1 },
-                new Tone(0, Wave.Sine, 900, 90, 0.22, 0.4),
-                new Tone(0, Wave.Sine, 85, 38, 0.6, 0.4),
-                new Burst(0.15, 1.5, 0.22, Filter.Bandpass, 380, 900) { Color = Color.Pink, Attack = 0.2, Hold = 0.6, Q = 2 },
-                .. Enumerable.Range(0, 18).Select(i =>
-                {
-                    var f = 420 - 13 * i + 160 * r();
-                    return new Tone(0.2 + i * 0.075, Wave.Sine, f, f * 0.45, 0.085, 0.2 - 0.007 * i);
-                }),
-            ], 0.34, 0.75),
-            Faction.Orghast => new(
-            [
-                new Recorded("explosionCrunch_004", 2.2, 0.62) { Fade = 1.2 },
-                new Recorded("lowFrequency_explosion_000", 1.8, 0.7) { Fade = 1, Gain = 0.7 },
-            ], 0.28, 0.85)
-            {
-                Under =
-                [
-                    new Strike(0, 58, [(1, 1, 0.16), (1.59, 0.8, 0.11), (2.92, 0.5, 0.05), (4.7, 0.3, 0.02)], 0.5),
-                    new Burst(0, 0.6, 0.4, Filter.Lowpass, 900, 120) { Color = Color.Brown },
-                    .. Crackle(r, 0.1, 1.5, 26, 0.3, 700),
-                ],
-                UnderShare = 0.9,
-            },
-            Faction.Vahri => new(
-            [
-                new Recorded("impactMetal_003", 1.1, 0.5) { Fade = 0.8 },
-                new Recorded("impactMetal_000", 0.5, 0.8) { Fade = 0.3, Gain = 0.7 },
-            ], 0.24, 0.6)
-            {
-                Under =
-                [
-                    new Burst(0, 0.04, 0.4, Filter.Bandpass, 2800, 1400) { Q = 1 },
-                    new Tone(0, Wave.Sine, 120, 40, 0.4, 0.4),
-                    new Strike(0.02, 86, [(1, 1, 0.24), (2, 0.8, 0.2), (3.01, 0.6, 0.16), (4.03, 0.5, 0.12), (6.1, 0.3, 0.06)], 0.22),
-                    .. Enumerable.Range(0, 16).Select(i => new Strike(0.28 + i * 0.062, 900 + 700 * r(), [(1, 1, 0.016), (2.76, 0.6, 0.01)], 0.13 * Math.Pow(0.93, i))),
-                ],
-                UnderShare = 1.1,
-            },
-            Faction.Aelith => new(
-            [
-                new Burst(0, 0.03, 0.3, Filter.Highpass, 5000, 3000),
-                new Tone(0, Wave.Sine, 2093, 523, 0.7, 0.2),
-                new Tone(0, Wave.Sawtooth, 1046, 262, 0.6, 0.08, 3200),
-                new Tone(0, Wave.Sine, 130, 52, 0.7, 0.4),
-                .. new[] { 1568, 1318.5, 1046.5, 784 }.SelectMany((f, i) => new Part[]
-                {
-                    new Strike(i * 0.13, f, [(1, 1, 0.24), (2.32, 0.6, 0.14), (4.25, 0.35, 0.07), (6.63, 0.2, 0.03)], 0.24 * Math.Pow(0.85, i)),
-                    new Burst(i * 0.13, 0.03, 0.14, Filter.Highpass, 6000, 4500),
-                }),
-                .. Enumerable.Range(0, 14).Select(_ => new Strike(0.45 + 0.9 * r(), 2200 + 2600 * r(), [(1, 1, 0.03), (2.32, 0.4, 0.015)], 0.05)),
-            ], 0.42, 0.88),
-            Faction.Xyrr => new(
-            [
-                .. Buzz(r, 0, 3.4, 90, 190, 470, 0.055, 0.25),
-                new Burst(0, 0.25, 0.25, Filter.Bandpass, 900, 3200) { Q = 1, Attack = 0.05 },
-                .. Enumerable.Range(0, 34).Select(_ => new Burst(0.2 + 2.6 * r(), 0.012, 0.16, Filter.Bandpass, 3000 + 2200 * r(), 2600) { Q = 3, Attack = 0.001 }),
-            ], 0.14, 0.45),
-            _ => null,
-        };
-    }
+                Clip(i % 2 == 0 ? "impactMetal_000" : "reload_4", 1 + 0.05 * i, 0.6, at: 0.6 + i * 0.17, length: 0.25),
+                Clip("thrusterFire_000", 1.1 + 0.06 * i, 0.7, at: 0.63 + i * 0.17, length: 0.6, attack: 0.02, fade: 0.45),
+            }),
+        ], 0.16, 0.5),
+        _ => null,
+    };
 
-    static IEnumerable<Part> Buzz(Func<double> r, double from, double length, int count, double low, double high, double volume, double swell)
+    static Recipe? Strikes(Faction race) => race switch
     {
-        for (var i = 0; i < count; i++)
-        {
-            var span = 0.18 + 0.32 * r();
-            var at = from + (length - span) * i / count;
-            var rise = Math.Min(1, 0.25 + (at - from) / swell);
-            var fall = Math.Min(1, 0.15 + (from + length - at) / (length * 0.45));
-            var f = low + (high - low) * r();
-            yield return new Tone(at, Wave.Sawtooth, f, f * (0.8 + 0.45 * r()), span, volume * rise * fall * (0.6 + 0.8 * r()), 2600) { Attack = span * 0.35, Hold = span * 0.2 };
-        }
-    }
+        Faction.Klaed => new(
+        [
+            Clip("gunshot_1", 0.5, 1), Clip("lowFrequency_explosion_000", 0.8, 1, length: 2.2, from: 0.12, fade: 1.2), Clip("explosionCrunch_003", 0.75, 0.6, fade: 1),
+            Clip("laserLarge_001", 0.45, 0.6), Clip("clang_3", 0.7, 0.25, at: 0.03, fade: 1.2),
+        ], 0.3, 0.9),
+        Faction.Nautolan => new(
+        [
+            Clip("whip_1", 0.8, 0.9), Clip("splash_2", 0.6, 1), Clip("ground_slam_4", 0.5, 0.9), Clip("bubbles_1", 0.9, 0.9, at: 0.25, length: 1.6, attack: 0.1, fade: 0.5, to: 0.55),
+            Clip("water_flow_1", 1.2, 0.4, at: 0.2, length: 1.5, attack: 0.2, fade: 0.8),
+        ], 0.3, 0.7),
+        Faction.Orghast => new(
+        [
+            Clip("impactMining_000", 0.45, 1), Clip("explosionCrunch_004", 0.65, 1, length: 2.2, fade: 1.2), Clip("ice_2", 0.6, 0.7, at: 0.08, fade: 1),
+            Clip("ground_slam_4", 0.45, 0.9), Clip("thunder_1", 0.8, 0.5, at: 0.05, fade: 1.2), Clip("dig_1", 0.6, 0.35, at: 0.7), Clip("dig_1", 0.75, 0.25, at: 1.05),
+        ], 0.26, 0.8),
+        Faction.Vahri => new(
+        [
+            Clip("gunshot_2", 0.6, 0.7), Clip("impactMetal_003", 0.55, 1, fade: 0.7), Clip("clang_4", 0.6, 0.8, at: 0.02), Clip("clang_3", 0.9, 0.4, at: 0.02, fade: 1),
+            Clip("chain_1", 0.9, 0.6, at: 0.3, fade: 0.8), Clip("chain_3", 0.75, 0.6, at: 0.2),
+        ], 0.22, 0.6),
+        Faction.Aelith => new(
+        [
+            Clip("laserLarge_003", 1.1, 0.8), Clip("porcelain_4", 0.8, 1), Clip("ground_slam_4", 0.7, 0.6), Clip("magic_5", 0.8, 0.4, attack: 0.02, fade: 0.8),
+            .. new[] { 1.1, 0.95, 0.8, 0.65 }.SelectMany((p, i) => new[] { Clip("impactGlass_medium_004", p, 0.9 - 0.12 * i, at: i * 0.13), Clip("bell_3", 1.6 * p, 0.3 - 0.04 * i, at: i * 0.13) }),
+        ], 0.36, 0.8),
+        Faction.Xyrr => new(
+        [
+            Clip("squish_3", 0.5, 0.8), Clip("wing_flap_2", 0.7, 0.6), Clip("hiss_1", 0.8, 0.3),
+            Clip("bee_4", 1.1, 0.7, length: 3.4, attack: 0.15, fade: 1.3), Clip("bee_1", 0.95, 0.9, attack: 0.1, fade: 0.4), Clip("bee_2", 1.2, 0.8, at: 0.5, attack: 0.2, fade: 0.4),
+            Clip("bee_1", 1.25, 0.8, at: 1.1, attack: 0.2, fade: 0.5), Clip("bee_2", 0.9, 0.7, at: 1.5, attack: 0.2, fade: 0.9), Clip("bee_1", 1.05, 0.6, at: 2.0, attack: 0.2, fade: 0.9),
+        ], 0.14, 0.45),
+        _ => null,
+    };
 
     static void DumpRaces(string dir)
     {
         long bytes = 0;
         foreach (var race in Factions.All)
         {
+            foreach (var file in RaceFiles(race)) Recording(file);
             var watch = System.Diagnostics.Stopwatch.StartNew();
             var folder = System.IO.Path.Combine(dir, race.ToString());
             System.IO.Directory.CreateDirectory(folder);
             long own = 0;
             foreach (var sound in Shots.Concat(ArmSounds))
             {
-                if (Render(sound, race) is not { } r) continue;
-                for (var step = 0; step < RacePanSteps; step++) own += Packed(Panned(r.Dry, step, RacePanSteps)).Data.Length;
-                if (r.Left is { } left && r.Right is { } right) own += Packed(Stereo(left, right)).Data.Length;
-                WriteWav(System.IO.Path.Combine(folder, $"{sound}.wav"), r.Mono());
+                for (var take = 0; take < TakesFor(sound); take++)
+                {
+                    if (Render(sound, race, take) is not { } r) continue;
+                    for (var step = 0; step < RacePanSteps; step++) own += Packed(Panned(r.Dry, step, RacePanSteps)).Data.Length;
+                    if (r.Left is { } left && r.Right is { } right) own += Packed(Stereo(left, right)).Data.Length;
+                    WriteWav(System.IO.Path.Combine(folder, take == 0 ? $"{sound}.wav" : $"{sound}-{take + 1}.wav"), r.Mono());
+                }
             }
             bytes += own;
             GD.Print($"Sons {race} : {own / 1048576.0:F1} Mio, {watch.ElapsedMilliseconds} ms");

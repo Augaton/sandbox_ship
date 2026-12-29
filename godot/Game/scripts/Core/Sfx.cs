@@ -677,7 +677,7 @@ public static partial class Sfx
 
     // Recordings.
 
-    static readonly Dictionary<string, float[]> recordings = [];
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<string, float[]> recordings = [];
 
     /// <summary>
     /// A recording of assets/sounds as mono samples. Imported as they are (16-bit PCM at the
@@ -744,6 +744,7 @@ public static partial class Sfx
     {
         public double From { get; init; }
         public double? Fade { get; init; }
+        public double? PitchTo { get; init; }
         public override double End => At + Length;
     }
 
@@ -1069,13 +1070,13 @@ public static partial class Sfx
     {
         var x = Recording(p.File);
         var part = new float[n];
-        var from = p.From * Rate;
+        var pos = p.From * Rate;
         for (var i = 0; i < n; i++)
         {
-            var pos = from + i * p.Pitch;
             var k = (int)Math.Floor(pos);
             if (k + 1 >= x.Length) break;
             part[i] = (float)(p.Gain * (x[k] + (pos - k) * (x[k + 1] - x[k])));
+            pos += p.PitchTo is double end ? p.Pitch + (end - p.Pitch) * i / n : p.Pitch;
         }
         var attack = Math.Max(1, (int)Math.Round((p.Attack ?? 0.002) * Rate));
         var fade = Math.Max(1, (int)Math.Round((p.Fade ?? Math.Min(0.03, p.Length * 0.3)) * Rate));

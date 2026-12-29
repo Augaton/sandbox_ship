@@ -210,13 +210,16 @@ Bruitages, morceaux, mixage. Entrées dans l'ordre où elles ont été écrites,
 - Sons par race (2026-12-29, demande d'Augaton ; `Core/Sfx.Races.cs`). Chaque race a ses huit tirs (balle, rafale, rail, laser, rayon, ion,
   missile, torpille) et le son de son arme spéciale. Les impacts, explosions, faisceaux tenus et l'interface restent communs, les Errants gardent
   les tirs communs.
-  - Styles : Kla'ed artillerie lourde, Nairan énergie nette, Nautolan bulles et abysses, Orghast pierre, Vahri ferraille à trois coups, Aelith
-    cristal, Xyrr stridulations, Mékhane notes carrées en escalier. Une couleur de synthèse par race, sur le tir commun transposé.
+  - Une première version, synthétisée, a été refusée (« fais que les sons fasse pas "IA" »). Tout vient maintenant d'enregistrements superposés,
+    sans oscillateur : Kla'ed coups de feu et explosions, Nairan lasers et sas, Nautolan éclaboussures et bulles, Orghast pioche, pierre et glace
+    qui craque, Vahri coups de feu, tôle et chaînes, Aelith verre, porcelaine et cloches, Xyrr abeilles et criquets, Mékhane leviers, verrous et moteurs.
+  - Trois prises par tir (fichiers et hauteurs différents), tirées au hasard : une salve ne répète pas le même son.
   - Armes spéciales : `Sound.ArmCharge` au lancement, calé sur la charge de `Arms`, puis `Sound.ArmStrike` à l'impact. Égide et Escadre n'ont
     que le premier. Quatre lecteurs réservés : les tirs ne les coupent pas. L'impact fait reculer la musique comme une grosse explosion.
-  - Niveaux : chaque tir est amené au niveau du tir commun, pondéré comme l'oreille (`Heard`) ; écart mesuré avec `loudness.py` de −0,7 à +1,1 LU.
-    La cadence limite reste comptée par type de tir, toutes races réunies : pas plus de voix qu'avant.
-  - Coût : rendus à la demande sur le fil des bruitages (`Sfx.Need`, appelé à l'ouverture d'une bataille), 0,3 à 0,8 s par race. En QOA et sur cinq
-    positions de panoramique : 1,3 à 2,6 Mio par race, 16,1 Mio pour les huit. Tant qu'une race n'est pas prête, le son commun joue.
-  - Vérifié : `--start=stress` (tirs des trois races) et `--start=arms` (huit lancements, six impacts) sans écran, avec traces temporaires.
-  - Refaire les WAV : `--sfx-dump=DIR`, un dossier par race. Pas vérifié : à l'oreille, et le coût sur un poste modeste.
+  - Niveaux : chaque prise est amenée au niveau du tir commun, pondéré comme l'oreille (`Heard`) ; la première mesurée avec `loudness.py`, de
+    −0,6 à +0,9 LU. La cadence limite reste comptée par type de tir, toutes races réunies : pas plus de voix qu'avant.
+  - Coût : rendus à la demande sur le fil des bruitages (`Sfx.Need`, à l'ouverture d'une bataille), 1,0 à 1,7 s par race ; lecture des
+    fichiers sur le fil principal, 20 à 30 ms par race. En QOA, cinq positions de panoramique : 3,4 à 5,4 Mio par race, 34,8 Mio
+    pour les huit. Fichiers : 5,7 Mo de plus. Tant qu'une race n'est pas prête, le son commun joue.
+  - Vérifié : `--start=stress` sans écran, tirs des trois races, avec traces temporaires. `--start=arms` l'a été sur la première version (même
+    branchement). Refaire les WAV : `--sfx-dump=DIR`, un dossier par race. Pas vérifié : à l'oreille, et le coût sur un poste modeste.
