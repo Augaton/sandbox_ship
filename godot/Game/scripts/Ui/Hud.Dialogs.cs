@@ -133,7 +133,7 @@ public partial class Hud
         var back = PauseMenu;
         var retreat = inCampaign && scene.Opts.Campaign?.Attacker == Player;
         var hunted = scene.Opts.Campaign?.NoRetreat == true;
-        var mode = inCampaign ? "Campagne" : World.Origin is { } o ? ReplayStore.Mode(o, scene.Opts.Mode == Battle.GameMode.Sandbox) : "Bataille";
+        var mode = inCampaign ? "Campagne" : scene.Opts.Mission is { } mission ? mission.Name : World.Origin is { } o ? ReplayStore.Mode(o, scene.Opts.Mode == Battle.GameMode.Sandbox) : "Bataille";
         List<GameMenu.Entry> game = [], leave = [];
         string? saveOff = null;
         if (net is not null) saveOff = "Pas de sauvegarde d'une partie en réseau.";
@@ -326,6 +326,11 @@ public partial class Hud
         if (scene.Opts.Net is not null)
         {
             NetEnd(won);
+            return;
+        }
+        if (scene.Opts.Mission is { } mission && World.Script is { } run)
+        {
+            ShowMissionEnd(won, mission, run);
             return;
         }
         var again = Primary(Button("Rejouer la même carte", () => scene.Restart()));

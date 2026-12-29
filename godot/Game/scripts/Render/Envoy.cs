@@ -280,6 +280,7 @@ public static partial class Envoy
             live.AddChild(back);
             live.AddChild(live.figure);
             live.Resized += live.Place;
+            live.Ready += live.Place;
             return live;
         }
 

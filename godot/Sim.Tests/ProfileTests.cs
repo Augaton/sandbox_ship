@@ -139,6 +139,7 @@ public class ProfileTests
         AddTime(p, 36000, Now);
         RecordCampaign(p, true, Now);
         foreach (var m in Enum.GetValues<Moment>()) Note(p, m, Now);
+        foreach (var m in Missions.All) RecordMission(p, m.Id, Difficulty.Hard, Win(), Now);
         Assert.Equal(All.Count, p.Unlocked.Count);
     }
 

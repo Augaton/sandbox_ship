@@ -46,6 +46,7 @@ public sealed record BattleOptions
     public Replay? Replay { get; init; }
     /// <summary>The guided first battle (Ui/Tutorial.cs): a few ships to start with, a foe that does nothing but defend.</summary>
     public bool Tutorial { get; init; }
+    public MissionDef? Mission { get; init; }
     /// <summary>A battle of the campaign tutorial's galaxy: its card stays on screen and sees the battle's commands (Ui/CampaignTutorial.cs).</summary>
     public Ui.CampaignTutorial? Coach { get; init; }
     /// <summary>A battle taken up again from its save (Sim/BattleSaves.cs): its world as it stood, and the player's view.</summary>
@@ -73,6 +74,8 @@ public sealed record BattleOptions
         ZoneTarget = r.Options.ZoneTarget, AssaultMinutes = r.Options.AssaultMinutes, Credits = r.Options.Credits,
         WaveStrength = r.Options.WaveStrength, Replay = r,
     };
+
+    public static BattleOptions Of(MissionDef mission, Difficulty difficulty) => new() { Player = Faction.Nairan, Mission = mission, Difficulty = difficulty };
 
     /// <summary>The player's race against one or two others, each on its race's own side, every one at war with all; the enemies' AI at `difficulty`.</summary>
     public static IReadOnlyList<Slot> Versus(Faction player, IReadOnlyList<Faction> enemies, Difficulty difficulty = Difficulty.Normal) =>

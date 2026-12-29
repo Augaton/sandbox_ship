@@ -19,7 +19,8 @@ public partial class BattleScreen
     void BuildModeView()
     {
         happeningMarks = Layer(Depth.Fog + 1, "happenings", DrawHappening);
-        if (World.Mode.Beacons.Count > 0) modeMarks = Layer(Depth.Fog + 1, "modes", DrawBeacons);
+        if (World.Script is not null) modeMarks = Layer(Depth.Fog + 1, "modes", DrawMission);
+        else if (World.Mode.Beacons.Count > 0) modeMarks = Layer(Depth.Fog + 1, "modes", DrawBeacons);
         else if (World.Mode.Kind == BattleMode.Convoy) modeMarks = Layer(Depth.Fog + 1, "modes", DrawConvoy);
     }
 
@@ -65,6 +66,7 @@ public partial class BattleScreen
     public void DrawModeMarks(CanvasItem g, double sx, double sy)
     {
         MarkHappening(g, sx, sy);
+        MarkMission(g, sx, sy);
         var m = World.Mode;
         foreach (var b in m.Beacons)
         {
@@ -111,6 +113,15 @@ public partial class BattleScreen
         {
             case HappeningNews n:
                 ShowHappening(n);
+                break;
+            case MissionSaid said:
+                Hud.Say(said.Line);
+                break;
+            case MissionGoals:
+                Hud.GoalsChanged();
+                break;
+            case MissionAlert ma:
+                Alert(ma.Text, ma.X, ma.Y, true);
                 break;
             case WaveIncoming wi:
                 Alert(Hud.WaveNews(wi.Wave), wi.X, wi.Y, true);

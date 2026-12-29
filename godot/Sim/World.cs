@@ -630,6 +630,7 @@ public sealed class World
     public SkirmishOptions? Origin;
     /// <summary>The commands applied to the world, while they are kept for a replay (Replays.cs).</summary>
     public ReplayLog? Log;
+    public MissionRun? Script;
     /// <summary>The battle over time, for its end screen (BattleHistory.cs); a player's copy is the host's, sent at the end. Null: none kept.</summary>
     public BattleHistory? History = new();
 }

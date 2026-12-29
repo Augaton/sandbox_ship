@@ -13792,3 +13792,415 @@ msgstr "The promised credits are missing"
 #: Sim/GalaxyBargain.cs
 msgid "En guerre, les recherches restent secrètes"
 msgstr "At war, research stays secret"
+
+#: Game/scripts/Ui/Hud.Mission.cs
+msgid "Missions"
+msgstr "Missions"
+
+#: Game/scripts/Ui/Hud.Mission.cs
+msgid "Mission suivante"
+msgstr "Next mission"
+
+#: Game/scripts/Ui/Hud.Mission.cs
+msgid "Mission accomplie"
+msgstr "Mission accomplished"
+
+#: Game/scripts/Ui/Hud.Mission.cs
+msgid "Mission échouée"
+msgstr "Mission failed"
+
+#: Game/scripts/Ui/Menu.Missions.cs
+msgid "Suivre les chefs de guerre"
+msgstr "Follow the warlords"
+
+#: Game/scripts/Ui/Menu.Missions.cs
+msgid "Quatre batailles qui racontent une histoire. Les chefs de guerre te parlent avant et pendant le combat."
+msgstr "Four battles that tell one story. The warlords talk to you before and during the fight."
+
+#: Game/scripts/Ui/Menu.Missions.cs
+msgid "Histoire"
+msgstr "Story"
+
+#: Game/scripts/Ui/Menu.Missions.cs
+msgid "Remplir les objectifs de chaque mission."
+msgstr "Complete the goals of each mission."
+
+#: Game/scripts/Ui/Menu.Missions.cs
+msgid "Avancée"
+msgstr "Progress"
+
+#: Game/scripts/Ui/Menu.Missions.cs
+msgid "Voir les missions"
+msgstr "See the missions"
+
+#: Game/scripts/Ui/Menu.Missions.cs
+msgid "Verrouillée"
+msgstr "Locked"
+
+#: Game/scripts/Ui/Menu.Missions.cs
+msgid "Gagnée : {0}"
+msgstr "Won: {0}"
+
+#: Game/scripts/Ui/Menu.Missions.cs
+msgid "Mission {0}"
+msgstr "Mission {0}"
+
+#: Game/scripts/Ui/Menu.Missions.cs
+msgid "Objectifs"
+msgstr "Goals"
+
+#: Game/scripts/Ui/Menu.Missions.cs
+msgid "Gagne d'abord « {0} »."
+msgstr "Win “{0}” first."
+
+#: Game/scripts/Ui/Menu.Missions.cs
+msgid "Difficulté"
+msgstr "Difficulty"
+
+#: Game/scripts/Ui/Menu.Missions.cs
+msgid "Lancer la mission"
+msgstr "Launch the mission"
+
+#: Game/scripts/Ui/Menu.Missions.cs
+msgid "Suite"
+msgstr "Next"
+
+#: Game/scripts/Ui/Menu.Missions.cs
+msgid "Réécouter"
+msgstr "Replay"
+
+#: Game/scripts/Ui/ModeScenes.cs
+msgid "Convoi à protéger"
+msgstr "Convoy to protect"
+
+#: Game/scripts/Ui/Transmission.cs
+msgid "Clic : passer"
+msgstr "Click: skip"
+
+#: Sim/Missions/BountyMission.cs
+msgid "Détruire les trois docks"
+msgstr "Destroy the three docks"
+
+#: Sim/Missions/BountyMission.cs
+msgid "Trois docks, chacun sous la garde de deux plateformes. Choisis ton ordre, et ne disperse pas ta flotte."
+msgstr "Three docks, each guarded by two platforms. Pick your order, and don't scatter your fleet."
+
+#: Sim/Missions/BountyMission.cs
+msgid "Corsaires vahri en approche"
+msgstr "Vahri corsairs incoming"
+
+#: Sim/Missions/BountyMission.cs
+msgid "Faire plier Sirra Vane"
+msgstr "Make Sirra Vane yield"
+
+#: Sim/Missions/BountyMission.cs
+msgid "Bonjour, bonjour ! On m'a promis une prime pour ta coque. Ne bouge pas trop."
+msgstr "Hello, hello! I was promised a bounty for your hull. Try not to move too much."
+
+#: Sim/Missions/BountyMission.cs
+msgid "Aïe ! Vorrak n'avait pas dit que tu savais tirer."
+msgstr "Ouch! Vorrak never said you could shoot."
+
+#: Sim/Missions/BountyMission.cs
+msgid "Mes docks ! Sirra, je te paie pour quoi, au juste ?"
+msgstr "My docks! Sirra, what exactly am I paying you for?"
+
+#: Sim/Missions/BountyMission.cs
+msgid "Contre-attaque kla'ed"
+msgstr "Kla'ed counter-attack"
+
+#: Sim/Missions/BountyMission.cs
+msgid "Trois docks en moins, un client fâché, une nouvelle amie. Je t'enverrai ma facture."
+msgstr "Three docks down, one angry client, one new friend. I'll send you my invoice."
+
+#: Sim/Missions/BountyMission.cs
+msgid "Qu'on traîne leurs carcasses jusqu'à mes docks. Rien ne se perd."
+msgstr "Drag their carcasses to my docks. Nothing goes to waste."
+
+#: Sim/Missions/BountyMission.cs
+msgid "Stop, stop ! Je connais un bon investissement quand j'en vois un. Je tire avec toi, maintenant."
+msgstr "Stop, stop! I know a good investment when I see one. I shoot on your side now."
+
+#: Sim/Missions/BountyMission.cs
+msgid "Traîtresse ! Je clouerai ta coque à ma proue !"
+msgstr "Traitor! I will nail your hull to my prow!"
+
+#: Sim/Missions/ConvoyMission.cs
+msgid "Mener au moins deux transporteurs au point de saut"
+msgstr "Bring at least two carriers to the jump point"
+
+#: Sim/Missions/ConvoyMission.cs
+msgid "Sauver les trois transporteurs"
+msgstr "Save all three carriers"
+
+#: Sim/Missions/ConvoyMission.cs
+msgid "Nous avançons. Tes vaisseaux devant, nos coques derrière."
+msgstr "We are moving. Your ships ahead, our hulls behind."
+
+#: Sim/Missions/ConvoyMission.cs
+msgid "Contacts des deux côtés. Garde l'escorte serrée, ne les poursuis pas."
+msgstr "Contacts on both sides. Keep the escort tight, don't chase them."
+
+#: Sim/Missions/ConvoyMission.cs
+msgid "Karrag ! Tu fuis avec tes cailloux ? Je vais en faire du gravier."
+msgstr "Karrag! Running away with your pebbles? I'll grind them into gravel."
+
+#: Sim/Missions/ConvoyMission.cs
+msgid "La pierre plie moins vite que le fer, Vorrak. Tu l'apprendras."
+msgstr "Stone bends slower than iron, Vorrak. You will learn that."
+
+#: Sim/Missions/ConvoyMission.cs
+msgid "J'ai pu détourner quelques frégates. Elles sortent d'hyperespace près de toi."
+msgstr "I managed to divert a few frigates. They are coming out of hyperspace near you."
+
+#: Sim/Missions/ConvoyMission.cs
+msgid "Derrière toi, commandant. Il fallait regarder derrière toi."
+msgstr "Behind you, commander. You should have looked behind you."
+
+#: Sim/Missions/ConvoyMission.cs
+msgid "Une coque perdue. Des familles entières... Continue. Ne t'arrête pas."
+msgstr "One hull lost. Whole families... Go on. Do not stop."
+
+#: Sim/Missions/ConvoyMission.cs
+msgid "Il ne reste personne à escorter. La pierre n'oubliera pas ce jour."
+msgstr "There is no one left to escort. Stone will not forget this day."
+
+#: Sim/Missions/ConvoyMission.cs
+msgid "Les trois coques sont passées. Tu as une dette de pierre chez nous, commandant. Nous la paierons."
+msgstr "All three hulls made it through. We owe you a debt of stone, commander. We will pay it."
+
+#: Sim/Missions/ConvoyMission.cs
+msgid "Deux coques sur trois. Nous pleurerons plus tard. Tu as tenu parole."
+msgstr "Two hulls out of three. We will mourn later. You kept your word."
+
+#: Sim/Missions/ConvoyMission.cs
+msgid "Plus d'escorte. Ouvrez les soutes, prenez ce qui brille."
+msgstr "No more escort. Open the holds, take whatever shines."
+
+#: Sim/Missions/ConvoyMission.cs
+msgid "Embuscade kla'ed"
+msgstr "Kla'ed ambush"
+
+#: Sim/Missions/ConvoyMission.cs
+msgid "Nos coques attendent ton escorte, commandant. Reviens près de nous."
+msgstr "Our hulls are waiting for your escort, commander. Come back to us."
+
+#: Sim/Missions/EmberMission.cs
+msgid "Tenir la station jusqu'aux renforts"
+msgstr "Hold the station until reinforcements arrive"
+
+#: Sim/Missions/EmberMission.cs
+msgid "Abattre Kesh, l'éclaireuse de Vorrak"
+msgstr "Take down Kesh, Vorrak's scout"
+
+#: Sim/Missions/EmberMission.cs
+msgid "avant les renforts"
+msgstr "until reinforcements"
+
+#: Sim/Missions/EmberMission.cs
+msgid "La flotte est en route. Produis des vaisseaux et garde-les près des plateformes."
+msgstr "The fleet is on its way. Build ships and keep them near the platforms."
+
+#: Sim/Missions/EmberMission.cs
+msgid "Voilà mes éclaireurs. Compte-les bien, ils sont les premiers."
+msgstr "Here come my scouts. Count them well, they are only the first."
+
+#: Sim/Missions/EmberMission.cs
+msgid "Des bombardiers visent la station. Tes corvettes sont faites pour les arrêter."
+msgstr "Bombers are going for the station. Your corvettes are made to stop them."
+
+#: Sim/Missions/EmberMission.cs
+msgid "Kesh ! Marque leur station et finis-en. Je veux la voir brûler."
+msgstr "Kesh! Mark their station and finish it. I want to see it burn."
+
+#: Sim/Missions/EmberMission.cs
+msgid "Tu as tenu, et Kesh est tombée. Il ne me restait plus qu'à venir te féliciter."
+msgstr "You held, and Kesh has fallen. All that was left for me was to come and congratulate you."
+
+#: Sim/Missions/EmberMission.cs
+msgid "Tu as tenu. La flotte est à toi, et moi avec. Kesh est encore là : abats-la."
+msgstr "You held. The fleet is yours, and so am I. Kesh is still out there: take her down."
+
+#: Sim/Missions/EmberMission.cs
+msgid "Kesh ? Réponds ! Kesh ! Tu me paieras ça, Nairan."
+msgstr "Kesh? Answer me! Kesh! You will pay for this, Nairan."
+
+#: Sim/Missions/EmberMission.cs
+msgid "Lysandre tient toujours. Vorrak croyait nous surprendre, il vient de nous réveiller."
+msgstr "Lysander still stands. Vorrak thought he would catch us asleep. He just woke us up."
+
+#: Sim/Missions/EmberMission.cs
+msgid "Lysandre brûle. Le feu ne demande jamais la permission."
+msgstr "Lysander burns. Fire never asks for permission."
+
+#: Sim/Missions/EmberMission.cs
+msgid "Vague kla'ed en approche"
+msgstr "Kla'ed wave incoming"
+
+#: Sim/Missions/ForgeMission.cs
+msgid "Détruire la forge"
+msgstr "Destroy the forge"
+
+#: Sim/Missions/ForgeMission.cs
+msgid "Abattre Vorrak"
+msgstr "Take down Vorrak"
+
+#: Sim/Missions/ForgeMission.cs
+msgid "La forge est à l'autre bout du secteur. Prends des mines d'abord, la suite se paie."
+msgstr "The forge is at the far end of the sector. Take mines first, the rest has to be paid for."
+
+#: Sim/Missions/ForgeMission.cs
+msgid "Tu bâtis, petit commandant ? Bien. J'aime quand il y a quelque chose à casser."
+msgstr "Building, little commander? Good. I like it when there is something to break."
+
+#: Sim/Missions/ForgeMission.cs
+msgid "Karrag tient parole. Mes remparts prennent la route de la forge. Marche avec eux."
+msgstr "Karrag keeps his word. My ramparts are on the road to the forge. March with them."
+
+#: Sim/Missions/ForgeMission.cs
+msgid "Sirra Vane rejoint la bataille"
+msgstr "Sirra Vane joins the battle"
+
+#: Sim/Missions/ForgeMission.cs
+msgid "On commence sans moi ? La forge déborde de butin, et je déteste partager. Un peu."
+msgstr "Starting without me? That forge is bursting with loot, and I hate sharing. A little."
+
+#: Sim/Missions/ForgeMission.cs
+msgid "Assez ! Je sors. Que le plus dur des deux reste debout !"
+msgstr "Enough! I'm coming out. Let the tougher of us two stay standing!"
+
+#: Sim/Missions/ForgeMission.cs
+msgid "Vorrak est tombé. Sa forge ne tiendra pas longtemps sans lui."
+msgstr "Vorrak has fallen. His forge won't last long without him."
+
+#: Sim/Missions/ForgeMission.cs
+msgid "Ma forge... Il me reste mes canons, et ils sont chargés."
+msgstr "My forge... I still have my guns, and they are loaded."
+
+#: Sim/Missions/ForgeMission.cs
+msgid "La forge est froide. Quatre peuples ont vu ce que tu as fait ici, commandant. Repose-toi, tu l'as mérité."
+msgstr "The forge has gone cold. Four peoples saw what you did here, commander. Rest, you have earned it."
+
+#: Sim/Missions/ForgeMission.cs
+msgid "Ta base fera de bons lingots. Merci pour le métal, commandant."
+msgstr "Your base will make fine ingots. Thanks for the metal, commander."
+
+#: Sim/Missions/Missions.cs
+msgid "Opération Cendres"
+msgstr "Operation Ashes"
+
+#: Sim/Missions/Missions.cs
+msgid "La première braise"
+msgstr "The First Ember"
+
+#: Sim/Missions/Missions.cs
+msgid "Tenir la station de Lysandre"
+msgstr "Hold Lysander Station"
+
+#: Sim/Missions/Missions.cs
+msgid "Vorrak attaque Lysandre sans prévenir. Ta station est seule, et les renforts sont loin."
+msgstr "Vorrak attacks Lysander without warning. Your station is alone, and help is far away."
+
+#: Sim/Missions/Missions.cs
+msgid "Commandant, Lysandre ne répond plus sur les canaux civils. Les Kla'ed ont passé la frontière cette nuit."
+msgstr "Commander, Lysander has gone silent on the civilian channels. The Kla'ed crossed the border last night."
+
+#: Sim/Missions/Missions.cs
+msgid "Nairan ! Votre lumière m'a assez aveuglé. Je prends Lysandre, puis le reste."
+msgstr "Nairan! Your light has blinded me long enough. I'm taking Lysander, then all the rest."
+
+#: Sim/Missions/Missions.cs
+msgid "Je viens avec la flotte, mais il me faut du temps. Tiens la station jusque-là. Je compte sur toi."
+msgstr "I'm coming with the fleet, but I need time. Hold the station until then. I'm counting on you."
+
+#: Sim/Missions/Missions.cs
+msgid "La route des bâtisseurs"
+msgstr "The Builders' Road"
+
+#: Sim/Missions/Missions.cs
+msgid "Escorter les transporteurs orghast"
+msgstr "Escort the Orghast carriers"
+
+#: Sim/Missions/Missions.cs
+msgid "Dorn Karrag évacue les siens. Trois transporteurs doivent traverser un secteur tenu par Vorrak."
+msgstr "Dorn Karrag is evacuating his people. Three carriers must cross a sector held by Vorrak."
+
+#: Sim/Missions/Missions.cs
+msgid "Sauver les trois transporteurs (facultatif)"
+msgstr "Save all three carriers (optional)"
+
+#: Sim/Missions/Missions.cs
+msgid "Vorrak a brûlé nos carrières. Mon peuple tient dans trois coques. Elles sont lentes, comme nous."
+msgstr "Vorrak burned our quarries. My people fit in three hulls. They are slow, as we are."
+
+#: Sim/Missions/Missions.cs
+msgid "Les Orghast n'oublient ni une dette, ni un affront. Ouvre-leur la route."
+msgstr "The Orghast forget neither a debt nor an insult. Clear the road for them."
+
+#: Sim/Missions/Missions.cs
+msgid "Reste près des transporteurs. Sans escorte, ils s'arrêtent. Si tu tiens parole, la pierre s'en souviendra."
+msgstr "Stay close to the carriers. Without an escort, they stop. If you keep your word, stone will remember."
+
+#: Sim/Missions/Missions.cs
+msgid "Le prix de Sirra Vane"
+msgstr "Sirra Vane's Price"
+
+#: Sim/Missions/Missions.cs
+msgid "Détruire les docks de Vorrak"
+msgstr "Destroy Vorrak's docks"
+
+#: Sim/Missions/Missions.cs
+msgid "La flotte de Vorrak se répare dans trois docks cachés. Une corsaire vahri les garde, contre une belle somme."
+msgstr "Vorrak's fleet is repaired in three hidden docks. A Vahri corsair guards them, for a handsome sum."
+
+#: Sim/Missions/Missions.cs
+msgid "Trois docks réparent la flotte de Vorrak. Détruis-les, et il ne pourra plus remplacer ses pertes."
+msgstr "Three docks repair Vorrak's fleet. Destroy them, and he can no longer replace his losses."
+
+#: Sim/Missions/Missions.cs
+msgid "Oh, tu écoutes ce canal ? Parfait. Vorrak me paie pour les garder. Rien de personnel."
+msgstr "Oh, you're listening in on this channel? Perfect. Vorrak pays me to guard them. Nothing personal."
+
+#: Sim/Missions/Missions.cs
+msgid "Sirra Vane se bat pour l'argent, pas pour mourir. Secoue-la assez fort et elle changera d'avis."
+msgstr "Sirra Vane fights for money, not to die. Shake her hard enough and she will change her mind."
+
+#: Sim/Missions/Missions.cs
+msgid "La forge de Vorrak"
+msgstr "Vorrak's Forge"
+
+#: Sim/Missions/Missions.cs
+msgid "Détruire la forge et abattre Vorrak"
+msgstr "Destroy the forge and take down Vorrak"
+
+#: Sim/Missions/Missions.cs
+msgid "Vorrak s'est replié sur sa forge. Il est temps de finir cette guerre, avec ceux que tu as gagnés à ta cause."
+msgstr "Vorrak has fallen back to his forge. Time to end this war, with those you have won to your cause."
+
+#: Sim/Missions/Missions.cs
+msgid "Tu as tenu, tu as escorté, tu as acheté des traîtres. Viens donc voir ce que vaut un Kla'ed chez lui !"
+msgstr "You held, you escorted, you bought traitors. Now come and see what a Kla'ed is worth at home!"
+
+#: Sim/Missions/Missions.cs
+msgid "Les Orghast paient leurs dettes. Nos remparts marchent avec toi."
+msgstr "The Orghast pay their debts. Our ramparts march with you."
+
+#: Sim/Missions/Missions.cs
+msgid "Installe ta base, commandant, et prends ton temps. Je me bats sous tes ordres."
+msgstr "Set up your base, commander, and take your time. I fight under your orders."
+
+#: Sim/Profile.cs
+msgid "Finir toutes les missions."
+msgstr "Complete every mission."
+
+#: Sim/Profile.cs
+msgid "Trempé au feu"
+msgstr "Tempered by Fire"
+
+#: Sim/Profile.cs
+msgid "Finir toutes les missions en difficile."
+msgstr "Complete every mission on hard."
+
+#: Game/scripts/Ui/Menu.Missions.cs
+msgid "Pas encore gagnée"
+msgstr "Not won yet"

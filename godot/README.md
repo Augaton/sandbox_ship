@@ -35,7 +35,7 @@ dotnet test godot/SandboxShip.slnx          # tests de la simulation, sans Godot
 manquant, le bouton « Build » (marteau, en haut à droite) le compile.
 
 Options pour vérifier un écran sans passer par le menu, après `--` :
-`--start=menu|battle|sandbox|campaign|gallery|jumps|levels|levels5|tutorial|campaign-tutorial` (`gallery` : chaque classe de vaisseau et chaque
+`--start=menu|battle|sandbox|campaign|gallery|jumps|levels|levels5|tutorial|campaign-tutorial|mission` (`mission` : une mission scénarisée, `--mission=braise|convoi|prime|forge`, `--level=easy|normal|hard` ; `gallery` : chaque classe de vaisseau et chaque
 niveau de plateforme, en pause ; `levels` : la station niveau 3, sa doctrine à choisir et son niveau 4 en chantier, chaque bâtiment à chacun
 de ses niveaux et un de chaque en construction, une plateforme qui monte et une sélection de bâtiments (amélioration groupée) ; `levels5` : la citadelle en forteresse, bouclier de siège levé ;
 `jumps` : des vaisseaux de la réserve en hyperespace à chaque stade,

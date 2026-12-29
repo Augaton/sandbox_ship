@@ -22,6 +22,8 @@ The screenshots show the game in French; it plays in English too (Options, Langu
 - **Galactic campaign**: planets linked by lanes, on a small, medium or large galaxy. Income,
   stations, mines and platforms, research in tiers, fleets intercepting each other on the
   lanes. Each encounter is commanded as a battle or resolves on its own.
+- **Missions**: four battles that tell one story, "Operation Ashes". The warlords talk to you
+  before and during the fight. Three difficulties.
 - **Diplomacy**: a screen of its own with the relations of every side. Truces, alliances,
   trade, shared vision, joint wars, tributes, ultimatums and bundled offers. Before each offer,
   the answer the AI would give; its trust explained, a reputation everyone sees, the history of
