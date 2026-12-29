@@ -139,7 +139,7 @@ public static partial class Sfx
     /// replaced (the RMS of its loudest 100 ms, as the workshop matched them), so that the mix
     /// stays as it was tuned. The interface and the notices come within 1 to 3 LU of the menu's
     /// music (-26 LUFS) at the default volumes, a big battle at the music's loudness; measured
-    /// with tools/loudness.py on --sfx-dump and --music-dump.
+    /// with tools/loudness.py on --sfx-dump.
     /// </summary>
     static readonly Dictionary<Sound, double> Level = new()
     {
@@ -496,7 +496,7 @@ public static partial class Sfx
         System.IO.Directory.CreateDirectory(dir);
         // The mixing rules on values, and the music's curves (transitions, layers on the bar, the step back).
         SfxMix.Check();
-        Music.CheckTransitions();
+        MusicMix.Check();
         if (System.Environment.GetEnvironmentVariable("SFX_LISTEN") == "1")
         {
             Listen(dir);
@@ -539,19 +539,11 @@ public static partial class Sfx
             var start = (int)(at * Rate);
             for (var i = 0; i < sound.Length && start + i < scene.Length; i++) scene[start + i] += (float)(sfxVolume * sound[i]);
         }
-        // The battle's music at its height: the three layers of the first battle piece, 22 s of it, at the music's level.
-        var stems = Music.Render().Take(4).Where(s => s.Layer >= 0).ToArray();
-        var music = new float[22 * Rate];
-        foreach (var stem in stems)
-        {
-            for (var i = 0; i < music.Length; i++)
-            {
-                var (pos, k) = (i / 2, i % 2);
-                float Sample(int frame) => (short)(stem.Wav[MusicTrack.HeaderSize + frame * 4] | stem.Wav[MusicTrack.HeaderSize + frame * 4 + 1] << 8) / 32768f
-                    + (short)(stem.Wav[MusicTrack.HeaderSize + frame * 4 + 2] | stem.Wav[MusicTrack.HeaderSize + frame * 4 + 3] << 8) / 32768f;
-                music[i] += 0.5f * (k == 0 ? Sample(pos) : 0.5f * (Sample(pos) + Sample(pos + 1)));
-            }
-        }
+        var fight = MusicLibrary.Of(MusicMood.Fight)[0];
+        var playback = GD.Load<AudioStream>(fight.Path).InstantiatePlayback();
+        playback.Start(20);
+        var gain = fight.Gain(MusicLibrary.Target(MusicMood.Fight));
+        var music = playback.MixAudio(1, 22 * Rate).Select(v => (float)(0.5 * gain * (v.X + v.Y))).ToArray();
         foreach (var rules in new[] { false, true })
         {
             var folder = System.IO.Path.Combine(dir, rules ? "apres" : "avant");

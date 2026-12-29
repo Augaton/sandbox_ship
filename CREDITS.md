@@ -29,8 +29,21 @@ rendu avec Blender par `godot/tools/envoys` ; le détail est dans `godot/Game/as
 | Enregistrements des armes de chaque race | Auteurs d'OpenGameArt et de Freesound (FSD50K) | CC0 | <https://opengameart.org>, <https://zenodo.org/records/4060432> |
 
 Les fichiers de `godot/Game/assets/sounds` sont convertis en WAV mono ; le détail est dans
-`godot/Game/assets/credits/LICENSE-kenney.txt` et `LICENSE-sounds-cc0.txt`. Le reste des bruitages et la musique sont
-synthétisés par le jeu.
+`godot/Game/assets/credits/LICENSE-kenney.txt` et `LICENSE-sounds-cc0.txt`. Le reste des bruitages est
+synthétisé par le jeu.
+
+## Musiques
+
+| Morceaux | Auteur | Licence | Lien |
+|---|---|---|---|
+| Orbital Colossus, Imminent Threat, Blackmoor Tides | Matthew Pablo | CC BY 3.0 | <http://www.matthewpablo.com> |
+| Rise of Spirit, Heart of Machine | Alexandr Zhelanov | CC BY 3.0 | <https://soundcloud.com/alexandr-zhelanov> |
+| Through Space, Nebula, A New Journey, Orbital Elevator, Enemy Unknown | Maxstack | CC BY-SA 3.0 | <https://opengameart.org/users/maxstack> |
+| Dark City | Muncheybobo | CC BY 3.0 | <https://opengameart.org/users/muncheybobo> |
+| Landing Sinister (extrait) | Nikola Whallon | CC BY 3.0 | <https://naev.org> |
+
+Les fichiers sont dans `godot/Game/assets/music` ; provenance et modifications dans
+`godot/Game/assets/credits/LICENSE-music.txt`.
 
 ## Polices
 

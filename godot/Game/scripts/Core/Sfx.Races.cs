@@ -68,13 +68,24 @@ public static partial class Sfx
     static Recipe? RecipeOf(Sound sound, Faction race, int take) =>
         sound switch { Sound.ArmCharge => Charge(race), Sound.ArmStrike => Strikes(race), _ => Shot(sound, race, take) };
 
+    const int WavHeader = 44;
+
     static AudioStreamWav Packed(byte[] stereo)
     {
-        var wav = new byte[MusicTrack.HeaderSize + stereo.Length];
-        MusicTrack.Header(wav, stereo.Length / 4);
+        var wav = new byte[WavHeader + stereo.Length];
+        "RIFF"u8.CopyTo(wav);
+        BitConverter.TryWriteBytes(wav.AsSpan(4), 36 + stereo.Length);
+        "WAVEfmt "u8.CopyTo(wav.AsSpan(8));
+        BitConverter.TryWriteBytes(wav.AsSpan(16), 16);
+        BitConverter.TryWriteBytes(wav.AsSpan(20), (short)1);
+        BitConverter.TryWriteBytes(wav.AsSpan(22), (short)2);
         BitConverter.TryWriteBytes(wav.AsSpan(24), Rate);
         BitConverter.TryWriteBytes(wav.AsSpan(28), Rate * 4);
-        stereo.CopyTo(wav, MusicTrack.HeaderSize);
+        BitConverter.TryWriteBytes(wav.AsSpan(32), (short)4);
+        BitConverter.TryWriteBytes(wav.AsSpan(34), (short)16);
+        "data"u8.CopyTo(wav.AsSpan(36));
+        BitConverter.TryWriteBytes(wav.AsSpan(40), stereo.Length);
+        stereo.CopyTo(wav, WavHeader);
         return AudioStreamWav.LoadFromBuffer(wav, new Godot.Collections.Dictionary { ["compress/mode"] = 2, ["edit/loop_mode"] = 1 });
     }
 

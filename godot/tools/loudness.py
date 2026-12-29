@@ -2,23 +2,23 @@
 
 Loudness is ITU-R BS.1770's (K-weighted, in LUFS): a piece of music over its whole length
 (gated), an effect over its loudest 100 ms (the ear's integration for a short sound), centered
-as the interface plays it. Needs numpy and scipy.
+as the interface plays it. The music is read from Game/assets/music. Needs numpy, scipy and ffmpeg.
 
   godot --headless --path godot/Game --audio-driver Dummy -- --sfx-dump=DIR/sfx
-  godot --headless --path godot/Game --audio-driver Dummy -- --music-dump=DIR/music
   python3 -I godot/tools/loudness.py DIR
   python3 -I godot/tools/loudness.py --record FILE.wav    (a --music-record run, every 3 s)
 """
 import glob
 import os
+import subprocess
 import sys
 
 import numpy as np
 from scipy.io import wavfile
 from scipy.signal import lfilter
 
-# The options' default volumes (Settings.Volume, Settings.MusicVolume x Music.Level).
-EFFECTS, MUSIC = 0.5, 0.5 * 0.6
+# The options' default volume (Settings.Volume).
+EFFECTS = 0.5
 
 
 def kweight(x, fs):
@@ -72,20 +72,11 @@ def peak(x):
 
 
 def mix(root):
-    pieces = {os.path.basename(p)[:-4]: load(p) for p in sorted(glob.glob(f"{root}/music/*.wav"))}
-    print("Music: integrated LUFS, loudest 3 s, peak dBFS")
-    for name, (fs, x) in pieces.items():
-        if name.endswith(("-motion", "-fury")):
-            continue
-        rows = [(name, x)]
-        if name.endswith("-calm"):
-            # A battle's layers, as they come in with the fighting.
-            base = name[:-5]
-            rows.append((f"{base} +motion", x + pieces[f"{base}-motion"][1]))
-            rows.append((f"{base} +fury", rows[-1][1] + pieces[f"{base}-fury"][1]))
-        for label, y in rows:
-            y = y * MUSIC
-            print(f"  {label:16s} {integrated(fs, y):6.1f} {loudest(fs, y, 3):6.1f} {peak(y):6.1f}")
+    print("Music files: integrated LUFS (the figures of MusicLibrary), loudest 3 s, peak dBFS")
+    for p in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../Game/assets/music/*.ogg"))):
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", p, "-f", "f32le", "-ac", "2", "-ar", "44100", "-"], capture_output=True, check=True).stdout
+        x = np.frombuffer(raw, np.float32).astype(np.float64).reshape(-1, 2)
+        print(f"  {os.path.basename(p)[:-4]:16s} {integrated(44100, x):6.1f} {loudest(44100, x, 3):6.1f} {peak(x):6.1f}")
     print("Effects, centered: loudest 100 ms LUFS, peak dBFS, length")
     for p in sorted(glob.glob(f"{root}/sfx/*.wav")):
         fs, x = load(p)

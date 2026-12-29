@@ -47,7 +47,7 @@ public sealed record MenuChoice
 /// command line: --start=menu|battle|sandbox|campaign|gallery (every ship class and platform level, paused)|raid (a battle centered on the colossus)|stress|jumps (ships of the reserve in hyperspace at each stage, one coming out, one being called in)
 /// (three large fleets in a fight, one step a frame, frame times logged before a --shot run quits), --skip=SECONDS (battle or galaxy played
 /// ahead, the player's side on the AI too), --zoom=Z, --shot=FILE.png and --frames=N (capture, then quit),
-/// --intro (the opening, which a capture or a start into a screen skips), --music-dump=DIR (the music as WAV files, then quit),
+/// --intro (the opening, which a capture or a start into a screen skips),
 /// --lang=fr|en (the language, whatever the options say) and --lang-report=FILE (each text shown without English, written there once),
 /// --music-record=FILE.wav (the game's mixed sound saved as it quits; with --audio-driver Dummy before --, nothing is heard),
 /// --sfx-dump=DIR (every sound effect as a WAV file, then quit), --colors=standard|adapted (the sides' colors, whatever the
@@ -164,8 +164,8 @@ public static class Dev
     public static bool Escape;
     /// <summary>--profile=FILE: the profile (achievements, statistics) read and written there; a capture then counts too.</summary>
     public static string? Profile;
-    /// <summary>--music-dump=DIR: the music as WAV files there, then quit. --music-record=FILE.wav: the game's sound saved as it quits (music on in a capture).</summary>
-    public static string? MusicDump, MusicRecord;
+    /// <summary>--music-record=FILE.wav: the game's sound saved as it quits (music on in a capture).</summary>
+    public static string? MusicRecord;
     /// <summary>--sfx-dump=DIR: the sound effects as WAV files there, then quit. --update-url=URL: where to look for a newer version.</summary>
     public static string? SfxDump, UpdateUrl;
     /// <summary>--colors=standard|adapted: the sides' colors for this run, the options left as they are.</summary>
@@ -248,7 +248,6 @@ public static class Dev
                 case "--bombard": Bombard = value == "aim" ? value : "fire"; break;
                 case "--lang": Lang = value; break;
                 case "--lang-report": LangReport = value; break;
-                case "--music-dump": MusicDump = value; break;
                 case "--sfx-dump": SfxDump = value; break;
                 case "--update-url": UpdateUrl = value; break;
                 case "--colors": Colors = Enum.Parse<SideColors>(value, true); break;
