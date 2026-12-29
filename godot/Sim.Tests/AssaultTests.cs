@@ -22,18 +22,20 @@ public class AssaultTests
     static double FleetValue(World w, Side side) =>
         w.Entities.Where(e => e.Side == side && e.Kind == EntityKind.Ship && !e.Launched).Sum(e => Ships.UnitValue(e.Cls));
 
-    [Fact]
-    public void A_race_with_cheaper_ships_starts_with_half_its_discount_in_credits()
+    [Theory]
+    [InlineData(Faction.Klaed, 0)]
+    [InlineData(Faction.Nairan, 2000)]
+    [InlineData(Faction.Nautolan, 3500)]
+    [InlineData(Faction.Mekhane, 2500)]
+    public void Races_weaker_in_an_assault_start_with_more_credits_on_either_side(Faction race, double more)
     {
-        double Credits(Faction attacker) => Scenario.CreateSkirmish(new SkirmishOptions
+        double Credits(Faction r, int team) => Scenario.CreateSkirmish(new SkirmishOptions
         {
             Mode = BattleMode.Assault, AssaultMinutes = 15, Seed = 5,
-            Slots = [new(Faction.Klaed, Faction.Klaed, Sim.Assault.Defenders), new(Fourth, attacker, Sim.Assault.Attackers)],
+            Slots = [new(Fourth, r, team), new(Faction.Klaed, Faction.Klaed, 3 - team)],
         }).Factions[Fourth].Credits;
-        var list = 8 * Ships.Defs[ShipClass.Frigate].Cost + 4 * Ships.Defs[ShipClass.Torpedo].Cost + 4 * Ships.Defs[ShipClass.Bomber].Cost
-            + 2 * Ships.Defs[ShipClass.Support].Cost + 4 * Ships.Defs[ShipClass.Battlecruiser].Cost;
-        Assert.Equal(Credits(Faction.Klaed), Credits(Faction.Nairan));
-        Assert.InRange(Credits(Faction.Nautolan) - Credits(Faction.Klaed), list * 0.049, list * 0.051);
+        foreach (var team in new[] { Sim.Assault.Defenders, Sim.Assault.Attackers })
+            Assert.Equal(more, Credits(race, team) - Credits(Faction.Klaed, team));
     }
 
     [Fact]

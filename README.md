@@ -40,7 +40,7 @@ seul contre l'IA ou jusqu'à six joueurs en réseau, par équipes.
   - Kla'ed (armes +17 %) : Éperonneur ; Nairan (boucliers +50 %) : Croiseur furtif et Brouilleur ;
     Nautolan (coques qui se régénèrent) : Rempart ;
   - Orghast (coques +24 %, plus lents) : le bâtiment Mur-rempart ; Vahri (plus rapides, primes +60 %) :
-    Intercepteur ; Aelith (portée +15 %, dégâts +8 %) : le bâtiment Aiguille de cristal ; Xyrr (vaisseaux
+    Intercepteur ; Aelith (portée +12 %, dégâts et coques +5 %) : le bâtiment Aiguille de cristal ; Xyrr (vaisseaux
     plus vite construits et moins chers) : Couveuse ; Mékhane (capacités rechargées plus vite,
     boucliers +30 %) : le bâtiment Relais.
   - Titan, Léviathan et Colosse portent l'atout de leur race, chacune à sa place sur la coque, puissant, lent à recharger et

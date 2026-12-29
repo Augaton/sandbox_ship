@@ -13350,8 +13350,8 @@ msgid "Course"
 msgstr "Privateering"
 
 #: Sim/Data/Units.cs
-msgid "Vaisseaux 15 % plus rapides, dégâts +4 %, primes de destruction +60 %. Vaisseau exclusif : Intercepteur"
-msgstr "Ships 15 % faster, damage +4 %, bounties for kills +60 %. Exclusive ship: Interceptor"
+msgid "Vaisseaux 15 % plus rapides, dégâts +6 %, primes de destruction +60 %. Vaisseau exclusif : Intercepteur"
+msgstr "Ships 15 % faster, damage +6 %, bounties for kills +60 %. Exclusive ship: Interceptor"
 
 #: Sim/Data/Units.cs
 msgid "Aelith"
@@ -13362,16 +13362,16 @@ msgid "Cristal"
 msgstr "Crystal"
 
 #: Sim/Data/Units.cs
-msgid "Portée des armes +15 %, dégâts +8 %. Bâtiment exclusif : Aiguille de cristal"
-msgstr "Weapon range +15 %, damage +8 %. Exclusive building: Crystal spire"
+msgid "Portée des armes +12 %, dégâts +5 %, coques +5 %. Bâtiment exclusif : Aiguille de cristal"
+msgstr "Weapon range +12 %, damage +5 %, hulls +5 %. Exclusive building: Crystal spire"
 
 #: Sim/Data/Units.cs
 msgid "Xyrr"
 msgstr "Xyrr"
 
 #: Sim/Data/Units.cs
-msgid "Vaisseaux construits 30 % plus vite et 12 % moins chers, dégâts +7 %, coques −2 %. Vaisseau exclusif : Couveuse"
-msgstr "Ships built 30 % faster and 12 % cheaper, damage +7 %, hulls −2 %. Exclusive ship: Broodship"
+msgid "Vaisseaux construits 30 % plus vite et 8 % moins chers, dégâts +7 %. Vaisseau exclusif : Couveuse"
+msgstr "Ships built 30 % faster and 8 % cheaper, damage +7 %. Exclusive ship: Broodship"
 
 #: Sim/Data/Units.cs
 msgid "Mékhane"

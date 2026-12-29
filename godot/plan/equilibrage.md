@@ -540,3 +540,20 @@ Prix, puissances, traits de race et modes, réglés sur des mesures entre IA. En
   - **À surveiller.** Zones : pas mieux qu'avant, Nairan et Nautolan devant, Aelith et Xyrr derrière. Assaut : Aelith fortes, attaque favorisée. Campagne : Nautolan.
   - Performances inchangées : 1,6 à 1,9 ms par pas avant, 1,5 à 1,6 après, dans la bataille de mesure (environ 1 600 entités). Protocole inchangé. Les rediffusions d'avant divergent.
   - Pas mesuré : Survie, Convoi, Attrition, campagne à trois ou plus, partie contre un joueur.
+- Zones, Assaut et campagne resserrés (2026-12-29, même branche). Les valeurs ci-dessous remplacent celles de l'entrée d'avant.
+  - **Cause en Zones.** L'As est le seul héros assez tôt sur la carte : sans le sien, les Nairan passent de 62 à 50 % (224 parties). Leurs vaisseaux exclusifs n'y changent rien.
+  - **Réglage.** As nairan dégâts ×5 → ×4 ; Aelith portée +12 %, dégâts +5 %, coques +5 %, amirale bouclier ×1,4 ; Vahri dégâts +6 % ; Xyrr prix −8 %, coques normales, Couveuse 1 700, As à 1 400 ; l'IA de campagne prend deux fois moins de Couveuses.
+  - **Assaut.** Crédits de départ en plus, des deux côtés (`Assault.Aid`) : Nautolan 3 500, Mékhane 2 500, Nairan 2 000, Vahri 1 500, Orghast 500. Ils remplacent la part de remise. Défense : 59 % de victoires.
+  - **Mesures**, graines neuves, victoires en % :
+
+    | Mode | Graines | Parties | Kla'ed | Nairan | Nautolan | Orghast | Vahri | Aelith | Xyrr | Mékhane |
+    | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+    | Zones | 60001 à 60015 | 840 | 48 | 56 | 57 | 47 | 46 | 47 | 54 | 45 |
+    | Assaut | 60001 à 60012 | 672 | 49 | 53 | 49 | 52 | 51 | 47 | 49 | 50 |
+    | Campagne | 901 à 912 | 672 | 48 | 43 | 57 | 51 | 42 | 49 | 58 | 52 |
+    | Escarmouche | 60001 à 60010 | 560 | 49 | 49 | 39 | 45 | 64 | 45 | 58 | 51 |
+    | Régicide | 60001 à 60006 | 336 | 51 | 33 | 51 | 52 | 60 | 58 | 39 | 55 |
+
+    Bruit : 4 points, 5,5 en Régicide. Vahri en escarmouche : 48 % sur 112 parties d'autres graines, avec des primes à +30 %.
+  - **Écartés.** As nairan nettement plus faible partout (hors Zones, 51 → 37 % en escarmouche) ; balises qui coupent la recharge des boucliers (3 points seulement) ; camouflage levé de plus loin (aucun effet) ; amiral nairan plus solide en Régicide (36 → 40 %, dans le bruit).
+  - **À surveiller.** Nairan en Régicide (33 à 36 %), Vahri et Nautolan en escarmouche.

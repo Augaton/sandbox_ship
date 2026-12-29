@@ -43,7 +43,7 @@ public class FixtureTests
     /// +17 % damage and −10 % shields instead of +10 % and −15 %; the Nairan, no hull malus instead of −5 %; the Nautolan, 0.7 % of hull a second instead of 1 %.
     /// </summary>
     static readonly HashSet<Faction> Retuned = [Faction.Klaed, Faction.Nairan, Faction.Nautolan];
-    static readonly HashSet<string> RetunedHeroes = ["nairan-admiral", "nautolan-admiral"];
+    static readonly HashSet<string> RetunedHeroes = ["nairan-admiral", "nautolan-admiral", "nairan-ace"];
     /// <summary>Techs of this version only; the web's go further here, their first three levels unchanged.</summary>
     static readonly HashSet<TechId> NewTechs = [TechId.Logistics, TechId.Repair, TechId.Fortification, TechId.Energy];
     static IEnumerable<BuildableType> WebBuildables => Buildables.All.Where(b => b is not (BuildableType.Lab or BuildableType.StarLance) && Buildables.Defs[b].Race is null);
