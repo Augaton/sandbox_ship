@@ -824,6 +824,7 @@ public partial class Menu : Node
     /// <summary>What a battle save holds, short enough for the home column: past two sides, how many rather than who.</summary>
     static string BattleWhat(BattleSaveInfo i)
     {
+        if (Missions.Find(i.Mission) is { } mission) return $"{mission.Name}, {Worlds.Difficulties[i.Options.Difficulty].Name}";
         var slots = i.Options.Slots;
         if (slots.Count <= 2) return ReplayStore.Title(i.Options, i.Sandbox);
         var mode = ReplayStore.Mode(i.Options, i.Sandbox);
@@ -887,7 +888,7 @@ public partial class Menu : Node
         var campaigns = SaveSlots.List(Campaign.GalaxyScreen.SaveDir).Select(s => new SaveEntry($"campaign:{s.Id}", "Campagne",
             s.IsAuto ? "Sauvegarde automatique" : string.IsNullOrWhiteSpace(s.Info.Name) ? "Sauvegarde" : s.Info.Name.Trim(),
             $"{Factions.Defs[s.Info.Race].Name}, {s.Info.Planets} planète{(s.Info.Planets > 1 ? "s" : "")}, {When(s.Info.SavedAt)}", s.Info.SavedAt, s.Path, s, null));
-        var battles = BattleStore.List().Select(b => new SaveEntry($"battle:{b.Id}", "Bataille",
+        var battles = BattleStore.List().Select(b => new SaveEntry($"battle:{b.Id}", b.Info?.Mission is null ? "Bataille" : "Mission",
             b.Info is null ? $"{b.Id}{BattleSaves.Extension}" : BattleStore.Title(b),
             b.Info is { } i ? BattleLine(i) : b.Problem ?? BattleSaves.Unreadable, b.SavedAt, b.Path, null, b));
         return [.. campaigns.Concat(battles).OrderByDescending(e => e.SavedAt)];
@@ -896,8 +897,9 @@ public partial class Menu : Node
     /// <summary>A battle save's line in the list, in the manner of a campaign's: the player's race, the time played, when.</summary>
     static string BattleLine(BattleSaveInfo i)
     {
-        var race = BattleRace(i);
         var clock = ReplayStore.Clock(i.Seconds);
+        if (Missions.Find(i.Mission) is { } mission) return $"{mission.Name}, {clock} de jeu, {When(i.SavedAt)}";
+        var race = BattleRace(i);
         return race is { } r ? $"{Factions.Defs[r].Name}, {clock} de jeu, {When(i.SavedAt)}" : $"{clock} de jeu, {When(i.SavedAt)}";
     }
 
@@ -997,8 +999,16 @@ public partial class Menu : Node
         else if (e.Battle is { Info: { } i })
         {
             if (BattleRace(i) is { } r) facts.Add(("Race", Factions.Defs[r].Name, Palette.Hex(Factions.Defs[r].Color)));
-            facts.Add(("Partie", ReplayStore.Title(i.Options, i.Sandbox), null));
-            facts.Add(("Carte", $"carte {Scenario.MapSizes[i.Options.Size].Name.ToLowerInvariant()}", null));
+            if (Missions.Find(i.Mission) is { } mission)
+            {
+                facts.Add(("Mission", mission.Name, null));
+                facts.Add(("Difficulté", Worlds.Difficulties[i.Options.Difficulty].Name, null));
+            }
+            else
+            {
+                facts.Add(("Partie", ReplayStore.Title(i.Options, i.Sandbox), null));
+                facts.Add(("Carte", $"carte {Scenario.MapSizes[i.Options.Size].Name.ToLowerInvariant()}", null));
+            }
             facts.Add(("Durée", ReplayStore.Clock(i.Seconds), null));
             if (i.Version != Version) facts.Add(("Version", i.Version, Palette.Muted));
             facts.Add(("Sauvegardée", When(i.SavedAt), null));
@@ -1025,6 +1035,7 @@ public partial class Menu : Node
         try
         {
             if (e.Campaign is not null) map = GalaxySave.Load(e.Path);
+            else if (e.Battle is { Info: { Mission: { } id } told }) map = (told.Options, Missions.Find(id)!.Create(told.Options.Difficulty).World);
             else if (e.Battle is { Info: { } i } && (i.Options.Mode == BattleMode.Standard || Scenario.Check(i.Options).Ok))
             {
                 map = (i.Options, Scenario.CreateSkirmish(i.Options));

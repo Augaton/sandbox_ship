@@ -56,6 +56,11 @@ public static class Missions
 
     public static MissionDef? Find(string? id) => All.FirstOrDefault(m => m.Id == id);
 
+    public static SkirmishOptions OptionsOf(MissionRun run) => new()
+    {
+        Seed = run.World.Seed, Difficulty = run.Difficulty, Slots = [.. run.World.Factions.Values.Select(f => new Slot(f.Id, f.Race, f.Team))],
+    };
+
     public static int IndexOf(string id)
     {
         for (var i = 0; i < All.Count; i++) if (All[i].Id == id) return i;

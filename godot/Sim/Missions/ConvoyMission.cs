@@ -11,20 +11,22 @@ public sealed class ConvoyMission : MissionRun
     const double Armor = 2.6, Crawl = 0.75, Jam = 8, Limp = 0.6;
 
     static readonly Side Orghast = Faction.Orghast;
-    readonly Point exit;
     readonly List<int> convoy = [];
     readonly MissionGoal bring, all;
     readonly Dictionary<int, (double X, double Y, double Time)> seen = [];
     int saved, waiting, side = 1;
 
+    public override string Id => "convoi";
+
+    Point Exit => new(World.Width - 450, World.Height / 2);
+
     public ConvoyMission(Difficulty difficulty) : base(new MapSizeDef(7600, 3000, ""), 73, difficulty, Faction.Nairan, Faction.Klaed)
     {
         var middle = World.Height / 2;
-        exit = new Point(World.Width - 450, middle);
         Join(Faction.Nairan, 1);
         Join(Faction.Klaed, 2);
         Join(Faction.Orghast, 1);
-        Scenario.ScatterFields(World, 9, [new Point(500, middle), new Point(2200, middle), new Point(4000, middle), new Point(5800, middle), exit], 420);
+        Scenario.ScatterFields(World, 9, [new Point(500, middle), new Point(2200, middle), new Point(4000, middle), new Point(5800, middle), Exit], 420);
         for (var i = 0; i < 3; i++)
         {
             var ship = SpawnShip(World, Orghast, Carrier, 520, middle + (i - 1) * 330);
@@ -43,8 +45,13 @@ public sealed class ConvoyMission : MissionRun
 
         bring = Goal("Mener au moins deux transporteurs au point de saut", total: Needed);
         all = Goal("Sauver les trois transporteurs", optional: true);
-        Mark = new MissionMark(exit.X, exit.Y, Arrive);
+        Mark = new MissionMark(Exit.X, Exit.Y, Arrive);
+        Begin();
+    }
 
+    protected override void Plot()
+    {
+        var middle = World.Height / 2;
         At(2, () => Say(Warlord.Karrag, "Nous avançons. Tes vaisseaux devant, nos coques derrière."));
         When(() => Lead > 1500, () =>
         {
@@ -92,7 +99,7 @@ public sealed class ConvoyMission : MissionRun
     {
         get
         {
-            var x = saved > 0 ? exit.X : 0;
+            var x = saved > 0 ? Exit.X : 0;
             foreach (var id in convoy) if (World.Entities.Get(id) is { } e) x = Math.Max(x, e.X);
             return x;
         }
@@ -129,7 +136,7 @@ public sealed class ConvoyMission : MissionRun
                 convoy.RemoveAt(i);
                 continue;
             }
-            if (Hypot(ship.X - exit.X, ship.Y - exit.Y) <= Arrive)
+            if (Hypot(ship.X - Exit.X, ship.Y - Exit.Y) <= Arrive)
             {
                 foreach (var part in ChildrenOf(World, ship.Id)) World.Entities.Remove(part.Id);
                 World.Entities.Remove(ship.Id);
@@ -151,9 +158,9 @@ public sealed class ConvoyMission : MissionRun
                 if (ship.Order is not null) Movement.IssueStop(World, [ship.Id]);
                 if (!guarded && !held && ++waiting == 80) Say(Warlord.Karrag, "Nos coques attendent ton escorte, commandant. Reviens près de nous.", Mien.Doubt);
             }
-            else if (ship.Order is null) Go(ship, exit.X, exit.Y);
-            else if (Hypot(ship.X - seen[ship.Id].X, ship.Y - seen[ship.Id].Y) > 20) seen[ship.Id] = (ship.X, ship.Y, World.Time);
-            else if (World.Time - seen[ship.Id].Time > Jam)
+            else if (ship.Order is null) Go(ship, Exit.X, Exit.Y);
+            else if (!seen.TryGetValue(ship.Id, out var last) || Hypot(ship.X - last.X, ship.Y - last.Y) > 20) seen[ship.Id] = (ship.X, ship.Y, World.Time);
+            else if (World.Time - last.Time > Jam)
             {
                 side = -side;
                 Go(ship, ship.X + 250, Math.Clamp(ship.Y + side * 450, 300, World.Height - 300));

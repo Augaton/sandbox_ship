@@ -93,8 +93,8 @@ public partial class BattleScreen : Node
             Replay = new ReplayPlayer(recorded);
             World = Replay.World;
         }
-        else if (o.Mission is { } mission) World = mission.Create(o.Difficulty).World;
         else if (o.Resume is { } saved) World = saved.World;
+        else if (o.Mission is { } mission) World = mission.Create(o.Difficulty).World;
         else World = o.Net?.World ?? o.Campaign?.World ?? (Dev.Start == "stress" ? StressScene(o) : Scenario.CreateSkirmish(new SkirmishOptions
         {
             // In the sandbox, nobody plays by itself: the others only do what the player spawns.
@@ -106,7 +106,7 @@ public partial class BattleScreen : Node
         // The sandbox's tools are open in a game played alone, outside the campaign; a replay and a save have them as recorded.
         if (o.Replay is null && o.Resume is null) World.SandboxTools = o.Campaign is null && !o.Demo && o.Net is null && !o.Tutorial && o.Mission is null;
         // A battle of a lobby played alone can be saved: it has an id of its own, for its saves and the profile.
-        if (o.Replay is null && !o.Tutorial && o.Campaign is null && !o.Demo && o.Net is null && World.Origin is not null && o.BattleId is null)
+        if (o.Replay is null && !o.Tutorial && o.Campaign is null && !o.Demo && o.Net is null && (World.Origin is not null || World.Script is not null) && o.BattleId is null)
             Opts = o = o with { BattleId = BattleSaves.NewBattleId() };
         Sink = o.Net?.Sink ?? (o.Replay is not null ? new LocalSink<Command>(_ => Watching) : new LocalSink<Command>(c =>
         {
@@ -251,7 +251,7 @@ public partial class BattleScreen : Node
 
     /// <summary>What the save dialog offers to call it: "Escarmouche, Kla'ed, 23 min, 19/11/2026 14:05".</summary>
     public string DefaultSaveName() =>
-        BattleSaves.DefaultName(Lang.T(ReplayStore.Mode(World.Origin!, Opts.Mode == GameMode.Sandbox)), World.Factions[Opts.Player].Race, World.Time, DateTimeOffset.Now);
+        BattleSaves.DefaultName(Lang.T(Opts.Mission?.Name ?? ReplayStore.Mode(World.Origin!, Opts.Mode == GameMode.Sandbox)), World.Factions[Opts.Player].Race, World.Time, DateTimeOffset.Now);
 
     /// <summary>Saves the battle under the player's name for it (the Escape menu's "Sauvegarder"); false when it cannot be.</summary>
     public bool SaveAs(string name)
