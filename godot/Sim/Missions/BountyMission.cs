@@ -11,11 +11,12 @@ public sealed class BountyMission : MissionRun
     static readonly Side Vahri = Faction.Vahri;
     static readonly HeroId Sirra = Missions.HeroOf(Warlord.Sirra);
     readonly List<int> docks = [];
-    readonly List<Entity> guards = [];
     readonly MissionGoal raze;
     MissionGoal? bend;
     bool turned;
     int corsair;
+
+    public override string Id => "prime";
 
     public BountyMission(Difficulty difficulty) : base(Scenario.MapSizes[MapSize.Medium], 97, difficulty, Faction.Nairan, Faction.Klaed)
     {
@@ -31,12 +32,16 @@ public sealed class BountyMission : MissionRun
             var away = Math.Atan2(middle - at.Y, 600 - at.X);
             foreach (var turn in new[] { -0.7, 0.7 })
                 SpawnStructure(World, Foe, BuildableType.Platform, at.X + Math.Cos(away + turn) * 260, at.Y + Math.Sin(away + turn) * 260);
-            guards.AddRange(Spawn(Foe, at.X + Math.Cos(away) * 420, at.Y + Math.Sin(away) * 420, away, (Battlecruiser, at == sites[2] ? 2 : 1), (Frigate, Some(2)), (Torpedo, Some(1))));
+            Spawn(Foe, at.X + Math.Cos(away) * 420, at.Y + Math.Sin(away) * 420, away, (Battlecruiser, at == sites[2] ? 2 : 1), (Frigate, Some(2)), (Torpedo, Some(1)));
         }
         Spawn(Player, 650, middle, 0, (Dreadnought, 1), (Battlecruiser, 3), (Frigate, 5), (Artillery, 1), (Support, 2), (Corvette, 2));
 
         raze = Goal("Détruire les trois docks", total: docks.Count);
+        Begin();
+    }
 
+    protected override void Plot()
+    {
         At(2, () => Say(Warlord.Selis, "Trois docks, chacun sous la garde de deux plateformes. Choisis ton ordre, et ne disperse pas ta flotte."));
         When(() => docks.Count < 3 || World.Time > 150, () =>
         {
@@ -57,8 +62,8 @@ public sealed class BountyMission : MissionRun
         {
             Say(Warlord.Vorrak, "Mes docks ! Sirra, je te paie pour quoi, au juste ?", Mien.Anger);
             var at = Middle(Player);
-            Hunt(Spawn(Foe, World.Width - 300, middle, Math.PI, (Battlecruiser, Some(2)), (Frigate, Some(3)), (Bomber, Some(3))), at.X, at.Y);
-            Alert("Contre-attaque kla'ed", World.Width - 300, middle);
+            Hunt(Spawn(Foe, World.Width - 300, World.Height / 2, Math.PI, (Battlecruiser, Some(2)), (Frigate, Some(3)), (Bomber, Some(3))), at.X, at.Y);
+            Alert("Contre-attaque kla'ed", World.Width - 300, World.Height / 2);
         });
         When(() => docks.Count == 0 && turned,
             () => Finish(true, Warlord.Sirra, "Trois docks en moins, un client fâché, une nouvelle amie. Je t'enverrai ma facture.", Mien.Joy));

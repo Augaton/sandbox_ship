@@ -19,7 +19,7 @@ namespace SandboxShip.Sim;
 /// name the player gave it (empty for none), which battle it is (BattleSaves.NewBattleId), whose,
 /// whether it was played as the sandbox, the lobby's options, and how long the battle had run.
 /// </summary>
-public sealed record BattleSaveInfo(string Version, long SavedAt, string Name, string Battle, Side Player, bool Sandbox, SkirmishOptions Options, double Seconds);
+public sealed record BattleSaveInfo(string Version, long SavedAt, string Name, string Battle, Side Player, bool Sandbox, SkirmishOptions Options, double Seconds, string? Mission = null);
 
 /// <summary>The player's view when the battle was saved: the camera's center and zoom, and the control groups (digit → ships).</summary>
 public sealed record BattleView(double X, double Y, double Zoom, IReadOnlyDictionary<int, int[]> Groups);
@@ -37,7 +37,7 @@ public sealed record BattleSave(BattleSaveInfo Info, World World, BattleView Vie
 public static class BattleSaves
 {
     /// <summary>The layout below; the world's own is checked type by type (StateWire).</summary>
-    public const int FormatVersion = 3;
+    public const int FormatVersion = 4;
     /// <summary>"SSBS", the file's first four bytes.</summary>
     const uint Magic = 0x53425353;
     public const string Extension = ".ssbattle";
@@ -69,7 +69,7 @@ public static class BattleSaves
     public static bool IsBattleId(string? s) => s is { Length: > 0 and <= 32 } && s.All(char.IsAsciiHexDigitLower);
 
     /// <summary>Whether a world can be saved: one made from a lobby's options (Scenario.CreateSkirmish), still undecided.</summary>
-    public static bool CanSave(World w) => w.Origin is not null && w.Winner is null;
+    public static bool CanSave(World w) => (w.Origin is not null || w.Script is { Ending: false }) && w.Winner is null;
 
     public static void Write(Stream s, World w, BattleSaveHead h)
     {
@@ -85,7 +85,8 @@ public static class BattleSaves
         bw.Write(h.Battle);
         bw.Write7BitEncodedInt(h.Player.Id);
         bw.Write(h.Sandbox);
-        Replays.WriteOptions(bw, w.Origin!);
+        bw.Write(w.Script?.Id ?? "");
+        Replays.WriteOptions(bw, w.Origin ?? Missions.OptionsOf(w.Script!));
         bw.Write(w.Time);
         var view = h.View;
         bw.Write(view.X);
@@ -117,13 +118,15 @@ public static class BattleSaves
     {
         if (r.BaseStream.Length < 8 || r.ReadUInt32() != Magic) throw new InvalidDataException(NotASave);
         var format = r.ReadInt32();
-        if (format is not (1 or FormatVersion)) throw new InvalidDataException(OtherVersion);
+        if (format is not (1 or 3 or FormatVersion)) throw new InvalidDataException(OtherVersion);
         var version = r.ReadText(64);
         var savedAt = Replays.SaneTime(r.ReadInt64());
         var name = r.ReadText(MaxName * 4);
         var battle = r.ReadText(64);
         var player = r.ReadSide();
         var sandbox = r.ReadBoolean();
+        var mission = format >= 4 && r.ReadText(64) is { Length: > 0 } id ? id : null;
+        if (mission is not null && Missions.Find(mission) is null) throw new InvalidDataException(OtherVersion);
         var options = Replays.ReadOptions(r, format == 1 ? 5 : Replays.FormatVersion);
         var seconds = r.ReadDouble();
         var (x, y, zoom) = (r.ReadDouble(), r.ReadDouble(), r.ReadDouble());
@@ -141,7 +144,7 @@ public static class BattleSaves
         }
         // The view is only where the camera was: anything odd puts it back on the player's station.
         view = new BattleView(double.IsFinite(x) ? x : double.NaN, double.IsFinite(y) ? y : double.NaN, double.IsFinite(zoom) ? zoom : 1, groups);
-        return new BattleSaveInfo(version, savedAt, name, battle, player, sandbox, options, seconds);
+        return new BattleSaveInfo(version, savedAt, name, battle, player, sandbox, options, seconds, mission);
     }
 
     /// <summary>The head alone, for the list of saves.</summary>
@@ -163,10 +166,16 @@ public static class BattleSaves
             || length < 0 || length > MaxRaw || length > (long)packedLength * MaxRatio) throw new InvalidDataException(Damaged);
         var raw = Unpack(r.ReadBytes(packedLength), length);
         if (!SHA256.HashData(raw).AsSpan().SequenceEqual(digest)) throw new InvalidDataException(Damaged);
-        var world = StateWire.Read<World>(raw);
+        var world = Raise(raw);
         Check(world, info);
         Try(raw);
         return new BattleSave(info, world, view);
+    }
+
+    static World Raise(byte[] raw)
+    {
+        var w = StateWire.Read<World>(raw);
+        return w.Script is null || w.Script.Rejoin(w) ? w : throw new InvalidDataException(OtherVersion);
     }
 
     /// <summary>The packed bytes back, exactly `length` of them: more or fewer is a damaged file.</summary>
@@ -226,7 +235,8 @@ public static class BattleSaves
             Enum.IsDefined(h.Kind) && Enum.IsDefined(h.Last) && w.Factions.ContainsKey(Data.Faction.Errant)
             && OnMap(h.X, h.Y) && OnMap(h.GoalX, h.GoalY) && Finite(h.Until) && Finite(h.Next) && h.Progress is >= 0 and <= 1
             && h.Value is >= 0 and <= Happenings.MaxValue && (h.Claim is not Side c || w.Factions.ContainsKey(c));
-        var sane = GalaxySave.Complete(w) && w.Origin is not null
+        var sane = GalaxySave.Complete(w) && w.Origin is null != w.Script is null
+            && w.Script?.Id == info.Mission && (w.Script is not { } run || run.Player == info.Player && run.Difficulty == info.Options.Difficulty && run.Sound(OnMap))
             && w.Width is >= World.MinSide and <= World.MaxSide && w.Height is >= World.MinSide and <= World.MaxSide && Finite(w.Time) && w.Time >= 0 && w.StepCount >= 0
             && (w.Happening is not { } h || Happens(h))
             && w.Factions.ContainsKey(info.Player) && w.Factions.All(f => f.Key == f.Value.Id && Finite(f.Value.Credits) && Finite(f.Value.HullBonus) && f.Value.HullBonus is >= 0 and <= 1 && Queues(f.Value))
@@ -246,7 +256,7 @@ public static class BattleSaves
     {
         try
         {
-            var copy = StateWire.Read<World>(raw);
+            var copy = Raise(raw);
             for (var i = 0; i < TrialSteps; i++)
             {
                 Steps.StepWorld(copy);

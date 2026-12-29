@@ -31,11 +31,13 @@ public abstract class MissionRun
 {
     const double Beat = 0.25, Curtain = 4;
 
-    readonly List<(Func<bool> When, Action Then)> beats = [];
+    [Unsaved] List<(Func<bool> When, Action Then)> beats = [];
+    bool[] fired = [];
     readonly Dictionary<int, Point> hunts = [];
     double next, end = double.PositiveInfinity;
     bool won;
 
+    public abstract string Id { get; }
     public World World { get; }
     public Difficulty Difficulty { get; }
     public Side Player { get; }
@@ -53,6 +55,30 @@ public abstract class MissionRun
         World.Script = this;
         (Difficulty, Player, Foe) = (difficulty, player, foe);
     }
+
+    protected abstract void Plot();
+
+    protected void Begin()
+    {
+        beats = [];
+        Plot();
+        fired = new bool[beats.Count];
+    }
+
+    internal bool Rejoin(World world)
+    {
+        if (!ReferenceEquals(World, world)) return false;
+        beats = [];
+        Plot();
+        return fired is not null && fired.Length == beats.Count;
+    }
+
+    internal bool Sound(Func<double, double, bool> onMap) =>
+        World.Factions.ContainsKey(Player) && World.Factions.ContainsKey(Foe) && Missions.Find(Id)!.Races.All(r => World.Factions.ContainsKey(r))
+        && double.IsFinite(next) && !double.IsNaN(end) && (!Ending || LastWord is not null)
+        && hunts.Values.All(p => onMap(p.X, p.Y))
+        && (Mark is not { } m || onMap(m.X, m.Y) && double.IsFinite(m.Radius))
+        && (Clock is not { } c || c.Text is not null && double.IsFinite(c.At));
 
     protected FactionState Join(Faction race, int team, double credits = 0)
     {
@@ -176,10 +202,9 @@ public abstract class MissionRun
         next = World.Time + Beat;
         for (var i = 0; i < beats.Count && !Ending; i++)
         {
-            if (!beats[i].When()) continue;
-            var then = beats[i].Then;
-            beats.RemoveAt(i--);
-            then();
+            if (fired[i] || !beats[i].When()) continue;
+            fired[i] = true;
+            beats[i].Then();
         }
         if (Ending) return;
         Think();

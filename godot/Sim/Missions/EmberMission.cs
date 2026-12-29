@@ -9,14 +9,18 @@ public sealed class EmberMission : MissionRun
     public const double Relief = 300;
 
     static readonly HeroId Kesh = new(Faction.Klaed, HeroRole.Ace);
-    readonly Point home, gate;
     readonly MissionGoal hold, hunt;
     bool arrived;
 
+    public override string Id => "braise";
+
+    Point Home => new(850, World.Height / 2);
+
+    Point Gate => new(World.Width - 300, World.Height / 2);
+
     public EmberMission(Difficulty difficulty) : base(Scenario.MapSizes[MapSize.Small], 41, difficulty, Faction.Nairan, Faction.Klaed)
     {
-        home = new Point(850, World.Height / 2);
-        gate = new Point(World.Width - 300, World.Height / 2);
+        var home = Home;
         Join(Faction.Nairan, 1, 2200);
         Join(Faction.Klaed, 2);
         SpawnStation(World, Player, home.X, home.Y);
@@ -33,7 +37,11 @@ public sealed class EmberMission : MissionRun
         hold = Goal("Tenir la station jusqu'aux renforts");
         hunt = Goal("Abattre Kesh, l'éclaireuse de Vorrak");
         Clock = ("avant les renforts", Relief);
+        Begin();
+    }
 
+    protected override void Plot()
+    {
         At(2, () => Say(Warlord.Selis, "La flotte est en route. Produis des vaisseaux et garde-les près des plateformes."));
         At(35, () => Raid(-0.5, (Scout, Some(3)), (Frigate, Some(3))));
         At(38, () => Say(Warlord.Vorrak, "Voilà mes éclaireurs. Compte-les bien, ils sont les premiers.", Mien.Anger));
@@ -43,8 +51,8 @@ public sealed class EmberMission : MissionRun
         At(235, () =>
         {
             Raid(0, (Battlecruiser, Some(2)), (Frigate, Some(4)), (Torpedo, Some(2)));
-            var ace = SpawnHero(World, Foe, Kesh, gate.X, gate.Y, Math.PI);
-            Hunt([ace], home.X, home.Y);
+            var ace = SpawnHero(World, Foe, Kesh, Gate.X, Gate.Y, Math.PI);
+            Hunt([ace], Home.X, Home.Y);
             Say(Warlord.Vorrak, "Kesh ! Marque leur station et finis-en. Je veux la voir brûler.", Mien.Joy);
         });
         At(Relief, () =>
@@ -52,8 +60,8 @@ public sealed class EmberMission : MissionRun
             arrived = true;
             Settle(hold);
             Clock = null;
-            Jump(Player, home.X + 550, home.Y, 0, (Battlecruiser, 2), (Frigate, 2));
-            World.Jumps.Add(new Jump { Id = World.NextJumpId++, Side = Player, Cls = Dreadnought, Hero = Missions.HeroOf(Warlord.Selis), X = home.X + 350, Y = home.Y, Left = 3, Total = 3 });
+            Jump(Player, Home.X + 550, Home.Y, 0, (Battlecruiser, 2), (Frigate, 2));
+            World.Jumps.Add(new Jump { Id = World.NextJumpId++, Side = Player, Cls = Dreadnought, Hero = Missions.HeroOf(Warlord.Selis), X = Home.X + 350, Y = Home.Y, Left = 3, Total = 3 });
             Say(Warlord.Selis, hunt.State == GoalState.Done
                 ? "Tu as tenu, et Kesh est tombée. Il ne me restait plus qu'à venir te féliciter."
                 : "Tu as tenu. La flotte est à toi, et moi avec. Kesh est encore là : abats-la.", Mien.Joy);
@@ -71,9 +79,9 @@ public sealed class EmberMission : MissionRun
 
     void Raid(double lane, params (ShipClass, int)[] ships)
     {
-        var y = home.Y + lane * World.Height * 0.8;
-        Hunt(Spawn(Foe, gate.X, y, Math.PI, ships), home.X, home.Y);
-        Alert("Vague kla'ed en approche", gate.X, y);
+        var y = Home.Y + lane * World.Height * 0.8;
+        Hunt(Spawn(Foe, Gate.X, y, Math.PI, ships), Home.X, Home.Y);
+        Alert("Vague kla'ed en approche", Gate.X, y);
     }
 
     protected override void Think() =>

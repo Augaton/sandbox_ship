@@ -14272,3 +14272,7 @@ msgstr "Landing Sinister (defeat), CC BY 3.0"
 #: Game/scripts/Ui/Credits.cs
 msgid "La musique de victoire est la fin de Rise of Spirit, celle de défaite un extrait de Landing Sinister ; les autres morceaux sont joués tels quels, à volume ajusté."
 msgstr "The victory music is the end of Rise of Spirit, the defeat one an excerpt of Landing Sinister; the other pieces are played as they are, their volume adjusted."
+
+#: Game/scripts/Ui/Menu.cs
+msgid "Mission"
+msgstr "Mission"

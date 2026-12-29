@@ -90,11 +90,18 @@ Survie, contrôle de zone, assaut, régicide, chasse au Colosse, convoi, attriti
   quatre batailles en solo ouvertes l'une après l'autre, trois difficultés chacune. Les chefs de guerre de la diplomatie parlent au briefing
   (`Ui/Menu.Missions.cs`), pendant la bataille (`Ui/Transmission.cs`, en haut à gauche, s'efface seul, un clic passe) et à l'écran de fin.
   - `MissionRun` tient le scénario : répliques, objectifs, repère sur la carte, compte à rebours. `Modes` lui donne la main (`World.Script`).
-    Pas de réseau, de sauvegarde ni de rediffusion : protocole et formats inchangés.
+    Pas de réseau ni de rediffusion.
+  - Sauvegarde en cours de mission (2026-12-29, demandée par l'utilisateur) : comme une bataille de salon (nommée, F5 / F9, automatique en partant,
+    « Continuer »). L'état de `MissionRun` part avec le monde ; ses déclencheurs, du code, sont refaits par `Plot` à la lecture (champ `[Unsaved]`) et
+    `fired` dit lesquels ont déjà servi. Une mission dont le nombre de déclencheurs a changé refuse la sauvegarde. Format des sauvegardes de bataille 4
+    (l'identifiant de la mission dans l'en-tête) ; les formats 1 et 3 se lisent encore.
   - Missions : tenir une station 5 min puis abattre Kesh ; escorter trois transporteurs ; raser trois docks et retourner Sirra Vane à 50 % de coque ;
     prendre la forge de Vorrak avec une base, Karrag puis Sirra en renfort.
   - Mesure (`BALANCE=1`, `MissionTests.Measures_missions`, joueur automatique, 8 graines par case, victoires en Facile / Normale / Difficile) :
     braise 8 / 8 / 6, convoi 8 / 8 / 8, prime 8 / 8 / 7, forge 8 / 7 / 2. Sans jouer, seule « La première braise » en Facile se gagne.
     La forge affronte une IA Facile, sauf en Difficile (Normale) ; à niveau égal, le joueur automatique la perdait plus d'une fois sur deux.
+    Forge adoucie en Difficile le 2026-12-29 : les renforts de Karrag arrivent toutes les 200 s au lieu de 300, à partir de 500 s. Sur 64 graines, de 12
+    à 36 victoires (32 premières : 6 puis 21 ; 32 neuves : 6 puis 15). Facile et Normale inchangées (7 et 8 sur 8). Écartés sur 32 graines :
+    9 000 crédits au départ (5), forge à coque ×1,2 (7), renforts toutes les 240 s (9).
   - Profil : la plus haute difficulté gagnée par mission, deux succès. Vérification : `--start=mission`, `--menu=missions`, `--mission=braise|convoi|prime|forge`, `--level=easy|normal|hard`.
   - Ouvert : équilibre jugé par un joueur automatique seulement.

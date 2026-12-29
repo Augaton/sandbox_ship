@@ -57,6 +57,7 @@ public sealed record BattleOptions
     /// <summary>The options of a saved battle: as its lobby set it up, with its world as it stood.</summary>
     public static BattleOptions FromSave(BattleSave s)
     {
+        if (s.World.Script is { } run) return Of(Missions.Find(run.Id)!, run.Difficulty) with { Player = run.Player, Resume = s, BattleId = s.Info.Battle };
         var o = s.World.Origin!;
         return new BattleOptions
         {
