@@ -19,7 +19,7 @@ public partial class Menu : Node
     /// <summary>The game's version, as in package.json (which the web version reads at build time).</summary>
     public const string Version = "2.14.0";
 
-    enum Screen { Home, Modes, Lobby, Options, Credits, Multiplayer, Replays, Load, Profile, Codex }
+    enum Screen { Home, Modes, Lobby, Options, Credits, Multiplayer, Replays, Load, Profile, Codex, Missions }
 
     /// <summary>Width of the panel: the home column; the other screens', which leaves at least a strip of the fight on its right.</summary>
     const float HomeWidth = 420, Wide = 1150, Strip = 130;
@@ -150,6 +150,7 @@ public partial class Menu : Node
         var start = Dev.Menu switch
         {
             "new" => Screen.Modes,
+            "missions" => Screen.Missions,
             "credits" => Screen.Credits,
             "load" => Screen.Load,
             "options" or "controls" => Screen.Options,
@@ -165,7 +166,8 @@ public partial class Menu : Node
         // A page of the options: options-display, options-sound...; the keys', as it was called before.
         if (Dev.Menu == "controls") Options.Shown = Options.Page.Keys;
         if (start == Screen.Options && Enum.TryParse<Options.Page>(Dev.Menu.Replace("options-", ""), true, out var page)) Options.Shown = page;
-        if (start is Screen.Modes or Screen.Lobby) opener = "new";
+        if (Briefed is not null) start = Screen.Missions;
+        if (start is Screen.Modes or Screen.Lobby or Screen.Missions) opener = "new";
         if (start == Screen.Lobby) DevLobby(Dev.Menu == "skirmish" ? LobbyMode.Skirmish : Enum.Parse<LobbyMode>(Dev.Menu["lobby-".Length..], true));
         start = NetStart(start);
         width = WidthOf(start);
@@ -207,6 +209,7 @@ public partial class Menu : Node
     public override void _Process(double delta)
     {
         NetTick();
+        BriefTick(delta);
         FitSeats();
         // Who fights behind, as long as it keeps clear of the panel.
         // Its minimum size, not its place: a hidden control keeps the size it had.
@@ -332,7 +335,7 @@ public partial class Menu : Node
     float WidthOf(Screen s) => s == Screen.Home ? HomeWidth : Math.Max(HomeWidth, Math.Min(Wide, root.Size.X - Strip));
 
     /// <summary>How deep a screen is: home, a screen it opens, the lobby past the modes. Going deeper sounds as opening, back as closing.</summary>
-    static int Depth(Screen s) => s switch { Screen.Home => 0, Screen.Lobby => 2, _ => 1 };
+    static int Depth(Screen s) => s switch { Screen.Home => 0, Screen.Lobby or Screen.Missions => 2, _ => 1 };
 
     /// <summary>Esc, or "Retour": from the lobby to the modes, from anywhere else home; the entry that led there has the focus again.</summary>
     void Back()
@@ -343,6 +346,13 @@ public partial class Menu : Node
             Remember();
             Show(Screen.Modes);
             Settle(keyed.GetValueOrDefault($"mode:{mode}"), 0);
+            return;
+        }
+        if (screen == Screen.Missions)
+        {
+            peek = "missions";
+            Show(Screen.Modes);
+            Settle(keyed.GetValueOrDefault("missions"), 0);
             return;
         }
         var from = opener;
@@ -461,6 +471,7 @@ public partial class Menu : Node
             case Screen.Home: Home(); break;
             case Screen.Modes: ModesScreen(); break;
             case Screen.Lobby: LobbyScreen(); break;
+            case Screen.Missions: MissionsScreen(); break;
             case Screen.Multiplayer: MultiplayerScreen(); break;
             case Screen.Options: OptionsScreen(); break;
             case Screen.Replays: ReplaysScreen(); break;

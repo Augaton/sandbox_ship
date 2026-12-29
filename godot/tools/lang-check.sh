@@ -20,7 +20,7 @@ screens=(
   "--menu=multiplayer --master=127.0.0.1:1" "--menu=options" "--menu=controls" "--menu=credits" "--menu=replays" "--menu=load" "--menu=profile"
   "--start=battle --skip=200" "--start=battle --mode=survival --skip=120" "--start=battle --mode=zones --skip=120"
   "--start=battle --mode=assault --skip=120" "--start=battle --mode=regicide --skip=120" "--start=sandbox"
-  "--start=tutorial" "--start=campaign --skip=120" "--start=campaign --size=large --skip=600" "--intro --menu=home"
+  "--menu=missions" "--start=mission --mission=prime" "--start=mission --end=700" "--start=tutorial" "--start=campaign --skip=120" "--start=campaign --size=large --skip=600" "--intro --menu=home"
 )
 
 i=0

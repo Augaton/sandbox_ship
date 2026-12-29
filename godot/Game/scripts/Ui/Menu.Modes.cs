@@ -83,7 +83,7 @@ public partial class Menu
         else
         {
             Titled("Nouvelle partie");
-            groups.Add(("Campagne", [ModeChoice(LobbyMode.Campaign)]));
+            groups.Add(("Campagne", [ModeChoice(LobbyMode.Campaign), MissionsChoice()]));
         }
         groups.Add(("Bataille", [.. Modes.Where(m => m.Mode is not (LobbyMode.Campaign or LobbyMode.Sandbox)).Select(m => ModeChoice(m.Mode))]));
         if (!hosting)

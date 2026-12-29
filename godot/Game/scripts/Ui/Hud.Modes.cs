@@ -90,7 +90,7 @@ public partial class Hud
     void BuildObjective()
     {
         var o = scene.Opts;
-        if (campaign is not null || sandbox || o.Tutorial || o.Replay is not null || o.Net is { Watching: true } || World.Time > 5) return;
+        if (campaign is not null || sandbox || o.Tutorial || o.Replay is not null || o.Net is { Watching: true } || World.Script is null && World.Time > 5) return;
         objective = Ignore(Plate(14, 8));
         objective.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         var lines = Column(4);
@@ -99,6 +99,11 @@ public partial class Hud
         objectiveTitle = head.Add(Text("", Palette.Accent, 16, bold: true));
         objectiveText = lines.Add(Text("", size: 14, wrap: true));
         objectiveText.CustomMinimumSize = new Vector2(Math.Min(460, Screen.X - 64), 0);
+        if (World.Script is not null)
+        {
+            objectiveText.Visible = false;
+            goalLines = lines.Add(Column(2));
+        }
         objective.AddChild(lines);
         pilotBanner.GetParent().AddChild(objective);
         objectiveButton.Visible = true;
@@ -111,6 +116,7 @@ public partial class Hud
         var (title, text) = Objective();
         objectiveTitle.Text = title;
         if (open) objectiveText.Text = text;
+        if (open && goalLines is not null) Sync(goalLines, [.. World.Script!.Goals.Select(GoalPart)]);
         objective!.Visible = open;
         objectiveButton.Set(new HudTile.Look("", "", 0, 0, 0, open));
     }
@@ -134,6 +140,7 @@ public partial class Hud
     (string Title, string Text) Objective()
     {
         var m = World.Mode;
+        if (scene.Opts.Mission is { } mission) return (mission.Name, "");
         return m.Kind switch
         {
             BattleMode.Survival => ("Survie", "Tenez ensemble contre les vagues d'Errants, de plus en plus fortes : la première arrive dans "
@@ -159,6 +166,7 @@ public partial class Hud
         var m = World.Mode;
         var now = World.Time;
         var parts = new List<Part>();
+        if (World.Script?.Clock is { } clock) parts.Add(SpansPart(22, (Clock(clock.At - now), Palette.Text, true), (clock.Text, Palette.Muted, false)));
         switch (m.Kind)
         {
             case BattleMode.Survival:
