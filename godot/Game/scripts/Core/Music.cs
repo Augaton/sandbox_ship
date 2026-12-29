@@ -503,7 +503,10 @@ public partial class MusicPlayer : Node
         {
             var watch = System.Diagnostics.Stopwatch.StartNew();
             // Godot keeps the stream: the samples stay here, to be collected.
-            foreach (var s in Music.Render()) rendered.Enqueue((s with { Wav = [] }, Music.Stream(s)));
+            foreach (var s in Music.Render())
+            {
+                if (!Compress(s)) return;
+            }
             if (recorder is not null) GD.Print($"Musique rendue en {watch.Elapsed.TotalSeconds:F2} s");
             // .NET would keep the rendering's buffers reserved for good: one collection, a few
             // milliseconds, gives them back.
@@ -512,6 +515,24 @@ public partial class MusicPlayer : Node
             allRendered = true;
         }) { IsBackground = true, Priority = System.Threading.ThreadPriority.BelowNormal, Name = "Musique" };
         thread.Start();
+    }
+
+    readonly object closing = new();
+    bool quitting;
+
+    bool Compress(Music.Stem stem)
+    {
+        lock (closing)
+        {
+            if (quitting) return false;
+            rendered.Enqueue((stem with { Wav = [] }, Music.Stream(stem)));
+            return true;
+        }
+    }
+
+    public override void _ExitTree()
+    {
+        lock (closing) quitting = true;
     }
 
     public void Request(MusicTheme theme)
