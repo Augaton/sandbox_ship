@@ -42,34 +42,35 @@ public static partial class Sfx
         {
             Sound.Explosion => new(
             [
-                Clip(Pick("firework_2", "firework_boom", "firework_1"), 0.85 * k, fade: 0.5), Clip(Pick("ground_slam_4", "ground_slam_1", "ground_slam_3"), 0.6 * k, 1.2),
-                Clip(Pick("car_crash_1", "car_crash_2", "car_crash_1"), 0.9 * k, 0.5, at: 0.03, fade: 0.7), Clip("thunder_1", 1.15 * k, 0.5, at: 0.02, from: 0.15 + 0.2 * take, length: 1.1, attack: 0.02, fade: 0.8),
-            ], 0.36, 0.7) { Drive = 2.4 },
+                Clip(Pick("blast_missile", "blast_torpedo", "blast_small"), k, fade: 0.6), Clip(Pick("gun_deep_1", "gun_deep_2", "gun_deep_3"), 0.7 * k, 0.45, length: 0.4),
+                Clip(Pick("rocks_medium", "rocks_small", "rocks_medium"), 1.15 * k, 0.3, at: 0.07, from: 0.3 * take, length: 1.3, attack: 0.05, fade: 0.8),
+            ], 0.14, 0.7) { Drive = 1.4 },
             Sound.BigExplosion => new(
             [
-                Clip(Pick("gun_deep_1", "gun_deep_2", "gun_deep_3"), 0.55 * k), Clip("firework_boom", 0.55 * k, 0.9, fade: 0.6), Clip("ground_slam_4", 0.4 * k, 1.4), Clip("ground_slam_1", 0.45 * k, 0.9, at: 0.05),
-                Clip("thunder_1", 0.75 * k, at: 0.03, from: 0.1 + 0.15 * take, length: 2.4, attack: 0.02, fade: 1.7), Clip(Pick("car_crash_1", "car_crash_2", "car_crash_1"), 0.65 * k, 0.6, at: 0.09, fade: 1),
-                Clip("firework_3", 0.7 * k, 0.4, at: 0.25, from: 0.3, length: 2, attack: 0.1, fade: 1.3), Clip(Pick("car_crash_2", "car_crash_1", "car_crash_2"), 0.8 * k, 0.3, at: 0.62 + 0.09 * take, fade: 0.8),
-            ], 0.42, 0.95) { Drive = 2.8 },
+                Clip(Pick("blast_large", "blast_deep", "blast_medium"), 0.88 * k, length: 3.8, fade: 1.8), Clip(Pick("blast_small", "blast_torpedo", "blast_missile"), 0.7 * k, 0.7, fade: 0.9),
+                Clip(Pick("gun_deep_1", "gun_deep_2", "gun_deep_3"), 0.5 * k, 0.5), Clip(Pick("blast_missile", "blast_small", "blast_torpedo"), 0.85 * k, 0.45, at: 0.55 + 0.12 * take, fade: 0.9),
+                Clip(Pick("rocks_small", "rocks_medium", "rocks_small"), 0.8 * k, 0.4, at: 0.3, attack: 0.15, fade: 1.4),
+            ], 0.16, 0.95) { Drive = 1.6 },
             Sound.Crash => new(
             [
-                Clip(Pick("car_crash_1", "car_crash_2", "car_crash_1"), 0.7 * k, fade: 0.8), Clip("impactPlate_heavy_004", 0.65 * k, 0.9), Clip("ground_slam_1", 0.6 * k, 0.7),
-                Clip("gate_3", 0.7 * k, 0.4, at: 0.12, length: 1.3, attack: 0.06, fade: 0.8, to: 0.6 * k), Clip("clang_3", 0.7 * k, 0.25, at: 0.02, fade: 0.9),
-            ], 0.34, 0.75) { Drive = 2.2 },
+                Clip(Pick("rocks_medium", "rocks_small", "rocks_medium"), 0.8 * k, fade: 1), Clip(Pick("impactPlate_heavy_004", "impactPlate_heavy_002", "impactPlate_heavy_000"), 0.6 * k, 0.8),
+                Clip(Pick("car_crash_1", "car_crash_2", "car_crash_1"), 0.6 * k, 0.6, at: 0.02, fade: 0.9), Clip(Pick("blast_missile", "blast_torpedo", "blast_missile"), 0.7 * k, 0.7, length: 1.4, fade: 0.9),
+            ], 0.18, 0.75) { Drive = 1.6 },
             Sound.Hit => new(
             [
-                Clip(Pick("impactPlate_heavy_000", "impactPlate_heavy_002", "impactPlate_heavy_004", "hammer_1"), 1.1 * k, length: 0.3),
-                Clip(Pick("hammer_5", "clang_4", "hammer_4", "impactTin_medium_003"), 0.85 * k, 0.45, length: 0.16),
-            ], 0.14, 0.3) { Drive = 1.8 },
+                Clip(Pick("impactPlate_heavy_000", "impactPlate_heavy_002", "impactPlate_heavy_004", "hammer_1"), 1.05 * k, length: 0.3),
+                Clip(Pick("shard_hit", "blast_tiny", "shard_hit", "blast_tiny"), 1.3 * k, 0.6, length: 0.3, attack: 0.002, fade: 0.2),
+                Clip(Pick("gun_crack_1", "gun_dry_2", "gun_crack_3", "gun_dry_1"), 0.9 * k, 0.45, length: 0.12),
+            ], 0.08, 0.3) { Drive = 1.4 },
             Sound.Shield => new(
             [
-                Clip("electric_1", 0.85 * k, 0.8, from: 0.55 * take, length: 0.28, attack: 0.003, fade: 0.22), Clip("ground_slam_3", 1.1 * k, 0.45, length: 0.18),
-                Clip(Pick("impactGlass_medium_004", "bell_3", "impactGlass_medium_004", "bell_3"), 0.6 * k, 0.35, length: 0.4), Clip("hiss_2", 1.05 * k, 0.25, length: 0.25),
-            ], 0.26, 0.45),
+                Clip("ionic_blast", (1.15 + 0.09 * take) * k, length: 0.5, attack: 0.002, fade: 0.4), Clip("electric_1", 0.85 * k, 0.55, from: 0.55 * take, length: 0.28, attack: 0.003, fade: 0.22),
+                Clip("shard_hit", 1.2 * k, 0.4, length: 0.25),
+            ], 0.12, 0.45),
             _ => new(
             [
-                Clip(Pick("gun_crack_1", "gun_dry_2", "gun_crack_3"), 1.4 * k, length: 0.14), Clip(Pick("matchstick_1", "twig_snap_1", "matchstick_1"), 1.2 * k, 0.4, length: 0.16),
-            ], 0.16, 0.3) { Drive = 1.8 },
+                Clip(Pick("gun_crack_1", "gun_dry_2", "gun_crack_3"), 1.4 * k, length: 0.14), Clip("blast_tiny", 1.7 * k, 0.6, at: 0.01, length: 0.25, fade: 0.18), Clip(Pick("matchstick_1", "twig_snap_1", "matchstick_1"), 1.2 * k, 0.3, length: 0.16),
+            ], 0.1, 0.3) { Drive = 1.4 },
         };
         return recipe with { Parts = Loosened(recipe.Parts, 7919u + 131u * (uint)sound + (uint)take) };
     }

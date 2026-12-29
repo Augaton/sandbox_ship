@@ -20,6 +20,7 @@ public static class Credits
         new("Un jeu de", "Augaton", "Emblèmes, logo et jeu", "https://github.com/Augaton/sandbox_ship"),
         foozle, zintoki, kenney,
         new("Bruitages", "OpenGameArt, Freesound", "Enregistrements CC0 des armes, explosions et impacts", "https://opengameart.org"),
+        new("Bruitages", "Endless Sky", "Explosions du domaine public : Nbs Dark, AlanCat et Freesound", "https://endless-sky.github.io"),
         pablo, zhelanov, maxstack,
         new("Musiques", "Muncheybobo", "Dark City, CC BY 3.0", "https://opengameart.org/users/muncheybobo"),
         new("Musiques", "Nikola Whallon", "Landing Sinister (défaite), CC BY 3.0"),

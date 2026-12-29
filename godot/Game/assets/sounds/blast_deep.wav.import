@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://dsp8r2en2bu1a"
-path="res://.godot/imported/gate_3.wav-f1e8ec5364d61dd1f6b25ac344e205b4.sample"
+uid="uid://dl4jbeue8xw1"
+path="res://.godot/imported/blast_deep.wav-0a715a8b4bec80fcbc1d9733ee0dfd4b.sample"
 
 [deps]
 
-source_file="res://assets/sounds/gate_3.wav"
-dest_files=["res://.godot/imported/gate_3.wav-f1e8ec5364d61dd1f6b25ac344e205b4.sample"]
+source_file="res://assets/sounds/blast_deep.wav"
+dest_files=["res://.godot/imported/blast_deep.wav-0a715a8b4bec80fcbc1d9733ee0dfd4b.sample"]
 
 [params]
 

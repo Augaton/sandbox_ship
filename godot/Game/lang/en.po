@@ -9155,6 +9155,14 @@ msgid "Enregistrements CC0 des armes, explosions et impacts"
 msgstr "CC0 recordings of the weapons, explosions and hits"
 
 #: Game/scripts/Ui/Credits.cs
+msgid "Endless Sky"
+msgstr "Endless Sky"
+
+#: Game/scripts/Ui/Credits.cs
+msgid "Explosions du domaine public : Nbs Dark, AlanCat et Freesound"
+msgstr "Public domain explosions: Nbs Dark, AlanCat and Freesound"
+
+#: Game/scripts/Ui/Credits.cs
 msgid "OpenGameArt, Freesound"
 msgstr "OpenGameArt, Freesound"
 

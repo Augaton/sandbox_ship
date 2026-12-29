@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://cbj8rgfq78waq"
-path="res://.godot/imported/firework_2.wav-9e392f45a405d35dfd1f89460c06dea8.sample"
+uid="uid://dgug8messy5a4"
+path="res://.godot/imported/shard_hit.wav-e92b948efec37c606ec6a6d8049689b1.sample"
 
 [deps]
 
-source_file="res://assets/sounds/firework_2.wav"
-dest_files=["res://.godot/imported/firework_2.wav-9e392f45a405d35dfd1f89460c06dea8.sample"]
+source_file="res://assets/sounds/shard_hit.wav"
+dest_files=["res://.godot/imported/shard_hit.wav-e92b948efec37c606ec6a6d8049689b1.sample"]
 
 [params]
 

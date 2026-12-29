@@ -242,8 +242,9 @@ Bruitages, morceaux, mixage. Entrées dans l'ordre où elles ont été écrites,
     (`--start=menu`, `--start=stress`) et un scénario minuté (galaxie, bataille, combat, victoire, retour, relais de morceau). Pas vérifié : à l'oreille.
 - Explosions, impacts et boucliers (2026-12-29, demande d'Augaton ; `Core/Sfx.Blows.cs`). Explosion, grosse explosion, collision, impact sur la coque,
   sur un bouclier et interception quittent la synthèse et le pack Sci-Fi Sounds pour des prises de son CC0 superposées, avec le rendu des sons de race
-  (`Natural`) : feux d'artifice, coups de feu ralentis, tonnerre et tôle froissée pour les explosions, plaques et marteaux pour la coque, arcs
-  électriques, verre et souffle pour les boucliers.
+  (`Natural`). Premier essai avec des feux d'artifice, de la tôle et du verre, jugé trop faible par Augaton (« De meilleur son ? ») : chaque prise part
+  maintenant d'une vraie explosion entière du jeu libre Endless Sky (domaine public), avec un coup de feu pour l'attaque et un éboulement pour les
+  débris. Coque : plaque de métal et éclat. Bouclier : décharge ionique et arc électrique. Moins d'écho et de saturation ajoutés.
   - Trois prises par son, quatre pour les impacts de coque et de bouclier. Niveaux gardés (`BlowLoudness`) : +0,1 à +0,5 LU d'écart avec avant.
   - Rendus juste après les sons de l'interface, avant ceux des races, sans retarder le menu ; 5,4 Mio en QOA. Avant ce rendu, ils se taisent.
   - Restent synthétiques : le bourdon des faisceaux, la capacité, l'alerte, la construction, le saut, la corne, et des tirs des Errants.
