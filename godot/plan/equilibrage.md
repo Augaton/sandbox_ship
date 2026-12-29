@@ -557,3 +557,21 @@ Prix, puissances, traits de race et modes, réglés sur des mesures entre IA. En
     Bruit : 4 points, 5,5 en Régicide. Vahri en escarmouche : 48 % sur 112 parties d'autres graines, avec des primes à +30 %.
   - **Écartés.** As nairan nettement plus faible partout (hors Zones, 51 → 37 % en escarmouche) ; balises qui coupent la recharge des boucliers (3 points seulement) ; camouflage levé de plus loin (aucun effet) ; amiral nairan plus solide en Régicide (36 → 40 %, dans le bruit).
   - **À surveiller.** Nairan en Régicide (33 à 36 %), Vahri et Nautolan en escarmouche.
+- Escarmouche et Régicide (2026-12-29, demande d'Augaton « 1. Oui » ; depuis `dev` f732bba).
+  - **Vrais écarts** sur 224 parties chacun, graines 70001 à 70016 : Vahri 63 % en escarmouche, Nautolan 46 % ; Nairan 47 % en Régicide.
+  - **Réglage.** Vahri primes +60 → +40 % ; Nautolan régénération 0,7 → 0,8 % par seconde ; amirale nairane coque ×1,8 → ×2,6, dégâts ×1,6 → ×2.
+  - **Carte galactique.** La vitesse de la race compte pour les flottes (`LaneSpeed`) : Vahri 15 % plus rapides, Orghast 5 % plus lents. Elle ne comptait qu'en bataille. Vahri 38 → 48 % sur les mêmes graines (1001 à 1012).
+  - **Mesures**, graines neuves, victoires en % :
+
+    | Mode | Graines | Parties | Kla'ed | Nairan | Nautolan | Orghast | Vahri | Aelith | Xyrr | Mékhane |
+    | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+    | Escarmouche | 80001 à 80016 | 896 | 49 | 54 | 48 | 57 | 48 | 46 | 53 | 43 |
+    | Régicide | 80001 à 80012 | 672 | 56 | 54 | 42 | 53 | 48 | 60 | 45 | 43 |
+    | Campagne | 1101 à 1112 | 672 | 51 | 47 | 55 | 46 | 50 | 51 | 46 | 52 |
+    | Zones | 80001 à 80015 | 840 | 51 | 60 | 50 | 42 | 48 | 43 | 51 | 56 |
+    | Assaut | 80001 à 80012 | 672 | 49 | 44 | 51 | 60 | 45 | 45 | 51 | 54 |
+
+    Bruit : 3,5 à 4 points.
+  - **As vahri.** Sans lui, les Vahri tombent à 24 % en escarmouche (140 parties). Le ralentir n'y change rien.
+  - **Plantage corrigé.** Un Titan dont la cible disparaissait au dernier pas avant le tir arrêtait la simulation (`ArmSystem.Holds`). Le tir est maintenant perdu et presque toute la recharge rendue, comme quand la cible meurt plus tôt.
+  - Performances inchangées : 1,5 ms par pas dans la bataille de mesure. Pas mesuré : Survie, Convoi, Attrition, partie contre un joueur.

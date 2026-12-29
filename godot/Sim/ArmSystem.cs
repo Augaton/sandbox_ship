@@ -72,7 +72,7 @@ public static class ArmSystem
     internal static bool Holds(World world, Strike s, double dt)
     {
         if (s.Arm == AbilityId.Mosquitoes && s.Echo > 0) return Swarm(world, s, dt);
-        if (s.Echo > 0 || s.Delay < Arms.Of(s.Arm).Flight) return true;
+        if (s.Echo > 0 || Arms.Of(s.Arm).Flight is > 0 and var flight && s.Delay < flight) return true;
         if (world.Entities.Get(s.By) is not { Hull: > 0 } ship || world.Entities.Get(s.Mount) is not { Hull: > 0 } mount) return false;
         (s.X, s.Y) = (mount.X, mount.Y);
         if (s.Target is null) return true;

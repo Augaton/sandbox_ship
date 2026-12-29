@@ -87,4 +87,16 @@ public class SpecialsTests
         orin.Owner = Faction.Nairan;
         Assert.Equal(1, LaneSpeed(g, own));
     }
+
+    [Theory]
+    [InlineData(Faction.Klaed, 1)]
+    [InlineData(Faction.Orghast, 0.95)]
+    [InlineData(Faction.Vahri, 1.15)]
+    public void A_fleet_crosses_the_galaxy_at_its_race_s_pace(Faction race, double pace)
+    {
+        var g = CreateGalaxy(race, [Faction.Nairan], false, errants: false, incidents: false);
+        var home = g.Planets.First(p => p.Owner == race && p.Special != PlanetSpecial.Relay);
+        var fleet = new Fleet { Side = race, From = home.Id, To = Neighbours(g, home.Id).First() };
+        Expect.Close(pace, LaneSpeed(g, fleet), 6);
+    }
 }

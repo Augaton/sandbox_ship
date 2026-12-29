@@ -46,7 +46,7 @@ public static class Heroes
         Hero(Faction.Klaed, HeroRole.Admiral, AbilityId.OrbitalStrike, "Vorrak", "Amiral", "Cuirassé de commandement aux canons renforcés. Appelle un bombardement orbital.", d => d with { Damage = 1.7 }),
         Hero(Faction.Klaed, HeroRole.Ace, AbilityId.HuntMark, "Kesh", "As", "Éclaireur d'élite. Marque une proie que toute la flotte achève."),
         Hero(Faction.Klaed, HeroRole.Engineer, AbilityId.FieldTurret, "Ondra", "Ingénieure", "Répare en continu et déploie des tourelles en pleine bataille."),
-        Hero(Faction.Nairan, HeroRole.Admiral, AbilityId.ShieldDome, "Selis Vaun", "Amirale", "Cuirassé aux boucliers presque impénétrables. Couvre sa flotte d'un dôme.", d => d with { Hull = 1.8, Shield = 2.2, Damage = 1.6 }),
+        Hero(Faction.Nairan, HeroRole.Admiral, AbilityId.ShieldDome, "Selis Vaun", "Amirale", "Cuirassé aux boucliers presque impénétrables. Couvre sa flotte d'un dôme.", d => d with { Hull = 2.6, Shield = 2.2, Damage = 2 }),
         Hero(Faction.Nairan, HeroRole.Ace, AbilityId.Cloak, "Ilo Fenn", "As", "Pilote de chasse plus rapide que tout. Disparaît pour frapper par surprise.", d => d with { Damage = 4, Speed = 1.5 }),
         Hero(Faction.Nairan, HeroRole.Engineer, AbilityId.Emp, "Tavi Qor", "Ingénieur", "Spécialiste des boucliers : son impulsion paralyse les vaisseaux ennemis."),
         Hero(Faction.Nautolan, HeroRole.Admiral, AbilityId.Swarm, "Ysh'ra", "Mère-nef", "Cuirassé vivant, à la coque immense, qui enfante des essaims.", d => d with { Hull = 1.9 }),
