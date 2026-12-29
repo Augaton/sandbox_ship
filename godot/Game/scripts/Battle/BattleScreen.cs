@@ -67,7 +67,7 @@ public partial class BattleScreen : Node
 
     public IEnumerable<Faction> RacesAhead()
     {
-        if (Dev.Dump is not null || Dev.Start is "gallery" or "arms") return Factions.All;
+        if (Dev.Dump is not null || Dev.Start is "gallery" or "arms" or "works") return Factions.All;
         if (Opts.Demo) return [];
         if (Opts.Mission is { } mission) return mission.Races;
         var world = Opts.Resume?.World ?? Opts.Net?.World ?? Opts.Campaign?.World ?? (Opts.Replay is { } recorded ? new ReplayPlayer(recorded).World : null);
@@ -198,6 +198,7 @@ public partial class BattleScreen : Node
         }
         if (Dev.Start == "gallery") Gallery();
         if (Dev.Start == "arms") ArmsRange();
+        if (Dev.Start == "works") WorksYard();
         if (Dev.Start == "jumps") Jumps();
         if (Dev.Start is "levels" or "levels5") Levels(Dev.Start == "levels5");
         if (Dev.Start == "raid" && World.Entities.FirstOrDefault(e => e.Type == "colossus") is { } boss)
@@ -461,7 +462,7 @@ public partial class BattleScreen : Node
                 (part.X, part.Y) = (e.X + slot.X * c - slot.Y * d, e.Y + slot.X * d + slot.Y * c);
             }
         }
-        if (Arms.AbilityOf(race, e.Cls) is AbilityId arm) foreach (var a in e.Abilities) if (Arms.Is(a.Id)) a.Id = arm;
+        if (e.Kind == EntityKind.Ship && Arms.AbilityOf(race, e.Cls) is AbilityId arm) foreach (var a in e.Abilities) if (Arms.Is(a.Id)) a.Id = arm;
         return e;
     }
 
@@ -537,6 +538,26 @@ public partial class BattleScreen : Node
             Movement.IssueMove(World, World.Entities.Where(ArmSystem.OfWing).Select(e => e.Id).ToArray(), target.X, target.Y, true);
         }
         CenterOn(1850, 880);
+    }
+
+    void WorksYard()
+    {
+        World.Fog = false;
+        BuildableType[] types = [BuildableType.Lab, BuildableType.Platform, BuildableType.IonCannon];
+        for (var i = 0; i < Factions.All.Count; i++)
+        {
+            var race = Factions.All[i];
+            var (x, y) = (900.0 + i % 4 * 400, 700.0 + i / 4 * 420);
+            Dress(Worlds.SpawnStructure(World, Opts.Player, BuildableType.Outpost, x, y), race);
+            for (var n = 0; n < types.Length; n++)
+            {
+                var type = n == 2 && Factions.Trait(race).Building is BuildableType own ? own : types[n];
+                var a = (n * 120 - 60) * Math.PI / 180;
+                var site = Dress(Worlds.SpawnStructure(World, Opts.Player, type, x + Math.Cos(a) * 140, y + Math.Sin(a) * 140, false), race);
+                site.BuildTime = 24 + n * 4;
+            }
+        }
+        CenterOn(1500, 910);
     }
 
     /// <summary>

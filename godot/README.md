@@ -35,7 +35,7 @@ dotnet test godot/SandboxShip.slnx          # tests de la simulation, sans Godot
 manquant, le bouton « Build » (marteau, en haut à droite) le compile.
 
 Options pour vérifier un écran sans passer par le menu, après `--` :
-`--start=menu|battle|sandbox|campaign|gallery|jumps|levels|levels5|tutorial|campaign-tutorial|mission` (`mission` : une mission scénarisée, `--mission=braise|convoi|prime|forge`, `--level=easy|normal|hard` ; `gallery` : chaque classe de vaisseau et chaque
+`--start=menu|battle|sandbox|campaign|gallery|works|jumps|levels|levels5|tutorial|campaign-tutorial|mission` (`mission` : une mission scénarisée, `--mission=braise|convoi|prime|forge`, `--level=easy|normal|hard` ; `gallery` : chaque classe de vaisseau et chaque
 niveau de plateforme, en pause ; `levels` : la station niveau 3, sa doctrine à choisir et son niveau 4 en chantier, chaque bâtiment à chacun
 de ses niveaux et un de chaque en construction, une plateforme qui monte et une sélection de bâtiments (amélioration groupée) ; `levels5` : la citadelle en forteresse, bouclier de siège levé ;
 `jumps` : des vaisseaux de la réserve en hyperespace à chaque stade,
@@ -56,7 +56,7 @@ d'IA et où `--teams=1,2,…` place les équipes dans l'ordre des places ; `opti
 l'écran de démarrage), `--races=orghast,vahri` (les races de
 `--start=battle`, `sandbox` et `campaign`, le joueur d'abord), `--no-hud` (la bataille sans son interface, pour capturer le terrain ;
 `--start=gallery` montre chaque vaisseau, puis pour chaque race ses stations des niveaux 1 à 4 et
-chacun de ses bâtiments à chacun de ses niveaux ; `--start=arms`, l'atout de chaque race en action), `--veterans[=one|1|2|3|rescue]` (bataille locale : une flotte
+chacun de ses bâtiments à chacun de ses niveaux ; `--start=arms`, l'atout de chaque race en action ; `--start=works`, les chantiers de chaque race, du premier rail au démontage), `--veterans[=one|1|2|3|rescue]` (bataille locale : une flotte
 pour le joueur près de sa station, ses trois premiers vaisseaux promus aux rangs 3, 2 et 1, l'élite et le deuxième avec l'annonce
 de leur promotion, trois frégates en réserve dont deux vétérans ; la flotte, ou avec `one` l'élite, avec `1`, `2` ou `3`
 le vaisseau de ce rang, sélectionnée, en position tenue, sur une patrouille suivie d'un déplacement en file ; avec `rescue`,

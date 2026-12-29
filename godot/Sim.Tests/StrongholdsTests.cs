@@ -48,6 +48,20 @@ public sealed class StrongholdsTests
 
     [Theory]
     [MemberData(nameof(Races))]
+    public void Every_race_has_its_own_scaffold(Faction race)
+    {
+        foreach (var t in Enum.GetValues<Tackle>())
+        {
+            var s = Warships.Scaffold(race, t);
+            Assert.InRange(Reach(s) / Scaffolds.Radius(t), 0.75, 1.8);
+            Assert.NotEqual(Warships.Scaffold(race == Faction.Klaed ? Faction.Nairan : Faction.Klaed, t).Color, s.Color);
+        }
+        var crane = Warships.Scaffold(race, Tackle.Crane);
+        Assert.True(Solid(crane, Scaffolds.Span * Scaffolds.Side, 0) && Solid(crane, -Scaffolds.Span * Scaffolds.Side, 0));
+    }
+
+    [Theory]
+    [MemberData(nameof(Races))]
     public void Every_building_and_part_fits_its_size(Faction race)
     {
         foreach (var type in Buildables.All.Where(t => t != BuildableType.StarLance && Buildables.Builds(race, t)))

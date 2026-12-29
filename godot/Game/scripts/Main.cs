@@ -101,7 +101,7 @@ public partial class Main : Node
                         : Dev.Versus,
                 });
                 break;
-            case "sandbox" or "arms" or "gallery" or "jumps" or "levels" or "levels5": StartBattle(new BattleOptions { Player = Faction.Klaed, Slots = Dev.Versus, Mode = GameMode.Sandbox, Size = Dev.Size, Terrain = Dev.Terrain ?? TerrainDensity.None }); break;
+            case "sandbox" or "arms" or "works" or "gallery" or "jumps" or "levels" or "levels5": StartBattle(new BattleOptions { Player = Faction.Klaed, Slots = Dev.Versus, Mode = GameMode.Sandbox, Size = Dev.Size, Terrain = Dev.Terrain ?? TerrainDensity.None }); break;
             case "campaign": StartCampaign(DevCampaign()); break;
             case "mission": StartBattle(BattleOptions.Of(Missions.Find(Dev.Mission) ?? Missions.All[0], Dev.Level)); break;
             case "tutorial": StartBattle(Ui.Tutorial.Options()); break;

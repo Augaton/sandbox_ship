@@ -1,7 +1,7 @@
 // The structures going up on the battlefield, and their levels. Under the bars, a diamond per
 // level, the ones reached lit. A building under way shows its girders and is plated patch by patch
-// (Plating); so do the hull and the parts of a next level, over the building as it stands. Drones
-// go from weld to weld over the site, and a bar under it says how far it is, to all who see it.
+// (Plating); so do the hull and the parts of a next level, over the building as it stands. Its
+// scaffold and its drones are in BattleScreen.Crews.cs; a bar under it says how far it is, to all who see it.
 using Godot;
 using SandboxShip.Core;
 using SandboxShip.Render;
@@ -13,10 +13,6 @@ namespace SandboxShip.Battle;
 
 public partial class BattleScreen
 {
-    /// <summary>Seconds a drone takes from one weld to the next, and the share of them it flies.</summary>
-    const double DroneHop = 2.4, DroneFlight = 0.35;
-    static readonly Color DroneHull = Palette.Hex(0xb9c0cc), DroneDark = Palette.Hex(0x4a5262), WeldLight = Palette.Hex(0xcfe6ff);
-
     /// <summary>A building's next level going up over it: its sprites, the level they show and how much of them is up.</summary>
     sealed class Site
     {
@@ -97,10 +93,7 @@ public partial class BattleScreen
         {
             if (e.Kind == EntityKind.Structure && e.Build < 1 && CanSee(e)) works[e.Id] = Math.Clamp(e.Build, 0, 1);
         }
-        worksLayer.Visible = Zoom >= LodSimple && works.Count > 0;
-        if (!worksLayer.Visible) return;
-        if (flow > 0) WeldSparks();
-        worksLayer.QueueRedraw();
+        SyncCrews();
     }
 
     /// <summary>The next level's hull and parts, laid over a building's own hull and under what moves on it.</summary>
@@ -157,67 +150,6 @@ public partial class BattleScreen
         var t = flown * pace + e.Id;
         if (motion == ShipForge.RigMotion.Turn) v.Rig.Rotation = (float)(t % Math.Tau);
         else v.Rig.Position = new Vector2(0, (float)((ShipForge.RigAt(type) + reach * Math.Sin(t)) * e.Radius));
-    }
-
-    /// <summary>The drones on a building's site: more on a station.</summary>
-    static int DronesOn(Entity e) => e.Radius > 60 ? 6 : 2;
-
-    /// <summary>Where a drone is over its site, how far through its weld (0 while it flies), and which weld that is.</summary>
-    (double X, double Y, double Weld, int Hop) DroneAt(Entity e, int i)
-    {
-        var t = flown / DroneHop + Hash(e.Id, i) * 7;
-        var hop = (int)t;
-        (double X, double Y) Spot(int n)
-        {
-            var a = Hash(e.Id, i, n) * Math.Tau;
-            var r = e.Radius * (0.35 + 0.65 * Hash(e.Id + 1, i, n));
-            return (e.X + Math.Cos(a) * r, e.Y + Math.Sin(a) * r);
-        }
-        var (from, to) = (Spot(hop), Spot(hop + 1));
-        var f = t - hop;
-        var k = EaseOutCubic(Math.Min(1, f / DroneFlight));
-        return (from.X + (to.X - from.X) * k, from.Y + (to.Y - from.Y) * k, f < DroneFlight ? 0 : (f - DroneFlight) / (1 - DroneFlight), hop);
-    }
-
-    void WeldSparks()
-    {
-        if (fumes.Crowded) return;
-        var rect = ViewRect().Grow(40);
-        foreach (var id in works.Keys)
-        {
-            if (World.Entities.Get(id) is not { } e) continue;
-            for (var i = 0; i < DronesOn(e); i++)
-            {
-                if (fumes.Between(0, 1) > flow * 5) continue;
-                var (x, y, weld, hop) = DroneAt(e, i);
-                if (weld <= 0 || !rect.HasPoint(new Vector2((float)x, (float)y))) continue;
-                fumes.Sparks(x, y, Hash(id, i, hop) * Math.Tau, 0.7, 2, 42, 0.45, SparkTint);
-            }
-        }
-    }
-
-    /// <summary>The drones at work: a few pixels of hull, a lamp, and the light of their welds.</summary>
-    void DrawWorks(CanvasItem g)
-    {
-        const double px = ShipForge.StructurePixel;
-        var rect = ViewRect().Grow(40);
-        foreach (var id in works.Keys)
-        {
-            if (World.Entities.Get(id) is not { } e) continue;
-            for (var i = 0; i < DronesOn(e); i++)
-            {
-                var (x, y, weld, hop) = DroneAt(e, i);
-                if (!rect.HasPoint(new Vector2((float)x, (float)y))) continue;
-                // It holds off its weld, on the side it came to.
-                var a = Hash(id, i, hop) * Math.Tau;
-                var (dx, dy) = (x + Math.Cos(a) * 4 * px, y + Math.Sin(a) * 4 * px);
-                if (weld > 0 && Hash(id + i, (int)(flown * 14)) < 0.65)
-                    Spot(g, x, y, 2 * px, 5 * px, WeldLight, 0.22);
-                Draw.Rect(g, dx - 2 * px, dy - px, 4 * px, 2 * px, DroneDark);
-                Draw.Rect(g, dx - px, dy - 2 * px, 2 * px, 3 * px, DroneHull);
-                if ((flown * 1.4 + i * 0.3) % 1 < 0.5) Draw.Rect(g, dx - 0.5 * px, dy - 1.5 * px, px, px, Palette.Of(World, e.Side));
-            }
-        }
     }
 
     /// <summary>
