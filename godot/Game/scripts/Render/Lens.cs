@@ -1,5 +1,6 @@
 using Godot;
 using SandboxShip.Core;
+using SandboxShip.Sim;
 
 namespace SandboxShip.Render;
 
@@ -104,7 +105,10 @@ public sealed partial class Lens(CanvasItem? world, CanvasLayer? sky, bool crisp
         }
         """;
 
-    readonly ShaderMaterial finish = new() { Shader = new Shader { Code = FinishCode } };
+    static readonly string PlainCode = FinishCode.Replace("filter_linear_mipmap", "filter_linear");
+    readonly ShaderMaterial blooming = new() { Shader = new Shader { Code = FinishCode } }, plain = new() { Shader = new Shader { Code = PlainCode } };
+    readonly RenderPace pace = new();
+    bool paced;
     readonly ColorRect glass = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     readonly TextureRect picture = new() { MouseFilter = Control.MouseFilterEnum.Ignore, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, Visible = false };
     readonly Vector4[] waves = new Vector4[Waves];
@@ -120,7 +124,6 @@ public sealed partial class Lens(CanvasItem? world, CanvasLayer? sky, bool crisp
             c.SetAnchorsPreset(Control.LayoutPreset.FullRect);
             AddChild(c);
         }
-        glass.Material = finish;
         RenderingServer.FramePreDraw += Sync;
         Sync();
     }
@@ -131,8 +134,9 @@ public sealed partial class Lens(CanvasItem? world, CanvasLayer? sky, bool crisp
         if (low is not null && sky is not null) sky.CustomViewport = GetViewport();
     }
 
-    static double Share => Settings.Current.Render switch
+    double Share => Settings.Current.Render switch
     {
+        RenderSize.Auto => pace.Share,
         RenderSize.Performance => 0.5, RenderSize.Balanced => 0.59, RenderSize.Quality => 0.67, RenderSize.Super => 1.5, _ => 1,
     };
 
@@ -145,6 +149,7 @@ public sealed partial class Lens(CanvasItem? world, CanvasLayer? sky, bool crisp
     {
         if (!IsInsideTree()) return;
         var s = Settings.Current;
+        Pace(world is not null && s.Render == RenderSize.Auto);
         var share = world is null ? 1 : Share;
         Resize(share);
         var unit = GetViewport().GetFinalTransform().Scale.X;
@@ -153,6 +158,8 @@ public sealed partial class Lens(CanvasItem? world, CanvasLayer? sky, bool crisp
         glass.Visible = sharp > 0 || s.Bloom || count > 0;
         if (glass.Visible)
         {
+            var finish = s.Bloom ? blooming : plain;
+            glass.Material = finish;
             finish.SetShaderParameter("sharp", sharp);
             finish.SetShaderParameter("bloom", s.Bloom ? 1f : 0f);
             finish.SetShaderParameter("unit", unit);
@@ -160,6 +167,21 @@ public sealed partial class Lens(CanvasItem? world, CanvasLayer? sky, bool crisp
             if (count > 0) finish.SetShaderParameter("waves", waves);
         }
         count = 0;
+    }
+
+    void Pace(bool auto)
+    {
+        var root = GetViewport().GetViewportRid();
+        if (auto != paced)
+        {
+            paced = auto;
+            pace.Reset();
+            if (auto) RenderingServer.ViewportSetMeasureRenderTime(root, true);
+        }
+        if (!auto) return;
+        var ms = RenderingServer.ViewportGetMeasuredRenderTimeGpu(root);
+        if (low is not null) ms += RenderingServer.ViewportGetMeasuredRenderTimeGpu(low.GetViewportRid());
+        pace.Frame(ms, RenderPace.Budget(Engine.MaxFps));
     }
 
     void Resize(double share)
@@ -185,6 +207,7 @@ public sealed partial class Lens(CanvasItem? world, CanvasLayer? sky, bool crisp
                 CanvasItemDefaultTextureFilter = Viewport.DefaultCanvasItemTextureFilter.Nearest,
             };
             AddChild(low);
+            RenderingServer.ViewportSetMeasureRenderTime(low.GetViewportRid(), true);
             sky.CustomViewport = low;
             world.VisibilityLayer = Apart;
             root.CanvasCullMask &= ~Apart;

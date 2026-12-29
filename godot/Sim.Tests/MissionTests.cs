@@ -57,7 +57,7 @@ public class MissionTests(ITestOutputHelper output)
             Assert.NotEmpty(run.Goals);
             Assert.All(run.Goals, g => Assert.Equal(GoalState.Open, g.State));
             Assert.Contains(run.World.Entities, e => e.Side == run.Player && e.Kind == EntityKind.Ship);
-            Assert.False(BattleSaves.CanSave(run.World));
+            Assert.True(BattleSaves.CanSave(run.World));
             Assert.Equal(Missions.Find(id)!.Races.Order(), run.World.Factions.Values.Select(f => f.Race).Order());
         }
         var (a, b) = (Start(id), Start(id));
@@ -111,6 +111,85 @@ public class MissionTests(ITestOutputHelper output)
             var mine = Enumerable.Range(0, games.Count).Where(i => games[i].Difficulty == d).ToList();
             output.WriteLine($"{id} {d} : {mine.Count(i => results[i].Won)}/{mine.Count}  {string.Join(" ", mine.Select(i => last[i]))}");
         }
+    }
+
+    static byte[] Saved(MissionRun run)
+    {
+        using var ms = new MemoryStream();
+        BattleSaves.Write(ms, run.World, new BattleSaveHead(run.Player, "0123456789abcdef", false, new BattleView(1, 2, 1, new Dictionary<int, int[]>()), "test", 1_800_000_000_000));
+        return ms.ToArray();
+    }
+
+    static void Advance(MissionRun run, double seconds)
+    {
+        for (var end = run.World.Time + seconds; run.World.Time < end && run.World.Winner is null;)
+        {
+            Steps.StepWorld(run.World);
+            if (run.World.StepCount % 60 == 0) Command(run);
+            run.World.Events.Clear();
+        }
+    }
+
+    [Theory]
+    [InlineData("braise", 100, 120)]
+    [InlineData("braise", 298, 15)]
+    [InlineData("convoi", 90, 90)]
+    [InlineData("prime", 170, 90)]
+    [InlineData("forge", 250, 60)]
+    [InlineData("forge", 560, 60)]
+    public void A_mission_read_back_plays_on_exactly_as_the_one_left_running(string id, double before, double after)
+    {
+        var run = Start(id, Difficulty.Hard);
+        Commands.Apply(run.World, run.Player, new Command.SetAutoAbilities(true));
+        if (Worlds.StationOf(run.World, run.Player) is not null) run.World.Factions[run.Player].AI = Worlds.NewAI();
+        Advance(run, before);
+        var save = BattleSaves.Read(new MemoryStream(Saved(run)));
+        Assert.Equal((id, Difficulty.Hard), (save.Info.Mission, save.Info.Options.Difficulty));
+        var copy = save.World.Script;
+        Assert.IsType(run.GetType(), copy);
+        Assert.Same(save.World, copy!.World);
+        Assert.Equal(StateWire.Write(run.World), StateWire.Write(copy.World));
+        Advance(run, after);
+        Advance(copy, after);
+        Assert.Null(BattleSaveTests.Diff(run.World, copy.World));
+        Assert.Equal(run.Goals.Select(g => (g.State, g.Count)), copy.Goals.Select(g => (g.State, g.Count)));
+    }
+
+    [Fact]
+    public void A_mission_over_is_not_saved_and_one_forged_is_refused()
+    {
+        const System.Reflection.BindingFlags own = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        void Refused(MissionRun run, [System.Runtime.CompilerServices.CallerLineNumber] int line = 0)
+        {
+            var e = Xunit.Record.Exception(() => BattleSaves.Read(new MemoryStream(Saved(run))));
+            Assert.True(e is InvalidDataException, $"ligne {line} : {e}");
+        }
+        MissionRun With(string id, string field, object? value)
+        {
+            var run = Start(id);
+            var at = run.GetType().GetField(field, own) ?? typeof(MissionRun).GetField(field, own)!;
+            at.SetValue(run, value);
+            return run;
+        }
+        BattleSaves.Read(new MemoryStream(Saved(Start("forge"))));
+        Refused(With("forge", "fired", new bool[3]));
+        Refused(With("forge", "next", double.NaN));
+        Refused(With("forge", "hunts", new Dictionary<int, Point> { [1] = new(double.NaN, 4) }));
+        Refused(With("forge", "raze", null));
+        var torn = Start("forge");
+        torn.World.Script = Start("forge");
+        Refused(torn);
+        var alone = Start("prime");
+        alone.World.Factions.Remove(Faction.Vahri);
+        Refused(alone);
+        var both = Start("braise");
+        both.World.Origin = new SkirmishOptions();
+        Refused(both);
+        var lost = Start("braise");
+        foreach (var e in lost.World.Entities) if (e.Side == lost.Player) e.Hull = 0;
+        Steps.Run(lost.World, 1);
+        Assert.True(lost.Ending);
+        Assert.False(BattleSaves.CanSave(lost.World));
     }
 
     [Theory]

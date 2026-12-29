@@ -758,3 +758,9 @@ HUD, menus, écrans, codex, didacticiels, ergonomie, réglages graphiques, fonds
   - La carte des étapes se cache derrière un dialogue et se ferme une fois le didacticiel fini. L'onglet « Négociation », vide au didacticiel, y est retiré.
   - Aide « Commandes » : capacités, réserve et construction décrites avec les icônes actuelles.
   - Hors didacticiel : `Ctrl + A` gardait la station dans la sélection ; l'infobulle d'une planète pouvait prendre toute la hauteur de l'écran.
+- Qualité graphique (2026-12-29, demandée par l'utilisateur pour les PC modestes ; branche `claude/project-thread-w176lm`). « Qualité » existait avec trois niveaux ; « Basse » imposait le dessin en pixels et aucun niveau ne touchait à la résolution.
+  - Quatre niveaux : Minimale (l'ancienne « Basse », dessin en pixels), Basse (vaisseaux lisses, lueurs gardées, sans halo ni netteté, effets réduits, brouillard allégé), Équilibrée (par défaut, inchangée), Maximale. Les deux premiers mettent le rendu de la bataille sur « Automatique ». Un réglage de résolution choisi à la main fait sortir du niveau.
+  - Rendu « Automatique » (`Sim/RenderPace.cs`, testé) : de 100 à 50 % en six crans, d'après le temps de la carte graphique sur 30 images, pour tenir 60 images par seconde (ou la limite du joueur si elle est plus basse). Il descend tout de suite, ne remonte qu'après un temps calme, de plus en plus long s'il doit redescendre. Sans mesure possible, 67 %. L'interface reste à la pleine résolution.
+  - Sans halo, l'image finale ne calcule plus les réductions de l'écran dont lui seul se sert.
+  - Mesuré sans carte graphique (rendu logiciel, `--start=stress`, un lancement chacun), par image : Équilibrée 133 à 135 ms, Basse 79 ms, Minimale 55 ms. Les plus chers : halo et netteté, puis le dessin lisse.
+  - Vérifié : 1 619 tests verts, 21 mesures ignorées, Vulkan et OpenGL, page en français et en anglais. Pas vérifié : une vraie carte graphique.

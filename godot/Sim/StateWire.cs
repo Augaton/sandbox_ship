@@ -22,6 +22,9 @@ using System.Text;
 
 namespace SandboxShip.Sim;
 
+[AttributeUsage(AttributeTargets.Field)]
+public sealed class UnsavedAttribute : Attribute;
+
 public static class StateWire
 {
     /// <summary>Objects within objects, at most: the battle state goes a dozen deep.</summary>
@@ -203,7 +206,7 @@ public static class StateWire
             chain.Insert(0, b);
         }
         var fields = chain.SelectMany(b => b.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
-            .OrderBy(f => f.MetadataToken)).ToArray();
+            .Where(f => !f.IsDefined(typeof(UnsavedAttribute), false)).OrderBy(f => f.MetadataToken)).ToArray();
         return new Layout(t, t.IsValueType ? Shape.Struct : Shape.Object) { Fields = fields };
     }
 

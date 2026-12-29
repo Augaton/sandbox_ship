@@ -1,4 +1,4 @@
-Recordings of the races' weapons
+Recordings of the races' weapons, the explosions and the hits
 Taken from the npm package game-sound-effects (https://www.npmjs.com/package/game-sound-effects),
 which gathers sounds by Kenney (https://www.kenney.nl), by authors on OpenGameArt
 (https://opengameart.org) and by Freesound authors through the FSD50K dataset
@@ -6,8 +6,19 @@ which gathers sounds by Kenney (https://www.kenney.nl), by authors on OpenGameAr
 All released under Creative Commons Zero (CC0):
 http://creativecommons.org/publicdomain/zero/1.0/
 
-Used in Sandbox Ship: the files of assets/sounds that Game/scripts/Core/Sfx.Races.cs names, under
+Used in Sandbox Ship: the files of assets/sounds that Game/scripts/Core/Sfx.Races.cs and Sfx.Blows.cs name, under
 their names in the package (gun_deep, gun_dry, gun_crack and gun_heavy are single shots cut from
 gunshot-1 to gunshot-4). impact* are Kenney's (Impact Sounds); the others come from OpenGameArt and FSD50K.
 Changed for Sandbox Ship: cut, leveled and converted from MP3 to 16-bit mono WAV at 44.1 kHz. The
 game trims, pitches, layers and reverberates them as it renders its sounds.
+
+Explosions, rock falls and ionic blast
+Taken from the free game Endless Sky (https://endless-sky.github.io), as packaged by Ubuntu
+(endless-sky-data 0.10.4). Its copyright file lists these files as public domain, based on public domain sounds
+from Freesound (https://freesound.org):
+  blast_large, blast_medium, blast_small (final explosion large, medium, small), blast_deep (explosion nuke),
+  blast_tiny (explosion tiny), shard_hit (heaver shard hit), ionic_blast (ionic blast)
+  blast_missile (missile hit), by Nbs Dark, https://freesound.org/people/Nbs%20Dark/sounds/94185/
+  blast_torpedo (torpedo hit)
+  rocks_medium, rocks_small (asteroid crunch medium, small), by AlanCat, https://freesound.org/people/AlanCat/sounds/381645/
+Changed for Sandbox Ship: cut, leveled and converted to 16-bit mono WAV at 44.1 kHz.

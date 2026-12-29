@@ -240,3 +240,12 @@ Bruitages, morceaux, mixage. Entrées dans l'ordre où elles ont été écrites,
   - Chargement : un morceau n'est lu qu'au moment de servir, sur les fils de Godot ; plus aucun rendu au démarrage.
   - Vérifié : `dotnet build` sans avertissement, `lang.py --check` à 0, `Sim.Tests`, `--sfx-dump` (« Transitions : OK »), la vraie partie
     (`--start=menu`, `--start=stress`) et un scénario minuté (galaxie, bataille, combat, victoire, retour, relais de morceau). Pas vérifié : à l'oreille.
+- Explosions, impacts et boucliers (2026-12-29, demande d'Augaton ; `Core/Sfx.Blows.cs`). Explosion, grosse explosion, collision, impact sur la coque,
+  sur un bouclier et interception quittent la synthèse et le pack Sci-Fi Sounds pour des prises de son CC0 superposées, avec le rendu des sons de race
+  (`Natural`). Premier essai avec des feux d'artifice, de la tôle et du verre, jugé trop faible par Augaton (« De meilleur son ? ») : chaque prise part
+  maintenant d'une vraie explosion entière du jeu libre Endless Sky (domaine public), avec un coup de feu pour l'attaque et un éboulement pour les
+  débris. Coque : plaque de métal et éclat. Bouclier : décharge ionique et arc électrique. Moins d'écho et de saturation ajoutés.
+  - Trois prises par son, quatre pour les impacts de coque et de bouclier. Niveaux gardés (`BlowLoudness`) : +0,1 à +0,5 LU d'écart avec avant.
+  - Rendus juste après les sons de l'interface, avant ceux des races, sans retarder le menu ; environ 6,3 Mio en QOA. Avant ce rendu, ils se taisent.
+  - Restent synthétiques : le bourdon des faisceaux, la capacité, l'alerte, la construction, le saut, la corne, et des tirs des Errants.
+  - Vérifié : `--start=stress` sans écran, avec traces temporaires. Pas vérifié : à l'oreille.

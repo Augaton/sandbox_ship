@@ -10,14 +10,18 @@ public sealed class ForgeMission : MissionRun
 
     static readonly HeroId Vorrak = Missions.HeroOf(Warlord.Vorrak), Selis = Missions.HeroOf(Warlord.Selis), Sirra = Missions.HeroOf(Warlord.Sirra);
     static readonly Side Orghast = Faction.Orghast, Vahri = Faction.Vahri;
-    readonly Point home, forge;
     readonly MissionGoal raze, slay;
     readonly int boss;
 
+    public override string Id => "forge";
+
+    Point Home => new(800, World.Height / 2);
+
+    Point Forge => new(World.Width - 850, World.Height / 2);
+
     public ForgeMission(Difficulty difficulty) : base(Scenario.MapSizes[MapSize.Medium], 131, difficulty, Faction.Nairan, Faction.Klaed)
     {
-        home = new Point(800, World.Height / 2);
-        forge = new Point(World.Width - 850, World.Height / 2);
+        var (home, forge) = (Home, Forge);
         Join(Faction.Nairan, 1, 6500);
         AddSide(World, Foe, Faction.Klaed, 500, 2, null, true, difficulty == Difficulty.Hard ? Difficulty.Normal : Difficulty.Easy).AutoAbilities = true;
         Join(Faction.Orghast, 1);
@@ -53,28 +57,33 @@ public sealed class ForgeMission : MissionRun
         raze = Goal("Détruire la forge");
         slay = Goal("Abattre Vorrak");
         Mark = new MissionMark(forge.X, forge.Y, 260);
+        Begin();
+    }
 
+    protected override void Plot()
+    {
         At(2, () => Say(Warlord.Selis, "La forge est à l'autre bout du secteur. Prends des mines d'abord, la suite se paie."));
         At(75, () => Say(Warlord.Vorrak, "Tu bâtis, petit commandant ? Bien. J'aime quand il y a quelque chose à casser.", Mien.Joy));
         At(240, () =>
         {
-            Jump(Orghast, home.X + 700, home.Y - 450, 0, (Bulwark, 2), (Battlecruiser, 2), (Frigate, 3));
+            Jump(Orghast, Home.X + 700, Home.Y - 450, 0, (Bulwark, 2), (Battlecruiser, 2), (Frigate, 3));
             Say(Warlord.Karrag, "Karrag tient parole. Mes remparts prennent la route de la forge. Marche avec eux.", Mien.Calm);
         });
-        foreach (var time in new[] { 600.0, 900, 1200, 1500 })
-            At(time, () => Jump(Orghast, home.X + 700, home.Y - 450, 0, (Bulwark, 2), (Battlecruiser, 2), (Frigate, 3)));
+        var every = Difficulty == Difficulty.Hard ? 200 : 300;
+        for (var time = 300 + every; time <= 1500; time += every)
+            At(time, () => Jump(Orghast, Home.X + 700, Home.Y - 450, 0, (Bulwark, 2), (Battlecruiser, 2), (Frigate, 3)));
         At(540, () =>
         {
             var crew = Spawn(Vahri, World.Width / 2, 250, 0.6, (Interceptor, 4), (Battlecruiser, 1), (Torpedo, 2));
             crew.Add(SpawnHero(World, Vahri, Sirra, World.Width / 2 - 200, 250, 0.6));
-            Hunt(crew, forge.X, forge.Y);
+            Hunt(crew, Forge.X, Forge.Y);
             Alert("Sirra Vane rejoint la bataille", World.Width / 2, 250);
             Say(Warlord.Sirra, "On commence sans moi ? La forge déborde de butin, et je déteste partager. Un peu.", Mien.Joy);
         });
         When(() => World.Time > Impatience || StationOf(World, Foe) is not { } s || s.Hull < s.MaxHull * Sally, () =>
         {
             if (World.Entities.Get(boss) is not { } v) return;
-            Hunt([v], home.X, home.Y);
+            Hunt([v], Home.X, Home.Y);
             Say(Warlord.Vorrak, "Assez ! Je sors. Que le plus dur des deux reste debout !", Mien.Anger);
         });
         When(() => World.Entities.Get(boss) is null, () =>
@@ -101,7 +110,7 @@ public sealed class ForgeMission : MissionRun
         foreach (var ally in new[] { Orghast, Vahri })
         {
             var idle = Fleet(ally).Where(e => e.Order is null && !e.Mending).ToList();
-            if (idle.Count > 0) Hunt(idle, forge.X, forge.Y);
+            if (idle.Count > 0) Hunt(idle, Forge.X, Forge.Y);
         }
         Mark = StationOf(World, Foe) is { } s ? new MissionMark(s.X, s.Y, 260) : chief is not null ? new MissionMark(chief.X, chief.Y, 170) : null;
     }
