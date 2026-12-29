@@ -99,6 +99,7 @@ public partial class GalaxyHud
         diploRelationsTab = Small("Relations et historique", () => ShowTab(DiploTab.Relations), "Où en sont tous les camps entre eux, et ce qui s'est passé avec celui-ci");
         diploTableTab = Small("Négociation", () => ShowTab(DiploTab.Table), "Un marché de plusieurs termes : planètes, technologies, crédits et accords, pris ou refusé d'un bloc");
         head.AddChild(diploTalkTab);
+        diploTableTab.Visible = !G.Tutorial;
         head.AddChild(diploTableTab);
         head.AddChild(diploRelationsTab);
         var close = Button("×", () => CloseDiplomacy(), "Fermer (Échap)", height: 32);

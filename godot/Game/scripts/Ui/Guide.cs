@@ -11,11 +11,11 @@ namespace SandboxShip.Ui;
 public abstract partial class Guide : CanvasLayer
 {
     /// <summary>What a step asks, and how the tutorial knows it is done; `Keys`, the keys its text names, as written in it.</summary>
-    protected sealed record Step(string Title, string Text, Func<bool> Done, string[]? Keys = null);
+    protected sealed record Step(string Title, string Text, Func<bool> Done, string[]? Keys = null, Func<Rect2?>? Spot = null);
 
     /// <summary>A step whose holes are keys: the card shows them in amber.</summary>
-    protected static Step Keyed(string title, FormattableString text, Func<bool> done) =>
-        new(title, text.ToString(), done, [.. text.GetArguments().Select(a => a?.ToString() ?? "")]);
+    protected static Step Keyed(string title, FormattableString text, Func<bool> done, Func<Rect2?>? spot = null) =>
+        new(title, text.ToString(), done, [.. text.GetArguments().Select(a => a?.ToString() ?? "")], spot);
 
     protected readonly List<Step> Steps = [];
     /// <summary>What the player has done, by name, from the commands that went through.</summary>
@@ -26,12 +26,16 @@ public abstract partial class Guide : CanvasLayer
     /// <summary>The step's text, translated here (Shown) rather than by the control: its keys are colored in the language shown.</summary>
     RichTextLabel text = null!;
     Button pass = null!;
+    readonly Beacon beacon = new();
+    bool closed;
 
     /// <summary>The card's last words, once every step is done.</summary>
     protected abstract string Ending { get; }
 
     /// <summary>"Quitter le didacticiel": back to the menu.</summary>
     protected abstract void Leave();
+
+    protected virtual bool Covered => false;
 
     /// <summary>Every step is done.</summary>
     protected virtual void Finished() { }
@@ -46,6 +50,7 @@ public abstract partial class Guide : CanvasLayer
         var root = new Control { Theme = UiTheme.Get(), MouseFilter = Control.MouseFilterEnum.Ignore };
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(root);
+        root.AddChild(beacon);
         Card = HudKit.Panel(16, 12, Palette.Accent with { A = 0.6f });
         Card.Position = new Vector2(8, 52);
         Card.CustomMinimumSize = new Vector2(width, 0);
@@ -78,6 +83,8 @@ public abstract partial class Guide : CanvasLayer
     public override void _Process(double delta)
     {
         if (current < Steps.Count && Steps[current].Done()) Next();
+        Card.Visible = !closed && !Covered;
+        beacon.Show(Card.Visible && current < Steps.Count ? Steps[current].Spot?.Invoke() : null);
     }
 
     /// <summary>Shows step `index` (from 0) at once, those before it left behind: a dev run's start further on.</summary>
@@ -87,9 +94,18 @@ public abstract partial class Guide : CanvasLayer
         ShowStep();
     }
 
+    protected void Finish()
+    {
+        if (current < Steps.Count) SkipTo(Steps.Count);
+    }
+
     void Next()
     {
-        if (current >= Steps.Count) return;
+        if (current >= Steps.Count)
+        {
+            closed = true;
+            return;
+        }
         current++;
         Sfx.Play(Sound.Built, 0, 0.5);
         ShowStep();
@@ -102,7 +118,8 @@ public abstract partial class Guide : CanvasLayer
             count.Text = "Didacticiel terminé";
             Finished();
             title.Text = "Bravo";
-            pass.Visible = false;
+            pass.Text = "Fermer";
+            pass.TooltipText = "";
         }
         else
         {

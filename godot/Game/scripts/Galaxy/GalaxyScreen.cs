@@ -509,6 +509,14 @@ public partial class GalaxyScreen : Node
     /// <summary>Screen radius: richer planets look bigger.</summary>
     double Radius(Planet p) => Math.Max(12, (18 + p.Income * 3.4) * s);
 
+    public Rect2? PlanetSpot(int id)
+    {
+        var p = Galaxy.Planets[id];
+        var r = (float)Radius(p) + 4;
+        var at = new Vector2((float)Sx(p.X), (float)Sy(p.Y));
+        return GetViewport().GetVisibleRect().HasPoint(at) ? new Rect2(at - new Vector2(r, r), new Vector2(r, r) * 2) : null;
+    }
+
     int? Pick(Vector2 at)
     {
         foreach (var p in Galaxy.Planets)

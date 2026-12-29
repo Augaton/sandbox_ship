@@ -46,6 +46,7 @@ public partial class GalaxyHud : CanvasLayer
     bool defeatTold;
     PanelContainer tip = null!;
     VBoxContainer tipBox = null!;
+    Vector2 tipAt;
     /// <summary>Under the top bar: alone, that time stands still; over the network, what holds the galaxy for everyone.</summary>
     PanelContainer banner = null!;
     Label bannerText = null!;
@@ -391,6 +392,7 @@ public partial class GalaxyHud : CanvasLayer
         tip.Visible = false;
         tipBox = HudKit.Column(0);
         tip.AddChild(tipBox);
+        tip.MinimumSizeChanged += PlaceTip;
         root.AddChild(tip);
 
         // Tooltips name keys, which the options open over the map may change.
@@ -667,6 +669,7 @@ public partial class GalaxyHud : CanvasLayer
             b.ClipText = true;
             TabStyle(b, tab == id);
             tabs.AddChild(b);
+            tabButtons[id] = b;
         }
         body.AddChild(tabs);
 
@@ -1313,10 +1316,16 @@ public partial class GalaxyHud : CanvasLayer
             l.CustomMinimumSize = new Vector2(wide ? 360 : 0, 0);
         }
         tip.Visible = true;
+        tipAt = at;
+        PlaceTip();
+    }
+
+    void PlaceTip()
+    {
         tip.ResetSize();
         var size = tip.GetCombinedMinimumSize();
         var screen = root.Size;
-        tip.Position = new Vector2(Math.Min(at.X + 16, screen.X - size.X - 8), Math.Min(at.Y + 16, screen.Y - size.Y - 8));
+        tip.Position = new Vector2(Math.Min(tipAt.X + 16, screen.X - size.X - 8), Math.Min(tipAt.Y + 16, screen.Y - size.Y - 8));
     }
 
     /// <summary>

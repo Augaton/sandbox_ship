@@ -695,7 +695,7 @@ public partial class Hud
         var s = Settings.Current;
         if (!s.AutoAbilities)
         {
-            Toast("Active d'abord « Auto »");
+            Toast("Active d'abord les capacités automatiques");
             return;
         }
         s.ManualAbilities ^= Abilities.Bit(id);

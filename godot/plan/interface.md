@@ -750,3 +750,10 @@ HUD, menus, écrans, codex, didacticiels, ergonomie, réglages graphiques, fonds
 - **Bâtiments militaires (2026-12-28).** Stations, pièces, tourelles, bâtiments et lance stellaire sont sculptés comme les coques (`Sim/Strongholds.cs`, un style par race dans `Sim/Strongholds.Races.cs`) : octogones rivetés et fournaises, lames lisses, carapace, forteresse carrée, ferraille à épines, cristaux, ruche, anneaux de machines.
   - Les places des pièces, les rayons et les règles ne changent pas. Les Errants, et les trois races d'origine avec les vaisseaux « D'origine », gardent les anciens dessins (`ShipForge.Structures.cs`).
   - Mesuré en version optimisée, sans carte graphique : environ 0,7 s de plus au démarrage (13 s auparavant), page de sprites de 5,6 à 6,2 Mpx, autant de sprites, même cadence dans la scène de charge.
+- **Didacticiels remis à jour (2026-12-29)**, rejoués en entier avec l'interface en icônes.
+  - Un cadre ambre (`Ui/Beacon.cs`) entoure ce que l'étape demande : icône des bâtiments puis mine, frégate, réserve, station ennemie ou minicarte, onglet, planète, « Convaincre ». Chaque étape donne le sien (`Step.Spot`), les écrans disent où (`Hud.Coach.cs`, `GalaxyHud.Coach.cs`).
+  - Bataille : « Sélectionner » voulait bien de la station, et l'étape suivante bloquait ; il faut maintenant un vaisseau. Gagner avant la dernière étape termine le didacticiel. L'écran de fin porte la conclusion, que la carte des étapes recouvrait.
+  - Campagne : l'étape « Envoyer » dit de fermer la liste, qui cachait Orin, et de revenir à l'onglet « Planète » (sinon « Aucun vaisseau choisi ») ; « Convaincre » de même. L'invite de bataille n'est plus recouverte. L'étape 7 dit comment lancer sa flotte.
+  - La carte des étapes se cache derrière un dialogue et se ferme une fois le didacticiel fini. L'onglet « Négociation », vide au didacticiel, y est retiré.
+  - Aide « Commandes » : capacités, réserve et construction décrites avec les icônes actuelles.
+  - Hors didacticiel : `Ctrl + A` gardait la station dans la sélection ; l'infobulle d'une planète pouvait prendre toute la hauteur de l'écran.
