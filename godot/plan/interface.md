@@ -755,4 +755,5 @@ HUD, menus, écrans, codex, didacticiels, ergonomie, réglages graphiques, fonds
   - Bataille : « Sélectionner » voulait bien de la station, et l'étape suivante bloquait ; il faut maintenant un vaisseau. Gagner avant la dernière étape termine le didacticiel. L'écran de fin porte la conclusion, que la carte des étapes recouvrait.
   - Campagne : l'étape « Envoyer » dit de fermer la liste, qui cachait Orin, et de revenir à l'onglet « Planète » (sinon « Aucun vaisseau choisi ») ; « Convaincre » de même. L'invite de bataille n'est plus recouverte. L'étape 7 dit comment lancer sa flotte.
   - La carte des étapes se cache derrière un dialogue et se ferme une fois le didacticiel fini. L'onglet « Négociation », vide au didacticiel, y est retiré.
+  - Aide « Commandes » : capacités, réserve et construction décrites avec les icônes actuelles.
   - Hors didacticiel : `Ctrl + A` gardait la station dans la sélection ; l'infobulle d'une planète pouvait prendre toute la hauteur de l'écran.
