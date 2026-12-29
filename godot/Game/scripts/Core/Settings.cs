@@ -18,7 +18,7 @@ public enum FogQuality { Fine, Light }
 
 public enum ShipStyle { Military, Classic }
 
-public enum RenderSize { Native, Performance, Balanced, Quality, Super }
+public enum RenderSize { Native, Performance, Balanced, Quality, Super, Auto }
 
 /// <summary>How much smoke, fire, debris and wakes a battle shows at once, and how long it stays (Fumes, BattleScreen.Burn).</summary>
 public enum EffectsAmount { Light, Normal, Rich }

@@ -39,11 +39,11 @@ public static class Options
     public static Page Shown { get; set; }
 
     /// <summary>What a level of quality sets.</summary>
-    readonly record struct Quality(EffectsAmount Effects, bool Lights, bool Bloom, bool Sharpen, bool SmoothHulls, TurretsShown Turrets, FogQuality Fog)
+    readonly record struct Quality(EffectsAmount Effects, bool Lights, bool Bloom, bool Sharpen, bool SmoothHulls, TurretsShown Turrets, FogQuality Fog, RenderSize Render)
     {
-        public static Quality Of(Settings s) => new(s.Effects, s.Lights, s.Bloom, s.Sharpen, s.SmoothHulls, s.Turrets, s.Fog);
+        public static Quality Of(Settings s) => new(s.Effects, s.Lights, s.Bloom, s.Sharpen, s.SmoothHulls, s.Turrets, s.Fog, s.Render);
 
-        public void Set(Settings s) => (s.Effects, s.Lights, s.Bloom, s.Sharpen, s.SmoothHulls, s.Turrets, s.Fog) = (Effects, Lights, Bloom, Sharpen, SmoothHulls, Turrets, Fog);
+        public void Set(Settings s) => (s.Effects, s.Lights, s.Bloom, s.Sharpen, s.SmoothHulls, s.Turrets, s.Fog, s.Render) = (Effects, Lights, Bloom, Sharpen, SmoothHulls, Turrets, Fog, Render);
     }
 
     /// <summary>A page's settings, by group; a group without a heading has an empty name.</summary>
@@ -110,11 +110,12 @@ public static class Options
         // What the battle view draws, lighter for a modest machine or richer for a strong one: all at once, or one by one.
         Page.Graphics =>
         [
-            ("", [make.Choice("Qualité", Pic.Effects, () => "Règle d'un coup tout le détail ci-dessous.", Quality.Of, (s, v) => v.Set(s),
+            ("", [make.Choice("Qualité", Pic.Effects, () => "Règle d'un coup tout ce qui suit. Minimale : dessin en pixels, pour une machine très modeste. Basse : garde les vaisseaux lisses et baisse la résolution quand la carte graphique peine.", Quality.Of, (s, v) => v.Set(s),
                 [
-                    (new(EffectsAmount.Light, false, false, false, false, TurretsShown.NotInCrowds, FogQuality.Light), "Basse"),
+                    (new(EffectsAmount.Light, false, false, false, false, TurretsShown.NotInCrowds, FogQuality.Light, RenderSize.Auto), "Minimale"),
+                    (new(EffectsAmount.Light, true, false, false, true, TurretsShown.NotInCrowds, FogQuality.Light, RenderSize.Auto), "Basse"),
                     (Quality.Of(Settings.Defaults), "Équilibrée"),
-                    (new(EffectsAmount.Rich, true, true, true, true, TurretsShown.Always, FogQuality.Fine), "Maximale"),
+                    (new(EffectsAmount.Rich, true, true, true, true, TurretsShown.Always, FogQuality.Fine, RenderSize.Native), "Maximale"),
                 ], Render.Plating.Smooth)]),
             ("Détail",
             [
@@ -133,10 +134,10 @@ public static class Options
             ]),
             ("Résolution (AMD FSR 1)",
             [
-                make.List("Rendu de la bataille", Pic.Scale, () => "En dessous de 100 %, l'image est calculée plus petite puis agrandie par FSR 1 : plus fluide, un peu moins fin. 150 % : plus fin, pour une carte graphique puissante. Marche sur toutes les cartes.",
-                    s => s.Render, (s, v) => s.Render = v, _ => [RenderSize.Performance, RenderSize.Balanced, RenderSize.Quality, RenderSize.Native, RenderSize.Super], v => v switch
+                make.List("Rendu de la bataille", Pic.Scale, () => "En dessous de 100 %, l'image est calculée plus petite puis agrandie par FSR 1 : plus fluide, un peu moins fin. Automatique : de 50 à 100 %, selon la carte graphique, pour viser 60 images par seconde. 150 % : plus fin, pour une carte graphique puissante. Marche sur toutes les cartes.",
+                    s => s.Render, (s, v) => s.Render = v, _ => [RenderSize.Auto, RenderSize.Performance, RenderSize.Balanced, RenderSize.Quality, RenderSize.Native, RenderSize.Super], v => v switch
                     {
-                        RenderSize.Performance => "Performance (50 %)", RenderSize.Balanced => "Équilibré (59 %)", RenderSize.Quality => "Qualité (67 %)", RenderSize.Super => "Suréchantillonné (150 %)", _ => "Natif (100 %)",
+                        RenderSize.Auto => "Automatique", RenderSize.Performance => "Performance (50 %)", RenderSize.Balanced => "Équilibré (59 %)", RenderSize.Quality => "Qualité (67 %)", RenderSize.Super => "Suréchantillonné (150 %)", _ => "Natif (100 %)",
                     }),
                 make.Switch("Netteté", Pic.Hulls, () => "Le filtre de netteté de FSR (RCAS), en style « Lisse ». Toujours actif quand l'image est agrandie.", s => s.Sharpen, (s, v) => s.Sharpen = v),
             ]),
