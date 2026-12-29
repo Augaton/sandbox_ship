@@ -151,21 +151,21 @@ public static class Factions
         // unit prices and powers of 2026-12-24 took them under half the skirmishes; ten points more
         // damage are worth about nine more wins in a hundred, ten more shields nothing measurable.
         [Faction.Klaed] = new("Kla'ed", 0xe0563b, new("Assaut", "Armes +17 %, boucliers −10 %. Vaisseau exclusif : Éperonneur", Damage: 1.17, Shield: 0.9)),
-        [Faction.Nairan] = new("Nairan", 0x4fa3e0, new("Technologie", "Boucliers +40 %. Vaisseaux exclusifs : Brouilleur, Croiseur furtif", Shield: 1.4)),
+        [Faction.Nairan] = new("Nairan", 0x4fa3e0, new("Technologie", "Boucliers +50 %. Vaisseaux exclusifs : Brouilleur, Croiseur furtif", Shield: 1.5)),
         [Faction.Nautolan] = new("Nautolan", 0x7bd36a, new(
-            "Biomécanique", "Les coques se régénèrent (1 % par seconde), vaisseaux 10 % moins chers. Vaisseau exclusif : Rempart",
-            Cost: 0.9, HullRegen: 0.01)),
+            "Biomécanique", "Les coques se régénèrent (0,7 % par seconde), vaisseaux 10 % moins chers. Vaisseau exclusif : Rempart",
+            Cost: 0.9, HullRegen: 0.007)),
         [Faction.Errant] = new("Errants", 0xd6b25a, new("Gardiens",
             "Neutres, ils gardent leur site et frappent quiconque s'en approche. Coques et boucliers +20 %, vaisseaux 20 % plus lents",
             Shield: 1.2, Hull: 1.2, Speed: 0.8)),
-        [Faction.Orghast] = new("Orghast", 0xdfe3ea, new("Forteresse", "Coques +27 %, vaisseaux 8 % plus lents. Bâtiment exclusif : Mur-rempart",
-            Hull: 1.27, Speed: 0.92, Building: BuildableType.Wall)),
-        [Faction.Vahri] = new("Vahri", 0x3fd6d0, new("Course", "Vaisseaux 15 % plus rapides, primes de destruction +90 %. Vaisseau exclusif : Intercepteur",
-            Speed: 1.15, Bounty: 1.9)),
-        [Faction.Aelith] = new("Aelith", 0xf06aae, new("Cristal", "Portée des armes +15 %, dégâts +5 %. Bâtiment exclusif : Aiguille de cristal",
-            Range: 1.15, Damage: 1.05, Building: BuildableType.Spire)),
-        [Faction.Xyrr] = new("Xyrr", 0xd4f05a, new("Essaim", "Vaisseaux construits 30 % plus vite et 15 % moins chers, coques −5 %. Vaisseau exclusif : Couveuse",
-            Hull: 0.95, Cost: 0.85, BuildTime: 0.7)),
+        [Faction.Orghast] = new("Orghast", 0xdfe3ea, new("Forteresse", "Coques +24 %, vaisseaux 5 % plus lents. Bâtiment exclusif : Mur-rempart",
+            Hull: 1.24, Speed: 0.95, Building: BuildableType.Wall)),
+        [Faction.Vahri] = new("Vahri", 0x3fd6d0, new("Course", "Vaisseaux 15 % plus rapides, dégâts +6 %, primes de destruction +60 %. Vaisseau exclusif : Intercepteur",
+            Speed: 1.15, Damage: 1.06, Bounty: 1.6)),
+        [Faction.Aelith] = new("Aelith", 0xf06aae, new("Cristal", "Portée des armes +12 %, dégâts +5 %, coques +5 %. Bâtiment exclusif : Aiguille de cristal",
+            Range: 1.12, Damage: 1.05, Hull: 1.05, Building: BuildableType.Spire)),
+        [Faction.Xyrr] = new("Xyrr", 0xd4f05a, new("Essaim", "Vaisseaux construits 30 % plus vite et 8 % moins chers, dégâts +7 %. Vaisseau exclusif : Couveuse",
+            Damage: 1.07, Cost: 0.92, BuildTime: 0.7)),
         [Faction.Mekhane] = new("Mékhane", 0x9a6cf0, new("Synchronie", "Capacités rechargées 30 % plus vite, boucliers +30 %. Bâtiment exclusif : Relais",
             Shield: 1.3, Recharge: 0.7, Building: BuildableType.Relay)),
     };
@@ -396,7 +396,7 @@ public static class Ships
             Ability: AbilityId.Broadside, Extra: [AbilityId.Overcharge]),
         [ShipClass.Titan] = new(ShipClass.Titan, "Titan", SizeClass.Large,
             Hull: 6600, Shield: 3850, ShieldRegen: 12, Speed: 32, Accel: 25, TurnRate: 0.3, Radius: 170,
-            FromHangar: false, Cost: 28000, BuildTime: 240, MinStationLevel: 4,
+            FromHangar: false, Cost: 22000, BuildTime: 150, MinStationLevel: 4,
             // Flak in the hull: fewer parts on screen, the hull's drawing shows through.
             Weapons: [Weapons.Flak, Weapons.Flak],
             // Long and narrow in this version (a capsule, radius 84 and round in the web one).
@@ -599,7 +599,7 @@ public static class Ships
             Ability: AbilityId.Sprint, Squad: 3, Race: Faction.Vahri),
         [ShipClass.Brood] = new(ShipClass.Brood, "Couveuse", SizeClass.Medium,
             Hull: 750, Shield: 200, ShieldRegen: 4, Speed: 80, Accel: 70, TurnRate: 1.1, Radius: 30,
-            FromHangar: false, Cost: 1500, BuildTime: 26, MinStationLevel: 1,
+            FromHangar: false, Cost: 1700, BuildTime: 26, MinStationLevel: 1,
             Weapons: [Weapons.Flak],
             Hardpoints: [
                 new(HardpointRole.Hangar, 2, 0, Hull: 300, Radius: 9, Hangar: new([new(ShipClass.Fighter, 3)], Cap: 6, Interval: 18)),

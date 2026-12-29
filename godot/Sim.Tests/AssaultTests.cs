@@ -22,6 +22,22 @@ public class AssaultTests
     static double FleetValue(World w, Side side) =>
         w.Entities.Where(e => e.Side == side && e.Kind == EntityKind.Ship && !e.Launched).Sum(e => Ships.UnitValue(e.Cls));
 
+    [Theory]
+    [InlineData(Faction.Klaed, 0)]
+    [InlineData(Faction.Nairan, 2000)]
+    [InlineData(Faction.Nautolan, 3500)]
+    [InlineData(Faction.Mekhane, 2500)]
+    public void Races_weaker_in_an_assault_start_with_more_credits_on_either_side(Faction race, double more)
+    {
+        double Credits(Faction r, int team) => Scenario.CreateSkirmish(new SkirmishOptions
+        {
+            Mode = BattleMode.Assault, AssaultMinutes = 15, Seed = 5,
+            Slots = [new(Fourth, r, team), new(Faction.Klaed, Faction.Klaed, 3 - team)],
+        }).Factions[Fourth].Credits;
+        foreach (var team in new[] { Sim.Assault.Defenders, Sim.Assault.Attackers })
+            Assert.Equal(more, Credits(race, team) - Credits(Faction.Klaed, team));
+    }
+
     [Fact]
     public void The_defenders_hold_a_fortress_and_the_attackers_come_with_a_fleet()
     {

@@ -151,6 +151,25 @@ public class AiLevelsTests
         Expect.Greater(w.Entities.Count(e => e.Side == Bot && e.Type == "platform"), 0);
     }
 
+    [Theory]
+    [InlineData(Difficulty.Normal, true)]
+    [InlineData(Difficulty.Easy, false)]
+    public void Unthreatened_with_a_level_4_station_it_puts_most_of_its_income_aside_for_a_titan(Difficulty level, bool most)
+    {
+        var w = Game(1, level);
+        var f = w.Factions[Bot];
+        RaiseStation(w, Bot, 4);
+        f.Credits = 1000;
+        f.AI!.Saved = f.AI.BigSaved = 0;
+        f.AI.Big = new AIGoal(GoalKind.Ship, Cls: ShipClass.Titan);
+        f.AI.WaveValue = 1e9;
+        var before = f.Stats.Earned;
+        Run(w, 60, 1.0 / 30);
+        var earned = f.Stats.Earned - before;
+        if (most) Expect.Greater(f.AI.BigSaved, earned * 0.6);
+        else Expect.Less(f.AI.BigSaved, earned * 0.6);
+    }
+
     [Fact]
     public void A_place_it_cannot_find_leaves_that_kind_of_goal_alone_for_a_while()
     {
