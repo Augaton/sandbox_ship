@@ -109,7 +109,7 @@ public partial class GalaxyHud
     }
 
     static readonly DealWhy[] Fears = [DealWhy.NoMeans, DealWhy.Dreaded, DealWhy.Leader, DealWhy.Arming],
-        Furies = [DealWhy.GrudgeTruce, DealWhy.Grudge, DealWhy.Stronger, DealWhy.WantsAll, DealWhy.NotAfraid, DealWhy.Sworn];
+        Furies = [DealWhy.GrudgeTruce, DealWhy.Grudge, DealWhy.Stronger, DealWhy.WantsAll, DealWhy.NotAfraid, DealWhy.Sworn, DealWhy.Proud];
 
     static Feeling FeelingOf(DealWhy why) => why == DealWhy.Yes ? Feeling.Joy : Fears.Contains(why) ? Feeling.Worry : Furies.Contains(why) ? Feeling.Anger : Feeling.Doubt;
 
@@ -156,7 +156,7 @@ public partial class GalaxyHud
     {
         var f = G.Factions[r];
         if (f.Eliminated) return Lang.T("Ce camp a été éliminé.");
-        if (G.Offers.FindLast(o => o.From == r && o.To == Player) is { } offer) return offer.Counter ? Quote(CounterText(Offered(offer))) : Lang.T(OfferTitle(Offered(offer)));
+        if (G.Offers.FindLast(o => o.From == r && o.To == Player) is { } offer) return offer.Counter ? Quote(CounterText(Offered(offer))) : offer.Kind == DealKind.Bargain && f.AI is not null ? Lang.T(TreatyTitle(r)) : Lang.T(OfferTitle(Offered(offer)));
         if (f.AI is null) return Lang.T("Un joueur : il répond lui-même à tes offres, dans la minute.");
         if (G.Talks.GetValueOrDefault(r) is { Count: > 0 } lines && lines[^1] is { Offer: null, Text.Length: > 0 } last && last.Speaker == r) return Quote(last.Text);
         var (mood, cause, weight) = GalaxyAi.Attitude(G, r, Player);
@@ -169,6 +169,7 @@ public partial class GalaxyHud
         var f = G.Factions[r];
         if (f.Eliminated) return [];
         var parts = new List<Part>();
+        if (!G.Tutorial && Galaxies.AtWar(G, Player, r)) parts.Add(WarScorePart(r));
         if (f.AI is not null) parts.Add(OpinionPart(r));
         parts.Add(BalancePart(r));
         parts.Add(Boxed("Accords en cours", AccordsPart(r)));

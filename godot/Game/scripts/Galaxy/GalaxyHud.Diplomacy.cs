@@ -47,6 +47,7 @@ public partial class GalaxyHud
         DealKind.Tech => "l'échange de technologie",
         DealKind.Notice => "le message",
         DealKind.Bargain => "le marché",
+        DealKind.Vassal => "la vassalité",
         _ => "la demande de tribut",
     };
 
@@ -169,6 +170,8 @@ public partial class GalaxyHud
             DealKind.Alliance => ($"Rompre l'alliance avec {who} ?",
                 $"Vous ne partagerez plus la vision. {Minutes(Galaxies.NoticeTime)} de trêve pour retirer vos flottes, puis la guerre. {who} refusera toute trêve "
                 + $"et toute alliance pendant {Minutes(2 * Galaxies.GrudgeTime)}, et les autres factions te feront moins confiance.", "Rompre"),
+            DealKind.Vassal => ($"Libérer {who} ?",
+                $"Tu perds sa part de revenu et sa vision. {Minutes(Galaxies.TruceTime)} de trêve suivent, sa confiance et ta réputation montent.", "Libérer"),
             DealKind.Peace => ($"Dénoncer la paix avec {who} ?",
                 $"La guerre reprendra dans {Minutes(Galaxies.NoticeTime)}. Ce n'est pas une trahison, mais ta réputation baisse un peu et {who} te fera moins confiance.",
                 "Dénoncer"),
@@ -255,7 +258,7 @@ public partial class GalaxyHud
             case DealOffered o when o.To == player && o.Kind != DealKind.Ultimatum && G.Factions.TryGetValue(o.From, out var writer) && writer.AI is not null:
                 // An AI's message waits in the card, one at a time, and in the thread; the top bar's button counts it.
                 Sfx.Play(Sound.Alert);
-                Log(OfferTitle(o), [], null);
+                Log(o.Kind == DealKind.Bargain ? TreatyTitle(o.From) : OfferTitle(o), [], null);
                 break;
             case DealOffered o when o.To == player:
                 Sfx.Play(Sound.Alert);
@@ -308,6 +311,7 @@ public partial class GalaxyHud
                 var partner = s.A == player ? s.B : s.A;
                 Notify(s.Kind switch
                 {
+                    DealKind.Vassal => s.A == player ? $"{NameOf(partner)} devient ton vassal" : $"Tu deviens vassal de {NameOf(partner)}",
                     DealKind.Alliance => $"Alliance signée avec {NameOf(partner)} : vision partagée, aucun combat, victoire commune",
                     DealKind.Vision => $"Vision partagée avec {NameOf(partner)}",
                     DealKind.JointWar => $"Guerre commune avec {NameOf(partner)} contre {(s.Target is Side aim ? NameOf(aim) : "?")}",
@@ -323,6 +327,7 @@ public partial class GalaxyHud
             case PactSigned s:
                 Notify(s.Kind switch
                 {
+                    DealKind.Vassal => $"{NameOf(s.B)} devient vassal de {NameOf(s.A)}",
                     DealKind.Alliance => $"Alliance entre {NameOf(s.A)} et {NameOf(s.B)}",
                     DealKind.JointWar => $"{NameOf(s.A)} et {NameOf(s.B)} font la guerre ensemble à {(s.Target is Side aim ? NameOf(aim) : "?")}",
                     _ => $"Accord entre {NameOf(s.A)} et {NameOf(s.B)}",

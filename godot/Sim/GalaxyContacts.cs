@@ -22,6 +22,7 @@ public enum NoticeKind { Praise, Alarm, Defense, Hunt }
 public enum NewsKind
 {
     SupportGiven, ServiceReturned, ThreatOpened, ThreatHeld, ThreatLapsed, GoalSet, GoalReached, GoalMissed, GoalVoid, CounterAccepted, CounterRefused, Thanked, Reassured,
+    Claimed, Coveted, ClaimTaken, ClaimLost, VassalFreed, VassalRevolt,
 }
 
 /// <summary>

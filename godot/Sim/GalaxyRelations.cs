@@ -58,11 +58,15 @@ public static partial class Galaxies
     static void WearBattle(Galaxy g, Side attacker, Side defender, BattleToll toll)
     {
         if (!g.Factions.TryGetValue(attacker, out var a) || !g.Factions.TryGetValue(defender, out var d)) return;
-        foreach (var (f, lost) in new[] { (a, toll.Attacker), (d, toll.Defender) })
+        var shares = new double[2];
+        foreach (var (f, lost, k) in new[] { (a, toll.Attacker, 0), (d, toll.Defender, 1) })
         {
             var value = Battle.FleetValue(lost.Ships, lost.Heroes);
-            if (value > 0) Wear(f, Math.Min(WearyBattle, WearyLoss * value / (GalaxyAi.Might(g, f.Id) + value)));
+            if (value <= 0) continue;
+            shares[k] = value / (GalaxyAi.Might(g, f.Id) + value);
+            Wear(f, Math.Min(WearyBattle, WearyLoss * shares[k]));
         }
+        GainBattle(g, attacker, defender, shares[0], shares[1]);
     }
 
     /// <summary>A planet taken from a galaxy faction by another one wears its old owner down, its capital most of all.</summary>
@@ -70,6 +74,7 @@ public static partial class Galaxies
     {
         if (from is not Side old || !g.Factions.TryGetValue(old, out var f) || !g.Factions.ContainsKey(to)) return;
         Wear(f, planet.Home == old ? WearyCapital : WearyPlanet);
+        GainPlanet(g, planet, old, to);
     }
 
     /// <summary>Each second: fronts held wear factions down, the rest of the time rests them.</summary>

@@ -322,6 +322,7 @@ public static partial class Galaxies
             Note(g, new HelpAnswered(p.Asker, p.Helper, p.Planet, kept));
             Say(g, p.Asker, p.Helper, kept ? Remark.Grateful : Remark.Disappointed);
         }
+        UpdateWars(g, dt);
         if (g.Threats.Count > 0) UpdateThreats(g, dt);
         if (g.Goals.Count > 0) UpdateGoals(g, dt);
         foreach (var f in g.Factions.Values)

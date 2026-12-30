@@ -15,7 +15,7 @@ namespace SandboxShip.Sim;
 
 /// <summary>Why an AI says yes or no: its answer, and its reason in words (Reason).</summary>
 public enum DealWhy { Yes, GrudgeTruce, Grudge, RecentTruce, Stronger, WantsAll, NotTrusted, Distrust, Price, Spent, NoMeans, NotAfraid, Sworn, NoThreat, Treasured, Yielded,
-    Asks, Offers, Arming, Leader, Dreaded, Owed, Rest, Unbalanced }
+    Asks, Offers, Arming, Leader, Dreaded, Owed, Rest, Unbalanced, Proud }
 
 /// <summary>How an AI leans towards a deal, for the diplomacy screen: open to it, reluctant (it may be won over), or hostile.</summary>
 public enum Leaning { Open, Reluctant, Hostile }
@@ -30,7 +30,8 @@ public enum Mood { Hostile, Distrustful, Reserved, Warm, Friendly }
 /// </summary>
 public sealed class DealPreview
 {
-    public DealWhy Truce, Alliance, Trade, Vision, Peace;
+    public DealWhy Truce, Alliance, Trade, Vision, Peace, Vassal;
+    public double WarWeight;
     /// <summary>Whether it would send the viewer a reinforcement if asked (GalaxyAi.SupportWhy).</summary>
     public DealWhy Support;
     public Dictionary<Side, DealWhy> JointWar = [];
@@ -90,6 +91,7 @@ public static partial class GalaxyAi
         DealWhy.Owed => "Tu me dois déjà un service",
         DealWhy.Rest => "Je t'ai aidé il y a peu",
         DealWhy.Unbalanced => "Ce marché ne nous rapporte pas assez",
+        DealWhy.Proud => "Nous ne plions pas encore le genou",
         _ => "",
     };
 
@@ -139,13 +141,14 @@ public static partial class GalaxyAi
     static DealWhy TruceWhy(Galaxy g, Side side, Side from)
     {
         if (Holds(g, from)) return DealWhy.Leader;
-        if (Grudge(g, side, from)) return DealWhy.GrudgeTruce;
+        var beaten = Beaten(g, side, from);
+        if (Grudge(g, side, from) && beaten < WarRout) return DealWhy.GrudgeTruce;
         if (Dread(g, from)) return DealWhy.Dreaded;
         if (g.Factions[side].AI!.TruceRest.ContainsKey(from)) return DealWhy.RecentTruce;
         if (Sworn(g, side, from)) return DealWhy.Sworn;
         if (LastWar(g, side, from)) return DealWhy.WantsAll;
         // Worn down by war, it takes a truce even from the weaker.
-        return Might(g, side) < Might(g, from) * DefOf(g, side).Peace || BusyElsewhere(g, side, from) || Weary(g, side) ? DealWhy.Yes : DealWhy.Stronger;
+        return Might(g, side) < Might(g, from) * DefOf(g, side).Peace || BusyElsewhere(g, side, from) || Weary(g, side) || beaten >= WarEdge ? DealWhy.Yes : DealWhy.Stronger;
     }
 
     /// <summary>
@@ -185,13 +188,16 @@ public static partial class GalaxyAi
     /// </summary>
     static DealWhy PeaceWhy(Galaxy g, Side side, Side from, double bonus = 0)
     {
-        if (Grudge(g, side, from)) return DealWhy.GrudgeTruce;
+        var beaten = Beaten(g, side, from);
+        if (Grudge(g, side, from) && beaten < WarRout) return DealWhy.GrudgeTruce;
         if (Dread(g, from)) return DealWhy.Dreaded;
         if (Sworn(g, side, from)) return DealWhy.Sworn;
-        if (Leader(g) == from) return DealWhy.Leader;
+        if (beaten < WarEdge ? Leader(g) == from : Holds(g, from)) return DealWhy.Leader;
         if (!g.Factions.Values.Any(o => !o.Eliminated && o.Id != side && o.Id != from && AtWar(g, side, o.Id))) return DealWhy.WantsAll;
         var def = DefOf(g, side);
-        return Regard(g, side, from) + bonus >= Needs(def, DealKind.Peace) || Weary(g, side) || Might(g, side) < Might(g, from) * def.Peace * 0.8 ? DealWhy.Yes : DealWhy.NotTrusted;
+        if (beaten >= WarEdge) return DealWhy.Yes;
+        return Regard(g, side, from) + bonus < Needs(def, DealKind.Peace) && !Weary(g, side) && Might(g, side) >= Might(g, from) * def.Peace * 0.8 ? DealWhy.NotTrusted
+            : Costly(g, side, from) ? DealWhy.Stronger : DealWhy.Yes;
     }
 
     /// <summary>
@@ -248,7 +254,7 @@ public static partial class GalaxyAi
         if (Grudge(g, side, from)) return DealWhy.Grudge;
         if (EndsTheWar(g, side, from)) return DealWhy.WantsAll;
         var regard = Regard(g, side, from) + bonus;
-        return regard >= Needs(def, DealKind.Alliance) || regard >= -20 && CommonFoe(g, side, from, def) ? DealWhy.Yes : DealWhy.NotTrusted;
+        return regard < Needs(def, DealKind.Alliance) && !(regard >= -20 && CommonFoe(g, side, from, def)) ? DealWhy.NotTrusted : Costly(g, side, from) ? DealWhy.Stronger : DealWhy.Yes;
     }
 
     /// <summary>Whether, these two allied, every faction left would be the first one's ally: the campaign won by all (see CheckElimination).</summary>
@@ -310,6 +316,7 @@ public static partial class GalaxyAi
         var price = Math.Clamp(ratio - DefOf(g, side).Peace, 0, 1) * IncomeOf(g, side) * 60 / 3 * (1 - g.Factions[side].Weariness / WearyMax);
         if (BusyElsewhere(g, side, from)) price /= 2;
         if (Leader(g) == from) price *= 1.5;
+        if (Person(g, from)) price *= 1 - Beaten(g, side, from) / WarMax;
         return Math.Min(MaxTributePerMinute, Math.Ceiling(price / 10) * 10);
     }
 
@@ -394,6 +401,7 @@ public static partial class GalaxyAi
         {
             Truce = TruceWhy(g, side, viewer), Alliance = AnswerAlliance(g, side, viewer),
             Trade = AnswerTrade(g, side, viewer), Vision = AnswerVision(g, side, viewer), Peace = PeaceWhy(g, side, viewer), Support = SupportWhy(g, side, viewer),
+            Vassal = VassalWhy(g, side, viewer), WarWeight = WarWeight(g, side, viewer),
         };
         var leader = Leader(g);
         foreach (var t in g.Factions.Values)
@@ -423,8 +431,11 @@ public static partial class GalaxyAi
     {
         var price = kind switch
         {
-            DealKind.Truce when TruceWhy(g, side, from) == DealWhy.Stronger
-                => Math.Max(CounterLeast, Math.Min(PeacePrice(g, side, from) * TruceTime / 60, TruceAffordable(g, from))),
+            DealKind.Truce when TruceWhy(g, side, from) == DealWhy.Stronger => StrongPrice(g, side, from),
+            DealKind.Peace when PeaceWhy(g, side, from) == DealWhy.Stronger => StrongPrice(g, side, from),
+            DealKind.Alliance when AnswerAlliance(g, side, from) == DealWhy.Stronger => StrongPrice(g, side, from),
+            DealKind.Peace or DealKind.Alliance when TrustPrice(g, side, from, kind, target) is var trust and > 0
+                => Costly(g, side, from) ? Math.Max(trust, StrongPrice(g, side, from)) : trust,
             DealKind.Peace or DealKind.Alliance or DealKind.Trade or DealKind.Vision or DealKind.JointWar => TrustPrice(g, side, from, kind, target),
             DealKind.Planet when planet is int p && PlanetWhy(g, side, from, g.Planets[p], amount) is { Why: DealWhy.Asks or DealWhy.Offers } pw => pw.Price,
             DealKind.Tech when tech is TechId t && TechWhy(g, side, from, t, amount) is { Why: DealWhy.Asks or DealWhy.Offers } tw => tw.Price,
@@ -458,7 +469,7 @@ public static partial class GalaxyAi
             DealKind.Vision => AnswerVision(g, side, from, bonus),
             _ => target is Side t ? AnswerJointWar(g, side, from, t, Leader(g), bonus) : DealWhy.NoThreat,
         };
-        return why == DealWhy.Yes ? credits : 0;
+        return why is DealWhy.Yes or DealWhy.Stronger ? credits : 0;
     }
 
     /// <summary>
@@ -472,7 +483,7 @@ public static partial class GalaxyAi
     {
         DealWhy.Yes => Leaning.Open,
         DealWhy.NotTrusted or DealWhy.Distrust => Needs(DefOf(g, side), kind) - Regard(g, side, viewer) <= TrustBuyable ? Leaning.Reluctant : Leaning.Hostile,
-        DealWhy.GrudgeTruce or DealWhy.Grudge or DealWhy.Sworn or DealWhy.WantsAll or DealWhy.Leader or DealWhy.NotAfraid or DealWhy.Yielded => Leaning.Hostile,
+        DealWhy.GrudgeTruce or DealWhy.Grudge or DealWhy.Sworn or DealWhy.WantsAll or DealWhy.Leader or DealWhy.NotAfraid or DealWhy.Yielded or DealWhy.Proud => Leaning.Hostile,
         _ => Leaning.Reluctant,
     };
 

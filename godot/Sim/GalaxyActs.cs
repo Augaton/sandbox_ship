@@ -21,7 +21,7 @@ public enum ActKind
     Demanded, Extorted, AncientFired,
     Gift, TributeLifted, HelpGiven, HelpKept, JointWarKept,
     HelpIgnored, HelpBroken,
-    ServiceOwed, ServiceReturned, EmptyThreat, GoalReached, GoalDropped, Thanked, Reassured, WarningIgnored, CounterPaid,
+    ServiceOwed, ServiceReturned, EmptyThreat, GoalReached, GoalDropped, Thanked, Reassured, WarningIgnored, CounterPaid, VassalFreed,
 }
 
 /// <summary>

@@ -50,6 +50,7 @@ public partial class GalaxyHud
         ActKind.Thanked => "Tu as bien accueilli notre message.",
         ActKind.Reassured => "Tu as su nous rassurer.",
         ActKind.WarningIgnored => "Tu n'as pas écouté notre avertissement.",
+        ActKind.VassalFreed => "Tu nous as rendu la liberté.",
         _ => "Tu as payé plutôt que de provoquer la guerre.",
     };
 
@@ -383,6 +384,7 @@ public partial class GalaxyHud
     /// <summary>What happened between the player and an AI of the diplomacy of acts, as a line of the thread and a message.</summary>
     string NewsText(DiploNews n)
     {
+        if (WarNews(n) is { } war) return war;
         var who = NameOf(n.B);
         return n.Kind switch
         {
@@ -431,9 +433,10 @@ public partial class GalaxyHud
     /// </summary>
     void OnNews(DiploNews n)
     {
-        var late = n.Kind is NewsKind.GoalReached or NewsKind.GoalMissed or NewsKind.GoalVoid or NewsKind.ThreatLapsed;
+        var late = n.Kind is NewsKind.GoalReached or NewsKind.GoalMissed or NewsKind.GoalVoid or NewsKind.ThreatLapsed
+            or NewsKind.Coveted or NewsKind.ClaimTaken or NewsKind.ClaimLost or NewsKind.VassalRevolt;
         var good = n.Kind is NewsKind.SupportGiven or NewsKind.ServiceReturned or NewsKind.ThreatHeld or NewsKind.GoalReached or NewsKind.CounterAccepted
-            or NewsKind.Thanked or NewsKind.Reassured;
+            or NewsKind.Thanked or NewsKind.Reassured or NewsKind.ClaimTaken;
         if (late || !Showing(n.B)) Notify(NewsText(n), n.Planet >= 0 ? n.Planet : null);
         if (late) Sfx.Play(good ? Sound.Built : Sound.Alert);
     }
@@ -492,7 +495,7 @@ public partial class GalaxyHud
     void UpdateContacts()
     {
         var mail = Mail();
-        var all = Pending().Count + G.Offers.Count(o => o.Kind == DealKind.Bargain && o.To == Player);
+        var all = Pending().Count + G.Offers.Count(o => o.Kind == DealKind.Bargain && o.To == Player && G.Factions[o.From].AI is null);
         // The top bar's button tells how many wait, in the accent color; the screen is where they are answered.
         if (drawerButtons.Find(d => d.Id == Drawer.Diplomacy).B is { } diplo)
         {
@@ -528,15 +531,20 @@ public partial class GalaxyHud
             if (mail.Count > 1) head.AddChild(Text($"+{mail.Count - 1} autre{(mail.Count > 2 ? "s" : "")}", Palette.Muted, 13));
             contactBox.AddChild(head);
             var offered = Offered(o);
-            contactBox.AddChild(Text(OfferTitle(offered), Palette.Text, 15, bold: true, wrap: true));
-            contactBox.AddChild(Text(OfferText(offered), Palette.Muted, 13, wrap: true));
+            contactBox.AddChild(Text(o.Terms is null ? OfferTitle(offered) : TreatyTitle(o.From), Palette.Text, 15, bold: true, wrap: true));
+            contactBox.AddChild(o.Terms is { } treaty ? Own(Text("", Palette.Muted, 13, wrap: true), Heard(o.From, treaty, o)) : Text(OfferText(offered), Palette.Muted, 13, wrap: true));
             contactBox.AddChild(Text(Silence(o), Palette.Muted, 13, wrap: true));
             var (yes, no) = AnswerWords(o);
             var buttons = Row(8);
-            var accept = Small(yes, () => Answer(o.From, o.Kind, true), "", primary: true);
+            void Reply(bool ok)
+            {
+                if (o.Kind == DealKind.Bargain) AnswerBargain(o, ok);
+                else Answer(o.From, o.Kind, ok);
+            }
+            var accept = Small(yes, () => Reply(true), "", primary: true);
             accept.Disabled = o.Kind == DealKind.Notice && o.Note == NoticeKind.Alarm && G.Factions[Player].Credits < Galaxies.ReassureCost;
             buttons.AddChild(accept);
-            buttons.AddChild(Small(no, () => Answer(o.From, o.Kind, false)));
+            buttons.AddChild(Small(no, () => Reply(false)));
             buttons.AddChild(Small("Diplomatie", () => OpenDiplomacy(o.From), "Ouvrir l'écran de ce camp"));
             contactBox.AddChild(buttons);
             contactLeft = Text("", Palette.Muted, 13);

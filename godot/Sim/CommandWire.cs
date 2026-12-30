@@ -14,7 +14,7 @@ public static partial class Commands
     /// 6: UpgradeStructures (a selection's levels at once) and ChooseStationDoctrine. 7: Bombard (artillery shelling a spot). 8: Surrender (a side gives up). 9: Hire (a galaxy command, tag 23). 10: EnqueueMany (a build on several planets at once, galaxy tag 24). 11: HireShip (tag 36, galaxy tag 25). 12: Train and StopTraining (a fleet's formation at an academy, galaxy tags 26 and 27). 13: Mission and Sweep (a ghost's mission, a planet's sweep, galaxy tags 28 and 29). 14: ProbeRuins, DigRuins, StopDigging, StudyAncient and FireAncient (the ancient researches, galaxy tags 30 to 34). 15: AskSupport, ReturnService, HoldThreat, SetGoal and CounterOffer (the diplomacy of acts, goals and contacts, galaxy tags 35 to 39). 16: SetGoal for a planet to defend or a fleet to destroy (galaxy tag 40; the planet to take keeps tag 38). 17: no new command; a fleet a raid holds refuses SendFleet, Train and DigRuins (the host answers them, an older one did not).
     /// 18: no more terms in ProposeAccord (the bundle is gone).
     /// </summary>
-    public const int WireVersion = 26;
+    public const int WireVersion = 27;
 
     /// <summary>Most ids a list may carry: a whole battle's.</summary>
     const int MaxList = 1 << 16;
@@ -201,6 +201,7 @@ public static partial class Commands
             case GalaxyCommand.ProposeBargain b: Tag(w, 41); w.Write7BitEncodedInt(b.To.Id); WriteBargain(w, b.Terms); break;
             case GalaxyCommand.AnswerBargain a: Tag(w, 42); w.Write7BitEncodedInt(a.From.Id); w.Write7BitEncodedInt(a.Id); w.Write(a.Accept); break;
             case GalaxyCommand.WithdrawBargain b: Tag(w, 43); w.Write7BitEncodedInt(b.To.Id); break;
+            case GalaxyCommand.Claim x: Tag(w, 44); w.Write7BitEncodedInt(x.On.Id); w.Write7BitEncodedInt(x.Planet); break;
             default: throw new ArgumentException($"Commande sans format : {c.GetType().Name}");
         }
     }
@@ -251,6 +252,7 @@ public static partial class Commands
         41 => new GalaxyCommand.ProposeBargain(r.ReadSide(), BargainOf(r)),
         42 => new GalaxyCommand.AnswerBargain(r.ReadSide(), r.ReadVarint(), r.ReadBoolean()),
         43 => new GalaxyCommand.WithdrawBargain(r.ReadSide()),
+        44 => new GalaxyCommand.Claim(r.ReadSide(), r.ReadVarint()),
         var tag => throw new InvalidDataException($"Commande galactique inconnue : {tag}"),
     };
 

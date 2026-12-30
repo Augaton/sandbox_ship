@@ -14292,3 +14292,201 @@ msgstr "The victory music is the end of Rise of Spirit, the defeat one an excerp
 #: Game/scripts/Ui/Menu.cs
 msgid "Mission"
 msgstr "Mission"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Tu gagnes la guerre : ton avantage paie une partie du traité, et la trêve n'en donne que la moitié."
+msgstr "You are winning the war: your advantage pays part of the treaty, and a truce only gives half of it."
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Vassalité"
+msgstr "Vassalage"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Un allié qui te verse {0} de son revenu"
+msgstr "An ally that pays you {0} of its income"
+
+#: Game/scripts/Galaxy/GalaxyHud.Bargain.cs
+msgid "Poids de la guerre : {0}."
+msgstr "War leverage: {0}."
+
+#: Game/scripts/Galaxy/GalaxyHud.Contacts.cs
+msgid "Tu nous as rendu la liberté."
+msgstr "You gave us back our freedom."
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "la vassalité"
+msgstr "vassalage"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Libérer {0} ?"
+msgstr "Release {0}?"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Tu perds sa part de revenu et sa vision. {0} de trêve suivent, sa confiance et ta réputation montent."
+msgstr "You lose its share of income and its sight. {0} of truce follow; its trust and your reputation rise."
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Libérer"
+msgstr "Release"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "{0} devient ton vassal"
+msgstr "{0} becomes your vassal"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "Tu deviens vassal de {0}"
+msgstr "You become a vassal of {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.Diplomacy.cs
+msgid "{0} devient vassal de {1}"
+msgstr "{0} becomes a vassal of {1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
+msgid "Libérer ce vassal"
+msgstr "Release this vassal"
+
+#: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
+msgid "{0} de trêve, sa confiance monte"
+msgstr "{0} of truce, its trust rises"
+
+#: Game/scripts/Galaxy/GalaxyHud.DiplomacyScreen.cs
+msgid "Ton vassal : {0} de son revenu te revient, +{1}/s. Plus fort que toi, il se révolte"
+msgstr "Your vassal: {0} of its income goes to you, +{1}/s. Stronger than you, it revolts"
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "Tu l'écrases"
+msgstr "You are crushing them"
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "Tu domines"
+msgstr "You are winning"
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "Elle domine"
+msgstr "They are winning"
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "Elle t'écrase"
+msgstr "They are crushing you"
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "Batailles gagnées et planètes prises font monter le score."
+msgstr "Battles won and planets taken raise the score."
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "Elle peut devenir ton vassal, si sa flotte est bien plus faible."
+msgstr "They can become your vassal, if their fleet is far weaker."
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "Elle signera une trêve et cédera des planètes, pas encore la paix. Vassalité à {0}."
+msgstr "They will sign a truce and cede planets, but not peace yet. Vassalage at {0}."
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "Elle acceptera la paix et cédera des planètes. Vassalité à {0}."
+msgstr "They will accept peace and cede planets. Vassalage at {0}."
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "À {0}, elle cédera des planètes pour arrêter la guerre."
+msgstr "At {0}, they will cede planets to stop the war."
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "Elle vendra la paix plus cher."
+msgstr "They will charge more for peace."
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "Guerre"
+msgstr "War"
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "Tu revendiques {0}, valable dans {1}"
+msgstr "You claim {0}, valid in {1}"
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "Tu revendiques {0}"
+msgstr "You claim {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "Elle revendique {0}"
+msgstr "They claim {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "Revendiquer une planète"
+msgstr "Claim a planet"
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "Prise au moins {0} après l'annonce, elle compte double au score de guerre ; si tu domines, elle peut aussi te la céder par traité"
+msgstr "Taken at least {0} after the claim, it counts double in the war score; if you are winning, they may also cede it by treaty"
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "en cours : {0}"
+msgstr "current: {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "compte double au score de guerre"
+msgstr "counts double in the war score"
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "nouvelle revendication dans {0}"
+msgstr "new claim in {0}"
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "aucune planète à tes frontières"
+msgstr "no planet on your borders"
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "Tu revendiques {0}, tenue par {1}."
+msgstr "You claim {0}, held by {1}."
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "{0} revendique {1} : défends-la."
+msgstr "{0} claims {1}: defend it."
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "Revendication satisfaite : {0} est à toi."
+msgstr "Claim fulfilled: {0} is yours."
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "{0} a pris {1}, qu'elle revendiquait."
+msgstr "{0} took {1}, which it claimed."
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "Tu libères {0} : {1} de trêve, et sa confiance monte."
+msgstr "You release {0}: {1} of truce, and its trust rises."
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "{0} se révolte : {1} de trêve, puis la guerre."
+msgstr "{0} revolts: {1} of truce, then war."
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "{0} demande la paix"
+msgstr "{0} asks for peace"
+
+#: Game/scripts/Galaxy/GalaxyHud.War.cs
+msgid "{0} dicte sa paix"
+msgstr "{0} dictates its peace"
+
+#: Sim/GalaxyAiDiplomacy.cs
+msgid "Nous ne plions pas encore le genou"
+msgstr "We do not bend the knee yet"
+
+#: Sim/GalaxyDiplomacy.cs
+msgid "Il faut être en guerre"
+msgstr "You must be at war"
+
+#: Sim/GalaxyWar.cs
+msgid "Une capitale ne se revendique pas"
+msgstr "A capital cannot be claimed"
+
+#: Sim/GalaxyWar.cs
+msgid "Déjà revendiquée"
+msgstr "Already claimed"
+
+#: Sim/GalaxyWar.cs
+msgid "Tu viens déjà de revendiquer une planète"
+msgstr "You have just claimed a planet"
+
+msgid "vassal"
+msgstr "vassal"
+
+msgid "suzerain"
+msgstr "overlord"
