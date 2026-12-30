@@ -14,14 +14,14 @@ public sealed record Bargain(double Credits, int[] Planets, TechId[] Techs, Deal
     public bool Brings(DealKind kind) => Array.IndexOf(Accords, kind) >= 0;
 
     [JsonIgnore]
-    public bool BringsPeace => Brings(DealKind.Truce) || Brings(DealKind.Peace) || Brings(DealKind.Alliance);
+    public bool BringsPeace => Brings(DealKind.Truce) || Brings(DealKind.Peace) || Brings(DealKind.Alliance) || Brings(DealKind.Vassal);
 }
 
 public sealed record BargainClosed(Side From, Side To, bool Withdrawn) : GalaxyEvent;
 
 public readonly record struct BargainTerm(DealKind Kind, int Id, double Value, DealWhy Why);
 
-public sealed record BargainView(List<BargainTerm> Terms, double Balance, DealWhy Why, double Goodwill)
+public sealed record BargainView(List<BargainTerm> Terms, double Balance, DealWhy Why, double Goodwill, double WarWeight = 0)
 {
     public bool Accepted => Why == DealWhy.Yes;
 }
@@ -35,7 +35,7 @@ public static partial class Galaxies
     static Result CanBargain(Galaxy g, Side from, Side to, Bargain b, bool taking)
     {
         if (g.Tutorial || Teammates(g, from, to) || !g.Factions.TryGetValue(from, out var maker) || !g.Factions.TryGetValue(to, out var other)
-            || maker.AI is not null) return Result.Fail("Aucun accord possible");
+            || maker.AI is not null && (!taking || other.AI is not null)) return Result.Fail("Aucun accord possible");
         if (maker.Eliminated || other.Eliminated) return Result.Fail("Faction éliminée");
         if (b.Empty) return Result.Fail("Rien sur la table");
         if (!double.IsFinite(b.Credits) || Math.Abs(b.Credits) > MaxTribute) return Result.Fail("Montant invalide");
@@ -45,12 +45,13 @@ public static partial class Galaxies
         if (taking && -b.Credits > other.Credits) return Result.Fail("Crédits insuffisants");
         if (!taking && BargainOf(g, from, to) is not null) return Result.Fail("Offre déjà faite");
         if (b.Brings(DealKind.Alliance) && (b.Brings(DealKind.Truce) || b.Brings(DealKind.Peace) || b.Brings(DealKind.Vision))
-            || b.Brings(DealKind.Truce) && b.Brings(DealKind.Peace)) return Result.Fail("Un de ces accords comprend déjà l'autre");
+            || b.Brings(DealKind.Truce) && b.Brings(DealKind.Peace)
+            || b.Brings(DealKind.Vassal) && (b.Brings(DealKind.Truce) || b.Brings(DealKind.Peace) || b.Brings(DealKind.Alliance) || b.Brings(DealKind.Vision))) return Result.Fail("Un de ces accords comprend déjà l'autre");
         var settled = b.BringsPeace;
         if (!settled && AtWar(g, from, to)) return Result.Fail("Il faut d'abord la paix");
         foreach (var kind in b.Accords)
         {
-            if (kind is not (DealKind.Truce or DealKind.Peace or DealKind.Alliance or DealKind.Trade or DealKind.Vision or DealKind.JointWar)) return Result.Fail("Ordre invalide");
+            if (kind is not (DealKind.Truce or DealKind.Peace or DealKind.Alliance or DealKind.Trade or DealKind.Vision or DealKind.JointWar or DealKind.Vassal)) return Result.Fail("Ordre invalide");
             var can = CanPropose(g, from, to, kind, target: kind == DealKind.JointWar ? b.Target : null, settled: settled, taking: taking);
             if (!can.Ok) return can;
         }
@@ -156,6 +157,16 @@ public static partial class Galaxies
         }
     }
 
+    internal static Result OfferTreaty(Galaxy g, Side ai, Side player, Bargain b)
+    {
+        if (ContactGate(g, ai, player) is { Ok: false } shut) return shut;
+        if (BargainOf(g, ai, player) is not null || BargainOf(g, player, ai) is not null) return Result.Fail("Offre déjà faite");
+        var can = CanBargain(g, ai, player, b, true);
+        return can.Ok ? OfferBargain(g, ai, player, b) : can;
+    }
+
+    public static Result DevTreaty(Galaxy g, Side from, Side to, Bargain b) => OfferBargain(g, from, to, b);
+
     static bool Twice<T>(T[] list)
     {
         for (var i = 1; i < list.Length; i++)
@@ -177,7 +188,7 @@ public static partial class Galaxies
             Note(g, new DealRefused(from, to, DealKind.Bargain, no.Reason));
             return no;
         }
-        g.Offers.RemoveAll(o => o.Counter && o.From == to && o.To == from && b.Brings(o.Kind));
+        g.Offers.RemoveAll(o => o.From == to && o.To == from && (o.Kind == DealKind.Bargain || o.Counter && b.Brings(o.Kind)));
         Settle(g, from, to, b, view.Terms.Exists(t => t.Kind == DealKind.Truce && t.Value < 0));
         BuyTrust(g, to, from, view.Goodwill / CreditsPerTrust);
         return Result.OK;
@@ -189,7 +200,7 @@ public static partial class Galaxies
         maker.Credits -= b.Credits;
         other.Credits += b.Credits;
         Note(g, new Concluded(DealKind.Bargain, b.Credits >= 0 ? from : to, b.Credits >= 0 ? to : from, Math.Abs(b.Credits)));
-        foreach (var kind in (ReadOnlySpan<DealKind>)[DealKind.Alliance, DealKind.Peace, DealKind.Truce])
+        foreach (var kind in (ReadOnlySpan<DealKind>)[DealKind.Vassal, DealKind.Alliance, DealKind.Peace, DealKind.Truce])
         {
             if (b.Brings(kind)) Conclude(g, from, to, kind, 0, false, null, null);
         }
@@ -231,7 +242,10 @@ public static partial class GalaxyAi
         var known = ai.Preview is null;
         var mind = ai.Preview ?? Mind(g, side, from);
         var regard = Regard(g, side, from);
-        var leads = Leader(g) == from;
+        var truce = b.BringsPeace && AtWar(g, side, from);
+        var beaten = truce && Beaten(g, side, from) >= WarEdge;
+        var claim = ClaimOf(g, from, side);
+        var leads = !beaten && Leader(g) == from;
         var terms = new List<BargainTerm>();
         if (b.Credits != 0)
             terms.Add(new(DealKind.Tribute, -1, b.Credits, known && -b.Credits > MeansOnce(g, side) ? DealWhy.NoMeans : DealWhy.Yes));
@@ -248,7 +262,8 @@ public static partial class GalaxyAi
                 continue;
             }
             ceded += Worth(p);
-            var why = leads ? DealWhy.Leader : regard < -10 ? DealWhy.Distrust : p.Station >= 2 || ceded > realm * 0.25 ? DealWhy.Treasured : DealWhy.Yes;
+            var why = leads ? DealWhy.Leader : beaten && id == claim ? DealWhy.Yes : regard < -10 && !beaten ? DealWhy.Distrust
+                : p.Station >= 2 || ceded > realm * (beaten ? 0.5 : 0.25) ? DealWhy.Treasured : DealWhy.Yes;
             terms.Add(new(DealKind.Planet, id, -PlanetAsk(worth, regard), why));
         }
         foreach (var tech in b.Techs)
@@ -274,10 +289,11 @@ public static partial class GalaxyAi
                 DealKind.Alliance => mind.Alliance,
                 DealKind.Trade => mind.Trade,
                 DealKind.Vision => mind.Vision,
+                DealKind.Vassal => mind.Vassal,
                 _ => b.Target is Side t ? mind.JointWar.GetValueOrDefault(t, DealWhy.NoThreat) : DealWhy.NoThreat,
             };
             var price = 0.0;
-            if (why == DealWhy.Stronger) price = Math.Max(CounterLeast, Math.Min(PeacePrice(g, side, from) * TruceTime / 60, TruceAffordable(g, from)));
+            if (why == DealWhy.Stronger) price = StrongPrice(g, side, from);
             else if (why is DealWhy.NotTrusted or DealWhy.Distrust)
             {
                 price = TrustPrice(g, side, from, kind, b.Target);
@@ -291,13 +307,20 @@ public static partial class GalaxyAi
             if (price > 0) why = DealWhy.Yes;
             terms.Add(new(kind, kind == DealKind.JointWar ? b.Target?.Id ?? -1 : -1, -price, why));
         }
-        var (balance, answer) = (0.0, DealWhy.Yes);
+        if (truce && mind.Truce == DealWhy.Stronger && PeacePrice(g, side, from) > 0)
+        {
+            var least = -StrongPrice(g, side, from);
+            var k = terms.FindIndex(t => t.Kind is DealKind.Peace or DealKind.Alliance && t.Why == DealWhy.Yes);
+            if (k >= 0 && terms[k].Value > least) terms[k] = terms[k] with { Value = least };
+        }
+        var weight = truce ? Round50(mind.WarWeight * TreatyShare(b)) : 0;
+        var (balance, answer) = (weight, DealWhy.Yes);
         foreach (var t in terms)
         {
             balance += t.Value;
             if (answer == DealWhy.Yes) answer = t.Why;
         }
         if (answer == DealWhy.Yes && balance < 0) answer = DealWhy.Unbalanced;
-        return new BargainView(terms, balance, answer, Math.Max(0, balance) + trust);
+        return new BargainView(terms, balance, answer, Math.Max(0, balance - weight) + trust, weight);
     }
 }

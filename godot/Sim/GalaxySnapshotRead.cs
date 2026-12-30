@@ -75,7 +75,7 @@ public static partial class GalaxySnapshot
         }
         replica.Pacts = [];
         for (var n = Count(r); n > 0; n--)
-            replica.Pacts.Add(new Pact { Kind = Valid<DealKind>(r.ReadByte()), A = SideOf(r), B = SideOf(r), Target = OptionalSide(r), Remaining = Amount(r), Since = replica.Time - Amount(r) });
+            replica.Pacts.Add(new Pact { Kind = Valid<DealKind>(r.ReadByte()), A = SideOf(r), B = SideOf(r), Target = OptionalSide(r), Remaining = Amount(r), Since = replica.Time - Amount(r), Lord = OptionalSide(r) });
         replica.Tributes = [];
         for (var n = Count(r); n > 0; n--) replica.Tributes.Add(new Tribute { Payer = SideOf(r), Payee = SideOf(r), PerMinute = r.ReadSingle(), Remaining = r.ReadSingle() });
         replica.Offers = [];
@@ -110,6 +110,13 @@ public static partial class GalaxySnapshot
         {
             var t = new Threat { From = SideOf(r), To = SideOf(r), Planet = OptionalPlanet(r, replica), Amount = Price(r.ReadSingle()), Remaining = Amount(r) };
             replica.Threats.Add(t);
+        }
+        replica.Wars = [];
+        for (var n = Count(r); n > 0; n--)
+        {
+            var x = new War { A = SideOf(r), B = SideOf(r), Score = r.ReadSingle(), ClaimA = OptionalPlanet(r, replica), ClaimB = OptionalPlanet(r, replica), SinceA = r.ReadDouble(), SinceB = r.ReadDouble() };
+            if (!double.IsFinite(x.Score) || Math.Abs(x.Score) > Galaxies.WarMax || !double.IsFinite(x.SinceA) || !double.IsFinite(x.SinceB)) throw new InvalidDataException($"Guerre {x.Score}");
+            replica.Wars.Add(x);
         }
         replica.Goals = [];
         for (var n = Count(r); n > 0; n--)
@@ -203,7 +210,7 @@ public static partial class GalaxySnapshot
         {
             Support = support,
             Truce = Valid<DealWhy>(r.ReadByte()), Alliance = Valid<DealWhy>(r.ReadByte()), Trade = Valid<DealWhy>(r.ReadByte()), Vision = Valid<DealWhy>(r.ReadByte()),
-            Peace = Valid<DealWhy>(r.ReadByte()),
+            Peace = Valid<DealWhy>(r.ReadByte()), Vassal = Valid<DealWhy>(r.ReadByte()), WarWeight = Amount(r),
         };
         for (var n = Count(r); n > 0; n--) p.JointWar[SideOf(r)] = Valid<DealWhy>(r.ReadByte());
         (p.DemandLimit, p.YieldLimit, p.Cedes) = (Amount(r), Amount(r), r.ReadBoolean());

@@ -591,7 +591,7 @@ public static partial class GalaxyAi
         if (held is not null && !Cunning(ai)) return held;
         // A faction it swore a joint war against comes first: its partner counts on it. So does one about to win by control.
         double Score(Planet t) => Worth(t) / (Threat(g, t, side) + 1000) * (Cunning(ai) && BusyElsewhere(g, t.Owner!.Value, side) ? 2 : 1)
-            * (Sworn(g, side, t.Owner!.Value) ? 2.5 : 1) * (Holds(g, t.Owner!.Value) ? 3 : 1);
+            * (Sworn(g, side, t.Owner!.Value) ? 2.5 : 1) * (Holds(g, t.Owner!.Value) ? 3 : 1) * Coveted(g, side, t);
         var bases = g.Pacts.Count > 0 || g.Factions.Values.Any(f => f.Id != side && f.Team != 0 && Teammates(g, f.Id, side)) ? g.Planets.Where(Base).ToList() : own;
         (int, int)? Best(IEnumerable<Planet> from) => from.SelectMany(s => Neighbours(g, s.Id).Where(id => !StormOn(g, s.Id, id)).Select(id => g.Planets[id]).Where(Rival).Select(t => (Staging: s, Target: t)))
             .OrderByDescending(x => x.Staging.Owner == side)
@@ -958,12 +958,17 @@ public static partial class GalaxyAi
             if (!Clumsy(f.AI)) OfferDeals(g, f.Id);
             Warn(g, f.Id, f.AI);
             Rally(g, f.Id, f.AI);
+            Covet(g, f.Id, f.AI);
+            OfferTreaty(g, f.Id, f.AI, interval);
+            var held = Math.Clamp(Promised(g, f.Id), 0, Math.Max(0, f.Credits));
+            f.Credits -= held;
             Woo(g, f.Id, f.AI);
             HireCompany(g, f.Id, f.AI);
             Spend(g, f.Id, hops, interval);
             Ghosts(g, f.Id, f.AI, interval);
             Antiquities(g, f.Id, f.AI);
             Command(g, f.Id, hops);
+            f.Credits += held;
         }
     }
 }

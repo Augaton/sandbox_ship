@@ -11,7 +11,7 @@ namespace SandboxShip.Campaign;
 public partial class GalaxyHud
 {
     const int TablePlanets = 12;
-    static readonly DealKind[] TableKinds = [DealKind.Truce, DealKind.Peace, DealKind.Alliance, DealKind.Trade, DealKind.Vision];
+    static readonly DealKind[] TableKinds = [DealKind.Truce, DealKind.Peace, DealKind.Alliance, DealKind.Trade, DealKind.Vision, DealKind.Vassal];
 
     readonly HashSet<int> laidPlanets = [];
     readonly HashSet<TechId> laidTechs = [];
@@ -117,11 +117,13 @@ public partial class GalaxyHud
             foreach (var t in GalaxyAi.Weigh(G, r, Player, b).Terms) values[$"{t.Kind}:{t.Id}"] = t;
         }
         Look(new Bargain(0, [], [.. techs], []));
-        foreach (var p in mine.Concat(theirs)) Look(new Bargain(0, [p], [], []));
+        DealKind[] ending = !Galaxies.AtWar(G, Player, r) ? [] : laid.BringsPeace ? [.. laid.Accords.Where(k => new Bargain(0, [], [], [k]).BringsPeace)] : [DealKind.Truce];
+        foreach (var p in mine.Concat(theirs)) Look(new Bargain(0, [p], [], ending));
         foreach (var a in accords) Look(new Bargain(0, [], [], [a]));
         foreach (var t in targets) Look(new Bargain(0, [], [], [DealKind.JointWar], t));
         var can = Galaxies.CanBargain(G, Player, r, laid);
         var view = can.Ok ? GalaxyAi.Weigh(G, r, Player, laid) : null;
+        foreach (var t in view?.Terms ?? []) if (t.Kind == DealKind.Planet) values[$"{t.Kind}:{t.Id}"] = t;
         judged = (key, G.Time, values, view, can);
         return (values, view, can);
     }
@@ -142,6 +144,7 @@ public partial class GalaxyHud
         Envoy.Show(c.GetChild<Control>(0), feeling);
         c.GetChild(1).GetChild<Label>(1).Text = Galaxies.AtWar(G, Player, r) && !Laid().BringsPeace
             ? "Vous êtes en guerre : le marché doit comprendre une trêve, une paix ou une alliance."
+            : Galaxies.AtWar(G, Player, r) && Galaxies.WarScore(G, Player, r) > 0 && G.Factions[r].AI is not null ? "Tu gagnes la guerre : ton avantage paie une partie du traité, et la trêve n'en donne que la moitié."
             : G.Factions[r].AI is null ? "Tout passe d'un bloc, ou rien. Un joueur juge lui-même : il accepte, refuse ou propose autre chose." : "Tout passe d'un bloc, ou rien. Chaque chiffre est ce que le terme vaut à ses yeux.";
     });
 
@@ -205,6 +208,7 @@ public partial class GalaxyHud
         var parts = new List<Part>();
         foreach (var kind in TableKinds)
         {
+            if (kind == DealKind.Vassal && (person || !Galaxies.AtWar(G, Player, r))) continue;
             var can = Galaxies.CanPropose(G, Player, r, kind, settled: true);
             var name = kind switch
             {
@@ -212,9 +216,10 @@ public partial class GalaxyHud
                 DealKind.Peace => "Paix durable",
                 DealKind.Alliance => "Alliance",
                 DealKind.Trade => "Accord commercial",
+                DealKind.Vassal => "Vassalité",
                 _ => "Vision partagée",
             };
-            parts.Add(LaidPart($"accord:{kind}", name, can.Ok ? "" : can.Reason, laidAccords.Contains(kind), values.GetValueOrDefault($"{kind}:-1"), () => Lay(kind), !can.Ok, person ? 0 : null));
+            parts.Add(LaidPart($"accord:{kind}", name, can.Ok ? kind == DealKind.Vassal ? $"Un allié qui te verse {HudKit.Percent(Galaxies.VassalShare)} de son revenu" : "" : can.Reason, laidAccords.Contains(kind), values.GetValueOrDefault($"{kind}:-1"), () => Lay(kind), !can.Ok, person ? 0 : null));
         }
         foreach (var t in targets)
         {
@@ -226,9 +231,10 @@ public partial class GalaxyHud
     void Lay(DealKind kind)
     {
         if (laidAccords.Remove(kind)) return;
-        if (kind == DealKind.Alliance) laidAccords.RemoveWhere(k => k is DealKind.Truce or DealKind.Peace or DealKind.Vision);
-        else if (kind is DealKind.Truce or DealKind.Peace) laidAccords.RemoveWhere(k => k is DealKind.Truce or DealKind.Peace or DealKind.Alliance);
-        else if (kind == DealKind.Vision) laidAccords.Remove(DealKind.Alliance);
+        if (kind == DealKind.Alliance) laidAccords.RemoveWhere(k => k is DealKind.Truce or DealKind.Peace or DealKind.Vision or DealKind.Vassal);
+        else if (kind == DealKind.Vassal) laidAccords.RemoveWhere(k => k is DealKind.Truce or DealKind.Peace or DealKind.Vision or DealKind.Alliance);
+        else if (kind is DealKind.Truce or DealKind.Peace) laidAccords.RemoveWhere(k => k is DealKind.Truce or DealKind.Peace or DealKind.Alliance or DealKind.Vassal);
+        else if (kind == DealKind.Vision) laidAccords.RemoveWhere(k => k is DealKind.Alliance or DealKind.Vassal);
         laidAccords.Add(kind);
     }
 
@@ -299,9 +305,9 @@ public partial class GalaxyHud
             : view.Accepted ? (view.Goodwill >= Galaxies.CreditsPerTrust ? "Marché accepté, et elle t'en saura gré." : "Marché accepté.", Palette.Ok)
             : view.Why == DealWhy.Unbalanced ? ($"Il lui manque {N(Math.Ceiling(-view.Balance))} crédits.", Palette.Accent)
             : ($"Refus : {GalaxyAi.Reason(view.Why)}.", Palette.Danger);
-        words.Text = Lang.T(text);
+        words.Text = Lang.T(text) + (view is { WarWeight: > 0 } ? " " + Lang.T($"Poids de la guerre : {Signed(view.WarWeight)}.") : "");
         Paint(words, color);
-        var scale = view is null ? 1 : Math.Max(200, view.Terms.Sum(t => Math.Abs(t.Value)));
+        var scale = view is null ? 1 : Math.Max(200, view.WarWeight + view.Terms.Sum(t => Math.Abs(t.Value)));
         SetGauge(row.GetChild(0).GetChild<Control>(1), view is null ? 0 : view.Balance / scale * 100);
         var buttons = row.GetChild(1);
         buttons.GetChild<Button>(0).Disabled = Laid().Empty;
@@ -389,7 +395,7 @@ public partial class GalaxyHud
 
     void BargainLine(VBoxContainer col, TalkLine line, DealOffered o, DealOffer? live)
     {
-        col.AddChild(Text(o.Counter ? $"{NameOf(o.From)} propose autre chose" : OfferTitle(o), Palette.Text, 14, bold: true, wrap: true));
+        col.AddChild(Text(o.Counter ? $"{NameOf(o.From)} propose autre chose" : G.Factions[o.From].AI is not null ? TreatyTitle(o.From) : OfferTitle(o), Palette.Text, 14, bold: true, wrap: true));
         col.AddChild(Own(Text("", Palette.Muted, 13, wrap: true), live?.Terms is { } terms ? Heard(o.From, terms, live) : line.Text));
         if (live is null) return;
         var answers = Row(8);

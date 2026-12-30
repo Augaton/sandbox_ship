@@ -18,7 +18,7 @@ namespace SandboxShip.Sim;
 /// the other for credits (GalaxyRelations.cs); a notice, an AI's word to a player after a great event, answered by thanks or
 /// by reassurance, or let go (GalaxyContacts.cs). New kinds go last: their numbers travel (9 was several terms at once, which nobody offered).
 /// </summary>
-public enum DealKind { Truce, Alliance, Trade, Tribute, Demand, Vision, JointWar, Ultimatum, Help, Peace = 10, Planet, Tech, Notice, Bargain }
+public enum DealKind { Truce, Alliance, Trade, Tribute, Demand, Vision, JointWar, Ultimatum, Help, Peace = 10, Planet, Tech, Notice, Bargain, Vassal }
 
 /// <summary>A non-aggression pact between two galaxy factions.</summary>
 public sealed class Truce
@@ -55,6 +55,7 @@ public sealed class Pact
     public double Remaining;
     /// <summary>Galaxy time it was signed: trade grows with its age (Galaxies.TradeRate).</summary>
     public double Since;
+    public Side? Lord;
 }
 
 /// <summary>Credits `Payer` pays `Payee` each minute, for peace, while `Remaining` lasts.</summary>
@@ -375,6 +376,11 @@ public static partial class Galaxies
                 if (Allied(g, from, to)) return Result.Fail("Déjà alliées");
                 if (TruceOf(g, from, to) is { Lasting: true }) return Result.Fail("Paix durable déjà en cours");
                 break;
+            case DealKind.Vassal:
+                if (!settled || a.AI is not null || b.AI is null) return Result.Fail("Aucun accord possible");
+                if (Allied(g, from, to)) return Result.Fail("Déjà alliées");
+                if (!AtWar(g, from, to)) return Result.Fail("Il faut être en guerre");
+                break;
             case DealKind.Notice:
                 if (a.AI is null || b.AI is not null || g.Tutorial) return Result.Fail("Aucun accord possible");
                 break;
@@ -528,6 +534,9 @@ public static partial class Galaxies
                 Say(g, to, from, Remark.Welcome);
                 Say(g, from, to, Remark.Welcome);
                 break;
+            case DealKind.Vassal:
+                Subdue(g, from, to);
+                break;
             case DealKind.Trade or DealKind.Vision:
                 g.Offers.RemoveAll(o => o.Kind == kind && Pair(o.From, o.To, from, to));
                 g.Pacts.Add(new Pact { Kind = kind, A = from, B = to, Since = g.Time });
@@ -614,6 +623,8 @@ public static partial class Galaxies
                 return BreakTruce(g, by, other);
             case DealKind.Peace:
                 return Denounce(g, by, other);
+            case DealKind.Alliance or DealKind.Vassal when Vassal(g, by, other):
+                return Release(g, by, other);
             case DealKind.Alliance:
                 return BreakAlliance(g, by, other);
             case DealKind.Trade:

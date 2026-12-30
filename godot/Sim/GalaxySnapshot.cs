@@ -66,7 +66,7 @@ public static partial class GalaxySnapshot
     /// 17: no more terms in an offer nor in DealOffered (the bundle is gone), one weapon's charge in the viewer's ancient state;
     /// victory by control: whether it counts (the chart), who holds the galaxy and since when, the ControlChanged event.
     /// </summary>
-    public const ushort Version = 18;
+    public const ushort Version = 19;
     const uint Magic = 0x504E5347, ChartMagic = 0x54484347;
 
     /// <summary>What never changes in a campaign (see the layout above): sent once to each player, before its first snapshot.</summary>
@@ -170,6 +170,7 @@ public static partial class GalaxySnapshot
             WriteSide(w, p.Target);
             w.Write((float)p.Remaining);
             w.Write((float)(g.Time - p.Since));
+            WriteSide(w, p.Lord);
         }
         w.Write7BitEncodedInt(g.Tributes.Count);
         foreach (var t in g.Tributes)
@@ -242,6 +243,18 @@ public static partial class GalaxySnapshot
             w.Write7BitEncodedInt((t.Planet ?? -1) + 1);
             w.Write((float)t.Amount);
             w.Write((float)t.Remaining);
+        }
+        var wars = g.Wars.Where(x => x.A == viewer || x.B == viewer).ToList();
+        w.Write7BitEncodedInt(wars.Count);
+        foreach (var x in wars)
+        {
+            w.Write7BitEncodedInt(x.A.Id);
+            w.Write7BitEncodedInt(x.B.Id);
+            w.Write((float)x.Score);
+            w.Write7BitEncodedInt((x.ClaimA ?? -1) + 1);
+            w.Write7BitEncodedInt((x.ClaimB ?? -1) + 1);
+            w.Write(x.SinceA);
+            w.Write(x.SinceB);
         }
         var goals = g.Goals.Where(x => x.A == viewer || x.B == viewer).ToList();
         w.Write7BitEncodedInt(goals.Count);
@@ -436,7 +449,7 @@ public static partial class GalaxySnapshot
 
     /// <summary>A chronicle line the viewer may read: its own, or a truce, an alliance or a joint war of others, which all know.</summary>
     static bool Readable(DiploEntry e, Side viewer) => e.A == viewer || e.B == viewer || e.Kind != ChronicleKind.Said
-        && e.Deal is DealKind.Truce or DealKind.Alliance or DealKind.JointWar or DealKind.Peace && e.Kind is ChronicleKind.Signed or ChronicleKind.Broken or ChronicleKind.Expired or ChronicleKind.Ended;
+        && e.Deal is DealKind.Truce or DealKind.Alliance or DealKind.JointWar or DealKind.Peace or DealKind.Vassal && e.Kind is ChronicleKind.Signed or ChronicleKind.Broken or ChronicleKind.Expired or ChronicleKind.Ended;
 
 
     static void WriteSides(Galaxy g, BinaryWriter w, Side viewer)
@@ -718,6 +731,8 @@ public static partial class GalaxySnapshot
         w.Write((byte)p.Trade);
         w.Write((byte)p.Vision);
         w.Write((byte)p.Peace);
+        w.Write((byte)p.Vassal);
+        w.Write((float)p.WarWeight);
         w.Write7BitEncodedInt(p.JointWar.Count);
         foreach (var (target, answer) in p.JointWar)
         {

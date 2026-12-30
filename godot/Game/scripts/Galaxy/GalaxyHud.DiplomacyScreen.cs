@@ -206,7 +206,7 @@ public partial class GalaxyHud
         if (diploSide == rival) return;
         diploSide = rival;
         diploIntent = Intent.None;
-        goalOpen = false;
+        goalOpen = claimOpen = false;
         ClearTable();
         threadSeen = -1;
         diploScroll?.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, 0);
@@ -292,7 +292,9 @@ public partial class GalaxyHud
 
     /// <summary>Where `a` and `b` stand, in a word and its color: allies, at peace, at war.</summary>
     (string Word, Color Color) Standing(Side a, Side b) =>
-        Galaxies.Allied(G, a, b) || Galaxies.Teammates(G, a, b) ? ("alliés", Palette.Ok)
+        Galaxies.Vassal(G, a, b) ? ("vassal", Palette.Ok)
+        : Galaxies.Vassal(G, b, a) ? ("suzerain", Palette.Accent)
+        : Galaxies.Allied(G, a, b) || Galaxies.Teammates(G, a, b) ? ("alliés", Palette.Ok)
         : Galaxies.TruceOf(G, a, b) is { Lasting: true } ? ("paix", Palette.Ok)
         : Galaxies.TruceOf(G, a, b) is { Opening: true } ? ("paix", Palette.Accent)
         : Galaxies.AtPeace(G, a, b) ? ("trêve", Palette.Accent)
@@ -474,7 +476,7 @@ public partial class GalaxyHud
             parts.Add(SupportPart(r));
             parts.Add(GoalPart(r));
         }
-        parts.Add(WarPart(r));
+        parts.Add(!G.Tutorial && Galaxies.AtWar(G, Player, r) ? ClaimPart(r) : WarPart(r));
         return parts;
     }
 
@@ -623,7 +625,8 @@ public partial class GalaxyHud
     {
         var g = G;
         var truce = Galaxies.TruceOf(g, Player, r);
-        (string Label, DealKind? Kind) end = Galaxies.Allied(g, Player, r) ? ("Rompre l'alliance", DealKind.Alliance)
+        (string Label, DealKind? Kind) end = Galaxies.Vassal(g, Player, r) ? ("Libérer ce vassal", DealKind.Vassal)
+            : Galaxies.Allied(g, Player, r) ? ("Rompre l'alliance", DealKind.Alliance)
             : truce is { Opening: false, Lasting: true } ? ("Dénoncer la paix", DealKind.Peace)
             : truce is { Opening: false } ? ("Rompre la trêve", DealKind.Truce)
             : ("Déclarer la guerre", null);
@@ -640,6 +643,7 @@ public partial class GalaxyHud
         {
             var (text, color) = kind switch
             {
+                DealKind.Vassal => ($"{Minutes(Galaxies.TruceTime)} de trêve, sa confiance monte", Palette.Accent),
                 DealKind.Alliance or DealKind.Truce => ("une trahison", Palette.Danger),
                 DealKind.Peace => ($"la guerre {Minutes(Galaxies.NoticeTime)} après", Palette.Accent),
                 _ => Galaxies.TruceOf(G, Player, r) is { Opening: true } t ? ($"paix de départ, encore {Left(t.Remaining)}", Palette.Muted) : ("déjà en guerre", Palette.Muted),
@@ -662,7 +666,8 @@ public partial class GalaxyHud
         var war = Galaxies.JointWarOf(g, Player, r);
         var tribute = Galaxies.TributeOf(g, Player, r);
         var promise = g.Promises.Find(p => p.Asker == r && p.Helper == Player);
-        var key = $"accords:{r}:{allied}:{truce is not null}:{truce?.Opening}:{truce?.Lasting}:{trade}:{vision}:{war?.Target}:{tribute?.Payer}:{promise?.Planet}";
+        var vassal = Galaxies.Vassal(g, Player, r);
+        var key = $"accords:{r}:{vassal}:{allied}:{truce is not null}:{truce?.Opening}:{truce?.Lasting}:{trade}:{vision}:{war?.Target}:{tribute?.Payer}:{promise?.Planet}";
         return new Part(key, () =>
         {
             var col = Column(6);
@@ -676,7 +681,8 @@ public partial class GalaxyHud
                 if (end is not null) row.AddChild(Small(endText, end, tip));
                 col.AddChild(row);
             }
-            if (allied) Line("alliance", "Alliance : vision partagée, aucun combat, victoire commune");
+            if (vassal) Line("vassal", "");
+            else if (allied) Line("alliance", "Alliance : vision partagée, aucun combat, victoire commune");
             if (truce is not null) Line("truce", "");
             if (trade) Line("trade", "", () => End(r, DealKind.Trade), "Arrêter");
             if (vision) Line("vision", "Vision partagée : chacun voit ce que voit l'autre", () => End(r, DealKind.Vision), "Arrêter", "Elle le prendra un peu mal");
@@ -699,6 +705,7 @@ public partial class GalaxyHud
             if (Galaxies.TruceOf(G, Player, r) is { } t) Set("truce", t.Opening ? $"Paix de départ : encore {Left(t.Remaining)}, nul ne peut la rompre{(t.Lasting ? " ; une paix durable lui succédera" : "")}"
                 : t.Lasting ? $"Paix durable : sans fin ; la dénoncer laisse {Minutes(Galaxies.NoticeTime)} avant la guerre"
                 : t.Renewed ? $"Trêve : encore {Left(t.Remaining)}, déjà prolongée" : $"Trêve : encore {Left(t.Remaining)}");
+            if (vassal) Set("vassal", $"Ton vassal : {HudKit.Percent(Galaxies.VassalShare)} de son revenu te revient, +{N(Math.Round(Galaxies.VassalDues(G, r), 1))}/s. Plus fort que toi, il se révolte");
             if (Galaxies.JointWarOf(G, Player, r) is { Target: Side aim } w) Set("war", $"Guerre commune contre {NameOf(aim)} : encore {Left(w.Remaining)}");
             if (Galaxies.PactOf(G, DealKind.Trade, Player, r) is { } pact)
             {
@@ -943,6 +950,7 @@ public partial class GalaxyHud
             {
                 DealKind.Truce => "Trêve signée",
                 DealKind.Alliance => "Alliance signée",
+                DealKind.Vassal => e.A == me ? $"{NameOf(e.B)} devient ton vassal" : $"{NameOf(e.B)} devient vassal de {NameOf(e.A)}",
                 DealKind.Trade => "Accord commercial signé",
                 DealKind.Vision => "Vision partagée",
                 DealKind.JointWar => e.Extra >= 0 ? $"Guerre commune contre {NameOf(new Side(e.Extra))}" : "Guerre commune",

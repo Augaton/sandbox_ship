@@ -169,6 +169,12 @@ public partial class GalaxyScreen : Node
             Drain();
             return;
         }
+        if (Dev.DealsView is "war" or "treaty" or "vassal" or "sue")
+        {
+            Hud.DevWar(first, Dev.DealsView);
+            Drain();
+            return;
+        }
         if (Dev.DealsView is "table" or "bargain")
         {
             Hud.DevTable(first);

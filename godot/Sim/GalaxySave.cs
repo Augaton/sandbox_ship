@@ -103,6 +103,7 @@ public static class GalaxySave
         /// <summary>The ultimatums players made that were defied and the goals allies set themselves (none in older saves).</summary>
         public List<Threat> Threats = [];
         public List<Goal> Goals = [];
+        public List<War> Wars = [];
     }
 
     static readonly JsonSerializerOptions Options = new()
@@ -130,7 +131,7 @@ public static class GalaxySave
             Incidents = g.Incidents, NextIncident = g.NextIncident, NextRaid = g.NextRaid, IncidentSeed = g.IncidentSeed, Ongoing = g.Ongoing,
             Humans = g.Humans, Name = name, Courtships = g.Courtships, FleetCap = g.FleetCap, Talks = g.Talks, Nomads = g.Nomads,
             Control = g.Control, Holder = g.Holder, Held = g.Held,
-            Sabotages = g.Sabotages, GhostSeed = g.GhostSeed, AiSeed = g.AiSeed, Threats = g.Threats, Goals = g.Goals,
+            Sabotages = g.Sabotages, GhostSeed = g.GhostSeed, AiSeed = g.AiSeed, Threats = g.Threats, Goals = g.Goals, Wars = g.Wars,
         };
         return JsonSerializer.Serialize(save, Options);
     }
@@ -241,7 +242,7 @@ public static class GalaxySave
             Humans = s.Humans, Courtships = s.Courtships, FleetCap = s.FleetCap, Talks = s.Talks,
             Nomads = s.Nomads == NomadLevel.Off && s.Planets.Exists(p => p.Camp) ? NomadLevel.Few : s.Nomads,
             Control = s.Control, Holder = s.Holder, Held = s.Held,
-            Sabotages = s.Sabotages, GhostSeed = s.GhostSeed, AiSeed = s.AiSeed, Threats = s.Threats, Goals = s.Goals,
+            Sabotages = s.Sabotages, GhostSeed = s.GhostSeed, AiSeed = s.AiSeed, Threats = s.Threats, Goals = s.Goals, Wars = s.Wars ?? [],
         };
         foreach (var f in s.Fleets)
         {
@@ -272,6 +273,7 @@ public static class GalaxySave
         g.Goals.RemoveAll(x => !Galaxies.SaneGoal(g, x));
         if (g.Threats.Count > Lobby.MaxSeats * Lobby.MaxSeats) g.Threats.RemoveRange(Lobby.MaxSeats * Lobby.MaxSeats, g.Threats.Count - Lobby.MaxSeats * Lobby.MaxSeats);
         if (g.Goals.Count > Lobby.MaxSeats * Lobby.MaxSeats) g.Goals.RemoveRange(Lobby.MaxSeats * Lobby.MaxSeats, g.Goals.Count - Lobby.MaxSeats * Lobby.MaxSeats);
+        Galaxies.SaneWars(g);
         Galaxies.SaneActs(g);
         return g;
     }

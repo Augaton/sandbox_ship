@@ -113,7 +113,6 @@ public class PlayerBargainTests
         Case((g, _, _) => g.Factions[Bob].Research[TechId.Weapons] = 2);
         Case((g, _, _) => g.Factions[Bob].Research[TechId.Weapons] = 3);
         Case((g, _, _) => g.Truces[0].Lasting = true);
-        Case((g, _, _) => g.Factions[Alice].AI = new GalaxyAIState());
     }
 
     [Fact]

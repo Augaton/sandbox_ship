@@ -1347,7 +1347,7 @@ public static partial class Galaxies
         {
             if (p.Owner == side) s += PlanetIncome(g, p);
         }
-        if (g.Pacts.Count > 0) s += TradeIncome(g, side);
+        if (g.Pacts.Count > 0) s = Levy(g, side, s) + TradeIncome(g, side);
         return g.Factions.TryGetValue(side, out var f) && f.Weariness > 0 ? s * WearyIncome(f) : s;
     }
 
@@ -1801,11 +1801,11 @@ public static partial class Galaxies
             foreach (var fl in g.Fleets.Values.ToList()) if (fl.Side == f.Id) g.Fleets.Remove(fl.Id);
         }
         var alive = g.Factions.Values.Where(f => !f.Eliminated).ToList();
-        if (g.Winner is null && alive.Count > 0 && alive.TrueForAll(f => Allies(g, f.Id, alive[0].Id)))
-        {
-            g.Winner = alive[0].Id;
-            g.Events.Add(new GalaxyVictory(alive[0].Id, alive[0].Team));
-        }
+        if (g.Winner is not null || alive.Count == 0) return;
+        var first = LordOf(g, alive[0].Id) is Side lord ? g.Factions[lord] : alive[0];
+        if (!alive.TrueForAll(f => Allies(g, f.Id, first.Id))) return;
+        g.Winner = first.Id;
+        g.Events.Add(new GalaxyVictory(first.Id, first.Team));
     }
 
     /// <summary>The galaxy waits while the player has a battle to choose or to fight.</summary>

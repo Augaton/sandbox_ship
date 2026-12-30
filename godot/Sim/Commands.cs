@@ -159,6 +159,7 @@ public abstract record GalaxyCommand
     public sealed record ProposeBargain(Side To, Bargain Terms) : GalaxyCommand;
     public sealed record AnswerBargain(Side From, int Id, bool Accept) : GalaxyCommand;
     public sealed record WithdrawBargain(Side To) : GalaxyCommand;
+    public sealed record Claim(Side On, int Planet) : GalaxyCommand;
     /// <summary>Ends a deal with `Other`: breaks a truce or an alliance, gives up trade, stops or lets off a tribute.</summary>
     public sealed record EndDeal(Side Other, DealKind Kind) : GalaxyCommand;
     /// <summary>
@@ -614,6 +615,8 @@ public static partial class Commands
                 return Galaxies.AnswerBargain(g, issuer, a.From, a.Id, a.Accept);
             case GalaxyCommand.WithdrawBargain b:
                 return Galaxies.WithdrawBargain(g, issuer, b.To);
+            case GalaxyCommand.Claim x:
+                return Galaxies.Claim(g, issuer, x.On, x.Planet);
             case GalaxyCommand.Hire hire:
                 return Planet(g, hire.Planet) ? Galaxies.Hire(g, issuer, hire.Planet) : Invalid;
             case GalaxyCommand.HireShip hs:
